@@ -50,6 +50,7 @@ struct Fuel {
    };
 };
 
+namespace fuel {
 struct Preset {
    std::string name_{};
    std::size_t date_{};
@@ -62,55 +63,53 @@ struct Preset {
    };
 };
 
-struct FuelPresets {
+struct Presets {
    bool header_{true};
 
    std::vector<Preset> data_{};
 
    static constexpr js::Proto PROTOTYPE{
-     js::_{"__FUEL_PRESETS__", &FuelPresets::header_},
+     js::_{"__FUEL_PRESETS__", &Presets::header_},
 
-     js::_{"data", &FuelPresets::data_},
+     js::_{"data", &Presets::data_},
    };
 };
 
-struct DeleteFuelPreset {
+struct DeletePreset {
    bool header_{true};
 
    std::string name_{};
    std::size_t date_{};
 
    static constexpr js::Proto PROTOTYPE{
-     js::_{"__DELETE_FUEL_PRESET__", &DeleteFuelPreset::header_},
+     js::_{"__DELETE_FUEL_PRESET__", &DeletePreset::header_},
 
-     js::_{"name", &DeleteFuelPreset::name_},
-     js::_{"date", &DeleteFuelPreset::date_},
+     js::_{"name", &DeletePreset::name_},
+     js::_{"date", &DeletePreset::date_},
    };
 };
 
-struct GetFuelPresets {
+struct GetPresets {
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{
-     js::_{"__GET_FUEL_PRESETS__", &GetFuelPresets::header_},
+     js::_{"__GET_FUEL_PRESETS__", &GetPresets::header_},
    };
 };
 
-struct FuelPoint {
-   int16_t     temp_{};
-   std::size_t alt_{};
-   float       conso_{};
+struct Points {
+   int16_t                                 alt_{};
+   std::vector<std::tuple<int16_t, float>> values_{};
 
    static constexpr js::Proto PROTOTYPE{
-     js::_{"temp", &FuelPoint::temp_},
-     js::_{"alt", &FuelPoint::alt_},
-     js::_{"conso", &FuelPoint::conso_},
+     js::_{"alt", &Points::alt_},
+     js::_{"values", &Points::values_},
    };
 };
 
 struct Curve {
-   std::size_t                         thrust_;
-   std::vector<std::vector<FuelPoint>> points_;
+   std::size_t         thrust_;
+   std::vector<Points> points_;
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"thrust", &Curve::thrust_},
@@ -118,7 +117,7 @@ struct Curve {
    };
 };
 
-struct FuelCurve {
+struct Curves {
    bool header_{true};
 
    std::string        name_{};
@@ -126,24 +125,39 @@ struct FuelCurve {
    std::vector<Curve> curve_{};
 
    static constexpr js::Proto PROTOTYPE{
-     js::_{"__FUEL_CURVE__", &FuelCurve::header_},
+     js::_{"__FUEL_CURVE__", &Curves::header_},
 
-     js::_{"name", &FuelCurve::name_},
-     js::_{"date", &FuelCurve::date_},
-     js::_{"curve", &FuelCurve::curve_},
+     js::_{"name", &Curves::name_},
+     js::_{"date", &Curves::date_},
+     js::_{"curve", &Curves::curve_},
    };
 };
 
-struct GetFuelCurve {
+struct GetCurve {
    bool header_{true};
 
    std::string name_{};
 
    static constexpr js::Proto PROTOTYPE{
-     js::_{"__GET_FUEL_CURVE__", &GetFuelCurve::header_},
+     js::_{"__GET_FUEL_CURVE__", &GetCurve::header_},
 
-     js::_{"name", &GetFuelCurve::name_},
+     js::_{"name", &GetCurve::name_},
    };
 };
 
+struct DefaultPreset {
+   bool header_{true};
+
+   std::string name_{};
+   std::size_t date_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"__DEFAULT_FUEL_PRESET__", &DefaultPreset::header_},
+
+     js::_{"name", &DefaultPreset::name_},
+     js::_{"date", &DefaultPreset::date_},
+   };
+};
+
+}  // namespace fuel
 }  // namespace ws::msg
