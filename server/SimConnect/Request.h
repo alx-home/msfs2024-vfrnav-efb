@@ -15,10 +15,14 @@
 
 #pragma once
 
-#include <cstddef>
-struct Request {
+#include <Windows.h>
+#include <SimConnect.h>
+
+class Request {
+protected:
    Request()          = default;
    virtual ~Request() = default;
 
-   std::size_t refcount_ = 0;
+public:
+   virtual void Handle(SIMCONNECT_RECV_SIMOBJECT_DATA const& data) = 0;
 };
