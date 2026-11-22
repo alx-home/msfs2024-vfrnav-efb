@@ -18,11 +18,13 @@ import { SettingsTabs } from "../../Settings";
 import { Datasets, Graph } from "../Graph/Graph";
 import { Settings } from "./Settings";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const Deviation = ({ curentPage, active: parentActive }: {
    curentPage: SettingsTabs,
    active: boolean
 }) => {
+   const { t } = useTranslation();
    const { deviationCurve, updateDeviationPreset: updatePreset, setDeviationCurve } = useMapSubSettings(settings => ({
       deviationCurve: settings.deviationCurve,
       updateDeviationPreset: settings.updateDeviationPreset,
@@ -52,18 +54,18 @@ export const Deviation = ({ curentPage, active: parentActive }: {
    }, [dataset, setDeviationCurve, updatePreset])
 
 
-   const legend = useCallback(() => 'Dev', [])
+   const legend = useCallback(() => t('navlog.graph.legend.deviation'), [t])
 
    return <div className={'absolute flex flex-col text-sm overflow-hidden h-full w-full'
       + (('Deviation' === curentPage) ? '' : ' opacity-0 select-none pointer-events-none max-h-0')
    }>
-      <div className="flex w-full justify-center text-xl pb-2">Compass Deviation</div>
+      <div className="flex w-full justify-center text-xl pb-2">{t('navlog.deviation.title')}</div>
       <Settings active={curentPage === 'Deviation'} />
       {
          (curentPage === 'Deviation')
             ? <Graph bounds={bounds} datasets={dataset} fullCoverMode={'Full'} setDatasets={setDataset}
                step={step} active={active} datasetStr={legend}
-               xLegend='MH' yLegend='Dev' xValuesStr={valueStr} yValuesStr={valueStr} />
+               xLegend={t('navlog.graph.legend.mh')} yLegend={t('navlog.graph.legend.deviation')} xValuesStr={valueStr} yValuesStr={valueStr} />
             : <></>
       }
    </div>

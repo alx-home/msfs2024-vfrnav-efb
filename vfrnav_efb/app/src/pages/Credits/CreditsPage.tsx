@@ -14,6 +14,7 @@
  */
 
 import { Scroll } from "@alx-home/Utils";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 import { PropsWithChildren } from "react";
 
@@ -31,6 +32,7 @@ const Section = ({ children, title }: PropsWithChildren<{
 };
 
 export const CreditsPage = () => {
+  const { t } = useTranslation();
 
   return <div className="flex grow p-12 align-middle justify-center max-h-full ">
     <div className={"flex flex-col m-auto max-h-full transition transition-std shadow-md rounded-sm border-2 bg-gray-700 border-gray-900 hocus:border-msfs"}>
@@ -48,7 +50,7 @@ export const CreditsPage = () => {
             2024 Microsoft Corporation.
           </li>
           <li>
-            Microsoft <a className="ol-attribution-bing-tos" href="https://www.microsoft.com/maps/product/terms.html" target="_blank" rel="noreferrer">Terms of Use</a>.
+            Microsoft <a className="ol-attribution-bing-tos" href="https://www.microsoft.com/maps/product/terms.html" target="_blank" rel="noreferrer">{t('credits.termsOfUse')}</a>.
           </li>
           <li>
             Earthstar Geographics  SIO.

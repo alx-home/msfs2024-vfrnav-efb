@@ -20,11 +20,13 @@ import { Datasets, Graph } from "../Graph/Graph";
 import { useDataset } from "./Dataset";
 import { Settings } from "./Settings";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const Fuel = ({ curentPage, active: parentActive }: {
    curentPage: SettingsTabs,
    active: boolean
 }) => {
+   const { t } = useTranslation();
    const { fuelUnit, updateFuelPreset: updatePreset, fuelSettingsOat: oat, setFuelSettingsOat: setOat } = useMapSubSettings(settings => ({
       fuelUnit: settings.fuelUnit,
       updateFuelPreset: settings.updateFuelPreset,
@@ -80,7 +82,7 @@ export const Fuel = ({ curentPage, active: parentActive }: {
       + (('Fuel' === curentPage) ? '' : ' opacity-0 select-none pointer-events-none max-h-0')
    }>
       <div className="relative flex flex-col w-full h-full">
-         <div className="flex w-full justify-center text-xl pb-2">Fuel Consumption</div>
+         <div className="flex w-full justify-center text-xl pb-2">{t('navlog.fuel.title')}</div>
          <Settings active={'Fuel' === curentPage} />
          {
             ('Fuel' === curentPage)
@@ -88,10 +90,11 @@ export const Fuel = ({ curentPage, active: parentActive }: {
                   <Graph bounds={bounds} datasets={datasets} fullCoverMode={'Weak'} setDatasets={setDataset}
                      setDatasetsWeak={setDatasetsWeak} step={step} active={active}
                      xValuesStr={xValuesStr} yValuesStr={yValuesStr}
-                     datasetLegend='Thrust' showDatasetLegend={true} xLegend='Alt' yLegend='Fuel' datasetStr={datasetStr}
+                     datasetLegend={t('navlog.graph.legend.thrust')} showDatasetLegend={true}
+                     xLegend={t('navlog.graph.legend.altitude')} yLegend={t('navlog.graph.legend.fuel')} datasetStr={datasetStr}
                      xUnit={xUnit} yUnit={fuelUnitStr} datasetUnit='%' />
                   <div className="flex flex-row w-full px-10 pb-4">
-                     <div className="flex min-w-20">OAT {oat.toFixed(0) + '\u00b0'} :</div>
+                     <div className="flex min-w-20">{t('navlog.fuel.oat', { value: oat.toFixed(0) + '\u00b0' })}</div>
                      <Slider active={curentPage === 'Fuel'}
                         defaultValue={20} value={oat} range={{ min: -40, max: 50 }} onChange={updateOat} />
                   </div>

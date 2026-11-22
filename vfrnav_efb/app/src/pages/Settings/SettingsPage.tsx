@@ -13,14 +13,15 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Button, useBatch } from "@alx-home/Utils";
+import { Button, SelectOption, useBatch } from "@alx-home/Utils";
 
 import { useCallback, useEffect, useState } from 'react';
 import { useEvent } from "react-use-event-hook";
 
 import { SetPanelSize } from "@shared/Settings";
 
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { messageHandler } from "@shared/MessageHandler";
+import { useSettings } from "@Settings/SettingsStore";
 
 import { List } from "./List";
 import { Group } from "./Group";
@@ -39,12 +40,14 @@ import { MarkerSizeSetting } from "./MarkerSizeSetting";
 import { NavigationSettings } from "./NavigationSettings";
 import { TextColorSetting } from "./TextColorSetting";
 import { TextSizeSetting } from "./TextSizeSetting";
-
+import { LANGUAGES, useTranslation } from "@shared/i18n/I18nContext";
+import { OptionsItem } from "./OptionsItem";
 
 
 export const WarnPopup = ({ resolve }: {
    resolve: () => void
 }) => {
+   const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const close = useCallback(() => {
@@ -53,17 +56,17 @@ export const WarnPopup = ({ resolve }: {
    }, [setPopup, emptyPopup, resolve]);
 
    return <div className='flex flex-col grow'>
-      <div className='text-2xl text-yellow-500'>Warning !</div>
+      <div className='text-2xl text-yellow-500'>{t('settings.warnings.title')}</div>
       <div className='text-sm overflow-hidden my-5'>
          <div className="flex flex-col m-auto">
-            <div>If you can&apos;t access the resize buttons because the UI is too small,</div>
+            <div>{t('settings.warnings.resizeHint1')}</div>
             <div>
-               Ctrl+Shift+Right Click on the EFB to reset to the default size.
+               {t('settings.warnings.resizeHint2')}
             </div>
          </div>
       </div>
       <div className='flex flex-row grow'>
-         <Button active={true} onClick={close}>OK</Button>
+         <Button active={true} onClick={close}>{t('settings.warnings.ok')}</Button>
       </div>
    </div >
 };
@@ -71,6 +74,7 @@ export const WarnPopup = ({ resolve }: {
 export const CleanupRecordsPopup = ({ resolve }: {
    resolve: () => void
 }) => {
+   const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const close = useEvent(() => {
@@ -79,23 +83,21 @@ export const CleanupRecordsPopup = ({ resolve }: {
    });
 
    const cleanRecords = useEvent(() => {
-      messageHandler.send({
-         __CLEAN_PLANE_RECORDS__: true
-      });
+      window.cleanPlaneRecords();
    });
 
    return <div className='flex flex-col grow'>
-      <div className='text-2xl text-yellow-500'>Warning !</div>
+      <div className='text-2xl text-yellow-500'>{t('settings.warnings.title')}</div>
       <div className='text-sm overflow-hidden my-5 mb-8'>
          <div className="flex flex-col m-auto">
-            <div className="mb-1">You will lose all your plane records</div>
-            <div>Do you want to continue ?</div>
+            <div className="mb-1">{t('settings.warnings.recordsLost1')}</div>
+            <div>{t('settings.warnings.recordsLost2')}</div>
          </div>
       </div>
       <div className='flex flex-row grow'>
-         <Button active={true} onClick={cleanRecords}>Yes do it</Button>
+         <Button active={true} onClick={cleanRecords}>{t('settings.warnings.confirm')}</Button>
          <div className='ml-1 flex flex-row grow [&>*]:bg-red-800 [&>*]:hover:bg-red-500 [&>*]:hover:border-white'>
-            <Button className='px-4' active={true} onClick={close}>Cancel</Button>
+            <Button className='px-4' active={true} onClick={close}>{t('settings.warnings.cancel')}</Button>
          </div>
       </div>
    </div >
@@ -105,7 +107,6 @@ export const CleanupRecordsPopup = ({ resolve }: {
 export const SettingsPage = () => {
    const setPopup = useSettings(settings => settings.setPopup);
    const [enabled, setEnabled] = useState(false);
-   // const [advanced, setAdvanced] = useState(false);
    const [panelWidth, setPanelWidth] = useState(1);
    const [panelHeight, setPanelHeight] = useState(1);
    const [panelOffsetX, setPanelOffsetX] = useState(0);
@@ -116,6 +117,7 @@ export const SettingsPage = () => {
    const [showEFBCaption, setShowEFBCaption] = useState(true);
    const [initialized, setInitialized] = useState(false);
    const [warned, setWarned] = useState(false);
+   const { t, lang, setLang, system } = useTranslation();
 
    const warn = useCallback(async () => {
       if (!warned) {
@@ -220,9 +222,10 @@ export const SettingsPage = () => {
          setInitialized(true);
       }
       messageHandler.subscribe("__SET_PANEL_SIZE__", callback);
+
       messageHandler.send({
          __GET_PANEL_SIZE__: true
-      });
+      }, false);
 
       return () => messageHandler.unsubscribe("__SET_PANEL_SIZE__", callback);
    }, [setInitialized, setPanelOffsetX, setPanelOffsetY, setPanelWidth, setPanelHeight, setBorderScale, setDpiScale, setMenuDpi, setEnabled]);
@@ -233,189 +236,194 @@ export const SettingsPage = () => {
       }>
          <div className="flex flex-row pl-4 pb-[32px]">
             <div className="flex flex-row grow min-h-12 items-center justify-between p-4 text-2xl border-b-2 border-gray-700 mb-4">
-               Settings
+               {t('settings.title')}
             </div>
          </div>
          <List>
             <NavigationSettings />
+            <Group name={t('settings.groups.general')}>
+               <OptionsItem category={t('settings.categories.general')} name={t('settings.general.language')} value={lang} defaultValue={system} onChange={setLang}>
+                  {LANGUAGES.map(lang => <SelectOption id={lang.id} key={lang.id}>{lang.label}</SelectOption>)}
+               </OptionsItem>
+            </Group>
             {
                __MSFS_EMBEDED__ &&
-               <Group name="EFB">
+               <Group name={t('settings.groups.efb')}>
                   <TabletBindingsSettings />
-                  <CheckItem category="Panel" name="Enabled" value={enabled} onChange={setEnabledCallback} defaultValue={true} >
-                     Enable or disable the EFB panel resize tweaks.
+                  <CheckItem category={t('settings.categories.panel')} name={t('settings.efb.enabled')} value={enabled} onChange={setEnabledCallback} defaultValue={true} >
+                     {t('settings.efb.enabledDescription')}
                   </CheckItem>
                   {enabled && <>
-                     <CheckItem category="Panel" name="EFB Caption bar" value={showEFBCaption} onChange={setShowEFBCaptionCallback} defaultValue={true} >
-                        Show the EFB caption bar.
+                     <CheckItem category={t('settings.categories.panel')} name={t('settings.efb.captionBar')} value={showEFBCaption} onChange={setShowEFBCaptionCallback} defaultValue={true} >
+                        {t('settings.efb.captionBarDescription')}
                      </CheckItem>
-                     <SliderItem category="Panel" name="x Offset"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.xOffset')}
                         range={{ min: 0, max: 1 }}
                         defaultValue={0}
                         value={panelOffsetX}
                         onChange={setPanelOffsetXCallback}>
-                        Set the EFB panel X offset as a percentage of the available area.
+                        {t('settings.efb.xOffsetDescription')}
                      </SliderItem>
-                     <SliderItem category="Panel" name="y Offset"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.yOffset')}
                         range={{ min: 0, max: 1 }}
                         defaultValue={0}
                         value={panelOffsetY}
                         onChange={setPanelOffsetYCallback}>
-                        Set the EFB panel Y offset as a percentage of the available area.
+                        {t('settings.efb.yOffsetDescription')}
                      </SliderItem>
-                     <SliderItem category="Panel" name="Width"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.width')}
                         range={{ min: 0.05, max: 1 }}
                         defaultValue={1}
                         oneShot={true}
                         value={panelWidth}
                         onChange={setPanelWidthCallback}>
-                        Set the EFB panel width as a percentage of the default size.
+                        {t('settings.efb.widthDescription')}
                      </SliderItem>
-                     <SliderItem category="Panel" name="Height"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.height')}
                         range={{ min: 0.05, max: 1 }}
                         defaultValue={1}
                         value={panelHeight}
                         onChange={setPanelHeightCallback}>
-                        Set the EFB panel height as a percentage of the default size.
+                        {t('settings.efb.heightDescription')}
                      </SliderItem>
-                     <SliderItem category="Panel" name="DPI Scale"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.dpiScale')}
                         range={{ min: 0.1, max: 2 }}
                         defaultValue={1}
                         oneShot={true}
                         value={dpiScale}
                         onChange={setDpiScaleCallback}>
-                        Adjust the DPI scale for the VfrNav app.
+                        {t('settings.efb.dpiScaleDescription')}
                      </SliderItem>
-                     <SliderItem category="Panel" name="Menu DPI Scale"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.menuDpiScale')}
                         range={{ min: 0.1, max: 1 }}
                         defaultValue={1}
                         oneShot={true}
                         value={menuDpi}
                         onChange={setMenuDpiCallback}>
-                        Adjust the DPI scale for the left menu panel.
+                        {t('settings.efb.menuDpiScaleDescription')}
                      </SliderItem>
-                     <SliderItem category="Panel" name="EFB Border"
+                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.border')}
                         range={{ min: 0.1, max: 1 }}
                         defaultValue={1}
                         oneShot={true}
                         value={borderScale}
                         onChange={setBorderScaleCallback}>
-                        Adjust the Border size of the EFB.
+                        {t('settings.efb.borderDescription')}
                      </SliderItem>
                   </>
                   }
                </Group>
             }
-            <Group name="Map">
-               <Items name="Airports" category="Layers">
+            <Group name={t('settings.groups.map')}>
+               <Items name={t('settings.map.sections.airports')} category={t('settings.categories.layers')}>
                   <LayerActivationSetting settingKey="airports">
-                     Use Airports Layer
+                     {t('settings.map.layers.airports')}
                   </LayerActivationSetting>
                   <AirportOptionSetting settingKey='hardRunway'>
-                     - Hard runway airports
+                     {t('settings.map.layers.hardRunway')}
                   </AirportOptionSetting>
                   <AirportOptionSetting settingKey='softRunway'>
-                     - Soft runway airports
+                     {t('settings.map.layers.softRunway')}
                   </AirportOptionSetting>
                   <AirportOptionSetting settingKey='private'>
-                     - Private / Military airports
+                     {t('settings.map.layers.private')}
                   </AirportOptionSetting>
                   <AirportOptionSetting settingKey='helipads'>
-                     - Helipads
+                     {t('settings.map.layers.helipads')}
                   </AirportOptionSetting>
                   <AirportOptionSetting settingKey='waterRunway'>
-                     - Hippodromes
+                     {t('settings.map.layers.waterRunway')}
                   </AirportOptionSetting>
                </Items>
-               <Items name="VFR" category="Layers">
+               <Items name={t('settings.map.sections.vfr')} category={t('settings.categories.layers')}>
                   <LayerActivationSetting settingKey="azba">
-                     Use France AZBA Layer (sia)
+                     {t('settings.map.layers.azba')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="OACI">
-                     Use France OACI Layer (geoportal)
+                     {t('settings.map.layers.oaci')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="germany">
-                     Use Germany DFS Layer (secais).
+                     {t('settings.map.layers.germany')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="openaipmaps" disable={true}>
                      <div className="opacity-30">
-                        Use Open Aip Layer (Disabled: Until optimized).
+                        {t('settings.map.layers.openAip')}
                      </div>
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="openflightmaps">
-                     Use Open Flight Layer.
+                     {t('settings.map.layers.openFlight')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="openflightmapsBase">
-                     Use Open Flight Base Layer (Background).
+                     {t('settings.map.layers.openFlightBase')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="USSectional">
-                     Use US sectional Layers (iflightplanner).
+                     {t('settings.map.layers.usSectional')}
                   </LayerActivationSetting>
                </Items>
-               <Items name="IFR" category="Layers">
+               <Items name={t('settings.map.sections.ifr')} category={t('settings.categories.layers')}>
                   <LayerActivationSetting settingKey="USIFRHigh">
-                     Use US High IFR Layers (iflightplanner).
+                     {t('settings.map.layers.usIfrHigh')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="USIFRLow">
-                     Use US Low IFR Layers (iflightplanner).
+                     {t('settings.map.layers.usIfrLow')}
                   </LayerActivationSetting>
                </Items>
-               <Items name="Topographic" category="Layers">
+               <Items name={t('settings.map.sections.topographic')} category={t('settings.categories.layers')}>
                   <LayerActivationSetting settingKey="opentopo">
-                     Use Open Topo Layer.
+                     {t('settings.map.layers.openTopo')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="mapforfree">
-                     Use Map for free Layer.
+                     {t('settings.map.layers.mapForFree')}
                   </LayerActivationSetting>
                </Items>
-               <Items name="World" category="Layers">
+               <Items name={t('settings.map.sections.world')} category={t('settings.categories.layers')}>
                   <LayerActivationSetting settingKey="googlemap">
-                     Use Google map Layer.
+                     {t('settings.map.layers.google')}
                   </LayerActivationSetting>
                   <LayerActivationSetting settingKey="openstreet">
-                     Use Open Street map Layer.
+                     {t('settings.map.layers.openStreet')}
                   </LayerActivationSetting>
                </Items>
-               <Items name="Cheat" category="Layers">
+               <Items name={t('settings.map.sections.cheat')} category={t('settings.categories.layers')}>
                   <LayerActivationSetting settingKey="plane">
-                     Use plane Layer (Displays aircraft position on the map).
+                     {t('settings.map.layers.plane')}
                   </LayerActivationSetting>
                </Items>
-               <Items name="Visibility" category="Layers">
+               <Items name={t('settings.map.sections.visibility')} category={t('settings.categories.layers')}>
                   <Legend>
                      <div className="pb-2">
-                        Set zoom levels for which the layer is to be displayed on the map. Zooming out of this range on the map will hide the layer.
+                        {t('settings.map.visibilityHint')}
                      </div>
                   </Legend>
-                  <ZoomItem name="Airports" settingKey="airports" />
-                  <ZoomItem name="France AZBA" settingKey="azba" />
-                  <ZoomItem name="France OACI" settingKey="OACI" />
-                  <ZoomItem name="Germany DFS" settingKey="germany" />
-                  <ZoomItem name="US sectional" settingKey="USSectional" />
-                  <ZoomItem name="US High IFR" settingKey="USIFRHigh" />
-                  <ZoomItem name="US Low IFR" settingKey="USIFRLow" />
-                  <ZoomItem name="Open Aip" settingKey="openaipmaps" />
-                  <ZoomItem name="Open Flight" settingKey="openflightmaps" />
-                  <ZoomItem name="Open Flight Base" settingKey="openflightmapsBase" />
-                  <ZoomItem name="Open Topo" settingKey="opentopo" />
-                  <ZoomItem name="Open Street" settingKey="openstreet" />
-                  <ZoomItem name="Map4Free" settingKey="mapforfree" />
-                  <ZoomItem name="Google" settingKey="googlemap" />
-                  <ZoomItem name="Plane" settingKey="plane" />
+                  <ZoomItem name={t('settings.map.zoom.airports')} settingKey="airports" />
+                  <ZoomItem name={t('settings.map.zoom.azba')} settingKey="azba" />
+                  <ZoomItem name={t('settings.map.zoom.oaci')} settingKey="OACI" />
+                  <ZoomItem name={t('settings.map.zoom.germany')} settingKey="germany" />
+                  <ZoomItem name={t('settings.map.zoom.usSectional')} settingKey="USSectional" />
+                  <ZoomItem name={t('settings.map.zoom.usIfrHigh')} settingKey="USIFRHigh" />
+                  <ZoomItem name={t('settings.map.zoom.usIfrLow')} settingKey="USIFRLow" />
+                  <ZoomItem name={t('settings.map.zoom.openAip')} settingKey="openaipmaps" />
+                  <ZoomItem name={t('settings.map.zoom.openFlight')} settingKey="openflightmaps" />
+                  <ZoomItem name={t('settings.map.zoom.openFlightBase')} settingKey="openflightmapsBase" />
+                  <ZoomItem name={t('settings.map.zoom.openTopo')} settingKey="opentopo" />
+                  <ZoomItem name={t('settings.map.zoom.openStreet')} settingKey="openstreet" />
+                  <ZoomItem name={t('settings.map.zoom.mapForFree')} settingKey="mapforfree" />
+                  <ZoomItem name={t('settings.map.zoom.google')} settingKey="googlemap" />
+                  <ZoomItem name={t('settings.map.zoom.plane')} settingKey="plane" />
                </Items>
             </Group>
-            <Group name="Map Display">
-               <AzbaColorSetting name="Active high color" colorKey="activeHighColor" setterKey="setActiveHighColor">
-                  <div className="flex flex-col justify-center">Set AZBA active high layer color.</div>
+            <Group name={t('settings.groups.mapDisplay')}>
+               <AzbaColorSetting name={t('settings.mapDisplay.activeHighColor')} colorKey="activeHighColor" setterKey="setActiveHighColor">
+                  <div className="flex flex-col justify-center">{t('settings.mapDisplay.activeHighColorDescription')}</div>
                </AzbaColorSetting>
-               <AzbaColorSetting name="Active low color" colorKey="activeLowColor" setterKey="setActiveLowColor">
-                  <div className="flex flex-col justify-center">Set AZBA active low layer color.</div>
+               <AzbaColorSetting name={t('settings.mapDisplay.activeLowColor')} colorKey="activeLowColor" setterKey="setActiveLowColor">
+                  <div className="flex flex-col justify-center">{t('settings.mapDisplay.activeLowColorDescription')}</div>
                </AzbaColorSetting>
-               <AzbaColorSetting name="Inactive high color" colorKey="inactiveHighColor" setterKey="setInactiveHighColor">
-                  <div className="flex flex-col justify-center">Set AZBA inactive high layer color.</div>
+               <AzbaColorSetting name={t('settings.mapDisplay.inactiveHighColor')} colorKey="inactiveHighColor" setterKey="setInactiveHighColor">
+                  <div className="flex flex-col justify-center">{t('settings.mapDisplay.inactiveHighColorDescription')}</div>
                </AzbaColorSetting>
-               <AzbaColorSetting name="Inactive low color" colorKey="inactiveLowColor" setterKey="setInactiveLowColor">
-                  <div className="flex flex-col justify-center">Set AZBA inactive low layer color.</div>
+               <AzbaColorSetting name={t('settings.mapDisplay.inactiveLowColor')} colorKey="inactiveLowColor" setterKey="setInactiveLowColor">
+                  <div className="flex flex-col justify-center">{t('settings.mapDisplay.inactiveLowColorDescription')}</div>
                </AzbaColorSetting>
                <TextSizeSetting />
                <BorderSizeSetting />
@@ -423,14 +431,14 @@ export const SettingsPage = () => {
                <TextColorSetting border />
                <MarkerSizeSetting />
             </Group>
-            {__MSFS_EMBEDED__ && <Group name="Data">
-               <Item name={"Cleanup"} category={"Record"} onReset={cleanupPlaneRecords} >
+            {__MSFS_EMBEDED__ && <Group name={t('settings.groups.data')}>
+               <Item name={t('settings.data.cleanup')} category={t('settings.categories.record')} onReset={cleanupPlaneRecords} >
                   <div>
-                     Cleanup stored data. Use this option to clear all plane records data stored in the simulator. Use this option in case of any issue related to plane records data (like a corrupted record or a &quot;Cloud save error&quot; due to the previous release not clearing data properly).
+                     {t('settings.data.cleanupDescription')}
                   </div>
                   <div className="flex flex-row grow translate-y-4">
                      <Button active={true} onClick={cleanupPlaneRecords}>
-                        Clean plane records
+                        {t('settings.data.cleanupButton')}
                      </Button>
                   </div>
                </Item>

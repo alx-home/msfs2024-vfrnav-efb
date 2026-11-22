@@ -26,7 +26,8 @@ import { FeatureLike } from "ol/Feature";
 import Style from "ol/style/Style";
 import { Coordinate, rotate } from "ol/coordinate";
 import { useEffect, useMemo, useRef, useState, memo } from 'react';
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { messageHandler } from "@shared/MessageHandler";
+import { useSettings } from "@Settings/SettingsStore";
 
 import greenMarker from '@efb-images/marker-icon-green.svg';
 import redMarker from '@efb-images/marker-icon-red.svg';
@@ -35,6 +36,7 @@ import { ExportNav, Properties, PropertiesRecord } from "@shared/NavData";
 import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
 import { useEvent } from "react-use-event-hook";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { translate, useTranslation } from "@shared/i18n/I18nContext";
 import { State } from "ol/render";
 
 
@@ -77,7 +79,7 @@ const useMap = () => {
          id,
          order: newData.length,
          active: true,
-         name: `New Nav ${id}`,
+         name: translate('layers.route.newNav', { id }),
          shortName: `${id}`,
          coords,
          layer: layer!,
@@ -384,6 +386,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
 }: {
    zIndex: number
 } & OlLayerProp) {
+   const { t } = useTranslation();
    const [setNavData, map, setCancel, navData, updateNavProps, setFuelCurve, updateFuelPreset,
       setFuelUnit, setDeviationCurve, updateDeviationPreset, importNavRef, counterRef] = useMapSubSettings(settings => ([
          settings.setNavData,
@@ -804,8 +807,8 @@ export const OlRouteLayer = memo(function OlRouteLayer({
    }, [onExportNav, setDeviationCurve, setFuelCurve, setFuelUnit, updateDeviationPreset, updateFuelPreset])
 
    return <div className="hidden">
-      <img ref={greenMarkerImg} src={greenMarker} alt='start marker' />
-      <img ref={redMarkerImg} src={redMarker} alt='destination marker' />
-      <img ref={blueMarkerImg} src={blueMarker} alt='intermediate marker' />
+      <img ref={greenMarkerImg} src={greenMarker} alt={t('layers.route.startMarker')} />
+      <img ref={redMarkerImg} src={redMarker} alt={t('layers.route.destinationMarker')} />
+      <img ref={blueMarkerImg} src={blueMarker} alt={t('layers.route.intermediateMarker')} />
    </div>;
 });

@@ -20,10 +20,13 @@ import { MessageHandler, MessageType } from "@shared/MessageHandler";
 import { EditRecord, GetPlaneBlob, RemoveRecord } from "@shared/PlanPos";
 import { Manager } from "../Manager";
 import { FileExist, GetFile, OpenFile } from "@shared/Files";
-import { DefaultFuelPreset, FuelPresets, SetFuelCurve } from "@shared/Fuel";
+import { DefaultFuelPreset, FuelPresets, GetFuel, SetFuelCurve } from "@shared/Fuel";
 import { DefaultDeviationPreset, DeviationPresets, SetDeviationCurve } from "@shared/Deviation";
-import { GetPanelSize, SetPanelSize, TabletShortcutMessage, TabletJoystickMessage } from "@shared/Settings";
+import { GetPanelSize, SetPanelSize, TabletShortcutMessage, TabletJoystickMessage, GetSettings } from "@shared/Settings";
 import { PdfProcessed } from "@shared/Pdfs";
+import { GetLang, SetLang, WatchLang } from "@shared/Lang";
+import { GetDate } from "@shared/Date";
+import { GetATCId } from "@shared/ATCId";
 
 interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
   /** The page title */
@@ -90,8 +93,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     }
   }
 
-  onGetSettings() {
-    this.props.manager.onGetSettings(0);
+  onGetSettings(message: GetSettings) {
+    this.props.manager.onGetSettings(0, message.id);
 
     messageHandler!.send({
       __SET_PANEL_SIZE__: true,
@@ -149,8 +152,20 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     }
   };
 
-  onGetDate() {
-    this.props.manager.onGetDate(0);
+  onGetDate(message: GetDate) {
+    this.props.manager.onGetDate(0, message);
+  }
+
+  onGetLang(message: GetLang) {
+    this.props.manager.onGetLang(0, message.id);
+  }
+
+  onSetLang(message: SetLang) {
+    this.props.manager.onSetLang(message.value, message.date);
+  }
+
+  onWatchLang(message: WatchLang) {
+    this.props.manager.onWatchLang(0, message.id);
   }
 
   /**
@@ -184,8 +199,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     });
   };
 
-  onGetATCId() {
-    this.props.manager.onGetATCId(0);
+  onGetATCId(message: GetATCId) {
+    this.props.manager.onGetATCId(0, message.id);
   }
 
   onGetServerState() {
@@ -236,8 +251,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.props.manager.recordManager.onGetPlaneBlob(0, message);
   }
 
-  onGetFuel() {
-    this.props.manager.onGetFuel(0);
+  onGetFuel(message: GetFuel) {
+    this.props.manager.onGetFuel(0, message);
   }
 
   onGetFile(message: GetFile) {
@@ -358,6 +373,9 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.unsubscribe("__GET_RECORDS__", this.onGetPlaneRecords)
       messageHandler.unsubscribe("__GET_SERVER_STATE__", this.onGetServerState)
       messageHandler.unsubscribe("__GET_SETTINGS__", this.onGetSettings)
+      messageHandler.unsubscribe("__GET_LANG__", this.onGetLang)
+      messageHandler.unsubscribe("__SET_LANG__", this.onSetLang)
+      messageHandler.unsubscribe("__WATCH_LANG__", this.onWatchLang)
       messageHandler.unsubscribe("__TABLET_SHORTCUT__", this.onTabletShortcutMessage)
       messageHandler.unsubscribe("__TABLET_JOYSTICK__", this.onTabletJoystickMessage)
       messageHandler.unsubscribe("__OPEN_FILE__", this.onOpenFile)
@@ -815,10 +833,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.subscribe("__GET_METAR__", this.onGetMetar.bind(this))
       messageHandler.subscribe("__GET_PLANE_BLOB__", this.onGetPlaneBlob.bind(this))
       messageHandler.subscribe("__GET_RECORDS__", this.onGetPlaneRecords.bind(this))
+      messageHandler.subscribe("__GET_LANG__", this.onGetLang.bind(this))
+      messageHandler.subscribe("__SET_LANG__", this.onSetLang.bind(this))
+      messageHandler.subscribe("__WATCH_LANG__", this.onWatchLang.bind(this))
       messageHandler.subscribe("__GET_SERVER_STATE__", this.onGetServerState.bind(this))
       messageHandler.subscribe("__GET_SETTINGS__", this.onGetSettings.bind(this))
-      messageHandler.subscribe("__TABLET_SHORTCUT__", this.onTabletShortcutMessage)
-      messageHandler.subscribe("__TABLET_JOYSTICK__", this.onTabletJoystickMessage)
+      messageHandler.subscribe("__TABLET_SHORTCUT__", this.onTabletShortcutMessage.bind(this))
+      messageHandler.subscribe("__TABLET_JOYSTICK__", this.onTabletJoystickMessage.bind(this))
       messageHandler.subscribe("__OPEN_FILE__", this.onOpenFile.bind(this))
       messageHandler.subscribe("__PDF_PROCESSED__", this.onPdfProcessed.bind(this))
       messageHandler.subscribe("__REMOVE_RECORD__", this.onRemoveRecord.bind(this))

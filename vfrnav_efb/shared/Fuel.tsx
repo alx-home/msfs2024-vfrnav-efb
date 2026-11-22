@@ -24,7 +24,8 @@ export type Tank = {
 export type Fuel = {
   __FUEL__: true,
 
-  tanks: Tank[],
+  id: number,
+  result: Tank[],
 }
 
 
@@ -71,6 +72,8 @@ export type DeleteFuelPreset = {
 
 export type GetFuel = {
   __GET_FUEL__: true,
+
+  id: number,
 };
 
 export type DefaultFuelPreset = {
@@ -172,12 +175,15 @@ export const TankRecord = GenRecord<Tank>({
 export const FuelRecord = GenRecord<Fuel>({
   __FUEL__: true,
 
-  tanks: []
+  id: -1,
+  result: []
 }, {
-  tanks: { array: true, record: TankRecord }
+  result: { array: true, record: TankRecord }
 });
 
 
 export const GetFuelRecord = GenRecord<GetFuel>({
   __GET_FUEL__: true,
+
+  id: -1
 }, {})

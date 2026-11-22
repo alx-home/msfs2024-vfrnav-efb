@@ -18,19 +18,21 @@ import { Draggable, Scroll } from "@alx-home/Utils";
 import { GlobalSettings, LayerSettingSetter } from "@Settings/Settings";
 import { useSettings } from "@Settings/SettingsStore";
 import { LayerSetting } from "@shared/Settings";
+import { TranslationKey, useTranslation } from "@shared/i18n/I18nContext";
 
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface Layer {
   src: string;
-  alt: string;
+  labelKey: TranslationKey;
   order: number;
   reduced?: boolean;
   getSettings: (_settings: GlobalSettings) => LayerSetting & LayerSettingSetter;
 };
 
-const LayerComp = ({ src, alt, getSettings, reduced }:
+const LayerComp = ({ src, labelKey, getSettings, reduced }:
   Readonly<Layer>) => {
+  const { t } = useTranslation();
   const layerSettings = useSettings(getSettings);
 
   const [transition, setTransition] = useState(false);
@@ -61,7 +63,7 @@ const LayerComp = ({ src, alt, getSettings, reduced }:
     ref={ref}
     onClick={() => setCurrentActive(active => !active)}
     onMouseUp={() => ref.current?.blur()}>
-    <img width={200} height={200} src={src} alt={alt}
+    <img width={200} height={200} src={src} alt={t(labelKey)}
       className={'block ml-auto mr-auto group-hocus:brightness-75 group-hocus:contrast-150 '
         + (transition ? ' transition-[width]' : '')
         + (reduced ? ' w-20' :
@@ -80,8 +82,9 @@ export const Layers = ({ layers, onLayerChange, className, style, reduced }: {
   style: CSSProperties,
   reduced: boolean
 }) => {
+  const { t } = useTranslation();
   const childs = useMemo(() => layers.map((layer) =>
-    <LayerComp order={layer.order} key={layer.alt} src={layer.src} alt={layer.alt}
+    <LayerComp order={layer.order} key={layer.labelKey} src={layer.src} labelKey={layer.labelKey}
       getSettings={layer.getSettings} reduced={reduced} />
   ), [layers, reduced]);
 
@@ -93,7 +96,7 @@ export const Layers = ({ layers, onLayerChange, className, style, reduced }: {
     {!reduced && (
       <div className="flex min-h-12 shrink-0 items-center justify-between ps-1 text-2xl shadow-md border-slate-700/60 border-b-2 mb-2">
         <div className='flex mx-2'>
-          Layers
+          {t('map.layers.title')}
         </div>
       </div>
     )}

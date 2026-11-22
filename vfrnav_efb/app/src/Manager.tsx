@@ -14,6 +14,7 @@
  */
 
 import { isMessage, MessageType } from "@shared/MessageHandler";
+import { translate } from "@shared/i18n/I18nContext";
 
 export class Manager {
    private id = 2;
@@ -23,6 +24,7 @@ export class Manager {
    private readonly messageHandler = (message: MessageType) => window.vfrnav_onmessage!(message)
    private serverMessageHandler: ((_id: number, _message: MessageType) => void) | undefined = undefined
    private defaultFuelPreset: { name: string, date: number } | undefined = undefined
+   private pendingMessages: { message: MessageType, resolve: () => void }[] = [];
 
 
    constructor() {
@@ -39,26 +41,40 @@ export class Manager {
    }
 
    private sendMessage(id: number, message: MessageType) {
-      if (id == this.id) {
+      if (id === this.id) {
          this.messageHandler?.(message);
       } else {
          this.serverMessageHandler?.(id, message);
       }
    }
 
-   postMessage(message: MessageType) {
-      if (isMessage('__GET_SERVER_STATE__', message)) {
-         this.messageHandler({
-            __SERVER_STATE__: true,
+   async postMessage(message: MessageType, oneShot: boolean = true) {
+      return new Promise<void>((resolve, reject) => {
+         if (isMessage('__GET_SERVER_STATE__', message)) {
+            this.messageHandler({
+               __SERVER_STATE__: true,
 
-            state: !!this.serverMessageHandler
-         })
-      } else if (isMessage('__DEFAULT_FUEL_PRESET__', message)) {
-         this.defaultFuelPreset = { name: message.name, date: message.date };
-         this.serverMessageHandler?.(0, message);
-      } else {
-         this.serverMessageHandler?.(0, message);
-      }
+               state: !!this.serverMessageHandler
+            })
+
+            resolve();
+         } else {
+            if (isMessage('__DEFAULT_FUEL_PRESET__', message)) {
+               this.defaultFuelPreset = { name: message.name, date: message.date };
+            }
+
+            if (this.serverMessageHandler) {
+               this.serverMessageHandler(0, message);
+               resolve();
+            } else if (oneShot) {
+               reject(new Error(translate('app.error.serverNotConnected'), {
+                  cause: 'server not connected'
+               }));
+            } else {
+               this.pendingMessages.push({ message, resolve });
+            }
+         }
+      });
    }
 
    private connectToServer() {
@@ -81,6 +97,7 @@ export class Manager {
       const onClose = () => {
          if (!state.done) {
             state.done = true;
+            window.dispatchEvent(new Event('serverDisconnected'));
             this.serverMessageHandler = undefined;
 
             this.messageHandler({
@@ -121,10 +138,17 @@ export class Manager {
 
             this.serverMessageHandler = (id: number, message: MessageType) => {
                this.socket?.send(JSON.stringify({
-                  id: id,
+                  id,
                   content: message
                }))
             };
+            window.dispatchEvent(new Event('serverConnected'));
+
+            for (const { message, resolve } of this.pendingMessages) {
+               this.serverMessageHandler(0, message);
+               resolve();
+            }
+            this.pendingMessages = [];
 
             this.sendMessage(this.id, {
                "__SERVER_STATE__": true,

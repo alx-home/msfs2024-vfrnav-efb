@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "Настройки",
+      "groups": {
+         "navigation": "Навигация",
+         "general": "Общие",
+         "efb": "EFB",
+         "map": "Карта",
+         "mapDisplay": "Отображение карты",
+         "data": "Данные"
+      },
+      "categories": {
+         "general": "Общие",
+         "panel": "Панель",
+         "legs": "Участки",
+         "marker": "Маркер",
+         "tablet": "Планшет",
+         "layers": "Слои",
+         "record": "Запись"
+      },
+      "warnings": {
+         "title": "Внимание !",
+         "resizeHint1": "Если кнопки изменения размера недоступны из-за слишком маленького интерфейса,",
+         "resizeHint2": "Ctrl+Shift+щелчок правой кнопкой по EFB, чтобы вернуть размер по умолчанию.",
+         "recordsLost1": "Вы потеряете все записи полётов",
+         "recordsLost2": "Вы хотите продолжить ?",
+         "ok": "ОК",
+         "confirm": "Да, продолжить",
+         "cancel": "Отмена"
+      },
+      "general": {
+         "language": "Язык"
+      },
+      "navigation": {
+         "margin": "Запас",
+         "marginDescription": "Считать зону AZBA активной {{range}} до её фактического времени начала.",
+         "speed": "Скорость",
+         "speedDescription": "Задаёт крейсерскую скорость воздушного судна по умолчанию при построении нового маршрута навигации.",
+         "speedError": "Введите числовое значение !"
+      },
+      "colorPicker": {
+         "red": "Красный:",
+         "green": "Зелёный:",
+         "blue": "Синий:",
+         "alpha": "Альфа:"
+      },
+      "item": {
+         "undo": "Отменить"
+      },
+      "efb": {
+         "enabled": "Включено",
+         "enabledDescription": "Включает или отключает настройки изменения размера панели EFB.",
+         "captionBar": "Заголовок EFB",
+         "captionBarDescription": "Показывать заголовок EFB.",
+         "xOffset": "Смещение x",
+         "xOffsetDescription": "Задаёт смещение X панели EFB в процентах от доступной области.",
+         "yOffset": "Смещение y",
+         "yOffsetDescription": "Задаёт смещение Y панели EFB в процентах от доступной области.",
+         "width": "Ширина",
+         "widthDescription": "Задаёт ширину панели EFB в процентах от размера по умолчанию.",
+         "height": "Высота",
+         "heightDescription": "Задаёт высоту панели EFB в процентах от размера по умолчанию.",
+         "dpiScale": "Масштаб DPI",
+         "dpiScaleDescription": "Настраивает масштаб DPI приложения VfrNav.",
+         "menuDpiScale": "Масштаб DPI меню",
+         "menuDpiScaleDescription": "Настраивает масштаб DPI левой панели меню.",
+         "border": "Рамка EFB",
+         "borderDescription": "Настраивает размер рамки EFB."
+      },
+      "map": {
+         "sections": {
+            "airports": "Аэродромы",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "Топографические",
+            "world": "Мир",
+            "cheat": "Читы",
+            "visibility": "Видимость"
+         },
+         "layers": {
+            "airports": "Использовать слой аэродромов",
+            "hardRunway": "- Аэродромы с твёрдой ВПП",
+            "softRunway": "- Аэродромы с мягкой ВПП",
+            "private": "- Частные / военные аэродромы",
+            "helipads": "- Вертолётные площадки",
+            "waterRunway": "- Гидроаэродромы",
+            "azba": "Использовать слой AZBA Франция (sia)",
+            "oaci": "Использовать слой OACI Франция (geoportal)",
+            "germany": "Использовать слой DFS Германия (secais).",
+            "openAip": "Использовать слой Open Aip (отключён: до оптимизации).",
+            "openFlight": "Использовать слой Open Flight.",
+            "openFlightBase": "Использовать базовый слой Open Flight (фон).",
+            "usSectional": "Использовать sectional-слои США (iflightplanner).",
+            "usIfrHigh": "Использовать слои IFR high США (iflightplanner).",
+            "usIfrLow": "Использовать слои IFR low США (iflightplanner).",
+            "openTopo": "Использовать слой Open Topo.",
+            "mapForFree": "Использовать слой Map for free.",
+            "google": "Использовать слой Google Maps.",
+            "openStreet": "Использовать слой Open Street Map.",
+            "plane": "Использовать слой самолёта (показывает положение воздушного судна на карте)."
+         },
+         "visibilityHint": "Задаёт уровни масштаба, при которых слой отображается на карте. При уменьшении масштаба за пределами этого диапазона слой скрывается.",
+         "zoom": {
+            "airports": "Аэродромы",
+            "azba": "AZBA Франция",
+            "oaci": "OACI Франция",
+            "germany": "DFS Германия",
+            "usSectional": "Sectional США",
+            "usIfrHigh": "IFR high США",
+            "usIfrLow": "IFR low США",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight base",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "Самолёт"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "Активный верхний цвет",
+         "activeHighColorDescription": "Задаёт цвет слоя AZBA (активный верхний).",
+         "activeLowColor": "Активный нижний цвет",
+         "activeLowColorDescription": "Задаёт цвет слоя AZBA (активный нижний).",
+         "inactiveHighColor": "Неактивный верхний цвет",
+         "inactiveHighColorDescription": "Задаёт цвет слоя AZBA (неактивный верхний).",
+         "inactiveLowColor": "Неактивный нижний цвет",
+         "inactiveLowColorDescription": "Задаёт цвет слоя AZBA (неактивный нижний).",
+         "textSize": "Размер текста",
+         "textSizeDescription": "Задаёт границы размера текста участков навигации.",
+         "borderSize": "Размер обводки",
+         "borderSizeDescription": "Задаёт размер обводки текста участков навигации.",
+         "textColor": "Цвет текста",
+         "textColorDescription": "Задаёт цвет текста участков навигации.",
+         "borderColor": "Цвет обводки",
+         "borderColorDescription": "Задаёт цвет обводки текста участков навигации.",
+         "markerSize": "Размер",
+         "markerSizeDescription": "Задаёт размер маркера участков навигации.",
+         "markerAlt": "Маркер"
+      },
+      "tablet": {
+         "shortcut": "Сочетание клавиш планшета",
+         "shortcutDescription": "Захватите новое сочетание, чтобы изменить глобальное переключение 3D-планшета EFB (скрыть/показать) для всех воздушных судов.",
+         "currentShortcut": "Текущее сочетание:",
+         "pressShortcut": "Нажмите сочетание (Esc для отмены)",
+         "captureShortcut": "Захватить сочетание",
+         "resetShortcut": "Сбросить на Ctrl+T",
+         "applyingShortcut": "Применение сочетания...",
+         "joystick": "Кнопка джойстика для планшета",
+         "joystickDescription": "Захватите кнопку джойстика в полёте, чтобы изменить глобальное переключение 3D-планшета EFB (скрыть/показать) для всех воздушных судов.",
+         "currentButton": "Текущая кнопка:",
+         "notAssigned": "Не назначена",
+         "captureJoystick": "Захватить кнопку джойстика",
+         "cancelCapture": "Отменить захват",
+         "removeJoystick": "Удалить кнопку джойстика",
+         "pressJoystick": "Нажмите и отпустите кнопку джойстика в течение 8 секунд...",
+         "updatingJoystick": "Обновление привязки джойстика...",
+         "error": {
+            "shortcutTimeout": "Истекло время применения сочетания.",
+            "invalidKey": "Используйте букву или цифру вместе с Ctrl, Shift или Alt.",
+            "missingModifier": "Включите Ctrl, Shift или Alt в сочетание.",
+            "joystickTimeout": "Истекло время связи с модулем джойстика. Попробуйте захватить снова."
+         }
+      },
+      "data": {
+         "cleanup": "Очистка",
+         "cleanupDescription": "Очистка сохранённых данных. Используйте этот параметр, чтобы удалить все записи полётов, сохранённые в симуляторе. Используйте его при любых проблемах с данными записей полётов (например, повреждённая запись или «Cloud save error» из-за того, что предыдущая версия не удалила данные должным образом).",
+         "cleanupButton": "Удалить записи полётов"
+      }
+   },
+   "app": {
+      "loading": "Загрузка...",
+      "icon": {
+         "map": "Карта",
+         "navLog": "Навигационный журнал",
+         "charts": "Схемы",
+         "settings": "Настройки",
+         "credits": "Авторы"
+      },
+      "error": {
+         "fileNotFound": "Файл не найден",
+         "fileRetrievalTimedOut": "Истекло время получения файла",
+         "serverNotConnected": "Сервер не подключён"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "записи",
+         "flightPlan": "план полёта",
+         "layers": "слои"
+      },
+      "flash": {
+         "startDrawing": "Начните рисовать !"
+      },
+      "search": {
+         "icao": "ICAO:"
+      },
+      "layer": {
+         "plane": {
+            "label": "слой самолёта"
+         },
+         "airports": {
+            "label": "слой аэродромов"
+         },
+         "azba": {
+            "label": "слой azba"
+         },
+         "oaci": {
+            "label": "слой oaci"
+         },
+         "dsf": {
+            "label": "слой dsf"
+         },
+         "openflightmaps": {
+            "label": "слой openflightmaps"
+         },
+         "openflightmapsBase": {
+            "label": "базовый слой openflightmaps"
+         },
+         "sectional": {
+            "label": "sectional-слой"
+         },
+         "mapForFree": {
+            "label": "слой map for free"
+         },
+         "google": {
+            "label": "слой google"
+         },
+         "openTopo": {
+            "label": "слой open topo"
+         },
+         "ifrLow": {
+            "label": "слой IFR low"
+         },
+         "ifrHigh": {
+            "label": "слой IFR high"
+         },
+         "osm": {
+            "label": "слой osm"
+         }
+      },
+      "server": {
+         "connected": "{{name}} подключён",
+         "disconnected": "{{name}} отключён",
+         "name": "Сервер"
+      },
+      "layers": {
+         "title": "Слои"
+      },
+      "nav": {
+         "title": "Навигации",
+         "create": "Создать",
+         "import": "Импорт",
+         "export": "Экспорт",
+         "item": {
+            "edit": "изменить",
+            "delete": "удалить"
+         }
+      },
+      "records": {
+         "title": "Записи",
+         "reset": "отменить",
+         "item": {
+            "edit": "изменить",
+            "delete": "удалить"
+         },
+         "toolbar": {
+            "scale": "Масштаб 1:{{scale}}",
+            "range": "Диапазон {{min}}% - {{max}}%",
+            "offset": "Смещение ({{value}})",
+            "rules": "Правила {{rule1}} {{rule2}}",
+            "slopes": "Уклоны {{slope1}}° {{slope2}}°",
+            "touchdown": "Касание",
+            "groundLayer": "Слой земли"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "Хранилище настроек не инициализировано"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "Открыть",
+         "removeDocument": "удалить документ"
+      },
+      "popup": {
+         "cancel": "Отмена",
+         "download": "Скачать",
+         "loading": "загрузка",
+         "name": "Название",
+         "notImplemented": "Пока не реализовано !",
+         "pageNameFile": "Название страницы для этого PDF (по умолчанию: имя файла)",
+         "pageNameIcao": "Название страницы для этого PDF (по умолчанию: код ICAO)",
+         "serverNotConnected": "Сервер не подключён !",
+         "source": "Источник",
+         "unknownSource": "Неизвестный тип источника"
+      },
+      "source": {
+         "enterIcao": "Введите код OACI",
+         "error": {
+            "icaoCode": "Код ICAO должен иметь вид LF** (только Франция)",
+            "invalidPath": "Неверный путь"
+         },
+         "notImplemented": "пока не реализовано !",
+         "pdfFileFilter": "Файл PDF",
+         "selectFile": "Выберите файл для загрузки",
+         "tabs": {
+            "local": "Локальные",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "Атмосферные фронты"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "Условия использования"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "Отмена",
+         "done": "Готово",
+         "edit": "Изменить",
+         "export": "Экспорт",
+         "import": "Импорт",
+         "ok": "Ок",
+         "upload": "Загрузить",
+         "validate": "Проверить"
+      },
+      "deviation": {
+         "preset": {
+            "title": "Предустановка девиации"
+         },
+         "title": "Девиация компаса"
+      },
+      "empty": {
+         "description": "Нарисуйте маршрут на карте, чтобы включить редактирование связанного навигационного журнала.",
+         "title": "Маршрут навигации пуст."
+      },
+      "export": {
+         "deviation": "Девиация",
+         "fileType": "Навигационный журнал",
+         "fuelConsumption": "Расход топлива",
+         "namePlaceholder": "название",
+         "title": "Экспорт навигационного журнала"
+      },
+      "fuel": {
+         "oat": "OAT {{value}} :",
+         "preset": {
+            "baseConsumption": "Базовый расход:",
+            "title": "Предустановка топлива"
+         },
+         "title": "Расход топлива",
+         "unit": {
+            "gallon": "Галлон",
+            "liter": "Литр"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "Выс.",
+            "dataset": "данные",
+            "deviation": "Дев",
+            "fuel": "Топливо",
+            "mh": "MH",
+            "thrust": "Тяга",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "Произошла ошибка, не удалось импортировать навигационный журнал !",
+            "title": "Ошибка"
+         }
+      },
+      "legend": {
+         "ata": "ATA: ",
+         "ataFull": "Фактическое время прибытия",
+         "ch": "CH: ",
+         "chFull": "Компасный курс",
+         "estFuelFull": "Расчётный уровень топлива к концу участка",
+         "estFuelHint": "(По последнему вводу / топливу при вылете)",
+         "eta": "ETA: ",
+         "etaFull": "Расчётное время прибытия",
+         "ete": "ETE: ",
+         "eteFull": "Расчётное время в пути",
+         "fuel": "Топливо: ",
+         "fuelFull": "Уровень топлива к концу участка",
+         "gs": "GS: ",
+         "gsFull": "Путевая скорость",
+         "ias": "IAS: ",
+         "iasFull": "Приборная скорость",
+         "mh": "MH: ",
+         "mhFull": "Магнитный курс",
+         "oat": "OAT: ",
+         "oatFull": "Температура наружного воздуха",
+         "obs": "OBS: ",
+         "obsFull": "Селектор азимута VOR",
+         "var": "VAR: ",
+         "varFull": "Магнитное склонение"
+      },
+      "mode": {
+         "enroute": "На маршруте",
+         "full": "Полный",
+         "remarks": "Примечания",
+         "vor": "VOR",
+         "weather": "Погода"
+      },
+      "nav": {
+         "after": "После: ",
+         "consoOffset": "Поправка расхода: ",
+         "departureTime": "Время вылета: ",
+         "loadedFuel": "Заправленное топливо: ",
+         "none": "Нет",
+         "taxiConso": "Расход на руление: ",
+         "taxiDuration": "Время руления: ",
+         "timeOffset": "Смещение времени: "
+      },
+      "preset": {
+         "name": "Название предустановки:",
+         "none": "нет",
+         "simple": "простая",
+         "unsaved": "*не сохранено"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "Компас",
+            "fuel": "Топливо"
+         }
+      },
+      "table": {
+         "altitude": "Высота",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "Расст.",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "Топливо ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "Примечания",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR Ind/Част.",
+         "waypoint": "Точка маршрута",
+         "windDirVel": "Напр./Скорость ветра"
+      },
+      "tabs": {
+         "settings": "Настройки"
+      },
+      "title": "Навигационный журнал"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "Фиксация курса",
+         "positionLock": "Фиксация позиции"
+      },
+      "airport": {
+         "size": "Размер: {{width}} x {{length}}",
+         "elevation": "Превышение: {{value}}",
+         "direction": "Направление: {{value}}",
+         "latitude": "Широта: {{value}}",
+         "longitude": "Долгота: {{value}}",
+         "fuel1": "Топливо 1",
+         "fuel2": "Топливо 2",
+         "siaPdf": "PDF SIA",
+         "chartsDescription": "Загружает схемы из базы SIA и добавляет их на страницу PDF",
+         "download": "Скачать",
+         "altitude": "Высота",
+         "level": "Уровень",
+         "airport": "Аэродром",
+         "metar": "Metar",
+         "taf": "Taf",
+         "nearestAirport": "Ближайший аэродром",
+         "loading": "Загрузка...",
+         "tabFrequencies": "Частоты",
+         "tabTransitions": "Переходы",
+         "tabRunways": "ВПП",
+         "tabFuels": "Топливо",
+         "tabMetar": "Metar / Taf",
+         "tabCharts": "Схемы",
+         "towered": "с вышкой",
+         "notTowered": "без вышки",
+         "close": "Закрыть"
+      },
+      "airports": {
+         "helipad": "вертолётная площадка",
+         "airport": "аэродром",
+         "softAirport": "грунтовый аэродром",
+         "waterAirport": "гидроаэродром",
+         "militaryAirport": "военный аэродром"
+      },
+      "azba": {
+         "activity": "Активность",
+         "altitude": "Высота",
+         "upper": "Верхняя: {{value}}",
+         "lower": "Нижняя: {{value}}",
+         "info": "Инфо",
+         "close": "Закрыть"
+      },
+      "route": {
+         "newNav": "Новая навигация {{id}}",
+         "startMarker": "маркер начала",
+         "destinationMarker": "маркер назначения",
+         "intermediateMarker": "промежуточный маркер"
+      },
+      "openAip": {
+         "helipad": "вертолётная площадка"
+      },
+      "plane": {
+         "icon": "самолёт"
+      },
+      "records": {
+         "fetchCancelled": "Загрузка отменена",
+         "fetchTimeout": "Истекло время загрузки",
+         "profileTooltip": "AMSL: {{amsl}} ft\nAGL: {{agl}} ft\nHDG: {{hdg}}°\nВетер: {{wind}}kts @{{windDir}}°\n\nВертикальная скорость: {{vspeed}} ft/min\n",
+         "profileIas": "IAS: {{ias}} kts\n",
+         "profileTas": "TAS: {{tas}} kts\n",
+         "profileGs": "GS: {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "увеличить",
+         "zoomOut": "уменьшить",
+         "previousPage": "пред.",
+         "nextPage": "след."
+      },
+      "error": {
+         "siaFetch": "Ошибка загрузки SIA {{icao}}: {{status}}"
+      }
+   }
+}

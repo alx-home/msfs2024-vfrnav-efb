@@ -35,6 +35,9 @@ public:
    Value<bool, Settings, "CareerNoticeDismissed">         career_notice_dismissed_;
    Value<bool, Settings, "RestartNoticeDismissed">        restart_notice_dismissed_;
 
+   Value<std::string, Settings, "Lang">     lang_;
+   Value<std::size_t, Settings, "LangDate"> lang_date_;
+
    static constexpr Values VALUES{
      &Settings::launch_mode_,
      &Settings::community_,
@@ -46,6 +49,8 @@ public:
      &Settings::server_port_,
      &Settings::career_notice_dismissed_,
      &Settings::restart_notice_dismissed_,
+     &Settings::lang_,
+     &Settings::lang_date_,
    };
    static constexpr KeysPtr<> KEYS{};
 };

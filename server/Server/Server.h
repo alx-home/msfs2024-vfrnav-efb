@@ -115,6 +115,10 @@ struct Server : public MessageQueue<true> {
    void HandleDefaultDeviationPreset(std::size_t id, ws::Message&& message);
    void HandleGetDeviationPresets(std::size_t id);
 
+   void HandleSetLang(ws::Message&& message);
+   void HandleGetLang(std::size_t id, ws::Message&& message);
+   void HandleWatchLang(std::size_t id, ws::Message&& message);
+
    using tcp         = boost::asio::ip::tcp;
    using io_context  = boost::asio::io_context;
    using boost_error = boost::system::error_code;

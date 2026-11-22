@@ -23,8 +23,12 @@ namespace ws::msg {
 struct GetFuel {
    bool header_{true};
 
+   std::size_t id_{};
+
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FUEL__", &GetFuel::header_},
+
+     js::_{"id", &GetFuel::id_},
    };
 };
 
@@ -41,12 +45,14 @@ struct Tank {
 struct Fuel {
    bool header_{true};
 
-   std::vector<Tank> tanks_{};
+   std::size_t       id_{};
+   std::vector<Tank> result_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FUEL__", &Fuel::header_},
 
-     js::_{"tanks", &Fuel::tanks_},
+     js::_{"id", &Fuel::id_},
+     js::_{"result", &Fuel::result_},
    };
 };
 

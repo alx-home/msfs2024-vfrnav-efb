@@ -22,19 +22,27 @@ namespace ws::msg {
 struct GetATCId {
    bool header_{true};
 
+   std::size_t id_{0};
+
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_ATC_ID__", &GetATCId::header_},
+
+     js::_{"id", &GetATCId::id_}
    };
 };
 
 struct ATCId {
    bool header_{true};
 
+   std::size_t id_{0};
+
    std::string value_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__ATC_ID_RESPONSE__", &ATCId::header_},
-     js::_{"value", &ATCId::value_},
+
+     js::_{"id", &ATCId::id_},
+     js::_{"result", &ATCId::value_},
    };
 };
 

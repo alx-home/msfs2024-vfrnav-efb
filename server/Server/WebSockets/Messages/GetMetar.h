@@ -24,6 +24,7 @@ namespace ws::msg {
 struct GetMetar {
    bool header_{true};
 
+   std::size_t id_{};
    std::string icao_{};
    double      lat_{};
    double      lon_{};
@@ -31,15 +32,14 @@ struct GetMetar {
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_METAR__", &GetMetar::header_},
 
+     js::_{"id", &GetMetar::id_},
      js::_{"icao", &GetMetar::icao_},
      js::_{"lat", &GetMetar::lat_},
      js::_{"lon", &GetMetar::lon_},
    };
 };
 
-struct Metar {
-   bool header_{true};
-
+struct MetarResult {
    std::optional<std::string> metar_{};
    std::optional<std::string> taf_{};
    std::optional<std::string> local_metar_{};
@@ -48,14 +48,26 @@ struct Metar {
    std::string                icao_{};
 
    static constexpr js::Proto PROTOTYPE{
+     js::_{"metar", &MetarResult::metar_},
+     js::_{"taf", &MetarResult::taf_},
+     js::_{"localMetar", &MetarResult::local_metar_},
+     js::_{"localTaf", &MetarResult::local_taf_},
+     js::_{"cavok", &MetarResult::cavok_},
+     js::_{"icao", &MetarResult::icao_},
+   };
+};
+
+struct Metar {
+   bool header_{true};
+
+   std::size_t id_{};
+   MetarResult result_{};
+
+   static constexpr js::Proto PROTOTYPE{
      js::_{"__METAR__", &Metar::header_},
 
-     js::_{"metar", &Metar::metar_},
-     js::_{"taf", &Metar::taf_},
-     js::_{"localMetar", &Metar::local_metar_},
-     js::_{"localTaf", &Metar::local_taf_},
-     js::_{"cavok", &Metar::cavok_},
-     js::_{"icao", &Metar::icao_},
+     js::_{"id", &Metar::id_},
+     js::_{"result", &Metar::result_},
    };
 };
 

@@ -14,6 +14,7 @@
  */
 
 import { Color } from "@shared/Settings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 import { PropsWithChildren, useCallback } from "react";
 import { Legend } from "./Legend";
 import { Items } from "./Items";
@@ -26,6 +27,7 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
    category: string,
    setColor: (_setter: (_old: Color) => Color) => void
 }>) => {
+   const { t } = useTranslation();
    const setRed = useCallback((value: number) => {
       setColor((old) => ({ ...old, red: value }))
    }, [setColor]);
@@ -50,7 +52,7 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
          onChange={setRed}
       >
          <div className="flex flex-row w-20">
-            Red:
+            {t('settings.colorPicker.red')}
          </div>
       </Slider>
       <Slider className="max-w-3xl"
@@ -60,7 +62,7 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
          onChange={setGreen}
       >
          <div className="flex flex-row w-20">
-            Green:
+            {t('settings.colorPicker.green')}
          </div>
       </Slider>
       <Slider className="max-w-3xl"
@@ -70,7 +72,7 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
          onChange={setBlue}
       >
          <div className="flex flex-row w-20">
-            Blue:
+            {t('settings.colorPicker.blue')}
          </div>
       </Slider>
       <Slider className="max-w-3xl"
@@ -79,7 +81,7 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
          value={value.alpha}
          onChange={setAlpha}>
          <div className="flex flex-row w-20">
-            Alpha:
+            {t('settings.colorPicker.alpha')}
          </div>
       </Slider>
    </Items>

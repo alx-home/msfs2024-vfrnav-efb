@@ -14,6 +14,8 @@
  */
 
 #include "Base64Utils.h"
+#include "main.h"
+#include "Messages/Lang.h"
 #include "Messages/Messages.h"
 #include "../Server.h"
 #include "Messages/Records.h"
@@ -83,7 +85,7 @@ Server::EFBWebSocket::~EFBWebSocket() {
 
 void
 Server::EFBWebSocket::VDispatchMessage(std::size_t id, ws::Message&& message) {
-   (void)server_.Dispatch([self = shared_from_this(), id, message = std::move(message)]() mutable {
+   server_.Dispatch([self = shared_from_this(), id, message = std::move(message)]() mutable {
       self->VSendMessage(id, std::move(message));
    });
 }
@@ -97,7 +99,7 @@ Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
       ) {
          // @todo
       } else if (std::holds_alternative<ws::msg::GetEFBState>(message)) {
-         (void)server_.Dispatch([self = shared_from_this(), id = id]() {
+         server_.Dispatch([self = shared_from_this(), id = id]() {
             if (
               auto const message_handler = self->server_.message_handlers_.find(id);
               message_handler != self->server_.message_handlers_.end()
@@ -108,7 +110,7 @@ Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
             }
          });
       } else if (std::holds_alternative<ws::msg::GetServerState>(message)) {
-         (void)server_.Dispatch([self = shared_from_this(), id = id]() {
+         server_.Dispatch([self = shared_from_this(), id = id]() {
             if (
               auto const message_handler = self->server_.message_handlers_.find(id);
               message_handler != self->server_.message_handlers_.end()
@@ -146,7 +148,7 @@ Server::EFBWebSocket::Stop() noexcept(false) {
          self->ws_.close({}, ec);
       }
 
-      std::lock_guard lock{mutex};
+      std::scoped_lock lock{mutex};
       closed = true;
       cv.notify_all();
    });
@@ -181,6 +183,19 @@ Server::EFBWebSocket::Start() noexcept(false) {
       } else {
          // EFB MSFS App
          self->server_.efb_connected_ = true;
+
+         // The EFB keeps its own copy of the language: push ours so that a reconnection
+         // cannot leave it on a stale value (last-write-wins on its side).
+         if (self->server_.main_.HasLang()) {
+            self->VSendMessage(
+              1,
+              ws::msg::lang::GetLangResponse{
+                .id_     = 0,
+                .result_ = self->server_.main_.GetLang(),
+                .date_   = self->server_.main_.GetLangDate()
+              }
+            );
+         }
 
          self->VSendMessage(1, ws::msg::GetRecords{});
 
@@ -220,7 +235,7 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
          std::cerr << "Read error: " << ec.message() << std::endl;
       }
 
-      (void)server_.Dispatch([self = shared_from_this()]() {
+      server_.Dispatch([self = shared_from_this()]() {
          if (self->web_browser_) {
             for (auto it = self->server_.web_sockets_.begin();
                  it != self->server_.web_sockets_.end();
@@ -244,7 +259,7 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
    std::string data{it, it + n};
    buffer_.consume(n);
 
-   (void)poll_.Dispatch([this, data = std::move(data)]() mutable {
+   poll_.Dispatch([this, data = std::move(data)]() mutable {
       try {
          auto message = js::Parse<ws::Proxy>(data);
 
@@ -264,11 +279,23 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
             server_.HandleDefaultDeviationPreset(my_id_, std::move(message.content_));
          } else if (std::holds_alternative<ws::msg::dev::GetPresets>(message.content_)) {
             server_.HandleGetDeviationPresets(my_id_);
+         } else if (std::holds_alternative<ws::msg::lang::GetLang>(message.content_)) {
+            server_.HandleGetLang(my_id_, std::move(message.content_));
+         } else if (std::holds_alternative<ws::msg::lang::WatchLang>(message.content_)) {
+            server_.HandleWatchLang(my_id_, std::move(message.content_));
+         } else if (std::holds_alternative<ws::msg::lang::SetLang>(message.content_)) {
+            server_.HandleSetLang(std::move(message.content_));
+         } else if (std::holds_alternative<ws::msg::lang::GetLangResponse>(message.content_)) {
+            assert(message.id_ == 1);
+            auto const& response = std::get<ws::msg::lang::GetLangResponse>(message.content_);
+            server_.HandleSetLang(ws::msg::lang::SetLang{
+              .value_ = response.result_, .date_ = response.date_
+            });
          } else if (std::holds_alternative<ws::msg::GetEFBState>(message.content_)) {
             assert(message.id_ != 2);
             assert(message.id_ != 1);
 
-            (void)server_.Dispatch([self = shared_from_this(), id = my_id_]() {
+            server_.Dispatch([self = shared_from_this(), id = my_id_]() {
                self->VSendMessage(id, ws::msg::EFBState{.state_ = self->server_.efb_connected_});
             });
          } else if (std::holds_alternative<ws::msg::GetServerState>(message.content_)) {
@@ -292,7 +319,7 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
               .Then([self   = shared_from_this(),
                      id     = message.id_,
                      req_id = msg.id_](std::string const& path) {
-                 (void)self->server_.Dispatch([self = std::move(self), id, req_id, path]() {
+                 self->server_.Dispatch([self = std::move(self), id, req_id, path]() {
                     self->VSendMessage(id, ws::msg::OpenFileResponse{.id_ = req_id, .path_ = path});
                     std::shared_lock lock{self->mutex_};
                     --self->promises_;
@@ -339,7 +366,7 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
 
             if (message.id_ == 1) {
                // Broadcast
-               (void)server_.Dispatch(
+               server_.Dispatch(
                  [&server = server_, my_id = my_id_, message = std::move(message)]() {
                     for (auto const message_handler : server.message_handlers_) {
                        if (message_handler.first != my_id) {
@@ -349,7 +376,7 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
                  }
                );
             } else {
-               (void)server_.Dispatch(
+               server_.Dispatch(
                  [&server = server_, my_id = my_id_, message = std::move(message)]() {
                     if (
                       auto const message_handler = server.message_handlers_.find(message.id_);

@@ -13,8 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { messageHandler } from "@Settings/SettingsStore";
 import { EfbState, ServerState } from "@shared/Server";
+import { messageHandler } from "@shared/MessageHandler";
 import { useEffect, useState } from "react"
 
 export const useServer = () => {
@@ -26,7 +26,12 @@ export const useServer = () => {
             setConnected(message.state);
          };
          messageHandler.subscribe("__SERVER_STATE__", onStateChanged);
-         messageHandler.send({ "__GET_SERVER_STATE__": true });
+
+         try {
+            messageHandler.send({ "__GET_SERVER_STATE__": true }, false);
+         } catch {
+            setConnected(false);
+         }
 
          return () => messageHandler.unsubscribe("__SERVER_STATE__", onStateChanged);
       } else {
@@ -56,7 +61,12 @@ export const useEFBServer = () => {
             setConnected(message.state);
          };
          messageHandler.subscribe("__EFB_STATE__", onStateChanged);
-         messageHandler.send({ "__GET_EFB_STATE__": true });
+
+         try {
+            messageHandler.send({ "__GET_EFB_STATE__": true }, false);
+         } catch {
+            setConnected(false);
+         }
 
          return () => messageHandler.unsubscribe("__EFB_STATE__", onStateChanged);
       }

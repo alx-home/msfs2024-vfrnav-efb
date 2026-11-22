@@ -33,6 +33,13 @@
 
 using MainPool = promise::Pool<50>;
 
+// A language selection, stamped with its creation date so that concurrent or
+// replayed selections can be resolved with a last-write-wins policy.
+struct LangUpdate {
+   std::string value_{};
+   std::size_t date_{};
+};
+
 class Main
    : public win32::SystemTray
    , public MainPool {
@@ -51,6 +58,12 @@ public:
 
    void OpenSettings();
    void CloseSettings();
+
+   std::string          GetLang() const;
+   std::size_t          GetLangDate() const;
+   bool                 HasLang() const;
+   WPromise<LangUpdate> WatchLang();
+   void                 SetLang(std::string lang, std::size_t date);
 
    void OpenTaskbar() const;
    void CloseTaskbar() const;
@@ -84,6 +97,13 @@ private:
 
    CVPromise         terminate_promise_{};
    std::atomic<bool> terminated_{false};
+
+   std::mutex watch_lang_promises_mutex_;
+   struct WatchLangPromise {
+      std::shared_ptr<promise::Resolve<LangUpdate>> resolve_;
+      std::shared_ptr<promise::Reject>              reject_;
+   };
+   std::vector<WatchLangPromise> watch_lang_promises_{};
 
    // Must be before windows to resolve every promises
    ::SimConnect sim_connect_{*this};
