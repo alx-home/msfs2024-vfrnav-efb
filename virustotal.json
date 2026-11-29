@@ -1,9 +1,9 @@
 {
-  "checkedAt": "2026-11-29T07:44:09.195Z",
+  "checkedAt": "2026-11-29T20:43:37.405Z",
   "files": {
     "05156db823f6adebea8c37fada0161db9ab8cbb0d1549cf8266bdc7855d91b6d": {
-      "analyzedAt": "2026-11-15T13:33:13.000Z",
-      "score": "1 / 71",
+      "analyzedAt": "2026-11-29T02:49:15.000Z",
+      "score": "1 / 68",
       "vendors": [
         {
           "name": "Bkav",
