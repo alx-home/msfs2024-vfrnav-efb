@@ -15,7 +15,7 @@
 
 import { OlLayer, OlLayerProp } from "./OlLayer";
 import { useCallback, useEffect, useMemo, useRef, memo, useState } from 'react';
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { useSettings } from "@Settings/SettingsStore";
 import { Point } from "ol/geom";
 import { fromLonLat, toLonLat } from "ol/proj";
 import VectorSource from "ol/source/Vector";
@@ -25,7 +25,7 @@ import Style from "ol/style/Style";
 import VectorLayer from "ol/layer/Vector";
 
 
-import { AirportFacility, Facilities, Facility } from "@shared/Facilities";
+import { AirportFacility } from "@shared/Facilities";
 import { Interactive, useMapSubSettings } from "@pages/Map/MapSettings";
 import { AirportPopup } from "./AirportPopup";
 import { Coordinate } from "ol/coordinate";
@@ -36,6 +36,7 @@ import WaterAirportsImg from '@efb-images/waterairport.svg';
 import MilitaryAirportImg from '@efb-images/militaryAirport.svg';
 import HelipadImg from '@efb-images/helipad.svg';
 import { useEvent } from "react-use-event-hook";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const AirportsLayer = memo(function AirportsLayer({
   opacity,
@@ -47,6 +48,7 @@ export const AirportsLayer = memo(function AirportsLayer({
 }: OlLayerProp & {
   opacity?: number
 }) {
+  const { t } = useTranslation();
   const setPopup = useSettings(settings => settings.setPopup);
   const airports = useSettings(settings => settings.airports);
   const { map, registerMouseEnd, unregisterMouseEnd } = useMapSubSettings(settings => ({
@@ -110,8 +112,8 @@ export const AirportsLayer = memo(function AirportsLayer({
   }, [airports]);
 
 
-  const updateLayerEvent = useEvent((facilities: Facilities) => {
-    const missingFacilities = new Map(facilities.facilities.map(facility => [facility.substring(1).trim(), facility]));
+  const updateLayerEvent = useEvent((facilities: string[]) => {
+    const missingFacilities = new Map(facilities.map(facility => [facility.substring(1).trim(), facility]));
     vectorSource.removeFeatures(vectorSource.getFeatures().filter(feature => {
       const info = feature.get('info') as AirportFacility;
 
@@ -180,81 +182,47 @@ export const AirportsLayer = memo(function AirportsLayer({
     source: vectorSource
   }) as VectorLayer & Interactive, [vectorSource]);
 
-  useEffect(() => {
-    const token = {
-      current: 0
-    };
-    const facilityCB: {
-      current: ((_facility: Facility) => void) | undefined;
-    } = {
-      current: undefined
-    };
 
-    const onGetFacilities = (facilities: Facilities) => {
-      ++token.current;
-      const currentToken = token.current;
+  const token = useRef(0);
+  const onGetFacilities = useEvent(async (facilities: string[]) => {
+    const currentToken = ++token.current;
 
-      if (facilityCB.current) {
-        messageHandler.unsubscribe("__FACILITY__", facilityCB.current);
+    // The list contains the facilities that are missing and need to be requested from the main process.
+    const missingFacilities = updateLayerEvent(facilities);
+
+    const promises: Promise<void>[] = [];
+
+    for (const icao of missingFacilities.values()) {
+      if (token.current !== currentToken) {
+        break;
       }
 
-      // The list contains the facilities that are missing and need to be requested from the main process.
-      const missingFacilities = updateLayerEvent(facilities);
-
-      let nextChunk = 0;
-      const getNext = () => {
-        // We send the requests in chunks of 10 to avoid sending too many requests at the same time, which can cause stutters.
-
-        if (nextChunk > 0) {
-          --nextChunk;
-        }
-
-        // If we have already sent all the requests for the current chunk, we send the next chunk.
-        if (nextChunk === 0) {
-          for (const icao of missingFacilities.values()) {
-            if (nextChunk >= 10) {
-              break;
-            }
-
-            ++nextChunk;
-            if (icao) {
-              messageHandler.send({
-                __GET_FACILITY__: true,
-                icao
-              });
-            }
+      if (icao) {
+        promises.push(window.getFacility(icao).then(data => {
+          if (token.current !== currentToken) {
+            return;
           }
-        }
-      };
 
-      facilityCB.current = (message: Facility) => {
-        // We check if the token is still the same, which means that we are still in the same update cycle. 
-        // If it's not, it means that we have already received a new list of facilities and we should ignore this one.
-        if (currentToken === token.current) {
-          const facility = JSON.parse(message.data) as AirportFacility;
+          const facility = JSON.parse(data) as AirportFacility;
 
           if (missingFacilities.has(facility.icao)) {
             missingFacilities.delete(facility.icao);
             addFacilityEvent(facility);
-            getNext();
           }
+        }));
+
+        // We limit the number of concurrent requests to 10 to avoid overwhelming the main process.
+        if (promises.length >= 10) {
+          await Promise.all(promises);
+          promises.length = 0; // Clear the promises array after awaiting them
         }
-      };
-      messageHandler.subscribe("__FACILITY__", facilityCB.current);
-
-      getNext();
-    };
-
-    messageHandler.subscribe("__FACILITIES__", onGetFacilities)
-    return () => {
-      messageHandler.unsubscribe("__FACILITIES__", onGetFacilities);
-      ++token.current;
-
-      if (facilityCB.current) {
-        messageHandler.unsubscribe("__FACILITY__", facilityCB.current);
       }
-    };
-  }, [addFacilityEvent, updateLayerEvent]);
+    }
+
+    if (promises.length > 0) {
+      await Promise.all(promises);
+    }
+  });
 
   useEffect(() => {
     const onMouseEnd = (coords: Coordinate) => {
@@ -268,24 +236,22 @@ export const AirportsLayer = memo(function AirportsLayer({
 
 
   useEffect(() => {
-    // We request the facilities around the current position. 
+    // We request the facilities around the current position.
     // The main process will respond with a list of facilities, which we will then display on the map.
-    messageHandler.send({
-      __GET_FACILITIES__: true,
 
-      lat: pos.lat,
-      lon: pos.lon
-    });
-  }, [addFacility, pos]);
+    window
+      .getFacilities(pos.lat, pos.lon)
+      .then(onGetFacilities);
+  }, [pos, onGetFacilities]);
 
   return <>
     <OlLayer key={"airports"} source={vectorLayer} opacity={opacity} order={order} active={active} minZoom={minZoom} maxZoom={maxZoom} clipAera={clipAera} />
     <div className="hidden">
-      <img ref={HelipadIcon} src={HelipadImg} alt='helipad' />
-      <img ref={AirportsIcon} src={AirportsImg} alt='airport' />
-      <img ref={SoftAirportsIcon} src={SoftAirportsImg} alt='soft airport' />
-      <img ref={WaterAirportsIcon} src={WaterAirportsImg} alt='water airport' />
-      <img ref={MilitaryAirportIcon} src={MilitaryAirportImg} alt='military airport' />
+      <img ref={HelipadIcon} src={HelipadImg} alt={t('layers.airports.helipad')} />
+      <img ref={AirportsIcon} src={AirportsImg} alt={t('layers.airports.airport')} />
+      <img ref={SoftAirportsIcon} src={SoftAirportsImg} alt={t('layers.airports.softAirport')} />
+      <img ref={WaterAirportsIcon} src={WaterAirportsImg} alt={t('layers.airports.waterAirport')} />
+      <img ref={MilitaryAirportIcon} src={MilitaryAirportImg} alt={t('layers.airports.militaryAirport')} />
     </div>
   </>
 });

@@ -71,5 +71,5 @@ export type PdfProcessed = {
 export const PdfProcessedRecord = GenRecord<PdfProcessed>({
    "__PDF_PROCESSED__": true,
 
-   id: 0
+   id: -1
 }, {});

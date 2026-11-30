@@ -45,7 +45,8 @@ struct Records {
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__RECORDS__", &Records::header_},
-     js::_{"value", &Records::records_},
+
+     js::_{"result", &Records::records_},
    };
 };
 
@@ -79,11 +80,13 @@ struct GetPlaneBlob {
    bool header_{true};
 
    std::size_t id_{};
+   std::size_t blob_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_PLANE_BLOB__", &GetPlaneBlob::header_},
 
      js::_{"id", &GetPlaneBlob::id_},
+     js::_{"blob", &GetPlaneBlob::blob_},
    };
 };
 

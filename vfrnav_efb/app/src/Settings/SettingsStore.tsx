@@ -22,10 +22,8 @@ import { useSIAPDF } from "./SiaPDF";
 
 import { AirportLayerOptions, Color, LayerSetting, SharedSettings, SharedSettingsRecord } from "@shared/Settings";
 import { deepEquals } from "@shared/Types";
-import { MessageHandler } from "@shared/MessageHandler";
 import { Src } from '@pages/Charts/ChartsPage';
 
-export const messageHandler = new MessageHandler();
 let settingsStore: StoreApi<GlobalSettings> | undefined;
 
 export const useSettings = <T,>(selector: (_settings: GlobalSettings) => T): T => {
@@ -51,6 +49,7 @@ const useLayer = (layer: keyof SharedSettings, sharedSettings: SharedSettings, s
     setMinZoom,
   }), [setActive, setEnabled, setMaxZoom, setMinZoom, layerSettings]);
 };
+
 
 const useAirportLayer = (sharedSettings: SharedSettings, setSharedSettings: Dispatch<SetStateAction<SharedSettings>>) => {
   const layer = useLayer('airports', sharedSettings, setSharedSettings);
@@ -236,22 +235,25 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
 
   useEffect(() => {
     if (!deepEquals(sharedSettings, lastSent)) {
-      messageHandler.send(sharedSettings);
+      window.setSettings(sharedSettings);
       setLastSent(sharedSettings);
     }
   }, [lastSent, sharedSettings]);
 
   useEffect(() => {
-    const onGetSettings = (settings: SharedSettings) => {
-      setLastSent(settings);
-      setSharedSettings(settings);
+    const ended = {
+      value: false
     };
+    window.getSettings!().then((settings: SharedSettings) => {
+      if (!ended.value) {
+        setLastSent(settings);
+        setSharedSettings(settings);
+      }
+    });
 
-    messageHandler.subscribe("__SETTINGS__", onGetSettings)
-    messageHandler.send({ __GET_SETTINGS__: true });
     return () => {
-      messageHandler.unsubscribe("__SETTINGS__", onGetSettings);
-    }
+      ended.value = true;
+    };
   }, []);
 
   useEffect(() => {

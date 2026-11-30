@@ -22,6 +22,7 @@
 #include "Registry/Registry.h"
 #include "Server/WebSockets/Messages/Messages.h"
 #include "WebSockets/Messages/Fuel.h"
+#include "WebSockets/Messages/Lang.h"
 #include "Window/template/Window.h"
 
 #include <utils/Scoped.h>
@@ -245,9 +246,30 @@ Server::Server(Main& main)
          Notify(GetState(lock), lock);
       }
    }} {
-   (void)Dispatch([this]() {
-      LoadFuelPresets();
+   struct Watcher {
+      std::unique_ptr<std::function<void()>> func{};
+   };
+   std::shared_ptr<Watcher> watcher = std::make_shared<Watcher>();
+   watcher->func                    = std::make_unique<std::function<void()>>([this, watcher] {
+      Dispatch([this, watcher = std::move(watcher)]() {
+         main_.WatchLang()
+           .Then([this, watcher = std::move(watcher)](LangUpdate const& lang) {
+              VDispatchMessage(
+                1,
+                ws::msg::lang::GetLangResponse{
+                  .id_ = 0, .result_ = lang.value_, .date_ = lang.date_
+                }
+              );
+              (*watcher->func)();
+           })
+           .Detach();
+      });
+   });
+   (*watcher->func)();
 
+   LoadFuelPresets();
+
+   Dispatch([this]() {
       auto&       registry            = registry::Get();
       auto const& default_fuel_preset = registry.alx_home_->settings_->default_fuel_preset_;
 
@@ -440,7 +462,7 @@ Server::LoadFuelPresets() {
 
 void
 Server::HandleFuelPresets(std::size_t id, ws::Message&& message) {
-   (void)Dispatch([this, id, message = std::move(message)]() {
+   Dispatch([this, id, message = std::move(message)]() {
       auto const& [_, fuel_presets] = std::get<ws::msg::fuel::Presets>(message);
 
       bool                            save = false;
@@ -538,7 +560,7 @@ Server::HandleFuelPresets(std::size_t id, ws::Message&& message) {
 
 void
 Server::HandleFuelCurve(std::size_t, ws::Message&& message) {
-   (void)Dispatch([this, message = std::move(message)]() {
+   Dispatch([this, message = std::move(message)]() {
       auto const& fuel_preset = std::get<ws::msg::fuel::Curves>(message);
 
       bool update = false;
@@ -572,7 +594,7 @@ Server::HandleFuelCurve(std::size_t, ws::Message&& message) {
 
 void
 Server::HandleDefaultFuelPreset(std::size_t, ws::Message&& message) {
-   (void)Dispatch([this, message = std::move(message)]() {
+   Dispatch([this, message = std::move(message)]() {
       auto const& default_fuel_preset = std::get<ws::msg::fuel::DefaultPreset>(message);
       if (
         this->default_fuel_preset_.name_.empty()
@@ -647,7 +669,7 @@ Server::LoadDeviationPresets() {
 
 void
 Server::HandleDeviationPresets(std::size_t id, ws::Message&& message) {
-   (void)Dispatch([this, id, message = std::move(message)]() {
+   Dispatch([this, id, message = std::move(message)]() {
       auto const& [_, dev_presets] = std::get<ws::msg::dev::Presets>(message);
 
       bool                            save = false;
@@ -745,7 +767,7 @@ Server::HandleDeviationPresets(std::size_t id, ws::Message&& message) {
 
 void
 Server::HandleDeviationCurve(std::size_t, ws::Message&& message) {
-   (void)Dispatch([this, message = std::move(message)]() {
+   Dispatch([this, message = std::move(message)]() {
       auto const& dev_preset = std::get<ws::msg::dev::Curve>(message);
 
       bool update = false;
@@ -778,7 +800,7 @@ Server::HandleDeviationCurve(std::size_t, ws::Message&& message) {
 
 void
 Server::HandleDefaultDeviationPreset(std::size_t, ws::Message&& message) {
-   (void)Dispatch([this, message = std::move(message)]() {
+   Dispatch([this, message = std::move(message)]() {
       auto const& default_dev_preset = std::get<ws::msg::dev::DefaultPreset>(message);
       if (
         this->default_deviation_preset_.name_.empty()
@@ -797,6 +819,53 @@ Server::HandleDefaultDeviationPreset(std::size_t, ws::Message&& message) {
 void
 Server::HandleGetDeviationPresets(std::size_t) {
    std::cerr << "shall not happen..." << std::endl;
+}
+
+void
+Server::HandleSetLang(ws::Message&& message) {
+   Dispatch([this, message = std::move(message)]() {
+      auto const& set_lang = std::get<ws::msg::lang::SetLang>(message);
+      this->main_.SetLang(set_lang.value_, set_lang.date_);
+   });
+}
+
+void
+Server::HandleGetLang(std::size_t id, ws::Message&& message) {
+   Dispatch([this, id = id, message = std::move(message)]() {
+      if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
+         it->second(
+           id,
+           ws::msg::lang::GetLangResponse{
+             .id_     = std::get<ws::msg::lang::GetLang>(message).id_,
+             .result_ = this->main_.GetLang(),
+             .date_   = this->main_.GetLangDate()
+           }
+         );
+      }
+   });
+}
+
+void
+Server::HandleWatchLang(std::size_t id, ws::Message&& message) {
+   Dispatch([this, id, message_id = std::get<ws::msg::lang::WatchLang>(message).id_]() {
+      main_.WatchLang()
+        .Then([id, this, message_id = std::move(message_id)](LangUpdate const& lang) {
+           Dispatch([this, id, lang, message_id = std::move(message_id)]() {
+              if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
+                 it->second(
+                   id,
+                   ws::msg::lang::GetLangResponse{
+                     .id_ = std::move(message_id), .result_ = lang.value_, .date_ = lang.date_
+                   }
+                 );
+              }
+           });
+        })
+        .Catch([](std::exception const& e) {
+           std::cerr << "Failed to watch lang: " << e.what() << std::endl;
+        })
+        .Detach();
+   });
 }
 
 bool
@@ -819,6 +888,12 @@ Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
       HandleDefaultDeviationPreset(id, std::move(message));
    } else if (std::holds_alternative<ws::msg::dev::GetPresets>(message)) {
       HandleGetDeviationPresets(id);
+   } else if (std::holds_alternative<ws::msg::lang::SetLang>(message)) {
+      HandleSetLang(std::move(message));
+   } else if (std::holds_alternative<ws::msg::lang::GetLang>(message)) {
+      HandleGetLang(id, std::move(message));
+   } else if (std::holds_alternative<ws::msg::lang::WatchLang>(message)) {
+      HandleWatchLang(id, std::move(message));
    } else if (efb_socket) {
       try {
          Dispatch([efb_socket, id, message = std::move(message)]() mutable {
@@ -829,7 +904,7 @@ Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
          return false;
       }
    } else if (std::holds_alternative<ws::msg::GetFacilities>(message)) {
-      (void)Dispatch([this, id, message = std::move(message)]() {
+      Dispatch([this, id, message = std::move(message)]() {
          if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
             // Cache latitude and longitude to send GetFacilities later when the server becomes
             // available
@@ -845,7 +920,7 @@ Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
 
 void
 Server::SetMessageHandler(std::size_t id, MessageHandler&& message_handler) {
-   (void)Dispatch([this, id, message_handler = std::move(message_handler)]() {
+   Dispatch([this, id, message_handler = std::move(message_handler)]() {
       auto const [handler, _] = message_handlers_.emplace(id, std::move(message_handler));
       assert(_);
 

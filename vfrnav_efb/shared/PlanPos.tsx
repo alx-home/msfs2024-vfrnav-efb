@@ -16,7 +16,7 @@
 import { GenRecord } from './Types';
 
 
-export type PlanePosContent = {
+export interface PlanePosContent {
   date: number,
   lat: number,
   lon: number,
@@ -31,16 +31,21 @@ export type PlanePosContent = {
   groundVelocity?: number,
 }
 
-export type PlanePos = {
+export interface PlanePos extends PlanePosContent {
   __PLANE_POS__: true,
-} & PlanePosContent;
+};
 
-export type PlaneBlob = {
+export interface PlaneBlobResult {
+  blob: number,
+  version?: number,
+  value: string // encoded PlanePosContent[]
+};
+
+export interface PlaneBlob {
   __PLANE_BLOB__: true,
 
   id: number,
-  version?: number,
-  value: string // encoded PlanePosContent[]
+  result: PlaneBlobResult
 };
 
 export const decodePlaneBlob = (blob: string, version: number): PlanePosContent[] => {
@@ -153,13 +158,18 @@ export const PlanePosContentRecord = GenRecord<PlanePosContent>({
 export const PlaneBlobRecord = GenRecord<PlaneBlob>({
   __PLANE_BLOB__: true,
 
-  id: 0,
-  value: ""
+  id: -1,
+  result: {
+    blob: -1,
+    value: ""
+  }
 }, {
-  version: { optional: true, record: 'number' }
+  result: {
+    version: { optional: true, record: 'number' }
+  }
 });
 
-export type PlaneRecord = {
+export interface PlaneRecord {
   name: string,
   id: number,
   active: boolean,
@@ -179,34 +189,44 @@ export const PlaneRecordRecord = GenRecord<PlaneRecord>({
   blobs: { array: true, record: 'number' }
 });
 
-export type PlaneRecords = {
+export interface PlaneRecords {
   __RECORDS__: true,
 
-  value: PlaneRecord[]
+  result: PlaneRecord[]
 };
+
+export interface GetRecords {
+  __GET_RECORDS__: true
+};
+
+export const GetRecordsRecord = GenRecord<GetRecords>({
+  __GET_RECORDS__: true
+}, {});
+
 
 export const PlaneRecordsRecord = GenRecord<PlaneRecords>({
   __RECORDS__: true,
 
-  value: []
+  result: []
 }, {
-  value: { array: true, record: PlaneRecordRecord }
+  result: { array: true, record: PlaneRecordRecord }
 });
 
 
-export type RemoveRecord = {
+export interface RemoveRecord {
   __REMOVE_RECORD__: true
 
   id: number
 }
 
-export type GetPlaneBlob = {
+export interface GetPlaneBlob {
   __GET_PLANE_BLOB__: true
 
   id: number
+  blob: number
 }
 
-export type EditRecord = {
+export interface EditRecord {
   __EDIT_RECORD__: true
 
   id: number
@@ -216,7 +236,8 @@ export type EditRecord = {
 export const GetPlaneBlobRecord = GenRecord<GetPlaneBlob>({
   __GET_PLANE_BLOB__: true,
 
-  id: -1
+  id: -1,
+  blob: -1
 }, {});
 
 

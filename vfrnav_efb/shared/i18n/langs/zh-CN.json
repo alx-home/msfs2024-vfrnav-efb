@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "设置",
+      "groups": {
+         "navigation": "导航",
+         "general": "常规",
+         "efb": "EFB",
+         "map": "地图",
+         "mapDisplay": "地图显示",
+         "data": "数据"
+      },
+      "categories": {
+         "general": "常规",
+         "panel": "面板",
+         "legs": "航段",
+         "marker": "标记",
+         "tablet": "平板",
+         "layers": "图层",
+         "record": "记录"
+      },
+      "warnings": {
+         "title": "警告！",
+         "resizeHint1": "如果因为界面太小而无法使用调整大小按钮，",
+         "resizeHint2": "请在 EFB 上按住 Ctrl+Shift 并右键单击，以恢复默认大小。",
+         "recordsLost1": "您将丢失所有飞行记录",
+         "recordsLost2": "是否继续？",
+         "ok": "确定",
+         "confirm": "是，执行",
+         "cancel": "取消"
+      },
+      "general": {
+         "language": "语言"
+      },
+      "navigation": {
+         "margin": "提前量",
+         "marginDescription": "将 AZBA 区域在其实际开始时间前 {{range}} 即视为生效。",
+         "speed": "速度",
+         "speedDescription": "指定生成新导航航路时飞机的默认巡航速度。",
+         "speedError": "请输入数值！"
+      },
+      "colorPicker": {
+         "red": "红：",
+         "green": "绿：",
+         "blue": "蓝：",
+         "alpha": "透明度："
+      },
+      "item": {
+         "undo": "撤销"
+      },
+      "efb": {
+         "enabled": "启用",
+         "enabledDescription": "启用或禁用 EFB 面板大小调整功能。",
+         "captionBar": "EFB 标题栏",
+         "captionBarDescription": "显示 EFB 标题栏。",
+         "xOffset": "X 偏移",
+         "xOffsetDescription": "以可用区域的百分比设置 EFB 面板的 X 偏移。",
+         "yOffset": "Y 偏移",
+         "yOffsetDescription": "以可用区域的百分比设置 EFB 面板的 Y 偏移。",
+         "width": "宽度",
+         "widthDescription": "以默认大小的百分比设置 EFB 面板的宽度。",
+         "height": "高度",
+         "heightDescription": "以默认大小的百分比设置 EFB 面板的高度。",
+         "dpiScale": "DPI 缩放",
+         "dpiScaleDescription": "调整 VfrNav 应用的 DPI 缩放。",
+         "menuDpiScale": "菜单 DPI 缩放",
+         "menuDpiScaleDescription": "调整左侧菜单面板的 DPI 缩放。",
+         "border": "EFB 边框",
+         "borderDescription": "调整 EFB 的边框大小。"
+      },
+      "map": {
+         "sections": {
+            "airports": "机场",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "地形",
+            "world": "世界",
+            "cheat": "作弊",
+            "visibility": "可见范围"
+         },
+         "layers": {
+            "airports": "使用机场图层",
+            "hardRunway": "- 硬质跑道机场",
+            "softRunway": "- 软质跑道机场",
+            "private": "- 私人 / 军用机场",
+            "helipads": "- 直升机停机坪",
+            "waterRunway": "- 水上跑道",
+            "azba": "使用法国 AZBA 图层 (sia)",
+            "oaci": "使用法国 OACI 图层 (geoportal)",
+            "germany": "使用德国 DFS 图层 (secais)。",
+            "openAip": "使用 Open Aip 图层 (已禁用：待优化)。",
+            "openFlight": "使用 Open Flight 图层。",
+            "openFlightBase": "使用 Open Flight 基础图层 (背景)。",
+            "usSectional": "使用美国 sectional 图层 (iflightplanner)。",
+            "usIfrHigh": "使用美国高空 IFR 图层 (iflightplanner)。",
+            "usIfrLow": "使用美国低空 IFR 图层 (iflightplanner)。",
+            "openTopo": "使用 Open Topo 图层。",
+            "mapForFree": "使用 Map for free 图层。",
+            "google": "使用 Google 地图图层。",
+            "openStreet": "使用 Open Street Map 图层。",
+            "plane": "使用飞机图层 (在地图上显示航空器位置)。"
+         },
+         "visibilityHint": "设置图层在地图上显示的缩放级别。如果缩小超出此范围，图层将被隐藏。",
+         "zoom": {
+            "airports": "机场",
+            "azba": "法国 AZBA",
+            "oaci": "法国 OACI",
+            "germany": "德国 DFS",
+            "usSectional": "美国 sectional",
+            "usIfrHigh": "美国高空 IFR",
+            "usIfrLow": "美国低空 IFR",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight 基础",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "飞机"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "活动高区颜色",
+         "activeHighColorDescription": "设置 AZBA 活动高区图层的颜色。",
+         "activeLowColor": "活动低区颜色",
+         "activeLowColorDescription": "设置 AZBA 活动低区图层的颜色。",
+         "inactiveHighColor": "非活动高区颜色",
+         "inactiveHighColorDescription": "设置 AZBA 非活动高区图层的颜色。",
+         "inactiveLowColor": "非活动低区颜色",
+         "inactiveLowColorDescription": "设置 AZBA 非活动低区图层的颜色。",
+         "textSize": "文字大小",
+         "textSizeDescription": "设置导航航段文字大小的范围。",
+         "borderSize": "描边大小",
+         "borderSizeDescription": "设置导航航段文字的描边大小。",
+         "textColor": "文字颜色",
+         "textColorDescription": "设置导航航段文字的颜色。",
+         "borderColor": "描边颜色",
+         "borderColorDescription": "设置导航航段文字的描边颜色。",
+         "markerSize": "大小",
+         "markerSizeDescription": "设置导航航段标记的大小。",
+         "markerAlt": "标记"
+      },
+      "tablet": {
+         "shortcut": "平板快捷键",
+         "shortcutDescription": "录制新的组合键，用于更改所有飞机通用的 3D EFB 平板显示切换 (隐藏 / 显示)。",
+         "currentShortcut": "当前快捷键：",
+         "pressShortcut": "请按下快捷键 (按 Esc 取消)",
+         "captureShortcut": "录制快捷键",
+         "resetShortcut": "重置为 Ctrl+T",
+         "applyingShortcut": "正在应用快捷键...",
+         "joystick": "平板摇杆按键",
+         "joystickDescription": "在飞行中录制摇杆按键，用于更改所有飞机通用的 3D EFB 平板显示切换 (隐藏 / 显示)。",
+         "currentButton": "当前按键：",
+         "notAssigned": "未分配",
+         "captureJoystick": "录制摇杆按键",
+         "cancelCapture": "取消录制",
+         "removeJoystick": "移除摇杆按键",
+         "pressJoystick": "请在 8 秒内按下并松开一个摇杆按键...",
+         "updatingJoystick": "正在更新摇杆绑定...",
+         "error": {
+            "shortcutTimeout": "应用快捷键时超时。",
+            "invalidKey": "请使用 Ctrl、Shift 或 Alt 搭配字母或数字。",
+            "missingModifier": "快捷键中必须包含 Ctrl、Shift 或 Alt。",
+            "joystickTimeout": "与摇杆模块通信超时。请重新录制。"
+         }
+      },
+      "data": {
+         "cleanup": "清理",
+         "cleanupDescription": "清理已存储的数据。使用此选项可清除模拟器中存储的所有飞行记录数据。当飞行记录数据出现任何问题时（例如记录损坏，或由于先前版本未正确清除数据而导致的“Cloud save error”），请使用此选项。",
+         "cleanupButton": "清除飞行记录"
+      }
+   },
+   "app": {
+      "loading": "正在加载...",
+      "icon": {
+         "map": "地图",
+         "navLog": "导航日志",
+         "charts": "航图",
+         "settings": "设置",
+         "credits": "致谢"
+      },
+      "error": {
+         "fileNotFound": "文件未找到",
+         "fileRetrievalTimedOut": "文件获取超时",
+         "serverNotConnected": "服务器未连接"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "记录",
+         "flightPlan": "飞行计划",
+         "layers": "图层"
+      },
+      "flash": {
+         "startDrawing": "开始绘制！"
+      },
+      "search": {
+         "icao": "ICAO："
+      },
+      "layer": {
+         "plane": {
+            "label": "飞机图层"
+         },
+         "airports": {
+            "label": "机场图层"
+         },
+         "azba": {
+            "label": "AZBA 图层"
+         },
+         "oaci": {
+            "label": "OACI 图层"
+         },
+         "dsf": {
+            "label": "dsf 图层"
+         },
+         "openflightmaps": {
+            "label": "openflightmaps 图层"
+         },
+         "openflightmapsBase": {
+            "label": "openflightmaps 基础图层"
+         },
+         "sectional": {
+            "label": "sectional 图层"
+         },
+         "mapForFree": {
+            "label": "Map for free 图层"
+         },
+         "google": {
+            "label": "Google 图层"
+         },
+         "openTopo": {
+            "label": "Open Topo 图层"
+         },
+         "ifrLow": {
+            "label": "IFR 低空图层"
+         },
+         "ifrHigh": {
+            "label": "IFR 高空图层"
+         },
+         "osm": {
+            "label": "OSM 图层"
+         }
+      },
+      "server": {
+         "connected": "{{name}} 已连接",
+         "disconnected": "{{name}} 已断开",
+         "name": "服务器"
+      },
+      "layers": {
+         "title": "图层"
+      },
+      "nav": {
+         "title": "导航",
+         "create": "创建",
+         "import": "导入",
+         "export": "导出",
+         "item": {
+            "edit": "编辑",
+            "delete": "删除"
+         }
+      },
+      "records": {
+         "title": "记录",
+         "reset": "撤销",
+         "item": {
+            "edit": "编辑",
+            "delete": "删除"
+         },
+         "toolbar": {
+            "scale": "比例尺 1:{{scale}}",
+            "range": "范围 {{min}}% - {{max}}%",
+            "offset": "偏移 ({{value}})",
+            "rules": "规则 {{rule1}} {{rule2}}",
+            "slopes": "坡度 {{slope1}}° {{slope2}}°",
+            "touchdown": "接地点",
+            "groundLayer": "地面图层"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "设置存储尚未初始化"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "打开",
+         "removeDocument": "移除文档"
+      },
+      "popup": {
+         "cancel": "取消",
+         "download": "下载",
+         "loading": "正在加载",
+         "name": "名称",
+         "notImplemented": "尚未实现！",
+         "pageNameFile": "此 PDF 的页面名称 (默认：文件名)",
+         "pageNameIcao": "此 PDF 的页面名称 (默认：ICAO 代码)",
+         "serverNotConnected": "服务器未连接！",
+         "source": "来源",
+         "unknownSource": "未知的来源类型"
+      },
+      "source": {
+         "enterIcao": "请输入 OACI 代码",
+         "error": {
+            "icaoCode": "ICAO 代码必须为 LF** 格式 (仅限法国)",
+            "invalidPath": "无效路径"
+         },
+         "notImplemented": "尚未实现！",
+         "pdfFileFilter": "PDF 文件",
+         "selectFile": "选择要上传的文件",
+         "tabs": {
+            "local": "本地",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "锋面"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "使用条款"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "取消",
+         "done": "完成",
+         "edit": "编辑",
+         "export": "导出",
+         "import": "导入",
+         "ok": "确定",
+         "upload": "上传",
+         "validate": "确认"
+      },
+      "deviation": {
+         "preset": {
+            "title": "罗差预设"
+         },
+         "title": "罗盘偏差"
+      },
+      "empty": {
+         "description": "请在地图上绘制航路，以便编辑关联的导航日志。",
+         "title": "导航航路为空。"
+      },
+      "export": {
+         "deviation": "罗差",
+         "fileType": "导航日志",
+         "fuelConsumption": "燃油消耗量",
+         "namePlaceholder": "名称",
+         "title": "导出导航日志"
+      },
+      "fuel": {
+         "oat": "OAT {{value}}：",
+         "preset": {
+            "baseConsumption": "基础消耗量：",
+            "title": "燃油预设"
+         },
+         "title": "燃油消耗量",
+         "unit": {
+            "gallon": "加仑",
+            "liter": "升"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "高度",
+            "dataset": "数据",
+            "deviation": "罗差",
+            "fuel": "燃油",
+            "mh": "MH",
+            "thrust": "推力",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "发生错误，无法导入导航日志！",
+            "title": "错误"
+         }
+      },
+      "legend": {
+         "ata": "ATA：",
+         "ataFull": "实际到达时间",
+         "ch": "CH：",
+         "chFull": "罗航向",
+         "estFuelFull": "航段结束时的预计燃油量",
+         "estFuelHint": "(基于最后输入 / 出发油量)",
+         "eta": "ETA：",
+         "etaFull": "预计到达时间",
+         "ete": "ETE：",
+         "eteFull": "预计航程时间",
+         "fuel": "燃油：",
+         "fuelFull": "航段结束时的燃油量",
+         "gs": "GS：",
+         "gsFull": "地速",
+         "ias": "IAS：",
+         "iasFull": "指示空速",
+         "mh": "MH：",
+         "mhFull": "磁航向",
+         "oat": "OAT：",
+         "oatFull": "外界气温",
+         "obs": "OBS：",
+         "obsFull": "全向方位选择器",
+         "var": "VAR：",
+         "varFull": "磁差"
+      },
+      "mode": {
+         "enroute": "航路",
+         "full": "全部",
+         "remarks": "备注",
+         "vor": "VOR",
+         "weather": "气象"
+      },
+      "nav": {
+         "after": "后续：",
+         "consoOffset": "消耗量偏移：",
+         "departureTime": "出发时间：",
+         "loadedFuel": "装载燃油：",
+         "none": "无",
+         "taxiConso": "滑行消耗量：",
+         "taxiDuration": "滑行时间：",
+         "timeOffset": "时间偏移："
+      },
+      "preset": {
+         "name": "预设名称：",
+         "none": "无",
+         "simple": "简单",
+         "unsaved": "*未保存"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "罗盘",
+            "fuel": "燃油"
+         }
+      },
+      "table": {
+         "altitude": "高度",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "距离",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "燃油 ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "备注",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR 识别码 / 频率",
+         "waypoint": "航路点",
+         "windDirVel": "风向 / 风速"
+      },
+      "tabs": {
+         "settings": "设置"
+      },
+      "title": "导航日志"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "航向锁定",
+         "positionLock": "位置锁定"
+      },
+      "airport": {
+         "size": "尺寸：{{width}} x {{length}}",
+         "elevation": "标高：{{value}}",
+         "direction": "方位：{{value}}",
+         "latitude": "纬度：{{value}}",
+         "longitude": "经度：{{value}}",
+         "fuel1": "燃油 1",
+         "fuel2": "燃油 2",
+         "siaPdf": "SIA PDF",
+         "chartsDescription": "从 SIA 数据库获取航图，并将其整合到 PDF 页面中",
+         "download": "下载",
+         "altitude": "过渡高度",
+         "level": "过渡高度层",
+         "airport": "机场",
+         "metar": "METAR",
+         "taf": "TAF",
+         "nearestAirport": "最近的机场",
+         "loading": "正在加载...",
+         "tabFrequencies": "频率",
+         "tabTransitions": "过渡",
+         "tabRunways": "跑道",
+         "tabFuels": "燃油",
+         "tabMetar": "METAR / TAF",
+         "tabCharts": "航图",
+         "towered": "有塔台",
+         "notTowered": "无塔台",
+         "close": "关闭"
+      },
+      "airports": {
+         "helipad": "直升机停机坪",
+         "airport": "机场",
+         "softAirport": "软质机场",
+         "waterAirport": "水上机场",
+         "militaryAirport": "军用机场"
+      },
+      "azba": {
+         "activity": "活动",
+         "altitude": "高度",
+         "upper": "上限：{{value}}",
+         "lower": "下限：{{value}}",
+         "info": "信息",
+         "close": "关闭"
+      },
+      "route": {
+         "newNav": "新导航 {{id}}",
+         "startMarker": "起点标记",
+         "destinationMarker": "终点标记",
+         "intermediateMarker": "中途点标记"
+      },
+      "openAip": {
+         "helipad": "直升机停机坪"
+      },
+      "plane": {
+         "icon": "飞机"
+      },
+      "records": {
+         "fetchCancelled": "获取已取消",
+         "fetchTimeout": "获取超时",
+         "profileTooltip": "AMSL: {{amsl}} ft\nAGL: {{agl}} ft\nHDG: {{hdg}}°\n风: {{wind}}kts @{{windDir}}°\n\n垂直速度: {{vspeed}} ft/min\n",
+         "profileIas": "IAS: {{ias}} kts\n",
+         "profileTas": "TAS: {{tas}} kts\n",
+         "profileGs": "GS: {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "放大",
+         "zoomOut": "缩小",
+         "previousPage": "上一页",
+         "nextPage": "下一页"
+      },
+      "error": {
+         "siaFetch": "SIA 获取 {{icao}} 错误：{{status}}"
+      }
+   }
+}

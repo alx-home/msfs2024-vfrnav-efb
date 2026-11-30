@@ -17,6 +17,7 @@ import { createRef, JSX, MouseEvent, PropsWithChildren, RefObject, useCallback, 
 
 import { Button, Scroll } from "@alx-home/Utils";
 import { useMouseMove, useMouseRelease } from "@alx-home/Events";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 import '@alx-home/pdfjs-dist/web/pdf_viewer.css';
 
@@ -187,6 +188,7 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
   hidden: boolean,
   renderer: (_scale: number) => Promise<void>
 }>) => {
+  const { t } = useTranslation();
   const [offset, setOffset] = useState<{
     x: number,
     y: number
@@ -268,12 +270,12 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
       <button className="group transition-all right-0 top-0 mr-3 z-10 w-full cursor-pointer bg-transparent"
         onClick={zoomIn}
       >
-        <img src={zoomInImg} alt="zoom in" className="w-full opacity-20 group-hocus:opacity-100 invert transition"></img>
+        <img src={zoomInImg} alt={t('common.pdf.zoomIn')} className="w-full opacity-20 group-hocus:opacity-100 invert transition"></img>
       </button>
       <button className="group transition-all right-0 top-0 mr-3 mt-1 z-10 w-full cursor-pointer bg-transparent"
         onClick={zoomOut}
       >
-        <img src={zoomOutImg} alt="zoom out" className="w-full invert opacity-20 group-hocus:opacity-100 transition"></img>
+        <img src={zoomOutImg} alt={t('common.pdf.zoomOut')} className="w-full invert opacity-20 group-hocus:opacity-100 transition"></img>
       </button>
     </div>
     <Scroll hidden={hidden} ref={ref} onWheel={onWheel} >
@@ -290,6 +292,7 @@ export const Pdf = ({ src, alt, id, className }: {
   alt: string,
   className: string
 }) => {
+  const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(0);
   const { pages, renderers } = usePdf(src, id);
 
@@ -317,12 +320,12 @@ export const Pdf = ({ src, alt, id, className }: {
     <div className="flex flex-row justify-begin min-h-max h-max">
       <Button active={true} disabled={prevDisabled} className="flex flex-row justify-begin"
         onClick={prev}>
-        <img className="h-5" src={prevImage} alt="prev" />
+        <img className="h-5" src={prevImage} alt={t('common.pdf.previousPage')} />
       </Button>
       <div className="flex flex-row grow justify-end">
         <Button className="flex flex-row justify-end" active={true} disabled={nextDisabled}
           onClick={next}>
-          <img className="h-5" src={nextImage} alt="next" />
+          <img className="h-5" src={nextImage} alt={t('common.pdf.nextPage')} />
         </Button>
       </div>
     </div>

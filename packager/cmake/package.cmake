@@ -136,3 +136,34 @@ function(package)
         CMAKE_CXX_EXTENSIONS ON
     )
 endfunction(package)
+
+function(package_constexpr)
+    set(options)
+    set(oneValueArgs TARGET_NAME)
+    set(multiValueArgs FILES)
+    cmake_parse_arguments(PARSE_ARGV 0 arg "${options}" "${oneValueArgs}" "${multiValueArgs}")
+
+    set(OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/constexpr_res")
+    set(OUT_HPP "${OUT_DIR}/${arg_TARGET_NAME}.hpp")
+
+    set(CONTENT "#pragma once\n#include <string_view>\n\nnamespace res {\n")
+
+    foreach(ITEM IN LISTS arg_FILES)
+        # Format attendu : NOM_VARIABLE=chemin/vers/fichier
+        string(REPLACE "=" ";" PAIR "${ITEM}")
+        list(GET PAIR 0 VAR_NAME)
+        list(GET PAIR 1 FILE_PATH)
+
+        get_filename_component(ABS_PATH "${FILE_PATH}" ABSOLUTE)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ABS_PATH}")
+
+        file(READ "${ABS_PATH}" FILE_DATA)
+        string(APPEND CONTENT "    inline constexpr std::string_view ${VAR_NAME} = R\"RES_DELIM(${FILE_DATA})RES_DELIM\";\n")
+    endforeach()
+
+    string(APPEND CONTENT "} // namespace res\n")
+    file(WRITE "${OUT_HPP}" "${CONTENT}")
+
+    add_library(${arg_TARGET_NAME} INTERFACE)
+    target_include_directories(${arg_TARGET_NAME} INTERFACE "${OUT_DIR}")
+endfunction()

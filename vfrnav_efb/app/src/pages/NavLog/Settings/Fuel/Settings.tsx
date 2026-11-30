@@ -13,7 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { messageHandler, useSettings } from '@Settings/SettingsStore';
+import { messageHandler } from '@shared/MessageHandler';
+import { useSettings } from '@Settings/SettingsStore';
 import { useMapSubSettings } from '@pages/Map/MapSettings';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { EditPresetPopup } from './PresetPopup';
@@ -23,12 +24,14 @@ import { FuelUnit } from '@shared/NavData';
 import EditImg from '@alx-home/images/edit.svg?react';
 import DeleteImg from '@alx-home/images/delete.svg?react';
 import { DefaultFuelPreset, DeleteFuelPreset, GetFuelCurve, SetFuelCurve } from '@shared/Fuel';
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 
 export const Settings = ({ active }:
    {
       active: boolean
    }) => {
+   const { t } = useTranslation();
    const { fuelUnit, setFuelUnit, savedFuelCurves, setSavedFuelCurves, fuelCurve,
       updateFuelPreset: updatePreset, fuelPreset: preset } = useMapSubSettings(settings => ({
          fuelUnit: settings.fuelUnit,
@@ -49,19 +52,14 @@ export const Settings = ({ active }:
 
    useEffect(() => {
       const callback = ({ name }: GetFuelCurve) => {
-         messageHandler.send({
-            __FUEL_CURVE__: true,
-
-            name: name,
-            date: savedFuelCurves.find(curve => curve[0] === name)![1],
-            curve: savedFuelCurves.find(curve => curve[0] === name)![2].map(curve => ({
+         window.setFuelCurve(name, savedFuelCurves.find(curve => curve[0] === name)![1],
+            savedFuelCurves.find(curve => curve[0] === name)![2].map(curve => ({
                thrust: curve[0],
                points: curve[1].map(elem => ({
                   alt: elem[0],
                   values: elem[1]
                }))
-            }))
-         })
+            })))
       }
 
       messageHandler.subscribe('__GET_FUEL_CURVE__', callback)
@@ -70,17 +68,13 @@ export const Settings = ({ active }:
 
    useEffect(() => {
       notifyPresets.current = () => {
-         messageHandler.send({
-            __FUEL_PRESETS__: true,
-
-            data: savedFuelCurves
-               .filter(elem => (elem[0] !== 'custom') && (!hardPresets.find(name => name === elem[0])))
-               .map(elem => ({
-                  name: elem[0],
-                  date: elem[1],
-                  remove: elem[2].length === 0
-               })),
-         })
+         window.setFuelPresets(savedFuelCurves
+            .filter(elem => (elem[0] !== 'custom') && (!hardPresets.find(name => name === elem[0])))
+            .map(elem => ({
+               name: elem[0],
+               date: elem[1],
+               remove: elem[2].length === 0
+            })))
       }
 
       messageHandler.subscribe('__GET_FUEL_PRESETS__', notifyPresets.current)
@@ -211,7 +205,7 @@ export const Settings = ({ active }:
                      .map(name => <SelectOption<string> key={name} id={name}>
                         <div className='relative flex flex-row px-2 grow'>
                            <div className="flex flex-row grow justify-center min-w-0 py-1 px-1">
-                              {name === 'custom' ? '*unsaved' : name}
+                              {name === 'custom' ? t('navlog.preset.unsaved') : (name === 'simple' ? t('navlog.preset.simple') : name)}
                            </div>
                            {
                               (hardPresets.find(value => name === value) === undefined)
@@ -281,8 +275,8 @@ export const Settings = ({ active }:
                <Select active={true} value={fuelUnit} onChange={(value) => {
                   setFuelUnit(value)
                }}>
-                  <SelectOption<FuelUnit> id={'gal'}>Galon</SelectOption>
-                  <SelectOption<FuelUnit> id={'liter'}>Liter</SelectOption>
+                  <SelectOption<FuelUnit> id={'gal'}>{t('navlog.fuel.unit.gallon')}</SelectOption>
+                  <SelectOption<FuelUnit> id={'liter'}>{t('navlog.fuel.unit.liter')}</SelectOption>
                </Select>
             </div>
          </div>

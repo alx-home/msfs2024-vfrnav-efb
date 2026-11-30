@@ -67,9 +67,7 @@ struct AirportsSetting : LayerSetting {
    }};
 };
 
-struct Settings {
-   bool header_{true};
-
+struct SettingsResult {
    double      default_speed_{};
    std::string sia_auth_{};
    std::string sia_addr_{};
@@ -140,37 +138,66 @@ struct Settings {
    Map map_{};
 
    static constexpr js::Proto PROTOTYPE{
+     js::_{"defaultSpeed", &SettingsResult::default_speed_},
+     js::_{"SIAAuth", &SettingsResult::sia_auth_},
+     js::_{"SIAAddr", &SettingsResult::sia_addr_},
+     js::_{"SIAAZBAAddr", &SettingsResult::sia_azba_addr_},
+     js::_{"SIAAZBADateAddr", &SettingsResult::sia_azba_date_addr_},
+     js::_{"azba", &SettingsResult::azba_},
+     js::_{"plane", &SettingsResult::plane_},
+     js::_{"airports", &SettingsResult::airports_},
+     js::_{"OACI", &SettingsResult::oaci_},
+     js::_{"germany", &SettingsResult::germany_},
+     js::_{"openaipmaps", &SettingsResult::openaipmaps_},
+     js::_{"openflightmaps", &SettingsResult::openflightmaps_},
+     js::_{"openflightmapsBase", &SettingsResult::openflightmaps_base_},
+     js::_{"USSectional", &SettingsResult::us_sectional_},
+     js::_{"USIFRHigh", &SettingsResult::us_ifr_high_},
+     js::_{"USIFRLow", &SettingsResult::us_ifr_low_},
+     js::_{"opentopo", &SettingsResult::opentopo_},
+     js::_{"mapforfree", &SettingsResult::mapforfree_},
+     js::_{"googlemap", &SettingsResult::googlemap_},
+     js::_{"openstreet", &SettingsResult::openstreet_},
+     js::_{"map", &SettingsResult::map_},
+   };
+};
+
+struct Settings {
+   bool header_{true};
+
+   std::size_t id_{};
+
+   SettingsResult result_{};
+
+   static constexpr js::Proto PROTOTYPE{
      js::_{"__SETTINGS__", &Settings::header_},
 
-     js::_{"defaultSpeed", &Settings::default_speed_},
-     js::_{"SIAAuth", &Settings::sia_auth_},
-     js::_{"SIAAddr", &Settings::sia_addr_},
-     js::_{"SIAAZBAAddr", &Settings::sia_azba_addr_},
-     js::_{"SIAAZBADateAddr", &Settings::sia_azba_date_addr_},
-     js::_{"azba", &Settings::azba_},
-     js::_{"plane", &Settings::plane_},
-     js::_{"airports", &Settings::airports_},
-     js::_{"OACI", &Settings::oaci_},
-     js::_{"germany", &Settings::germany_},
-     js::_{"openaipmaps", &Settings::openaipmaps_},
-     js::_{"openflightmaps", &Settings::openflightmaps_},
-     js::_{"openflightmapsBase", &Settings::openflightmaps_base_},
-     js::_{"USSectional", &Settings::us_sectional_},
-     js::_{"USIFRHigh", &Settings::us_ifr_high_},
-     js::_{"USIFRLow", &Settings::us_ifr_low_},
-     js::_{"opentopo", &Settings::opentopo_},
-     js::_{"mapforfree", &Settings::mapforfree_},
-     js::_{"googlemap", &Settings::googlemap_},
-     js::_{"openstreet", &Settings::openstreet_},
-     js::_{"map", &Settings::map_},
+     js::_{"id", &Settings::id_},
+     js::_{"result", &Settings::result_},
+   };
+};
+
+struct SetSettings {
+   bool header_{true};
+
+   SettingsResult value_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"__SET_SETTINGS__", &SetSettings::header_},
+
+     js::_{"value", &SetSettings::value_},
    };
 };
 
 struct GetSettings {
    bool header_{true};
 
+   std::size_t id_{};
+
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_SETTINGS__", &GetSettings::header_},
+
+     js::_{"id", &GetSettings::id_},
    };
 };
 }  // namespace ws::msg

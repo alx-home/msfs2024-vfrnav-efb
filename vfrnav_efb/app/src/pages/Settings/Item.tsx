@@ -16,6 +16,7 @@
 import { PropsWithChildren, useEffect, useState } from "react";
 
 import undoImg from '@alx-home/images/undo.svg';
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const Item = ({ children, name, category, className, onReset }: PropsWithChildren<{
    name: string,
@@ -23,6 +24,7 @@ export const Item = ({ children, name, category, className, onReset }: PropsWith
    className?: string,
    onReset?: () => void
 }>) => {
+   const { t } = useTranslation();
    const [reset, setReset] = useState(false);
 
    useEffect(() => {
@@ -47,7 +49,7 @@ export const Item = ({ children, name, category, className, onReset }: PropsWith
       <div className="w-8">
          <button className="p-1 bg-transparent" tabIndex={-1}
             onClick={() => { setReset(true) }} >
-            <img className="invert hover:filter-msfs cursor-pointer" src={undoImg} alt='undo' />
+            <img className="invert hover:filter-msfs cursor-pointer" src={undoImg} alt={t('settings.item.undo')} />
          </button>
       </div>
    </div>;

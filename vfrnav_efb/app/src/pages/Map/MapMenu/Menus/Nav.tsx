@@ -29,11 +29,12 @@ import exportImg from '@alx-home/images/export.svg';
 import editImg from "@alx-home/images/edit.svg";
 import deleteImg from "@alx-home/images/delete.svg";
 import { useEFBServer } from '@Utils/useServer';
-import { messageHandler } from '@Settings/SettingsStore';
+import { messageHandler } from '@shared/MessageHandler';
 import { Properties } from '@shared/NavData';
 import { Coordinate } from 'ol/coordinate';
 import { useEvent } from 'react-use-event-hook';
 import { useMapSettings, useMapSubSettings } from '@pages/Map/MapSettings';
+import { useTranslation } from '@shared/i18n/I18nContext';
 
 export interface NavData {
   id: number,
@@ -143,6 +144,7 @@ const NavItem = ({ name, shortName, active, id, reduced, setDraggable }: {
   reduced: boolean,
   setDraggable?: Dispatch<SetStateAction<boolean>>
 }) => {
+  const { t } = useTranslation();
   const [setNavData, removeNav] = useMapSubSettings(settings => [
     settings.setNavData,
     settings.removeNav
@@ -182,8 +184,8 @@ const NavItem = ({ name, shortName, active, id, reduced, setDraggable }: {
     {!reduced && (<div className={'transition duration-std flex flex-row [&>*:not(:first-child)]:ml-[5px] overflow-hidden max-w-[4.4rem] h-8 mt-auto mb-auto w-0 group-hocus:w-full'}
       style={{ display: (editMode ? 'none' : ''), transitionProperty: 'width' }}
     >
-      <Edit onClick={onEdit} image={editImg} alt='edit' background='bg-msfs' />
-      <Edit onClick={onRemove} image={deleteImg} alt='delete' background='bg-red-600' />
+      <Edit onClick={onEdit} image={editImg} alt={t('map.nav.item.edit')} background='bg-msfs' />
+      <Edit onClick={onRemove} image={deleteImg} alt={t('map.nav.item.delete')} background='bg-red-600' />
     </div>)}
   </div>;
 };
@@ -232,6 +234,7 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
   style: CSSProperties,
   reduced: boolean
 }) => {
+  const { t } = useTranslation();
   const efbConnected = useEFBServer();
 
   const { addNav, navData, deviationCurve, deviationPreset, fuelUnit,
@@ -305,7 +308,7 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
   return <div className={'flex flex-col h-full overflow-hidden' + (reduced ? ' pt-24' : ' pt-8')} style={style}>
     {!reduced && (<div className="flex min-h-12 shrink-0 items-center justify-between ps-1 text-2xl shadow-md border-slate-700/60 border-b-2 mb-2">
       <div className='flex mx-2'>
-        Nav&apos;s
+        {t('map.nav.title')}
       </div>
     </div>)}
     <Scroll className={className}>
@@ -322,11 +325,11 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
     {!reduced && (
       <div className='flex flex-col p-2 mt-auto'>
         <div className='flex pt-4'>
-          <Add name='Create' image={newFileImg} onClick={onAdd} />
+          <Add name={t('map.nav.create')} image={newFileImg} onClick={onAdd} />
         </div>
         <div className='flex'>
-          <Add name='Import' image={importImg} disabled={true} onClick={importNav} />
-          <Add name='Export' image={exportImg} disabled={!efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav} />
+          <Add name={t('map.nav.import')} image={importImg} disabled={true} onClick={importNav} />
+          <Add name={t('map.nav.export')} image={exportImg} disabled={!efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav} />
         </div>
       </div>
     )}

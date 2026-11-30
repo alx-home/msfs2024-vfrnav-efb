@@ -15,6 +15,14 @@
 
 import "@alx-home/types"
 
+import type { LatLonResult, MetarResult } from "./Facilities";
+import type { GetDate } from "./Date";
+import type { PlaneBlobResult, PlaneRecords } from "./PlanPos";
+import type { FuelPresets, SetFuelCurve, Tank } from "./Fuel";
+import type { DeviationPresets, SetDeviationCurve } from "./Deviation";
+import type { SharedSettings } from "./Settings";
+import type { MessageType } from "./MessageHandler";
+
 export type ServerState = 'switching' | 'running' | 'stopped' | 'invalid_port';
 
 declare global {
@@ -43,7 +51,7 @@ declare global {
     __WEB_SERVER__?: boolean;
     manager?: unknown;
 
-    vfrnav_postMessage: ((_: MessageType) => void) | undefined;
+    vfrnav_postMessage: ((_: MessageType, oneShot: boolean) => Promise<void>) | undefined;
     vfrnav_onmessage: ((_: MessageType) => Promise<void>) | undefined;
 
     file_exists: (_: string) => Promise<boolean>;
@@ -57,6 +65,40 @@ declare global {
     // For app only
     getServerState?: () => Promise<ServerState>;
     watchServerState?: () => Promise<ServerState>;
+
+    getLang: () => Promise<string>;
+    setLang: (_value: string, _date: number) => Promise<void>;
+    watchLang: () => Promise<string>;
+
+    getRecords: () => Promise<PlaneRecords>;
+    getSettings: () => Promise<SharedSettings>;
+    setSettings: (_value: SharedSettings) => Promise<void>;
+    cleanPlaneRecords: () => Promise<void>;
+
+    getFacilities: (_lat: number, _lon: number) => Promise<string[]>;
+    getFacility: (_icao: string) => Promise<string>;
+    getMetar: (_icao: string, _lat: number, _lon: number) => Promise<MetarResult>;
+    getIcaos: (_icao: string) => Promise<string[]>;
+    getLatLon: (_icao: string) => Promise<LatLonResult>;
+
+    getPlaneBlob: (_blob: number) => Promise<PlaneBlobResult>;
+    removeRecord: (_id: number) => Promise<void>;
+    editRecord: (_id: number, _name: string) => Promise<void>;
+
+    sendPdfBlob: (_document: number, _id: number, _data: string) => Promise<void>;
+    pdfProcessed: (_id: number) => Promise<void>;
+
+    getFuel: () => Promise<Tank[]>;
+    setFuelCurve: (_name: string, _date: number, _curve: SetFuelCurve['curve']) => Promise<void>;
+    setFuelPresets: (_data: FuelPresets['data']) => Promise<void>;
+    setDefaultFuelPreset: (_name: string, _date: number) => Promise<void>;
+
+    setDeviationCurve: (_name: string, _date: number, _curve: SetDeviationCurve['curve']) => Promise<void>;
+    setDeviationPresets: (_data: DeviationPresets['data']) => Promise<void>;
+    setDefaultDeviationPreset: (_name: string, _date: number) => Promise<void>;
+
+    getDate: () => Promise<GetDate>;
+    getATCId: () => Promise<string>;
   }
 }
 

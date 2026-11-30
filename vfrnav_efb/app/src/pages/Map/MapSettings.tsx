@@ -27,13 +27,15 @@ import { LineString, SimpleGeometry } from "ol/geom";
 import VectorSource from "ol/source/Vector";
 import { Cluster } from "ol/source";
 import { PlanePosContent, PlaneRecord, PlaneRecords } from '@shared/PlanPos';
-import { messageHandler, useSettings } from '@Settings/SettingsStore';
+import { useSettings } from '@Settings/SettingsStore';
 import { Deviation, ExportNavRecord, FuelUnit, getFuelConsumption, h125Curve, FuelPoint, Properties, Alt } from '@shared/NavData';
 import { getLength } from 'ol/sphere';
 import { PresetPopup } from '@pages/NavLog/Settings/Fuel/PresetPopup';
 import { useEvent } from 'react-use-event-hook';
 import { createStore, StoreApi, useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
+import { translate } from '@shared/i18n/I18nContext';
+import { messageHandler } from '@shared/MessageHandler';
 
 export type Interactive = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -179,7 +181,7 @@ export interface MapSettings {
 let mapSettingsStore: StoreApi<MapSettings> | undefined;
 export const useMapSettings = <T,>(selector: (_settings: MapSettings) => T): T => {
   if (!mapSettingsStore) {
-    throw new Error('Settings store has not been initialized');
+    throw new Error(translate('map.error.storeNotInitialized'));
   }
 
   return useStore(mapSettingsStore, selector);
@@ -591,12 +593,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         }
 
         if ((user ?? true)) {
-          messageHandler.send({
-            __DEFAULT_DEVIATION_PRESET__: true,
-
-            name: value,
-            date: (new Date()).getTime()
-          })
+          window.setDefaultDeviationPreset(value, (new Date()).getTime())
         }
       }
     }
@@ -628,12 +625,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
           setFuelPreset(value)
 
           if ((user ?? true)) {
-            messageHandler.send({
-              __DEFAULT_FUEL_PRESET__: true,
-
-              name: value,
-              date: (new Date()).getTime()
-            })
+            window.setDefaultFuelPreset(value, (new Date()).getTime())
           }
         }
       }
@@ -669,7 +661,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     const onPlaneRecords = (records: PlaneRecords) => {
       const newActiveRecords = new Map<number, boolean>();
-      const newRecords = records.value.map(value => {
+      const newRecords = records.result.map(value => {
         const active = activeRecords.get(value.id) ?? false;
 
         newActiveRecords.set(value.id, active);
@@ -751,7 +743,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   }, [navData])
 
   useEffect(() => {
-    messageHandler.send({ __GET_RECORDS__: true });
+    window.getRecords();
   }, []);
 
   const triggerFlash = useEvent((value?: boolean) => {
@@ -889,13 +881,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     });
   });
 
-  const removeRecord = useEvent((id: number) =>
-    messageHandler.send({
-      __REMOVE_RECORD__: true,
-
-      id: id
-    })
-  );
+  const removeRecord = useEvent((id: number) => window.removeRecord(id));
 
   const activeRecord = useEvent((id: number, active: boolean) => {
     const newActiveRecords = new Map(activeRecords);
@@ -906,12 +892,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   });
 
   const editRecord = useEvent((id: number, newName: string) => {
-    messageHandler.send({
-      __EDIT_RECORD__: true,
-
-      id: id,
-      name: newName
-    })
+    window.editRecord(id, newName)
   });
   const registerMouseEnd = useEvent((callback: (_coords: Coordinate) => void) => {
     mouseEndCallbacks.current.push(callback)

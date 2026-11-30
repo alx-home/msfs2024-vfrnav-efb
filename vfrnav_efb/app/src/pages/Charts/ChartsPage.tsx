@@ -21,7 +21,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ChartsPopup } from "./Popup";
 import { ExportPdfs, PdfBlob } from "@shared/Pdfs";
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { useTranslation } from "@shared/i18n/I18nContext";
+import { messageHandler } from "@shared/MessageHandler";
+import { useSettings } from "@Settings/SettingsStore";
 import { Pdf } from "@Utils/Pdf";
 import { useEFBServer } from "@Utils/useServer";
 
@@ -38,6 +40,7 @@ export type Src = {
 };
 
 export const ChartsPage = () => {
+  const { t } = useTranslation();
   const setPopup = useSettings(settings => settings.setPopup);
   const addPdfRef = useSettings(settings => settings.addPdfRef);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -135,7 +138,7 @@ export const ChartsPage = () => {
         })
       });
 
-      blobs.forEach(blob => messageHandler.send(blob));
+      blobs.forEach(blob => window.sendPdfBlob(blob.document, blob.id, blob.data));
     }
   });
 
@@ -220,11 +223,7 @@ export const ChartsPage = () => {
 
           pendingBlobs.length = 0;
           pendingPdf.current = -1;
-          messageHandler.send({
-            __PDF_PROCESSED__: true,
-
-            id: message.id!
-          });
+          window.pdfProcessed(message.id!);
         });
       }
 
@@ -263,7 +262,7 @@ export const ChartsPage = () => {
             + (pdfs.length ? '' : ' hidden')
           }
             onClick={removeDocument}>
-            <img src={deleteImg} alt="remove document" className="w-full opacity-20 group-hocus:opacity-100 transition"></img>
+            <img src={deleteImg} alt={t('charts.page.removeDocument')} className="w-full opacity-20 group-hocus:opacity-100 transition"></img>
           </button>
         </div>
         <div className="flex flex-row shrink overflow-hidden mb-2 h-max min-h-max">
@@ -276,7 +275,7 @@ export const ChartsPage = () => {
                   {
                     pdfs.length ?
                       <>...</>
-                      : <>Open</>
+                      : <>{t('charts.page.open')}</>
                   }
                 </Button>
                 {
