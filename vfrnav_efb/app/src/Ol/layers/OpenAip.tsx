@@ -27,6 +27,7 @@ import windTurbineImg from '@efb-images/wind_turbine.svg'
 import towerImg from '@efb-images/tower.svg'
 import { useSettings } from "@Settings/SettingsStore";
 import { useMapSettings } from "@pages/Map/MapSettings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 const Norm = (coord: Coordinate) => Math.sqrt(Math.pow(coord[0], 2) + Math.pow(coord[0], 1))
 const inExtend = (coord: Coordinate, extend: number[]) => (coord[0] >= extend[0]) && (coord[0] <= extend[2])
@@ -45,6 +46,7 @@ export const OpenAip = ({
   crossOrigin?: string | null,
   opacity?: number
 }) => {
+  const { t } = useTranslation();
   const map = useMapSettings(settings => settings.map);
   const windTurbine = useRef<HTMLImageElement | null>(null);
   const tower = useRef<HTMLImageElement | null>(null);
@@ -453,8 +455,8 @@ export const OpenAip = ({
 
   return <>
     <div className="hidden">
-      <img ref={windTurbine} src={windTurbineImg} alt='helipad' />
-      <img ref={tower} src={towerImg} alt='helipad' />
+      <img ref={windTurbine} src={windTurbineImg} alt={t('layers.openAip.helipad')} />
+      <img ref={tower} src={towerImg} alt={t('layers.openAip.helipad')} />
     </div>
     <OlLayer source={source} opacity={opacity} order={order} active={active} minZoom={minZoom} maxZoom={maxZoom} clipAera={clipAera} />
   </>;

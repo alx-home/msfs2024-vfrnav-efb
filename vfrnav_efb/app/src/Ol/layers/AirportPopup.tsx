@@ -14,16 +14,17 @@
  */
 
 import { PropsWithChildren, useEffect, useMemo, useState, ReactElement, useCallback, useRef } from 'react';
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { useSettings } from "@Settings/SettingsStore";
 
 import { Tabs, Button, Scroll } from '@alx-home/Utils';
 import { useKeyUp } from "@alx-home/Events";
 
-import { AirportFacility, Frequency, FrequencyTypeStr, Metar as MetarT, Runway, RunwaySurfaceTypeStr } from '@shared/Facilities';
+import { AirportFacility, Frequency, FrequencyTypeStr, MetarResult as MetarT, Runway, RunwaySurfaceTypeStr } from '@shared/Facilities';
 
 import toweredImg from '@efb-images/towered.svg';
 import notToweredImg from '@efb-images/nottowered.svg';
 import { sha256 } from 'js-sha256';
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 
 const Category = ({ title, children }: PropsWithChildren<{
@@ -113,24 +114,25 @@ const toDms = (dd: number) => {
 const RunwayField = ({ runway }: {
    runway: Runway
 }) => {
+   const { t } = useTranslation();
    const latitude = useMemo(() => toDms(runway.latitude), [runway.latitude]);
    const longitude = useMemo(() => toDms(runway.longitude), [runway.longitude]);
 
    return <SubCategory title={runway.designation} key={JSON.stringify(runway)}>
       <div>
-         {`Size: ${runway.width.toFixed(0)} x ${runway.length.toFixed(0)}`}
+         {t('layers.airport.size', { width: runway.width.toFixed(0), length: runway.length.toFixed(0) })}
       </div>
       <div>
-         {`Elevation: ${runway.elevation.toFixed(0)}`}
+         {t('layers.airport.elevation', { value: runway.elevation.toFixed(0) })}
       </div>
       <div>
-         {`Direction: ${runway.direction.toFixed(0)}`}
+         {t('layers.airport.direction', { value: runway.direction.toFixed(0) })}
       </div>
       <div>
-         {`Latitude: ${latitude[3]}`}
+         {t('layers.airport.latitude', { value: latitude[3] })}
       </div>
       <div>
-         {`Longitude: ${longitude[3].toString()}`}
+         {t('layers.airport.longitude', { value: longitude[3].toString() })}
       </div>
    </SubCategory>
 }
@@ -161,9 +163,10 @@ const Runways = ({ data }: {
 const Fuels = ({ data }: {
    data: AirportFacility
 }) => {
-   const body = useMemo(() => <Category title="">
+   const { t } = useTranslation();
+   return useMemo(() => <Category title="">
       {data.fuel1 ?
-         <Category title='Fuel1'>
+         <Category title={t('layers.airport.fuel1')}>
             <div className='!ml-5 text-base'>
                {data.fuel1}
             </div>
@@ -171,7 +174,7 @@ const Fuels = ({ data }: {
          <></>
       }
       {data.fuel2 ?
-         <Category title='Fuel2'>
+         <Category title={t('layers.airport.fuel2')}>
             <div className='!ml-5 text-base'>
                {data.fuel2}
             </div>
@@ -179,14 +182,13 @@ const Fuels = ({ data }: {
          :
          <></>
       }
-   </Category>, [data.fuel1, data.fuel2]);
-
-   return body
+   </Category>, [data.fuel1, data.fuel2, t]);
 }
 
 const Charts = ({ data }: {
    data: AirportFacility
 }) => {
+   const { t } = useTranslation();
    const getSIAPDF = useSettings(settings => settings.getSIAPDF);
    const addPdfRef = useSettings(settings => settings.addPdfRef);
    const setPopup = useSettings(settings => settings.setPopup);
@@ -224,10 +226,10 @@ const Charts = ({ data }: {
       }
    }, [error])
 
-   return <Category title='SIA Pdf'>
+   return <Category title={t('layers.airport.siaPdf')}>
       <div className='flex flex-col grow !ml-5 text-base transition-all'>
          <div className='flex mb-4'>
-            Retrieve charts from the SIA database and integrate them into the PDF page
+            {t('layers.airport.chartsDescription')}
          </div>
          <div className={"transition-all flex w-full pointer-events-none " + (error ? 'max-h-[2000px] opacity-100' : ' opacity-0 max-h-0')}>
             <div className="w-full flex flex-row m-auto justify-center">
@@ -238,7 +240,7 @@ const Charts = ({ data }: {
          </div>
          <Button active={true} disabled={loading}
             onClick={download}>
-            Download
+            {t('layers.airport.download')}
          </Button>
       </div>
    </Category>
@@ -247,10 +249,12 @@ const Charts = ({ data }: {
 const Transitions = ({ data }: {
    data: AirportFacility
 }) => {
+   const { t } = useTranslation();
+
    return <>
       {
          data.transitionAlt !== 0 ?
-            <Category title="Altitude">
+            <Category title={t('layers.airport.altitude')}>
                <div className='!ml-5 text-base'>
                   {data.transitionAlt.toFixed(0)}
                </div>
@@ -259,7 +263,7 @@ const Transitions = ({ data }: {
       }
       {
          data.transitionLevel !== 0 ?
-            <Category title="Level">
+            <Category title={t('layers.airport.level')}>
                <div className='!ml-5 text-base'>
                   {data.transitionLevel.toFixed(0)}
                </div>
@@ -272,39 +276,37 @@ const Transitions = ({ data }: {
 const Metar = ({ data }: {
    data: AirportFacility
 }) => {
+   const { t } = useTranslation();
    const [metar, setMetar] = useState<MetarT | undefined>(undefined);
 
    useEffect(() => {
-      const callback = (message: MetarT) => {
-         if (message.icao === data.icao)
-            setMetar(message)
+      const ended = {
+         value: false
       };
 
-      messageHandler.subscribe("__METAR__", callback)
+      window.getMetar(data.icao, data.lat, data.lon).then(result => {
+         if (!ended.value) {
+            setMetar(result)
+         }
+      }).catch(() => { });
 
-      messageHandler.send({
-         __GET_METAR__: true,
-
-         icao: data.icao,
-         lat: data.lat,
-         lon: data.lon
-      })
-
-      return () => messageHandler.unsubscribe("__METAR__", callback)
+      return () => {
+         ended.value = true;
+      };
    }, [data.icao, data.lat, data.lon])
 
    return <>{
       (metar ? <>
          {(metar.metar || metar.taf) ?
-            <Category title="Airport">
+            <Category title={t('layers.airport.airport')}>
                {metar.metar ?
-                  <SubCategory title="Metar">
+                  <SubCategory title={t('layers.airport.metar')}>
                      {metar.metar}
                   </SubCategory>
                   : <></>
                }
                {metar.taf ?
-                  <SubCategory title="Taf">
+                  <SubCategory title={t('layers.airport.taf')}>
                      {metar.taf}
                   </SubCategory>
                   : <></>}
@@ -312,15 +314,15 @@ const Metar = ({ data }: {
             : <></>
          }
          {((!metar.metar && metar.localMetar) || (!metar.taf && metar.localTaf)) ?
-            <Category title='Nearest Airport'>
+            <Category title={t('layers.airport.nearestAirport')}>
                {(!metar.metar && metar.localMetar) ?
-                  <SubCategory title="Metar">
+                  <SubCategory title={t('layers.airport.metar')}>
                      {metar.localMetar}
                   </SubCategory>
                   : <></>
                }
                {(!metar.taf && metar.localTaf) ?
-                  <SubCategory title="Taf">
+                  <SubCategory title={t('layers.airport.taf')}>
                      {metar.localTaf}
                   </SubCategory>
                   : <></>}
@@ -328,7 +330,7 @@ const Metar = ({ data }: {
             : <></>
          }
       </ >
-         : <h2 className='text-lg'>Loading...</h2>)
+         : <h2 className='text-lg'>{t('layers.airport.loading')}</h2>)
    }</>
 };
 
@@ -336,14 +338,6 @@ const Metar = ({ data }: {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const tabs = ['Frequencies', 'Transitions', 'Runways', 'Fuels', 'Metar', 'Charts'] as const;
 type Tab = typeof tabs[number];
-const TabStr: Record<Tab, string> = {
-   'Frequencies': 'Frequencies',
-   'Transitions': 'Transitions',
-   'Runways': 'Runways',
-   'Fuels': 'Fuels',
-   'Metar': 'Metar / Taf',
-   'Charts': 'Charts',
-}
 
 const TabElem = ({ tab, currentTab, children }: PropsWithChildren<{
    currentTab: Tab,
@@ -367,6 +361,7 @@ const TabElem = ({ tab, currentTab, children }: PropsWithChildren<{
 export const AirportPopup = ({ data }: {
    data: AirportFacility
 }) => {
+   const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const key = useKeyUp();
@@ -381,6 +376,15 @@ export const AirportPopup = ({ data }: {
    }, [emptyPopup, key, setPopup])
 
    const [tab, setTab] = useState<Tab>('Metar');
+
+   const tabNames = useMemo((): Record<Tab, string> => ({
+      'Frequencies': t('layers.airport.tabFrequencies'),
+      'Transitions': t('layers.airport.tabTransitions'),
+      'Runways': t('layers.airport.tabRunways'),
+      'Fuels': t('layers.airport.tabFuels'),
+      'Metar': t('layers.airport.tabMetar'),
+      'Charts': t('layers.airport.tabCharts'),
+   }), [t]);
 
    const [tabs, tabElems] = useMemo(() => {
       const elems: ReactElement[] = [];
@@ -426,11 +430,11 @@ export const AirportPopup = ({ data }: {
 
    return <div className='flex flex-col p-2 w-full max-h-full'>
       <div className='text-2xl mt-4 mb-6 flex flex-row'>
-         <div><img src={data.towered ? toweredImg : notToweredImg} alt={data.towered ? 'towered' : 'not towered'} width={20} className='invert' /></div>
+         <div><img src={data.towered ? toweredImg : notToweredImg} alt={data.towered ? t('layers.airport.towered') : t('layers.airport.notTowered')} width={20} className='invert' /></div>
          <div className='ml-2'>{data.icao}{airportClass}</div>
       </div>
       <div className='flex flex-col overflow-hidden'>
-         <Tabs tabs={Array.from(tabs)} names={TabStr} activeTab={tab} switchTab={setTab} />
+         <Tabs tabs={Array.from(tabs)} names={tabNames} activeTab={tab} switchTab={setTab} />
          <div className='grid shrink overflow-hidden h-[60vh]'>
             {tabElems}
          </div>
@@ -439,7 +443,7 @@ export const AirportPopup = ({ data }: {
          <Button active={true} className='px-2'
             onClick={() => {
                setPopup(emptyPopup);
-            }}>Close</Button>
+            }}>{t('layers.airport.close')}</Button>
       </div>
    </div >;
 };

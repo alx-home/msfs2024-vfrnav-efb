@@ -12,36 +12,21 @@
  * You should have received a copy of the GNU General Public License along with this program. If
  * not, see <https://www.gnu.org/licenses/>.
  */
-import { messageHandler } from "@Settings/SettingsStore";
-import { ATCIDResponse } from "@shared/ATCId";
 import { useEvent } from "react-use-event-hook";
 
 export const useATCId = () => {
    return useEvent(async (timeout?: number) => {
-      const callback: { current: ((_message: ATCIDResponse) => void) | undefined } = {
-         current: undefined
-      };
 
       return new Promise<string>((resolve, reject) => {
          const timeoutId = setTimeout(() => {
             reject(new Error("Timeout while waiting for ATC ID response"));
          }, timeout ?? 200);
 
-         callback.current = (message) => {
+         window.getATCId().then(value => {
             clearTimeout(timeoutId);
-            resolve(message.value);
-         };
-         messageHandler.subscribe("__ATC_ID_RESPONSE__", callback.current);
-
-         messageHandler.send({
-            __GET_ATC_ID__: true
+            resolve(value);
          });
-      }).finally(() => {
-         if (callback.current) {
-            messageHandler.unsubscribe("__ATC_ID_RESPONSE__", callback.current);
-         } else {
-            console.assert(false, "Callback should be defined at this point");
-         }
+
       });
    });
 };

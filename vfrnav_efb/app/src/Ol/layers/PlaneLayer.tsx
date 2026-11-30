@@ -15,7 +15,7 @@
 
 import { OlLayer, OlLayerProp } from "./OlLayer";
 import { useEffect, useMemo, useRef, useState, memo } from 'react';
-import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { useMapSubSettings, Interactive } from "@pages/Map/MapSettings";
 import { Point } from "ol/geom";
 import { fromLonLat } from "ol/proj";
 import VectorSource from "ol/source/Vector";
@@ -24,14 +24,15 @@ import { Feature } from "ol";
 import Style from "ol/style/Style";
 import VectorLayer from "ol/layer/Vector";
 
-import { Interactive } from "@pages/Map/MapSettings";
 import { Coordinate } from "ol/coordinate";
 
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { messageHandler } from "@shared/MessageHandler";
+import { useSettings } from "@Settings/SettingsStore";
 import { PlanePos } from '@shared/PlanPos';
 
 import PlaneImg from '@efb-images/plane.svg';
 import { useEvent } from "react-use-event-hook";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const PlaneLayer = memo(function PlaneLayer({
   opacity,
@@ -43,6 +44,7 @@ export const PlaneLayer = memo(function PlaneLayer({
 }: OlLayerProp & {
   opacity?: number
 }) {
+  const { t } = useTranslation();
   const { map, followMode, setFollowMode } = useMapSubSettings(settings => ({
     map: settings.map,
     followMode: settings.followMode,
@@ -138,7 +140,7 @@ export const PlaneLayer = memo(function PlaneLayer({
   return <>
     <OlLayer key={"airports"} source={vectorLayer} opacity={opacity} order={order} active={active} minZoom={minZoom} maxZoom={maxZoom} clipAera={clipAera} />
     <div className="hidden">
-      <img ref={PlaneIcon} src={PlaneImg} alt='plane' />
+      <img ref={PlaneIcon} src={PlaneImg} alt={t('layers.plane.icon')} />
     </div>
   </>
 });

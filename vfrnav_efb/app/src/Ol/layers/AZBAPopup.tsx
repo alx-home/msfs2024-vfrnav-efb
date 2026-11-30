@@ -20,6 +20,7 @@ import { Button, Scroll } from '@alx-home/Utils';
 import { useKeyUp } from "@alx-home/Events";
 
 import { useSettings } from "@Settings/SettingsStore";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 
 
@@ -46,6 +47,7 @@ const SubCategory = ({ children, title }: PropsWithChildren<{
 export const AZBAPopup = memo(function AZBAPopup({ data }: {
   data: Azba
 }) {
+  const { t } = useTranslation();
   const setPopup = useSettings(settings => settings.setPopup);
   const emptyPopup = useSettings(settings => settings.emptyPopup);
   const key = useKeyUp();
@@ -88,7 +90,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
 
   const Activation = useMemo(() => slots.size ?
 
-    <Category title='Activity'>
+    <Category title={t('layers.azba.activity')}>
       {[...slots.keys().map(date =>
         <SubCategory key={date} title={date} >
           <div className="grid [grid-template-columns:repeat(3,minmax(max-content,1fr))]">
@@ -108,7 +110,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
       )]}
     </Category>
     :
-    <></>, [slots]);
+    <></>, [slots, t]);
 
   const parseAlt = useCallback((value: number) => Math.floor(value / 100) * 100 === value ? (value >= 10000 ? 'FL' + value / 1000 : value) : 'FL' + value, []);
 
@@ -121,13 +123,13 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
         <div className='flex flex-col mx-5 shadow-sm w-full'>
           <div className='flex flex-col [&>*]:mb-4'>
             {Activation}
-            <Category title='Altitude'>
-              <SubCategory title={"Upper: " + parseAlt(data.upper)}>
+            <Category title={t('layers.azba.altitude')}>
+              <SubCategory title={t('layers.azba.upper', { value: parseAlt(data.upper) })}>
               </SubCategory>
-              <SubCategory title={"Lower: " + parseAlt(data.lower)}>
+              <SubCategory title={t('layers.azba.lower', { value: parseAlt(data.lower) })}>
               </SubCategory>
             </Category>
-            <Category title='Info'>
+            <Category title={t('layers.azba.info')}>
               <div className='!ml-6'>
                 <div className='flex flex-row justify-start' dangerouslySetInnerHTML={{ __html: data.remark.replaceAll('#', '<br />') }}>
                 </div>
@@ -141,7 +143,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
       <Button active={true} className='px-2'
         onClick={() => {
           setPopup(emptyPopup);
-        }}>Close</Button>
+        }}>{t('layers.azba.close')}</Button>
     </div>
   </div >;
 });

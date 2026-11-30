@@ -28,68 +28,41 @@ import Stroke from "ol/style/Stroke";
 import Fill from "ol/style/Fill";
 import { Coordinate } from "ol/coordinate";
 import { toContext } from "ol/render";
-import { messageHandler } from "@Settings/SettingsStore";
-import { decodePlaneBlob, PlaneBlob, PlanePosContent, PlaneRecord } from "@shared/PlanPos";
+import { decodePlaneBlob, PlaneBlobResult, PlanePosContent, PlaneRecord } from "@shared/PlanPos";
 import LayerGroup from "ol/layer/Group";
 import { getLength } from "ol/sphere";
 
 import { useEvent } from "react-use-event-hook";
 import Text from "ol/style/Text";
+import { translate } from "@shared/i18n/I18nContext";
 
 
-let cancelToken: { current: boolean } | undefined = undefined;
-const fetchRecord = async (record: PlaneRecord) => new Promise<PlanePosContent[]>((resolve, reject) => {
-  if (cancelToken) {
-    if (!cancelToken.current) {
-      cancelToken.current = true;
-      reject(new Error("Fetch cancelled"));
-    }
-  }
-  cancelToken = { current: false };
-  const timeout = setTimeout(() => {
-    cancelToken!.current = true;
-    reject(new Error("Fetch timeout"));
-  }, 10000);
+// Fetches every blob of a record. `generation` identifies the batch this fetch belongs to:
+// when a newer batch starts, the older ones are simply ignored instead of being rejected,
+// so a single record change cannot cancel the fetches of its siblings.
+const fetchRecord = (record: PlaneRecord, generation: number, fetchGeneration: React.MutableRefObject<number>) =>
+  new Promise<PlanePosContent[]>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error(translate('layers.records.fetchTimeout')));
+    }, 10000);
 
-  const currentToken = cancelToken;
-
-  const pending_blobs = new Set(record.blobs);
-  const result: PlanePosContent[][] = record.blobs.map(() => []);
-
-  // Receive blobs one by one, and resolve the promise when all blobs have been received
-  // Blobs may be received in any order, so we keep track of pending blobs and their corresponding index in the result array
-  const callback = (blob: PlaneBlob) => {
-    if (currentToken.current) {
-      // This fetch has been cancelled, we can ignore any received blobs
-      // The promise has already been resolved with an empty array, so we don't need to do anything else
-      return;
-    }
-
-    if (pending_blobs.has(blob.id)) {
-      pending_blobs.delete(blob.id);
-      result[record.blobs.indexOf(blob.id)] = decodePlaneBlob(blob.value, blob.version ?? 1);
-
-      if (pending_blobs.size === 0) {
-        currentToken.current = true;
+    Promise.all(record.blobs.map((blob): Promise<PlaneBlobResult> => window.getPlaneBlob(blob)))
+      .then(blobs => {
         clearTimeout(timeout);
 
-        // All blobs have been received, we can resolve the promise with the complete result
-        messageHandler.unsubscribe('__PLANE_BLOB__', callback)
-        resolve(result.flat());
-      }
-    }
-  }
+        if (generation !== fetchGeneration.current) {
+          // Superseded by a newer batch, this result is not used anymore.
+          resolve([]);
+          return;
+        }
 
-  messageHandler.subscribe('__PLANE_BLOB__', callback)
-
-  for (const blob of record.blobs) {
-    messageHandler.send({
-      __GET_PLANE_BLOB__: true,
-
-      id: blob
-    })
-  }
-});
+        resolve(blobs.map((blob: PlaneBlobResult) => decodePlaneBlob(blob.value, blob.version ?? 1)).flat());
+      })
+      .catch(error => {
+        clearTimeout(timeout);
+        reject(error);
+      });
+  });
 
 export const RecordsLayer = memo(function RecordsLayer({
   opacity,
@@ -127,6 +100,8 @@ export const RecordsLayer = memo(function RecordsLayer({
   const records = useMemo(() => records_.filter(record => record.active), [records_]);
   const [mapSize, setMapSize] = useState<number[] | undefined>(undefined);
   const [zoom, setZoom] = useState(1);
+
+  const fetchGeneration = useRef(0);
 
   const center = useMemo(() => {
     if (mapSize) {
@@ -337,14 +312,17 @@ export const RecordsLayer = memo(function RecordsLayer({
               textFeature.setStyle(
                 new Style({
                   text: new Text({
-                    text: 'AMSL: ' + alt.toFixed(0) + ' ft\n'
-                      + 'AGL: ' + (alt - groundAlt).toFixed(0) + ' ft\n'
-                      + 'HDG: ' + coord[10].toFixed(0) + '°\n'
-                      + 'Wind: ' + coord[5].toFixed(0) + 'kts @' + coord[6].toFixed(0) + '°\n'
-                      + '\nVSpeed: ' + (coord[4] * 60).toFixed(0) + ' ft/min\n'
-                      + (coord[7] !== -1 ? ('IAS: ' + coord[7].toFixed(0) + ' kts\n') : '')
-                      + (coord[8] !== -1 ? ('TAS: ' + coord[8].toFixed(0) + ' kts\n') : '')
-                      + (coord[9] !== -1 ? ('GS: ' + coord[9].toFixed(0) + ' kts') : ''),
+                    text: translate('layers.records.profileTooltip', {
+                      amsl: alt.toFixed(0),
+                      agl: (alt - groundAlt).toFixed(0),
+                      hdg: coord[10].toFixed(0),
+                      wind: coord[5].toFixed(0),
+                      windDir: coord[6].toFixed(0),
+                      vspeed: (coord[4] * 60).toFixed(0),
+                    })
+                      + (coord[7] !== -1 ? translate('layers.records.profileIas', { ias: coord[7].toFixed(0) }) : '')
+                      + (coord[8] !== -1 ? translate('layers.records.profileTas', { tas: coord[8].toFixed(0) }) : '')
+                      + (coord[9] !== -1 ? translate('layers.records.profileGs', { gs: coord[9].toFixed(0) }) : ''),
                     font: '16px Calibri,sans-serif',
                     fill: new Fill({ color: '#FFF' }),
                     padding: [6, 10, 6, 10],
@@ -465,6 +443,7 @@ export const RecordsLayer = memo(function RecordsLayer({
 
     ++fetching.current;
 
+    const generation = ++fetchGeneration.current;
     const newData: Promise<PlanePosContent[]>[] = [];
 
     const activeRecords = records.filter(record => record.active);
@@ -475,12 +454,17 @@ export const RecordsLayer = memo(function RecordsLayer({
         newData.push(Promise.resolve(oldData[1]));
       } else {
         // New record, we need to fetch its data
-        newData.push(fetchRecord(record));
+        newData.push(fetchRecord(record, generation, fetchGeneration));
       }
     }
 
     console.assert(newData.length === activeRecords.length);
     Promise.all(newData).then(results => {
+      if (generation !== fetchGeneration.current) {
+        // A newer update superseded this one, do not overwrite its data.
+        return;
+      }
+
       lastNavData.current = activeRecords.map((record, index) => [record.id, results[index]]);
       const touchdowns = activeRecords
         .map((record, index) => {

@@ -14,24 +14,34 @@
  */
 import { GenRecord } from "./Types";
 
-export type GetDate = {
-   __GET_DATE__: true
+export interface GetDate {
+   __GET_DATE__: true,
+
+   id: number
 };
 
 export const GetDateRecord = GenRecord<GetDate>({
-   __GET_DATE__: true
+   __GET_DATE__: true,
+
+   id: -1
 }, {});
 
 export type DateResponse = {
    __DATE_RESPONSE__: true,
 
-   date: number,
-   timezone: number
+   id: number,
+   result: {
+      date: number,
+      timezone: number
+   }
 };
 
 export const DateResponseRecord = GenRecord<DateResponse>({
    __DATE_RESPONSE__: true,
 
-   date: 0,
-   timezone: 0
+   id: -1,
+   result: {
+      date: 0,
+      timezone: 0
+   }
 }, {})

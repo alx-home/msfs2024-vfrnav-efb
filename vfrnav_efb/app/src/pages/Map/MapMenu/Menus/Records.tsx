@@ -28,9 +28,9 @@ import editImg from "@alx-home/images/edit.svg";
 import deleteImg from "@alx-home/images/delete.svg";
 import undoImg from '@alx-home/images/undo.svg';
 import { useEvent } from 'react-use-event-hook';
+import { useTranslation } from '@shared/i18n/I18nContext';
 
 export class RecordData {
-  // eslint-disable-next-line no-unused-vars
   constructor(public id: number, public name: string, public active: boolean, public shortName: string, public feature: Feature, public layer: VectorLayer) { }
 };
 
@@ -119,6 +119,7 @@ const RecordItem = ({ name, shortName, active, id, reduced }: {
   shortName: string,
   reduced: boolean
 }) => {
+  const { t } = useTranslation();
   const { activeRecord, removeRecord } = useMapSubSettings(settings => ({
     activeRecord: settings.activeRecord,
     removeRecord: settings.removeRecord
@@ -139,8 +140,8 @@ const RecordItem = ({ name, shortName, active, id, reduced }: {
     {!reduced && <div className={'transition duration-std flex flex-row [&>*:not(:first-child)]:ml-[5px] overflow-hidden max-w-[4.5rem] h-8 mt-auto mb-auto w-0 group-hocus:w-full'}
       style={{ display: (editMode ? 'none' : ''), transitionProperty: 'width' }}
     >
-      <Edit onClick={onEdit} image={editImg} alt='edit' background='bg-msfs' />
-      <Edit onClick={onRemove} image={deleteImg} alt='delete' background='bg-red-600' />
+      <Edit onClick={onEdit} image={editImg} alt={t('map.records.item.edit')} background='bg-msfs' />
+      <Edit onClick={onRemove} image={deleteImg} alt={t('map.records.item.delete')} background='bg-red-600' />
     </div>}
   </div>;
 };
@@ -151,6 +152,7 @@ export const Records = ({ className, style, reduced }: {
   style: CSSProperties,
   reduced: boolean
 }) => {
+  const { t } = useTranslation();
   const records = useMapSettings(settings => settings.records);
   const childs = useMemo(() => records.map((record) => {
     return <div key={record.id} className='flex min-h-max'>
@@ -161,7 +163,7 @@ export const Records = ({ className, style, reduced }: {
   return <div className={'flex flex-col h-full overflow-hidden pt-8' + (reduced ? ' pt-24' : ' pt-8')} style={style}>
     {!reduced && (<div className="flex min-h-12 shrink-0 items-center justify-between ps-1 text-2xl shadow-md border-slate-700/60 border-b-2 mb-2">
       <div className='flex mx-2'>
-        Record&apos;s
+        {t('map.records.title')}
       </div>
     </div>)}
     <div className='flex flex-col grow overflow-hidden'>
@@ -200,6 +202,7 @@ const Reset = ({ onReset, children, className }: PropsWithChildren<{
   className?: string,
   onReset?: () => void
 }>) => {
+  const { t } = useTranslation();
   const [reset, setReset] = useState(false);
 
   useEffect(() => {
@@ -214,13 +217,14 @@ const Reset = ({ onReset, children, className }: PropsWithChildren<{
     <div className="absolute right-0 top-0 -mt-3 -mr-6 w-7">
       <button className="p-1 bg-transparent" tabIndex={-1}
         onClick={() => { setReset(true) }} >
-        <img className="invert hover:filter-msfs cursor-pointer" src={undoImg} alt='undo' />
+        <img className="invert hover:filter-msfs cursor-pointer" src={undoImg} alt={t('map.records.reset')} />
       </button>
     </div>
   </div>
 }
 
 export const RecordsToolbar = () => {
+  const { t } = useTranslation();
   const { profileOffset, setProfileOffset, profileScale, setProfileScale, profileRange, setProfileRange,
     profileRule1, profileRule2, setProfileRule1, setProfileRule2,
     profileSlope1, profileSlope2, setProfileSlope1, setProfileSlope2,
@@ -283,22 +287,30 @@ export const RecordsToolbar = () => {
 
   return <div className='flex flex-col grow'>
     <div className='flex flex-col'>
-      <SliderItem title={"Scale 1:" + profileScale.toFixed(3)}>
+      <SliderItem title={t('map.records.toolbar.scale', { scale: profileScale.toFixed(3) })}>
         <Reset onReset={resetProfileScale}>
           <Slider className="flex flex-row grow justify-end" value={profileScale} range={{ min: 0.1, max: 2 }} onChange={setProfileScale} />
         </Reset>
       </SliderItem>
-      <SliderItem title={`Range ${(profileRange.min * 100).toFixed(0)}% - ${(profileRange.max * 100).toFixed(0)}%`}>
+      <SliderItem title={t('map.records.toolbar.range', {
+        min: (profileRange.min * 100).toFixed(0),
+        max: (profileRange.max * 100).toFixed(0)
+      })}>
         <Reset onReset={() => setProfileRanges(0, 1)}>
           <DualSlider className="flex flex-row grow justify-end" value={profileRange} range={{ min: 0, max: 1 }} onChange={setProfileRanges} />
         </Reset>
       </SliderItem>
-      <SliderItem title={`Offset (${profileOffset >= 10000 ? "FL" + (profileOffset / 100).toFixed(0) : profileOffset.toFixed(0)})`}>
+      <SliderItem title={t('map.records.toolbar.offset', {
+        value: profileOffset >= 10000 ? "FL" + (profileOffset / 100).toFixed(0) : profileOffset.toFixed(0)
+      })}>
         <Reset onReset={resetProfileOffset}>
           <Slider className="flex flex-row grow justify-end" value={profileOffset} range={{ min: 0, max: 10000 }} onChange={setProfileOffset} />
         </Reset>
       </SliderItem>
-      <SliderItem title={`Rules ${rule1 >= 10000 ? "FL" + (rule1 / 100).toFixed(0) : rule1.toFixed(0)} ${rule2 >= 10000 ? "FL" + (rule2 / 100).toFixed(0) : rule2.toFixed(0)}`}>
+      <SliderItem title={t('map.records.toolbar.rules', {
+        rule1: rule1 >= 10000 ? "FL" + (rule1 / 100).toFixed(0) : rule1.toFixed(0),
+        rule2: rule2 >= 10000 ? "FL" + (rule2 / 100).toFixed(0) : rule2.toFixed(0)
+      })}>
         <Reset onReset={resetProfileRule1}>
           <Slider className="flex flex-row grow" value={profileRule1} range={{ min: 0, max: 40000 }} onChange={setProfileRule1} />
         </Reset>
@@ -306,7 +318,10 @@ export const RecordsToolbar = () => {
           <Slider className="flex flex-row grow" value={profileRule2} range={{ min: 0, max: 40000 }} onChange={setProfileRule2} />
         </Reset>
       </SliderItem>
-      <SliderItem title={`Slopes ${profileSlope1.toFixed(0)}° ${profileSlope2.toFixed(0)}°`}>
+      <SliderItem title={t('map.records.toolbar.slopes', {
+        slope1: profileSlope1.toFixed(0),
+        slope2: profileSlope2.toFixed(0)
+      })}>
         <Reset onReset={resetProfileSlope1}>
           <Slider className="flex flex-row grow" value={profileSlopeOffset1} range={{ min: 0, max: 100 }} onChange={setProfileSlopeOffset1} />
           <Slider className="flex flex-row grow" value={profileSlope1} range={{ min: -45, max: 45 }} onChange={setProfileSlope1} />
@@ -317,10 +332,10 @@ export const RecordsToolbar = () => {
         </Reset>
       </SliderItem>
       <div className="flex flex-row shrink mt-2">
-        <CheckboxItem title={`Touchdown`}>
+        <CheckboxItem title={t('map.records.toolbar.touchdown')}>
           <CheckBox value={withTouchdown} onChange={enableTouchdown} />
         </CheckboxItem>
-        <CheckboxItem title={`Ground Layer`}>
+        <CheckboxItem title={t('map.records.toolbar.groundLayer')}>
           <CheckBox value={withGround} onChange={enableGround} />
         </CheckboxItem>
       </div>

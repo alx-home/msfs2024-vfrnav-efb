@@ -14,6 +14,7 @@
  */
 
 import { memo } from "react"
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds, span,
    hoverPos, pointCount, editIndex, selectorDataset, selectorCount,
@@ -37,6 +38,8 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
       selectorDataset: number,
       selectorCount: number,
    }) => {
+   const { t } = useTranslation();
+
    return <div className={"absolute pointer-events-none z-30 min-w-0"
       + (hoverValue[0] > bounds[0][0] + span[0] * 0.5 ? '' : " min-w-full")
    }
@@ -58,7 +61,7 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
             (showLegend ?? false) ?
                <div className='flex'>
                   <div className="justify-start mr-4">
-                     {(datasetLegend ?? 'data')}
+                     {(datasetLegend ?? t('navlog.graph.legend.dataset'))}
                   </div>
                   <div className="flex justify-end grow">
                      {
@@ -75,7 +78,7 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
          }
          <div className='flex'>
             <div className="justify-start mr-2">
-               {(xLegend ?? 'x')}
+               {(xLegend ?? t('navlog.graph.legend.x'))}
             </div>
             <div className="flex justify-end grow">
                {
@@ -90,7 +93,7 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
          </div>
          <div className='flex'>
             <div className="justify-start mr-2">
-               {(yLegend ?? 'y')}
+               {(yLegend ?? t('navlog.graph.legend.y'))}
             </div>
             <div className="flex justify-end grow">
                {

@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "Ayarlar",
+      "groups": {
+         "navigation": "Seyir",
+         "general": "Genel",
+         "efb": "EFB",
+         "map": "Harita",
+         "mapDisplay": "Harita Görünümü",
+         "data": "Veriler"
+      },
+      "categories": {
+         "general": "Genel",
+         "panel": "Panel",
+         "legs": "Bacaklar",
+         "marker": "İşaretçi",
+         "tablet": "Tablet",
+         "layers": "Katmanlar",
+         "record": "Kayıt"
+      },
+      "warnings": {
+         "title": "Uyarı !",
+         "resizeHint1": "Arayüz çok küçük olduğu için yeniden boyutlandırma düğmelerine erişemiyorsanız,",
+         "resizeHint2": "Varsayılan boyuta dönmek için EFB üzerinde Ctrl+Shift+Sağ Tıklayın.",
+         "recordsLost1": "Tüm uçuş kayıtlarınızı kaybedeceksiniz",
+         "recordsLost2": "Devam etmek istiyor musunuz ?",
+         "ok": "Tamam",
+         "confirm": "Evet, yap",
+         "cancel": "İptal"
+      },
+      "general": {
+         "language": "Dil"
+      },
+      "navigation": {
+         "margin": "Pay",
+         "marginDescription": "Bir AZBA bölgesini gerçek başlangıç saatinden {{range}} önce etkin kabul et.",
+         "speed": "Hız",
+         "speedDescription": "Yeni bir seyir rotası oluşturulurken hava aracı için varsayılan seyir hızını belirtin.",
+         "speedError": "Lütfen sayısal bir değer girin !"
+      },
+      "colorPicker": {
+         "red": "Kırmızı:",
+         "green": "Yeşil:",
+         "blue": "Mavi:",
+         "alpha": "Alfa:"
+      },
+      "item": {
+         "undo": "Geri al"
+      },
+      "efb": {
+         "enabled": "Etkin",
+         "enabledDescription": "EFB paneli yeniden boyutlandırma ayarlarını etkinleştirir veya devre dışı bırakır.",
+         "captionBar": "EFB başlık çubuğu",
+         "captionBarDescription": "EFB başlık çubuğunu göster.",
+         "xOffset": "x kaydırma",
+         "xOffsetDescription": "EFB panelinin X kaydırmasını kullanılabilir alanın yüzdesi olarak ayarlar.",
+         "yOffset": "y kaydırma",
+         "yOffsetDescription": "EFB panelinin Y kaydırmasını kullanılabilir alanın yüzdesi olarak ayarlar.",
+         "width": "Genişlik",
+         "widthDescription": "EFB panelinin genişliğini varsayılan boyutun yüzdesi olarak ayarlar.",
+         "height": "Yükseklik",
+         "heightDescription": "EFB panelinin yüksekliğini varsayılan boyutun yüzdesi olarak ayarlar.",
+         "dpiScale": "DPI Ölçeği",
+         "dpiScaleDescription": "VfrNav uygulamasının DPI ölçeğini ayarlar.",
+         "menuDpiScale": "Menü DPI Ölçeği",
+         "menuDpiScaleDescription": "Sol menü panelinin DPI ölçeğini ayarlar.",
+         "border": "EFB Kenarlığı",
+         "borderDescription": "EFB'nin kenarlık boyutunu ayarlar."
+      },
+      "map": {
+         "sections": {
+            "airports": "Havalimanları",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "Topografik",
+            "world": "Dünya",
+            "cheat": "Hile",
+            "visibility": "Görünürlük"
+         },
+         "layers": {
+            "airports": "Havalimanı katmanını kullan",
+            "hardRunway": "- Sert pistli havalimanları",
+            "softRunway": "- Yumuşak pistli havalimanları",
+            "private": "- Özel / Askeri havalimanları",
+            "helipads": "- Helipadler",
+            "waterRunway": "- Su pistleri",
+            "azba": "Fransa AZBA katmanını kullan (sia)",
+            "oaci": "Fransa OACI katmanını kullan (geoportal)",
+            "germany": "Almanya DFS katmanını kullan (secais).",
+            "openAip": "Open Aip katmanını kullan (devre dışı: optimize edilene kadar).",
+            "openFlight": "Open Flight katmanını kullan.",
+            "openFlightBase": "Open Flight temel katmanını kullan (arka plan).",
+            "usSectional": "ABD sectional katmanlarını kullan (iflightplanner).",
+            "usIfrHigh": "ABD yüksek IFR katmanlarını kullan (iflightplanner).",
+            "usIfrLow": "ABD alçak IFR katmanlarını kullan (iflightplanner).",
+            "openTopo": "Open Topo katmanını kullan.",
+            "mapForFree": "Map for free katmanını kullan.",
+            "google": "Google harita katmanını kullan.",
+            "openStreet": "Open Street harita katmanını kullan.",
+            "plane": "Uçak katmanını kullan (hava aracının konumunu haritada gösterir)."
+         },
+         "visibilityHint": "Katmanın haritada gösterileceği yakınlaştırma düzeylerini ayarlar. Bu aralığın dışına uzaklaştırıldığında katman gizlenir.",
+         "zoom": {
+            "airports": "Havalimanları",
+            "azba": "Fransa AZBA",
+            "oaci": "Fransa OACI",
+            "germany": "Almanya DFS",
+            "usSectional": "ABD sectional",
+            "usIfrHigh": "ABD yüksek IFR",
+            "usIfrLow": "ABD alçak IFR",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight temel",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "Uçak"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "Etkin yüksek renk",
+         "activeHighColorDescription": "AZBA katmanının rengini ayarlar (etkin yüksek).",
+         "activeLowColor": "Etkin alçak renk",
+         "activeLowColorDescription": "AZBA katmanının rengini ayarlar (etkin alçak).",
+         "inactiveHighColor": "Etkin olmayan yüksek renk",
+         "inactiveHighColorDescription": "AZBA katmanının rengini ayarlar (etkin olmayan yüksek).",
+         "inactiveLowColor": "Etkin olmayan alçak renk",
+         "inactiveLowColorDescription": "AZBA katmanının rengini ayarlar (etkin olmayan alçak).",
+         "textSize": "Metin boyutu",
+         "textSizeDescription": "Seyir bacakları metin boyutunun sınırlarını ayarlar.",
+         "borderSize": "Kenarlık boyutu",
+         "borderSizeDescription": "Seyir bacakları metin kenarlık boyutunu ayarlar.",
+         "textColor": "Metin Rengi",
+         "textColorDescription": "Seyir bacakları metin rengini ayarlar.",
+         "borderColor": "Kenarlık Rengi",
+         "borderColorDescription": "Seyir bacakları metin kenarlık rengini ayarlar.",
+         "markerSize": "Boyut",
+         "markerSizeDescription": "Seyir bacakları işaretçi boyutunu ayarlar.",
+         "markerAlt": "İşaretçi"
+      },
+      "tablet": {
+         "shortcut": "Tablet kısayolu",
+         "shortcutDescription": "Tüm hava araçları için genel 3D EFB tablet açma/kapama (gizle/göster) ayarını değiştirmek üzere yeni bir kombinasyon yakalayın.",
+         "currentShortcut": "Geçerli kısayol:",
+         "pressShortcut": "Kısayola basın (iptal için Esc)",
+         "captureShortcut": "Kısayol yakala",
+         "resetShortcut": "Ctrl+T'ye sıfırla",
+         "applyingShortcut": "Kısayol uygulanıyor...",
+         "joystick": "Tablet joystick düğmesi",
+         "joystickDescription": "Tüm hava araçları için genel 3D EFB tablet açma/kapama (gizle/göster) ayarını değiştirmek üzere uçuş sırasında bir joystick düğmesi yakalayın.",
+         "currentButton": "Geçerli düğme:",
+         "notAssigned": "Atanmadı",
+         "captureJoystick": "Joystick düğmesi yakala",
+         "cancelCapture": "Yakalamayı iptal et",
+         "removeJoystick": "Joystick düğmesini kaldır",
+         "pressJoystick": "8 saniye içinde bir joystick düğmesine basıp bırakın...",
+         "updatingJoystick": "Joystick ataması güncelleniyor...",
+         "error": {
+            "shortcutTimeout": "Kısayol uygulanırken zaman aşımına uğradı.",
+            "invalidKey": "Ctrl, Shift veya Alt ile birlikte bir harf ya da rakam kullanın.",
+            "missingModifier": "Kısayola Ctrl, Shift veya Alt ekleyin.",
+            "joystickTimeout": "Joystick modülüyle iletişimde zaman aşımı. Yakalamayı tekrar deneyin."
+         }
+      },
+      "data": {
+         "cleanup": "Temizlik",
+         "cleanupDescription": "Depolanan verileri temizleyin. Simülatörde depolanan tüm uçuş kayıtlarını silmek için bu seçeneği kullanın. Uçuş kayıt verileriyle ilgili herhangi bir sorunda (bozuk bir kayıt veya önceki sürümün verileri düzgün temizlememesinden kaynaklanan bir \"Cloud save error\" gibi) bu seçeneği kullanın.",
+         "cleanupButton": "Uçuş kayıtlarını temizle"
+      }
+   },
+   "app": {
+      "loading": "Yükleniyor...",
+      "icon": {
+         "map": "Harita",
+         "navLog": "Seyir Günlüğü",
+         "charts": "Haritalar",
+         "settings": "Ayarlar",
+         "credits": "Katkılar"
+      },
+      "error": {
+         "fileNotFound": "Dosya bulunamadı",
+         "fileRetrievalTimedOut": "Dosya alma zaman aşımına uğradı",
+         "serverNotConnected": "Sunucu bağlı değil"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "kayıt",
+         "flightPlan": "uçuş planı",
+         "layers": "katman"
+      },
+      "flash": {
+         "startDrawing": "Çizime başla !"
+      },
+      "search": {
+         "icao": "ICAO:"
+      },
+      "layer": {
+         "plane": {
+            "label": "uçak katmanı"
+         },
+         "airports": {
+            "label": "havalimanı katmanı"
+         },
+         "azba": {
+            "label": "azba katmanı"
+         },
+         "oaci": {
+            "label": "oaci katmanı"
+         },
+         "dsf": {
+            "label": "dsf katmanı"
+         },
+         "openflightmaps": {
+            "label": "openflightmaps katmanı"
+         },
+         "openflightmapsBase": {
+            "label": "openflightmaps temel katmanı"
+         },
+         "sectional": {
+            "label": "sectional katmanı"
+         },
+         "mapForFree": {
+            "label": "map for free katmanı"
+         },
+         "google": {
+            "label": "google katmanı"
+         },
+         "openTopo": {
+            "label": "open topo katmanı"
+         },
+         "ifrLow": {
+            "label": "ifr low katmanı"
+         },
+         "ifrHigh": {
+            "label": "ifr high katmanı"
+         },
+         "osm": {
+            "label": "osm katmanı"
+         }
+      },
+      "server": {
+         "connected": "{{name}} Bağlı",
+         "disconnected": "{{name}} Bağlı değil",
+         "name": "Sunucu"
+      },
+      "layers": {
+         "title": "Katmanlar"
+      },
+      "nav": {
+         "title": "Seyirler",
+         "create": "Oluştur",
+         "import": "İçe aktar",
+         "export": "Dışa aktar",
+         "item": {
+            "edit": "düzenle",
+            "delete": "sil"
+         }
+      },
+      "records": {
+         "title": "Kayıtlar",
+         "reset": "geri al",
+         "item": {
+            "edit": "düzenle",
+            "delete": "sil"
+         },
+         "toolbar": {
+            "scale": "Ölçek 1:{{scale}}",
+            "range": "Aralık {{min}}% - {{max}}%",
+            "offset": "Kaydırma ({{value}})",
+            "rules": "Kurallar {{rule1}} {{rule2}}",
+            "slopes": "Eğimler {{slope1}}° {{slope2}}°",
+            "touchdown": "Temas",
+            "groundLayer": "Zemin Katmanı"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "Ayar deposu başlatılmamış"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "Aç",
+         "removeDocument": "belgeyi kaldır"
+      },
+      "popup": {
+         "cancel": "İptal",
+         "download": "İndir",
+         "loading": "yükleniyor",
+         "name": "Ad",
+         "notImplemented": "Henüz uygulanmadı !",
+         "pageNameFile": "Bu pdf için sayfa adı (varsayılan: Dosya adı)",
+         "pageNameIcao": "Bu pdf için sayfa adı (varsayılan: ICAO kodu)",
+         "serverNotConnected": "Sunucu bağlı değil!",
+         "source": "Kaynak",
+         "unknownSource": "Bilinmeyen kaynak türü"
+      },
+      "source": {
+         "enterIcao": "Bir OACI kodu girin",
+         "error": {
+            "icaoCode": "ICAO kodu LF** biçiminde olmalıdır (yalnızca Fransa)",
+            "invalidPath": "Geçersiz yol"
+         },
+         "notImplemented": "henüz uygulanmadı !",
+         "pdfFileFilter": "Pdf Dosyası",
+         "selectFile": "Yüklemek için bir dosya seçin",
+         "tabs": {
+            "local": "Yerel",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "Hava Cepheleri"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "Kullanım Koşulları"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "İptal",
+         "done": "Bitti",
+         "edit": "Düzenle",
+         "export": "Dışa aktar",
+         "import": "İçe aktar",
+         "ok": "Tamam",
+         "upload": "Yükle",
+         "validate": "Doğrula"
+      },
+      "deviation": {
+         "preset": {
+            "title": "Sapma Ön Ayarı"
+         },
+         "title": "Pusula Sapması"
+      },
+      "empty": {
+         "description": "İlgili seyir günlüğünün düzenlenebilmesi için lütfen haritada bir rota çizin.",
+         "title": "Seyir rotası boş."
+      },
+      "export": {
+         "deviation": "Sapma",
+         "fileType": "Seyir Günlüğü",
+         "fuelConsumption": "Yakıt Tüketimi",
+         "namePlaceholder": "ad",
+         "title": "Seyir Günlüğünü Dışa Aktar"
+      },
+      "fuel": {
+         "oat": "OAT {{value}} :",
+         "preset": {
+            "baseConsumption": "Temel tüketim:",
+            "title": "Yakıt Ön Ayarı"
+         },
+         "title": "Yakıt Tüketimi",
+         "unit": {
+            "gallon": "Galon",
+            "liter": "Litre"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "Yük",
+            "dataset": "veri",
+            "deviation": "Sap",
+            "fuel": "Yakıt",
+            "mh": "MH",
+            "thrust": "İtki",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "Bir hata oluştu, seyir günlüğü içe aktarılamadı !",
+            "title": "Hata"
+         }
+      },
+      "legend": {
+         "ata": "ATA: ",
+         "ataFull": "Gerçek Varış Zamanı",
+         "ch": "CH: ",
+         "chFull": "Pusula Başı",
+         "estFuelFull": "Bacak Tamamlandığında Tahmini Yakıt Seviyesi",
+         "estFuelHint": "(Son girişe / kalkış yakıtına göre)",
+         "eta": "ETA: ",
+         "etaFull": "Tahmini Varış Zamanı",
+         "ete": "ETE: ",
+         "eteFull": "Tahmini Yol Süresi",
+         "fuel": "Yakıt: ",
+         "fuelFull": "Bacak Tamamlandığında Yakıt Seviyesi",
+         "gs": "GS: ",
+         "gsFull": "Yer Hızı",
+         "ias": "IAS: ",
+         "iasFull": "Gösterge Hava Hızı",
+         "mh": "MH: ",
+         "mhFull": "Manyetik Baş",
+         "oat": "OAT: ",
+         "oatFull": "Dış Hava Sıcaklığı",
+         "obs": "OBS: ",
+         "obsFull": "Omni Yön Seçici",
+         "var": "VAR: ",
+         "varFull": "Manyetik Sapma"
+      },
+      "mode": {
+         "enroute": "Yol Boyunca",
+         "full": "Tam",
+         "remarks": "Notlar",
+         "vor": "VOR",
+         "weather": "Hava Durumu"
+      },
+      "nav": {
+         "after": "Sonra : ",
+         "consoOffset": "Tüketim Sapması : ",
+         "departureTime": "Kalkış Zamanı : ",
+         "loadedFuel": "Yüklenen Yakıt : ",
+         "none": "Yok",
+         "taxiConso": "Taksi Tüketimi : ",
+         "taxiDuration": "Taksi Süresi : ",
+         "timeOffset": "Zaman Kaydırması : "
+      },
+      "preset": {
+         "name": "Ön Ayar Adı:",
+         "none": "yok",
+         "simple": "basit",
+         "unsaved": "*kaydedilmemiş"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "Pusula",
+            "fuel": "Yakıt"
+         }
+      },
+      "table": {
+         "altitude": "Yükseklik",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "Mes",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "Yakıt ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "Notlar",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR Göst/Frek",
+         "waypoint": "Yol Noktası",
+         "windDirVel": "Rüzgâr Yön/Hız"
+      },
+      "tabs": {
+         "settings": "Ayarlar"
+      },
+      "title": "Seyir Günlüğü"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "Yön Kilidi",
+         "positionLock": "Konum Kilidi"
+      },
+      "airport": {
+         "size": "Boyut: {{width}} x {{length}}",
+         "elevation": "Yükseklik: {{value}}",
+         "direction": "Yön: {{value}}",
+         "latitude": "Enlem: {{value}}",
+         "longitude": "Boylam: {{value}}",
+         "fuel1": "Yakıt1",
+         "fuel2": "Yakıt2",
+         "siaPdf": "SIA Pdf",
+         "chartsDescription": "SIA veritabanından haritaları alıp PDF sayfasına ekleyin",
+         "download": "İndir",
+         "altitude": "Yükseklik",
+         "level": "Seviye",
+         "airport": "Havalimanı",
+         "metar": "Metar",
+         "taf": "Taf",
+         "nearestAirport": "En Yakın Havalimanı",
+         "loading": "Yükleniyor...",
+         "tabFrequencies": "Frekanslar",
+         "tabTransitions": "Geçişler",
+         "tabRunways": "Pistler",
+         "tabFuels": "Yakıtlar",
+         "tabMetar": "Metar / Taf",
+         "tabCharts": "Haritalar",
+         "towered": "kuleli",
+         "notTowered": "kulesiz",
+         "close": "Kapat"
+      },
+      "airports": {
+         "helipad": "helipist",
+         "airport": "havalimanı",
+         "softAirport": "yumuşak pistli havalimanı",
+         "waterAirport": "su havalimanı",
+         "militaryAirport": "askeri havalimanı"
+      },
+      "azba": {
+         "activity": "Faaliyet",
+         "altitude": "Yükseklik",
+         "upper": "Üst: {{value}}",
+         "lower": "Alt: {{value}}",
+         "info": "Bilgi",
+         "close": "Kapat"
+      },
+      "route": {
+         "newNav": "Yeni Seyir {{id}}",
+         "startMarker": "başlangıç işaretçisi",
+         "destinationMarker": "varış işaretçisi",
+         "intermediateMarker": "ara işaretçi"
+      },
+      "openAip": {
+         "helipad": "helipist"
+      },
+      "plane": {
+         "icon": "uçak"
+      },
+      "records": {
+         "fetchCancelled": "Getirme iptal edildi",
+         "fetchTimeout": "Getirme zaman aşımı",
+         "profileTooltip": "AMSL: {{amsl}} ft\nAGL: {{agl}} ft\nHDG: {{hdg}}°\nRüzgâr: {{wind}}kts @{{windDir}}°\n\nVSpeed: {{vspeed}} ft/min\n",
+         "profileIas": "IAS: {{ias}} kts\n",
+         "profileTas": "TAS: {{tas}} kts\n",
+         "profileGs": "GS: {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "yakınlaştır",
+         "zoomOut": "uzaklaştır",
+         "previousPage": "önceki",
+         "nextPage": "sonraki"
+      },
+      "error": {
+         "siaFetch": "SIA getirme {{icao}} hatası: {{status}}"
+      }
+   }
+}

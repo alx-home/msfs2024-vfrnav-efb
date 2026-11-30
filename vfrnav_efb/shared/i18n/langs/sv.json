@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "Inställningar",
+      "groups": {
+         "navigation": "Navigering",
+         "general": "Allmänt",
+         "efb": "EFB",
+         "map": "Karta",
+         "mapDisplay": "Kartvisning",
+         "data": "Data"
+      },
+      "categories": {
+         "general": "Allmänt",
+         "panel": "Panel",
+         "legs": "Etapper",
+         "marker": "Markör",
+         "tablet": "Surfplatta",
+         "layers": "Lager",
+         "record": "Post"
+      },
+      "warnings": {
+         "title": "Varning !",
+         "resizeHint1": "Om du inte kommer åt storleksändringsknapparna eftersom gränssnittet är för litet,",
+         "resizeHint2": "Ctrl+Skift+Högerklicka på EFB för att återställa standardstorleken.",
+         "recordsLost1": "Du förlorar alla dina flygloggar",
+         "recordsLost2": "Vill du fortsätta ?",
+         "ok": "OK",
+         "confirm": "Ja, gör det",
+         "cancel": "Avbryt"
+      },
+      "general": {
+         "language": "Språk"
+      },
+      "navigation": {
+         "margin": "Marginal",
+         "marginDescription": "Betrakta en AZBA-zon som aktiv {{range}} före dess verkliga starttid.",
+         "speed": "Hastighet",
+         "speedDescription": "Ange standardmarschhastighet för luftfartyget när en ny navigationsrutt genereras.",
+         "speedError": "Ange ett numeriskt värde !"
+      },
+      "colorPicker": {
+         "red": "Röd:",
+         "green": "Grön:",
+         "blue": "Blå:",
+         "alpha": "Alfa:"
+      },
+      "item": {
+         "undo": "Ångra"
+      },
+      "efb": {
+         "enabled": "Aktiverad",
+         "enabledDescription": "Aktiverar eller inaktiverar storleksändringen av EFB-panelen.",
+         "captionBar": "EFB-rubrikrad",
+         "captionBarDescription": "Visa EFB:ns rubrikrad.",
+         "xOffset": "x-förskjutning",
+         "xOffsetDescription": "Anger X-förskjutningen för EFB-panelen i procent av det tillgängliga området.",
+         "yOffset": "y-förskjutning",
+         "yOffsetDescription": "Anger Y-förskjutningen för EFB-panelen i procent av det tillgängliga området.",
+         "width": "Bredd",
+         "widthDescription": "Anger bredden på EFB-panelen i procent av standardstorleken.",
+         "height": "Höjd",
+         "heightDescription": "Anger höjden på EFB-panelen i procent av standardstorleken.",
+         "dpiScale": "DPI-skala",
+         "dpiScaleDescription": "Justerar DPI-skalan för VfrNav-appen.",
+         "menuDpiScale": "DPI-skala för meny",
+         "menuDpiScaleDescription": "Justerar DPI-skalan för den vänstra menypanelen.",
+         "border": "EFB-kant",
+         "borderDescription": "Justerar kantstorleken för EFB:n."
+      },
+      "map": {
+         "sections": {
+            "airports": "Flygplatser",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "Topografisk",
+            "world": "Värld",
+            "cheat": "Fusk",
+            "visibility": "Synlighet"
+         },
+         "layers": {
+            "airports": "Använd lager för flygplatser",
+            "hardRunway": "- Flygplatser med hård banbeläggning",
+            "softRunway": "- Flygplatser med mjuk banbeläggning",
+            "private": "- Privata / militära flygplatser",
+            "helipads": "- Helikopterplattor",
+            "waterRunway": "- Vattenlandningsbanor",
+            "azba": "Använd AZBA-lagret Frankrike (sia)",
+            "oaci": "Använd OACI-lagret Frankrike (geoportal)",
+            "germany": "Använd DFS-lagret Tyskland (secais).",
+            "openAip": "Använd Open Aip-lagret (inaktiverat: tills det optimerats).",
+            "openFlight": "Använd Open Flight-lagret.",
+            "openFlightBase": "Använd Open Flight-baslagret (bakgrund).",
+            "usSectional": "Använd sectional-lager för USA (iflightplanner).",
+            "usIfrHigh": "Använd IFR high-lager för USA (iflightplanner).",
+            "usIfrLow": "Använd IFR low-lager för USA (iflightplanner).",
+            "openTopo": "Använd Open Topo-lagret.",
+            "mapForFree": "Använd Map for free-lagret.",
+            "google": "Använd Google Maps-lagret.",
+            "openStreet": "Använd Open Street Map-lagret.",
+            "plane": "Använd flygplanslagret (visar luftfartygets position på kartan)."
+         },
+         "visibilityHint": "Anger de zoomnivåer där lagret visas på kartan. Om du zoomar ut utanför detta intervall döljs lagret.",
+         "zoom": {
+            "airports": "Flygplatser",
+            "azba": "AZBA Frankrike",
+            "oaci": "OACI Frankrike",
+            "germany": "DFS Tyskland",
+            "usSectional": "Sectional USA",
+            "usIfrHigh": "IFR high USA",
+            "usIfrLow": "IFR low USA",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight bas",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "Flygplan"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "Aktiv hög färg",
+         "activeHighColorDescription": "Anger färgen för AZBA-lagret (aktiv hög).",
+         "activeLowColor": "Aktiv låg färg",
+         "activeLowColorDescription": "Anger färgen för AZBA-lagret (aktiv låg).",
+         "inactiveHighColor": "Inaktiv hög färg",
+         "inactiveHighColorDescription": "Anger färgen för AZBA-lagret (inaktiv hög).",
+         "inactiveLowColor": "Inaktiv låg färg",
+         "inactiveLowColorDescription": "Anger färgen för AZBA-lagret (inaktiv låg).",
+         "textSize": "Textstorlek",
+         "textSizeDescription": "Anger gränserna för etapptexternas storlek.",
+         "borderSize": "Kantstorlek",
+         "borderSizeDescription": "Anger kantstorleken för etapptexterna.",
+         "textColor": "Textfärg",
+         "textColorDescription": "Anger textfärgen för etapperna.",
+         "borderColor": "Kantfärg",
+         "borderColorDescription": "Anger kantfärgen för etapptexterna.",
+         "markerSize": "Storlek",
+         "markerSizeDescription": "Anger markörens storlek för etapperna.",
+         "markerAlt": "Markör"
+      },
+      "tablet": {
+         "shortcut": "Genväg för surfplatta",
+         "shortcutDescription": "Fånga en ny kombination för att ändra den globala 3D-EFB-surfplattans växling (visa/dölj) för alla luftfartyg.",
+         "currentShortcut": "Aktuell genväg:",
+         "pressShortcut": "Tryck på genvägen (Esc för att avbryta)",
+         "captureShortcut": "Fånga genväg",
+         "resetShortcut": "Återställ till Ctrl+T",
+         "applyingShortcut": "Tillämpar genväg...",
+         "joystick": "Joystickknapp för surfplatta",
+         "joystickDescription": "Fånga en joystickknapp under en flygning för att ändra den globala 3D-EFB-surfplattans växling (visa/dölj) för alla luftfartyg.",
+         "currentButton": "Aktuell knapp:",
+         "notAssigned": "Ej tilldelad",
+         "captureJoystick": "Fånga joystickknapp",
+         "cancelCapture": "Avbryt fångst",
+         "removeJoystick": "Ta bort joystickknapp",
+         "pressJoystick": "Tryck och släpp en joystickknapp inom 8 sekunder...",
+         "updatingJoystick": "Uppdaterar joystickbindning...",
+         "error": {
+            "shortcutTimeout": "Tidsgränsen överskreds när genvägen skulle tillämpas.",
+            "invalidKey": "Använd en bokstav eller siffra tillsammans med Ctrl, Skift eller Alt.",
+            "missingModifier": "Inkludera Ctrl, Skift eller Alt i genvägen.",
+            "joystickTimeout": "Tidsgränsen överskreds vid kommunikation med joystickmodulen. Försök fånga igen."
+         }
+      },
+      "data": {
+         "cleanup": "Rensning",
+         "cleanupDescription": "Rensa lagrade data. Använd det här alternativet för att rensa alla flygloggar som sparats i simulatorn. Använd det vid problem med flygloggsdata (till exempel en skadad post eller ett \"Cloud save error\" på grund av att en tidigare version inte rensade data korrekt).",
+         "cleanupButton": "Rensa flygloggar"
+      }
+   },
+   "app": {
+      "loading": "Läser in...",
+      "icon": {
+         "map": "Karta",
+         "navLog": "Navlogg",
+         "charts": "Kartor",
+         "settings": "Inställningar",
+         "credits": "Erkännanden"
+      },
+      "error": {
+         "fileNotFound": "Filen hittades inte",
+         "fileRetrievalTimedOut": "Tidsgränsen för filhämtning överskreds",
+         "serverNotConnected": "Servern är inte ansluten"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "poster",
+         "flightPlan": "färdplan",
+         "layers": "lager"
+      },
+      "flash": {
+         "startDrawing": "Börja rita !"
+      },
+      "search": {
+         "icao": "ICAO:"
+      },
+      "layer": {
+         "plane": {
+            "label": "flygplanslager"
+         },
+         "airports": {
+            "label": "flygplatslager"
+         },
+         "azba": {
+            "label": "azba-lager"
+         },
+         "oaci": {
+            "label": "oaci-lager"
+         },
+         "dsf": {
+            "label": "dsf-lager"
+         },
+         "openflightmaps": {
+            "label": "openflightmaps-lager"
+         },
+         "openflightmapsBase": {
+            "label": "openflightmaps-baslager"
+         },
+         "sectional": {
+            "label": "sectional-lager"
+         },
+         "mapForFree": {
+            "label": "map for free-lager"
+         },
+         "google": {
+            "label": "google-lager"
+         },
+         "openTopo": {
+            "label": "open topo-lager"
+         },
+         "ifrLow": {
+            "label": "ifr low-lager"
+         },
+         "ifrHigh": {
+            "label": "ifr high-lager"
+         },
+         "osm": {
+            "label": "osm-lager"
+         }
+      },
+      "server": {
+         "connected": "{{name}} ansluten",
+         "disconnected": "{{name}} frånkopplad",
+         "name": "Server"
+      },
+      "layers": {
+         "title": "Lager"
+      },
+      "nav": {
+         "title": "Navs",
+         "create": "Skapa",
+         "import": "Importera",
+         "export": "Exportera",
+         "item": {
+            "edit": "redigera",
+            "delete": "ta bort"
+         }
+      },
+      "records": {
+         "title": "Poster",
+         "reset": "ångra",
+         "item": {
+            "edit": "redigera",
+            "delete": "ta bort"
+         },
+         "toolbar": {
+            "scale": "Skala 1:{{scale}}",
+            "range": "Intervall {{min}}% - {{max}}%",
+            "offset": "Förskjutning ({{value}})",
+            "rules": "Regler {{rule1}} {{rule2}}",
+            "slopes": "Lutningar {{slope1}}° {{slope2}}°",
+            "touchdown": "Sättning",
+            "groundLayer": "Marklager"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "Inställningslagret har inte initierats"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "Öppna",
+         "removeDocument": "ta bort dokument"
+      },
+      "popup": {
+         "cancel": "Avbryt",
+         "download": "Ladda ner",
+         "loading": "laddar",
+         "name": "Namn",
+         "notImplemented": "Inte implementerat ännu !",
+         "pageNameFile": "Sidnamn för denna pdf (standard: Filnamn)",
+         "pageNameIcao": "Sidnamn för denna pdf (standard: ICAO-kod)",
+         "serverNotConnected": "Servern är inte ansluten!",
+         "source": "Källa",
+         "unknownSource": "Okänd källtyp"
+      },
+      "source": {
+         "enterIcao": "Ange en OACI-kod",
+         "error": {
+            "icaoCode": "ICAO-koden måste ha formen LF** (endast Frankrike)",
+            "invalidPath": "Ogiltig sökväg"
+         },
+         "notImplemented": "inte implementerat ännu !",
+         "pdfFileFilter": "Pdf-fil",
+         "selectFile": "Välj en fil att ladda upp",
+         "tabs": {
+            "local": "Lokal",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "Väderfronter"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "Användarvillkor"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "Avbryt",
+         "done": "Klar",
+         "edit": "Redigera",
+         "export": "Exportera",
+         "import": "Importera",
+         "ok": "Ok",
+         "upload": "Ladda upp",
+         "validate": "Validera"
+      },
+      "deviation": {
+         "preset": {
+            "title": "Förval för avvikelse"
+         },
+         "title": "Kompassavvikelse"
+      },
+      "empty": {
+         "description": "Rita en rutt på kartan för att kunna redigera den tillhörande navloggen.",
+         "title": "Navigationsrutten är tom."
+      },
+      "export": {
+         "deviation": "Avvikelse",
+         "fileType": "Navlogg",
+         "fuelConsumption": "Bränsleförbrukning",
+         "namePlaceholder": "namn",
+         "title": "Exportera navlogg"
+      },
+      "fuel": {
+         "oat": "OAT {{value}} :",
+         "preset": {
+            "baseConsumption": "Basförbrukning:",
+            "title": "Bränsleförval"
+         },
+         "title": "Bränsleförbrukning",
+         "unit": {
+            "gallon": "Gallon",
+            "liter": "Liter"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "Höjd",
+            "dataset": "data",
+            "deviation": "Avv",
+            "fuel": "Bränsle",
+            "mh": "MH",
+            "thrust": "Dragkraft",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "Ett fel uppstod, navloggen kunde inte importeras !",
+            "title": "Fel"
+         }
+      },
+      "legend": {
+         "ata": "ATA: ",
+         "ataFull": "Verklig ankomsttid",
+         "ch": "CH: ",
+         "chFull": "Kompasskurs",
+         "estFuelFull": "Uppskattad bränslenivå vid etappens slut",
+         "estFuelHint": "(Baserat på senaste inmatning / avgångsbränsle)",
+         "eta": "ETA: ",
+         "etaFull": "Uppskattad ankomsttid",
+         "ete": "ETE: ",
+         "eteFull": "Uppskattad flygtid",
+         "fuel": "Bränsle: ",
+         "fuelFull": "Bränslenivå vid etappens slut",
+         "gs": "GS: ",
+         "gsFull": "Markhastighet",
+         "ias": "IAS: ",
+         "iasFull": "Indikerad flyghastighet",
+         "mh": "MH: ",
+         "mhFull": "Magnetisk kurs",
+         "oat": "OAT: ",
+         "oatFull": "Utetemperatur",
+         "obs": "OBS: ",
+         "obsFull": "OBS-väljare (Omni Bearing Selector)",
+         "var": "VAR: ",
+         "varFull": "Missvisning"
+      },
+      "mode": {
+         "enroute": "Under flygning",
+         "full": "Fullständig",
+         "remarks": "Anmärkningar",
+         "vor": "VOR",
+         "weather": "Väder"
+      },
+      "nav": {
+         "after": "Efter : ",
+         "consoOffset": "Förbrukningsjustering : ",
+         "departureTime": "Avgångstid : ",
+         "loadedFuel": "Lastat bränsle : ",
+         "none": "Ingen",
+         "taxiConso": "Taxiförbrukning : ",
+         "taxiDuration": "Taxitid : ",
+         "timeOffset": "Tidsförskjutning : "
+      },
+      "preset": {
+         "name": "Förvalsnamn:",
+         "none": "ingen",
+         "simple": "enkel",
+         "unsaved": "*osparad"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "Kompass",
+            "fuel": "Bränsle"
+         }
+      },
+      "table": {
+         "altitude": "Höjd",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "Dist",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "Bränsle ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "Anmärkningar",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR Ind/Frekv",
+         "waypoint": "Vägpunkt",
+         "windDirVel": "Vindrikt/Styrka"
+      },
+      "tabs": {
+         "settings": "Inställningar"
+      },
+      "title": "Navlogg"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "Kurslås",
+         "positionLock": "Positionslås"
+      },
+      "airport": {
+         "size": "Storlek: {{width}} x {{length}}",
+         "elevation": "Höjd: {{value}}",
+         "direction": "Riktning: {{value}}",
+         "latitude": "Latitud: {{value}}",
+         "longitude": "Longitud: {{value}}",
+         "fuel1": "Bränsle1",
+         "fuel2": "Bränsle2",
+         "siaPdf": "SIA Pdf",
+         "chartsDescription": "Hämta kartor från SIA-databasen och integrera dem i PDF-sidan",
+         "download": "Ladda ner",
+         "altitude": "Höjd",
+         "level": "Nivå",
+         "airport": "Flygplats",
+         "metar": "Metar",
+         "taf": "Taf",
+         "nearestAirport": "Närmaste flygplats",
+         "loading": "Läser in...",
+         "tabFrequencies": "Frekvenser",
+         "tabTransitions": "Övergångar",
+         "tabRunways": "Banor",
+         "tabFuels": "Bränslen",
+         "tabMetar": "Metar / Taf",
+         "tabCharts": "Kartor",
+         "towered": "med torn",
+         "notTowered": "utan torn",
+         "close": "Stäng"
+      },
+      "airports": {
+         "helipad": "helikopterplatta",
+         "airport": "flygplats",
+         "softAirport": "flygplats med mjuk bana",
+         "waterAirport": "vattenflygplats",
+         "militaryAirport": "militär flygplats"
+      },
+      "azba": {
+         "activity": "Aktivitet",
+         "altitude": "Höjd",
+         "upper": "Övre: {{value}}",
+         "lower": "Undre: {{value}}",
+         "info": "Info",
+         "close": "Stäng"
+      },
+      "route": {
+         "newNav": "Ny nav {{id}}",
+         "startMarker": "startmarkör",
+         "destinationMarker": "destinationsmarkör",
+         "intermediateMarker": "mellanliggande markör"
+      },
+      "openAip": {
+         "helipad": "helikopterplatta"
+      },
+      "plane": {
+         "icon": "flygplan"
+      },
+      "records": {
+         "fetchCancelled": "Hämtning avbruten",
+         "fetchTimeout": "Tidsgräns för hämtning överskreds",
+         "profileTooltip": "AMSL: {{amsl}} ft\nAGL: {{agl}} ft\nHDG: {{hdg}}°\nVind: {{wind}}kts @{{windDir}}°\n\nVSpeed: {{vspeed}} ft/min\n",
+         "profileIas": "IAS: {{ias}} kts\n",
+         "profileTas": "TAS: {{tas}} kts\n",
+         "profileGs": "GS: {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "zooma in",
+         "zoomOut": "zooma ut",
+         "previousPage": "föreg",
+         "nextPage": "nästa"
+      },
+      "error": {
+         "siaFetch": "SIA-hämtning {{icao}} fel: {{status}}"
+      }
+   }
+}

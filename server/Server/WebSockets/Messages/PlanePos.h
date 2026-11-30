@@ -69,19 +69,29 @@ struct PlanePos2 : PlanePosContent {
    }};
 };
 
+struct PlaneBlobResult {
+   std::size_t                blob_{};
+   std::string                value_{};
+   std::optional<std::size_t> version_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"blob", &PlaneBlobResult::blob_},
+     js::_{"value", &PlaneBlobResult::value_},
+     js::_{"version", &PlaneBlobResult::version_},
+   };
+};
+
 struct PlaneBlob {
    bool header_{true};
 
-   std::size_t                id_{};
-   std::string                value_{};
-   std::optional<std::size_t> version_{};
+   std::size_t     id_{};
+   PlaneBlobResult result_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__PLANE_BLOB__", &PlaneBlob::header_},
 
      js::_{"id", &PlaneBlob::id_},
-     js::_{"value", &PlaneBlob::value_},
-     js::_{"version", &PlaneBlob::version_},
+     js::_{"result", &PlaneBlob::result_},
    };
 };
 

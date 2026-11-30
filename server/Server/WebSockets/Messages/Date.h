@@ -22,21 +22,35 @@ namespace ws::msg {
 struct GetDate {
    bool header_{true};
 
+   std::size_t id_{};
+
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_DATE__", &GetDate::header_},
+
+     js::_{"id", &GetDate::id_}
    };
 };
 
 struct Date {
    bool header_{true};
 
-   std::size_t date_{};
-   int64_t     timezone_{};
+   std::size_t id_{};
+
+   struct Result {
+      std::size_t date_{};
+      int64_t     timezone_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"date", &Result::date_},
+        js::_{"timezone", &Result::timezone_},
+      };
+   } result_;
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__DATE_RESPONSE__", &Date::header_},
-     js::_{"date", &Date::date_},
-     js::_{"timezone", &Date::timezone_},
+
+     js::_{"id", &Date::id_},
+     js::_{"result", &Date::result_},
    };
 };
 

@@ -17,11 +17,13 @@ import { useKeyUp } from "@alx-home/Events";
 import { Button, Input } from "@alx-home/Utils";
 import { useSettings } from "@Settings/SettingsStore";
 import { useEffect, useState, useCallback } from 'react';
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const EditPresetPopup = ({ validate, current }: {
    validate: (_name: string) => void,
    current: string
 }) => {
+   const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const [name, setName] = useState('')
@@ -41,10 +43,10 @@ export const EditPresetPopup = ({ validate, current }: {
 
    return <div className='flex flex-col p-2 w-full max-h-full'>
       <div className='text-2xl mt-4 mb-6 flex flex-row'>
-         Deviation Preset
+         {t('navlog.deviation.preset.title')}
       </div>
       <div className="flex flex-row justify-center [&_.invalid]:text-red-500">
-         <div className="flex shrink text-base my-auto">Preset Name:</div>
+         <div className="flex shrink text-base my-auto">{t('navlog.preset.name')}</div>
          <Input className="ml-4 max-w-64" active={true} placeholder={current} inputMode="text"
             validate={async (value) => {
                return (value.length !== 0) && ('custom' !== value);
@@ -56,9 +58,9 @@ export const EditPresetPopup = ({ validate, current }: {
          <Button active={true} className='px-2'
             onClick={() => {
                setPopup(emptyPopup);
-            }}>Cancel</Button>
+            }}>{t('navlog.actions.cancel')}</Button>
          <Button active={true} className='px-2'
-            onClick={done}>Validate</Button>
+            onClick={done}>{t('navlog.actions.validate')}</Button>
       </div>
    </div >;
 };

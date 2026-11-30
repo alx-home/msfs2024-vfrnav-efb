@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "設定",
+      "groups": {
+         "navigation": "ナビゲーション",
+         "general": "一般",
+         "efb": "EFB",
+         "map": "地図",
+         "mapDisplay": "地図表示",
+         "data": "データ"
+      },
+      "categories": {
+         "general": "一般",
+         "panel": "パネル",
+         "legs": "レグ",
+         "marker": "マーカー",
+         "tablet": "タブレット",
+         "layers": "レイヤー",
+         "record": "レコード"
+      },
+      "warnings": {
+         "title": "警告 !",
+         "resizeHint1": "UI が小さすぎてサイズ変更ボタンにアクセスできない場合は、",
+         "resizeHint2": "EFB 上で Ctrl+Shift+右クリックすると既定のサイズに戻ります。",
+         "recordsLost1": "飛行記録がすべて失われます",
+         "recordsLost2": "続行しますか？",
+         "ok": "OK",
+         "confirm": "はい、実行します",
+         "cancel": "キャンセル"
+      },
+      "general": {
+         "language": "言語"
+      },
+      "navigation": {
+         "margin": "マージン",
+         "marginDescription": "AZBA 区域の実際の開始時刻より {{range}} 前からアクティブと見なします。",
+         "speed": "速度",
+         "speedDescription": "新しいナビゲーション経路を生成するときの、機体の既定巡航速度を指定します。",
+         "speedError": "数値を入力してください !"
+      },
+      "colorPicker": {
+         "red": "赤:",
+         "green": "緑:",
+         "blue": "青:",
+         "alpha": "アルファ:"
+      },
+      "item": {
+         "undo": "元に戻す"
+      },
+      "efb": {
+         "enabled": "有効",
+         "enabledDescription": "EFB パネルのサイズ変更調整を有効または無効にします。",
+         "captionBar": "EFB キャプションバー",
+         "captionBarDescription": "EFB のキャプションバーを表示します。",
+         "xOffset": "X オフセット",
+         "xOffsetDescription": "使用可能な領域に対する割合で EFB パネルの X オフセットを設定します。",
+         "yOffset": "Y オフセット",
+         "yOffsetDescription": "使用可能な領域に対する割合で EFB パネルの Y オフセットを設定します。",
+         "width": "幅",
+         "widthDescription": "既定のサイズに対する割合で EFB パネルの幅を設定します。",
+         "height": "高さ",
+         "heightDescription": "既定のサイズに対する割合で EFB パネルの高さを設定します。",
+         "dpiScale": "DPI スケール",
+         "dpiScaleDescription": "VfrNav アプリの DPI スケールを調整します。",
+         "menuDpiScale": "メニュー DPI スケール",
+         "menuDpiScaleDescription": "左側メニューパネルの DPI スケールを調整します。",
+         "border": "EFB の境界線",
+         "borderDescription": "EFB の境界線のサイズを調整します。"
+      },
+      "map": {
+         "sections": {
+            "airports": "空港",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "地形図",
+            "world": "世界",
+            "cheat": "チート",
+            "visibility": "表示範囲"
+         },
+         "layers": {
+            "airports": "空港レイヤーを使用",
+            "hardRunway": "- 舗装滑走路の空港",
+            "softRunway": "- 未舗装滑走路の空港",
+            "private": "- プライベート / 軍用空港",
+            "helipads": "- ヘリパッド",
+            "waterRunway": "- 水上滑走路",
+            "azba": "フランス AZBA レイヤーを使用 (sia)",
+            "oaci": "フランス OACI レイヤーを使用 (geoportal)",
+            "germany": "ドイツ DFS レイヤーを使用 (secais)。",
+            "openAip": "Open Aip レイヤーを使用 (無効: 最適化まで)。",
+            "openFlight": "Open Flight レイヤーを使用。",
+            "openFlightBase": "Open Flight ベースレイヤーを使用 (背景)。",
+            "usSectional": "米国 sectional レイヤーを使用 (iflightplanner)。",
+            "usIfrHigh": "米国高高度 IFR レイヤーを使用 (iflightplanner)。",
+            "usIfrLow": "米国低高度 IFR レイヤーを使用 (iflightplanner)。",
+            "openTopo": "Open Topo レイヤーを使用。",
+            "mapForFree": "Map for free レイヤーを使用。",
+            "google": "Google マップレイヤーを使用。",
+            "openStreet": "Open Street Map レイヤーを使用。",
+            "plane": "機体レイヤーを使用 (地図上に航空機の位置を表示します)。"
+         },
+         "visibilityHint": "レイヤーを地図上に表示するズームレベルを設定します。この範囲より縮小するとレイヤーは非表示になります。",
+         "zoom": {
+            "airports": "空港",
+            "azba": "フランス AZBA",
+            "oaci": "フランス OACI",
+            "germany": "ドイツ DFS",
+            "usSectional": "米国 sectional",
+            "usIfrHigh": "米国高高度 IFR",
+            "usIfrLow": "米国低高度 IFR",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight ベース",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "機体"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "アクティブ高域の色",
+         "activeHighColorDescription": "AZBA のアクティブ高域レイヤーの色を設定します。",
+         "activeLowColor": "アクティブ低域の色",
+         "activeLowColorDescription": "AZBA のアクティブ低域レイヤーの色を設定します。",
+         "inactiveHighColor": "非アクティブ高域の色",
+         "inactiveHighColorDescription": "AZBA の非アクティブ高域レイヤーの色を設定します。",
+         "inactiveLowColor": "非アクティブ低域の色",
+         "inactiveLowColorDescription": "AZBA の非アクティブ低域レイヤーの色を設定します。",
+         "textSize": "文字サイズ",
+         "textSizeDescription": "ナビゲーションのレグ文字サイズの範囲を設定します。",
+         "borderSize": "縁取りサイズ",
+         "borderSizeDescription": "ナビゲーションのレグ文字の縁取りサイズを設定します。",
+         "textColor": "文字色",
+         "textColorDescription": "ナビゲーションのレグの文字色を設定します。",
+         "borderColor": "縁取りの色",
+         "borderColorDescription": "ナビゲーションのレグ文字の縁取り色を設定します。",
+         "markerSize": "サイズ",
+         "markerSizeDescription": "ナビゲーションのレグマーカーのサイズを設定します。",
+         "markerAlt": "マーカー"
+      },
+      "tablet": {
+         "shortcut": "タブレットのショートカット",
+         "shortcutDescription": "すべての機体で共通の 3D EFB タブレット表示切り替え (非表示 / 表示) を変更する新しいキーの組み合わせを取得します。",
+         "currentShortcut": "現在のショートカット:",
+         "pressShortcut": "ショートカットを押してください (Esc でキャンセル)",
+         "captureShortcut": "ショートカットを取得",
+         "resetShortcut": "Ctrl+T にリセット",
+         "applyingShortcut": "ショートカットを適用中...",
+         "joystick": "タブレット用ジョイスティックボタン",
+         "joystickDescription": "フライト中にジョイスティックのボタンを取得して、すべての機体で共通の 3D EFB タブレット表示切り替え (非表示 / 表示) を変更します。",
+         "currentButton": "現在のボタン:",
+         "notAssigned": "未割り当て",
+         "captureJoystick": "ジョイスティックボタンを取得",
+         "cancelCapture": "取得をキャンセル",
+         "removeJoystick": "ジョイスティックボタンを削除",
+         "pressJoystick": "8 秒以内にジョイスティックのボタンを押して離してください...",
+         "updatingJoystick": "ジョイスティックの割り当てを更新中...",
+         "error": {
+            "shortcutTimeout": "ショートカットの適用がタイムアウトしました。",
+            "invalidKey": "Ctrl、Shift、Alt のいずれかと英字または数字を組み合わせてください。",
+            "missingModifier": "ショートカットには Ctrl、Shift、Alt のいずれかを含めてください。",
+            "joystickTimeout": "ジョイスティックモジュールとの通信がタイムアウトしました。もう一度取得してください。"
+         }
+      },
+      "data": {
+         "cleanup": "クリーンアップ",
+         "cleanupDescription": "保存されたデータをクリーンアップします。シミュレーターに保存されたすべての飛行記録データを消去するには、このオプションを使用します。飛行記録データに関連する問題 (記録の破損や、以前のリリースでデータが適切に消去されなかったことによる「Cloud save error」など) が発生した場合に使用してください。",
+         "cleanupButton": "飛行記録を消去"
+      }
+   },
+   "app": {
+      "loading": "読み込み中...",
+      "icon": {
+         "map": "地図",
+         "navLog": "ナビログ",
+         "charts": "チャート",
+         "settings": "設定",
+         "credits": "クレジット"
+      },
+      "error": {
+         "fileNotFound": "ファイルが見つかりません",
+         "fileRetrievalTimedOut": "ファイルの取得がタイムアウトしました",
+         "serverNotConnected": "サーバーに接続されていません"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "レコード",
+         "flightPlan": "フライトプラン",
+         "layers": "レイヤー"
+      },
+      "flash": {
+         "startDrawing": "描画を開始 !"
+      },
+      "search": {
+         "icao": "ICAO:"
+      },
+      "layer": {
+         "plane": {
+            "label": "機体レイヤー"
+         },
+         "airports": {
+            "label": "空港レイヤー"
+         },
+         "azba": {
+            "label": "AZBA レイヤー"
+         },
+         "oaci": {
+            "label": "OACI レイヤー"
+         },
+         "dsf": {
+            "label": "dsf レイヤー"
+         },
+         "openflightmaps": {
+            "label": "openflightmaps レイヤー"
+         },
+         "openflightmapsBase": {
+            "label": "openflightmaps ベースレイヤー"
+         },
+         "sectional": {
+            "label": "sectional レイヤー"
+         },
+         "mapForFree": {
+            "label": "Map for free レイヤー"
+         },
+         "google": {
+            "label": "Google レイヤー"
+         },
+         "openTopo": {
+            "label": "Open Topo レイヤー"
+         },
+         "ifrLow": {
+            "label": "IFR 低高度レイヤー"
+         },
+         "ifrHigh": {
+            "label": "IFR 高高度レイヤー"
+         },
+         "osm": {
+            "label": "OSM レイヤー"
+         }
+      },
+      "server": {
+         "connected": "{{name}} 接続済み",
+         "disconnected": "{{name}} 切断",
+         "name": "サーバー"
+      },
+      "layers": {
+         "title": "レイヤー"
+      },
+      "nav": {
+         "title": "ナビ",
+         "create": "作成",
+         "import": "インポート",
+         "export": "エクスポート",
+         "item": {
+            "edit": "編集",
+            "delete": "削除"
+         }
+      },
+      "records": {
+         "title": "記録",
+         "reset": "元に戻す",
+         "item": {
+            "edit": "編集",
+            "delete": "削除"
+         },
+         "toolbar": {
+            "scale": "縮尺 1:{{scale}}",
+            "range": "範囲 {{min}}% - {{max}}%",
+            "offset": "オフセット ({{value}})",
+            "rules": "ルール {{rule1}} {{rule2}}",
+            "slopes": "勾配 {{slope1}}° {{slope2}}°",
+            "touchdown": "タッチダウン",
+            "groundLayer": "地上レイヤー"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "設定ストアが初期化されていません"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "開く",
+         "removeDocument": "ドキュメントを削除"
+      },
+      "popup": {
+         "cancel": "キャンセル",
+         "download": "ダウンロード",
+         "loading": "読み込み中",
+         "name": "名前",
+         "notImplemented": "未実装です !",
+         "pageNameFile": "この PDF のページ名 (既定: ファイル名)",
+         "pageNameIcao": "この PDF のページ名 (既定: ICAO コード)",
+         "serverNotConnected": "サーバーに接続されていません !",
+         "source": "ソース",
+         "unknownSource": "不明なソース種別"
+      },
+      "source": {
+         "enterIcao": "OACI コードを入力してください",
+         "error": {
+            "icaoCode": "ICAO コードは LF** の形式である必要があります (フランスのみ)",
+            "invalidPath": "無効なパス"
+         },
+         "notImplemented": "未実装です !",
+         "pdfFileFilter": "PDF ファイル",
+         "selectFile": "アップロードするファイルを選択してください",
+         "tabs": {
+            "local": "ローカル",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "前線"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "利用規約"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "キャンセル",
+         "done": "完了",
+         "edit": "編集",
+         "export": "エクスポート",
+         "import": "インポート",
+         "ok": "OK",
+         "upload": "アップロード",
+         "validate": "確定"
+      },
+      "deviation": {
+         "preset": {
+            "title": "偏差プリセット"
+         },
+         "title": "コンパス偏差"
+      },
+      "empty": {
+         "description": "関連するナビログを編集できるようにするには、地図上に経路を描画してください。",
+         "title": "ナビゲーション経路が空です。"
+      },
+      "export": {
+         "deviation": "偏差",
+         "fileType": "ナビログ",
+         "fuelConsumption": "燃料消費量",
+         "namePlaceholder": "名前",
+         "title": "ナビログをエクスポート"
+      },
+      "fuel": {
+         "oat": "OAT {{value}}:",
+         "preset": {
+            "baseConsumption": "基本消費量:",
+            "title": "燃料プリセット"
+         },
+         "title": "燃料消費量",
+         "unit": {
+            "gallon": "ガロン",
+            "liter": "リットル"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "高度",
+            "dataset": "データ",
+            "deviation": "偏差",
+            "fuel": "燃料",
+            "mh": "MH",
+            "thrust": "推力",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "エラーが発生し、ナビログをインポートできませんでした !",
+            "title": "エラー"
+         }
+      },
+      "legend": {
+         "ata": "ATA:",
+         "ataFull": "実際の到着時刻",
+         "ch": "CH:",
+         "chFull": "コンパス方位",
+         "estFuelFull": "レグ終了時の推定燃料量",
+         "estFuelHint": "(最後の入力 / 出発時燃料に基づく)",
+         "eta": "ETA:",
+         "etaFull": "到着予定時刻",
+         "ete": "ETE:",
+         "eteFull": "予定飛行時間",
+         "fuel": "燃料:",
+         "fuelFull": "レグ終了時の燃料量",
+         "gs": "GS:",
+         "gsFull": "対地速度",
+         "ias": "IAS:",
+         "iasFull": "指示対気速度",
+         "mh": "MH:",
+         "mhFull": "磁方位",
+         "oat": "OAT:",
+         "oatFull": "外気温度",
+         "obs": "OBS:",
+         "obsFull": "全方位無線方位選択器",
+         "var": "VAR:",
+         "varFull": "磁気偏差"
+      },
+      "mode": {
+         "enroute": "エンルート",
+         "full": "すべて",
+         "remarks": "備考",
+         "vor": "VOR",
+         "weather": "気象"
+      },
+      "nav": {
+         "after": "後続:",
+         "consoOffset": "消費量オフセット:",
+         "departureTime": "出発時刻:",
+         "loadedFuel": "搭載燃料:",
+         "none": "なし",
+         "taxiConso": "タキシング消費量:",
+         "taxiDuration": "タキシング時間:",
+         "timeOffset": "時間オフセット:"
+      },
+      "preset": {
+         "name": "プリセット名:",
+         "none": "なし",
+         "simple": "シンプル",
+         "unsaved": "*未保存"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "コンパス",
+            "fuel": "燃料"
+         }
+      },
+      "table": {
+         "altitude": "高度",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "距離",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "燃料 ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "備考",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR 識別 / 周波数",
+         "waypoint": "ウェイポイント",
+         "windDirVel": "風向 / 風速"
+      },
+      "tabs": {
+         "settings": "設定"
+      },
+      "title": "ナビログ"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "方位ロック",
+         "positionLock": "位置ロック"
+      },
+      "airport": {
+         "size": "サイズ: {{width}} x {{length}}",
+         "elevation": "標高: {{value}}",
+         "direction": "方位: {{value}}",
+         "latitude": "緯度: {{value}}",
+         "longitude": "経度: {{value}}",
+         "fuel1": "燃料 1",
+         "fuel2": "燃料 2",
+         "siaPdf": "SIA PDF",
+         "chartsDescription": "SIA データベースからチャートを取得し、PDF ページに統合します",
+         "download": "ダウンロード",
+         "altitude": "遷移高度",
+         "level": "遷移レベル",
+         "airport": "空港",
+         "metar": "METAR",
+         "taf": "TAF",
+         "nearestAirport": "最寄りの空港",
+         "loading": "読み込み中...",
+         "tabFrequencies": "周波数",
+         "tabTransitions": "トランジション",
+         "tabRunways": "滑走路",
+         "tabFuels": "燃料",
+         "tabMetar": "METAR / TAF",
+         "tabCharts": "チャート",
+         "towered": "管制塔あり",
+         "notTowered": "管制塔なし",
+         "close": "閉じる"
+      },
+      "airports": {
+         "helipad": "ヘリパッド",
+         "airport": "空港",
+         "softAirport": "未舗装空港",
+         "waterAirport": "水上空港",
+         "militaryAirport": "軍用空港"
+      },
+      "azba": {
+         "activity": "活動",
+         "altitude": "高度",
+         "upper": "上限: {{value}}",
+         "lower": "下限: {{value}}",
+         "info": "情報",
+         "close": "閉じる"
+      },
+      "route": {
+         "newNav": "新しいナビ {{id}}",
+         "startMarker": "出発マーカー",
+         "destinationMarker": "目的地マーカー",
+         "intermediateMarker": "経由地マーカー"
+      },
+      "openAip": {
+         "helipad": "ヘリパッド"
+      },
+      "plane": {
+         "icon": "機体"
+      },
+      "records": {
+         "fetchCancelled": "取得がキャンセルされました",
+         "fetchTimeout": "取得がタイムアウトしました",
+         "profileTooltip": "AMSL: {{amsl}} ft\nAGL: {{agl}} ft\nHDG: {{hdg}}°\n風: {{wind}}kts @{{windDir}}°\n\n垂直速度: {{vspeed}} ft/min\n",
+         "profileIas": "IAS: {{ias}} kts\n",
+         "profileTas": "TAS: {{tas}} kts\n",
+         "profileGs": "GS: {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "拡大",
+         "zoomOut": "縮小",
+         "previousPage": "前へ",
+         "nextPage": "次へ"
+      },
+      "error": {
+         "siaFetch": "SIA 取得 {{icao}} エラー: {{status}}"
+      }
+   }
+}

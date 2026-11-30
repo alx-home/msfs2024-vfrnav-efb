@@ -15,38 +15,68 @@
 {
    "extends": "../tsconfig.base.json",
    "references": [
-      { "path": "../../submodules/ts-utils/tsconfig.json" },
-      { "path": "../shared/tsconfig.json" }
+      {
+         "path": "../../submodules/ts-utils/tsconfig.json"
+      },
+      {
+         "path": "../shared/tsconfig.json"
+      }
    ],
    "compilerOptions": {
       "rootDir": "../../",
       "outDir": "../../build/vfrnav_efb/ts-dist/efb/app/",
-      "types": ["@types/wicg-file-system-access"],
+      "types": [
+         "@types/wicg-file-system-access"
+      ],
       "paths": {
-         "@alx-home/global.css": ["../../submodules/ts-utils/src/global.css"],
-
-         "@alx-home/fonts/*": ["../../submodules/ts-utils/src/fonts/*"],
-         "@alx-home/images/*": ["../../submodules/ts-utils/src/images/*"],
-         "@alx-home/types": ["../../submodules/ts-utils/types/index.d.ts"],
-
+         "@alx-home/global.css": [
+            "../../submodules/ts-utils/src/global.css"
+         ],
+         "@alx-home/fonts/*": [
+            "../../submodules/ts-utils/src/fonts/*"
+         ],
+         "@alx-home/images/*": [
+            "../../submodules/ts-utils/src/images/*"
+         ],
+         "@alx-home/types": [
+            "../../submodules/ts-utils/types/index.d.ts"
+         ],
          "@alx-home/Events": [
             "../../submodules/ts-utils/src/Events/index.d.ts"
          ],
-         "@alx-home/Utils": ["../../submodules/ts-utils/src/Utils/index.d.ts"],
-
-         "@vfrnav/images/*": ["../../images/*"],
-         "@efb-images/*": ["./src/images/*"],
-
-         "@app/*": ["./src/app/*"],
-         "@Ol/*": ["./src/Ol/*"],
-         "@Settings/*": ["./src/Settings/*"],
-         "@pages/*": ["./src/pages/*"],
-         "@Utils/*": ["./src/Utils/*"],
-
-         "@shared/*": ["../shared/*"],
-         "@shared/env": ["../shared/environment.d.ts"],
-
-         "@polyfills/*": ["./src/polyfills/*"]
+         "@alx-home/Utils": [
+            "../../submodules/ts-utils/src/Utils/index.d.ts"
+         ],
+         "@vfrnav/images/*": [
+            "../../images/*"
+         ],
+         "@efb-images/*": [
+            "./src/images/*"
+         ],
+         "@app/*": [
+            "./src/app/*"
+         ],
+         "@Ol/*": [
+            "./src/Ol/*"
+         ],
+         "@Settings/*": [
+            "./src/Settings/*"
+         ],
+         "@pages/*": [
+            "./src/pages/*"
+         ],
+         "@Utils/*": [
+            "./src/Utils/*"
+         ],
+         "@shared/*": [
+            "../shared/*"
+         ],
+         "@shared/env": [
+            "../shared/environment.d.ts"
+         ],
+         "@polyfills/*": [
+            "./src/polyfills/*"
+         ]
       }
    },
    "include": [

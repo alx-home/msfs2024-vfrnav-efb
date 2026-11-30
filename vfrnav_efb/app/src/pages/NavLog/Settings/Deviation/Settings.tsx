@@ -16,16 +16,19 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { useMapSubSettings } from '@pages/Map/MapSettings';
 import { Select, SelectOption } from "@alx-home/Utils";
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { messageHandler } from "@shared/MessageHandler";
+import { useSettings } from "@Settings/SettingsStore";
 import { EditPresetPopup } from "./PresetPopup";
 
 import EditImg from "@alx-home/images/edit.svg?react";
 import DeleteImg from "@alx-home/images/delete.svg?react";
 import { DefaultDeviationPreset, DeleteDeviationPreset, GetDeviationCurve, SetDeviationCurve } from '@shared/Deviation';
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const Settings = ({ active }: {
    active: boolean
 }) => {
+   const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const { savedDeviationCurves, setSavedDeviationCurves, deviationCurve,
       deviationPreset: preset, updateDeviationPreset: updatePreset } = useMapSubSettings(settings => ({
@@ -45,13 +48,8 @@ export const Settings = ({ active }: {
 
    useEffect(() => {
       const callback = ({ name }: GetDeviationCurve) => {
-         messageHandler.send({
-            __DEVIATION_CURVE__: true,
-
-            name: name,
-            date: savedDeviationCurves.find(curve => curve[0] === name)![1],
-            curve: savedDeviationCurves.find(curve => curve[0] === name)![2]
-         })
+         window.setDeviationCurve(name, savedDeviationCurves.find(curve => curve[0] === name)![1],
+            savedDeviationCurves.find(curve => curve[0] === name)![2])
       }
 
       messageHandler.subscribe('__GET_DEVIATION_CURVE__', callback)
@@ -60,17 +58,13 @@ export const Settings = ({ active }: {
 
    useEffect(() => {
       notifyPresets.current = () => {
-         messageHandler.send({
-            __DEVIATION_PRESETS__: true,
-
-            data: savedDeviationCurves
-               .filter(elem => (elem[0] !== 'custom') && (!hardPresets.find(name => name === elem[0])))
-               .map(elem => ({
-                  name: elem[0],
-                  date: elem[1],
-                  remove: elem[2].length === 0
-               })),
-         })
+         window.setDeviationPresets(savedDeviationCurves
+            .filter(elem => (elem[0] !== 'custom') && (!hardPresets.find(name => name === elem[0])))
+            .map(elem => ({
+               name: elem[0],
+               date: elem[1],
+               remove: elem[2].length === 0
+            })))
       }
 
       messageHandler.subscribe('__GET_DEVIATION_PRESETS__', notifyPresets.current)
@@ -187,7 +181,7 @@ export const Settings = ({ active }: {
                   .map(name => <SelectOption<string> key={name} id={name}>
                      <div className='relative flex flex-row px-2 grow'>
                         <div className="flex flex-row grow justify-center min-w-0 py-1 px-1">
-                           {name === 'custom' ? '*unsaved' : name}
+                           {name === 'custom' ? t('navlog.preset.unsaved') : (name === 'none' ? t('navlog.preset.none') : name)}
                         </div>
                         {
                            (hardPresets.find(value => name === value) === undefined)

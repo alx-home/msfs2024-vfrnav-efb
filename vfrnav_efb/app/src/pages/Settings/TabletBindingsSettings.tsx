@@ -17,7 +17,8 @@ import { Button } from "@alx-home/Utils";
 import { useEffect, useRef, useState } from "react";
 import { useEvent } from "react-use-event-hook";
 import type { TabletShortcutMessage, TabletJoystickMessage } from "@shared/Settings";
-import { messageHandler } from "@Settings/SettingsStore";
+import { translate, useTranslation } from "@shared/i18n/I18nContext";
+import { messageHandler } from "@shared/MessageHandler";
 import { Item } from "./Item";
 
 const DEFAULT_SHORTCUT = "Ctrl+T";
@@ -131,7 +132,7 @@ const useTabletBindings = () => {
 
       shortcutTimeout.current = setTimeout(() => {
          setShortcutBusy(false);
-         setShortcutError("Timed out while applying the shortcut.");
+         setShortcutError(translate('settings.tablet.error.shortcutTimeout'));
       }, SHORTCUT_TIMEOUT_MS);
 
       messageHandler.send({ shortcut, __TABLET_SHORTCUT__: true, action: "set", error: "" });
@@ -156,7 +157,7 @@ const useTabletBindings = () => {
 
       const capturedKey = shortcutKey(event);
       if (!capturedKey) {
-         setShortcutError("Use a letter or digit with Ctrl, Shift, or Alt.");
+         setShortcutError(translate('settings.tablet.error.invalidKey'));
          return;
       }
 
@@ -167,7 +168,7 @@ const useTabletBindings = () => {
       ].filter((modifier): modifier is string => !!modifier);
 
       if (!modifiers.length) {
-         setShortcutError("Include Ctrl, Shift, or Alt in the shortcut.");
+         setShortcutError(translate('settings.tablet.error.missingModifier'));
          return;
       }
 
@@ -216,7 +217,7 @@ const useTabletBindings = () => {
          joystickRequestId.current += 1;
          joystickCapturing.current = false;
          setJoystickAction(undefined);
-         setJoystickError("Timed out communicating with the joystick module. Try capturing again.");
+         setJoystickError(translate('settings.tablet.error.joystickTimeout'));
          messageHandler.send({
             __TABLET_JOYSTICK__: true, action: "cancel",
             requestId: -1, binding: tabletJoystick, error: ""
@@ -296,21 +297,22 @@ type TabletBindings = ReturnType<typeof useTabletBindings>;
  *
  * @returns The keyboard shortcut settings controls. */
 const TabletShortcutSettings = ({ bindings }: Readonly<{ bindings: TabletBindings }>) => {
+   const { t } = useTranslation();
    const { tabletShortcut, capturingShortcut, shortcutBusy, shortcutError, resetTabletShortcut,
       startCapturingShortcut, joystickAction } = bindings;
    const disabled = shortcutBusy || Boolean(joystickAction);
    const resetDisabled = disabled || tabletShortcut === DEFAULT_SHORTCUT;
 
-   return <Item name="Tablet shortcut" category="Tablet" onReset={resetTabletShortcut}>
-      <div>Capture a new combination to change the global 3d EFB tablet toggle (hide/unhide) for every aircraft.</div>
-      <div>Current shortcut: <span className="font-semibold text-slate-200">{tabletShortcut}</span></div>
+   return <Item name={t('settings.tablet.shortcut')} category={t('settings.categories.tablet')} onReset={resetTabletShortcut}>
+      <div>{t('settings.tablet.shortcutDescription')}</div>
+      <div>{t('settings.tablet.currentShortcut')} <span className="font-semibold text-slate-200">{tabletShortcut}</span></div>
       <div className="flex flex-row gap-2">
          <Button active={true} onClick={startCapturingShortcut} disabled={disabled}>
-            {capturingShortcut ? "Press shortcut (Esc to cancel)" : "Capture shortcut"}
+            {t(capturingShortcut ? 'settings.tablet.pressShortcut' : 'settings.tablet.captureShortcut')}
          </Button>
-         <Button active={true} onClick={resetTabletShortcut} disabled={resetDisabled}>Reset to Ctrl+T</Button>
+         <Button active={true} onClick={resetTabletShortcut} disabled={resetDisabled}>{t('settings.tablet.resetShortcut')}</Button>
       </div>
-      {shortcutBusy && <output>Applying shortcut...</output>}
+      {shortcutBusy && <output>{t('settings.tablet.applyingShortcut')}</output>}
       {shortcutError && <div role="alert" className="text-red-400">{shortcutError}</div>}
    </Item>;
 };
@@ -321,6 +323,7 @@ const TabletShortcutSettings = ({ bindings }: Readonly<{ bindings: TabletBinding
  *
  * @returns The joystick settings controls. */
 const TabletJoystickSettings = ({ bindings }: Readonly<{ bindings: TabletBindings }>) => {
+   const { t } = useTranslation();
    const { tabletJoystick, joystickAction, joystickError, requestTabletJoystick, shortcutBusy, capturingShortcut } = bindings;
    const disabled = Boolean(joystickAction) || shortcutBusy || capturingShortcut;
    const clearDisabled = !tabletJoystick || disabled;
@@ -335,23 +338,23 @@ const TabletJoystickSettings = ({ bindings }: Readonly<{ bindings: TabletBinding
    const cancelJoystick = useEvent(() => requestTabletJoystick("cancel"));
    const clearJoystick = useEvent(() => requestTabletJoystick("clear"));
 
-   return <Item name="Tablet joystick button" category="Tablet" onReset={resetJoystick}>
-      <div>Capture a joystick button during a flight to change the global 3d EFB tablet toggle (hide/unhide) for every aircraft.</div>
-      <div>Current button: <span className="font-semibold text-slate-200">{tabletJoystick || "Not assigned"}</span></div>
+   return <Item name={t('settings.tablet.joystick')} category={t('settings.categories.tablet')} onReset={resetJoystick}>
+      <div>{t('settings.tablet.joystickDescription')}</div>
+      <div>{t('settings.tablet.currentButton')} <span className="font-semibold text-slate-200">{tabletJoystick || t('settings.tablet.notAssigned')}</span></div>
       <div className="flex flex-row gap-2">
          <Button active={true} onClick={captureJoystick}
             disabled={disabled}>
-            Capture joystick button
+            {t('settings.tablet.captureJoystick')}
          </Button>
          {joystickAction === "capture" &&
-            <Button active={true} onClick={cancelJoystick}>Cancel capture</Button>}
+            <Button active={true} onClick={cancelJoystick}>{t('settings.tablet.cancelCapture')}</Button>}
          <Button active={true} onClick={clearJoystick}
             disabled={clearDisabled}>
-            Remove joystick button
+            {t('settings.tablet.removeJoystick')}
          </Button>
       </div>
-      {joystickAction === "capture" && <output>Press and release a joystick button within 8 seconds...</output>}
-      {updating && <output>Updating joystick binding...</output>}
+      {joystickAction === "capture" && <output>{t('settings.tablet.pressJoystick')}</output>}
+      {updating && <output>{t('settings.tablet.updatingJoystick')}</output>}
       {joystickError && <div role="alert" className="text-red-400">{joystickError}</div>}
    </Item>;
 };

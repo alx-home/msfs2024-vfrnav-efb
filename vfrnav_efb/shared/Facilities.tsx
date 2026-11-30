@@ -13,7 +13,6 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-/* eslint-disable no-unused-vars */
 import { GenRecord } from "./Types"
 
 export const enum FrequencyType {
@@ -133,7 +132,7 @@ export enum AirportPrivateType {
   Private = 3
 }
 
-export type Frequency = {
+export interface Frequency {
   name: string
   icao: string
   value: number
@@ -147,7 +146,7 @@ export const FrequencyRecord = GenRecord<Frequency>({
   type: FrequencyType.ASOS
 }, {});
 
-export type Runway = {
+export interface Runway {
   designation: string
 
   length: number
@@ -173,7 +172,7 @@ export const RunwayRecord = GenRecord<Runway>({
   longitude: -1,
 }, {});
 
-export type AirportFacility = {
+export interface AirportFacility {
   icao: string
   lat: number
   lon: number
@@ -225,74 +224,68 @@ export const AirportFacilityRecord = GenRecord<AirportFacility>({
   runways: { array: true, record: RunwayRecord }
 });
 
-export type Facilities = {
+export interface Facilities {
   __FACILITIES__: true,
 
-  facilities: string[]
+  id: number
+  result: string[]
 }
 
 export const FacilitiesRecord = GenRecord<Facilities>({
   __FACILITIES__: true,
 
-  facilities: []
+  id: -1,
+  result: []
 }, {
-  facilities: { array: true, record: "string" }
+  result: { array: true, record: "string" }
 })
 
-export type GetFacility = {
+export interface GetFacility {
   __GET_FACILITY__: true,
 
+  id: number,
   icao: string
 }
 
 export const GetFacilityRecord = GenRecord<GetFacility>({
   __GET_FACILITY__: true,
+
+  id: -1,
   icao: "undef"
 }, {})
 
-// export type Facility = {
-//   __FACILITY__: true,
-// } & AirportFacility;
-
-// export const FacilityRecord = {
-//   __FACILITY__: "boolean" as const,
-//   ...AirportFacilityRecord,
-
-//   defaultValues: {
-//     __FACILITY__: true as const,
-//     ...AirportFacilityRecord.defaultValues
-//   }
-// };
-
-export type Facility = {
+export interface Facility {
   __FACILITY__: true,
 
-  data: string
+  id: number
+  result: string
 };
 
 export const FacilityRecord = GenRecord<Facility>({
   __FACILITY__: true,
-  data: "undef"
+
+  id: -1,
+  result: "undef"
 }, {});
 
 
-export type Icaos = {
+export interface Icaos {
   __ICAOS__: true,
 
-  icaos: string[]
+  id: number,
+  result: string[]
 }
 
 export const IcaosRecord = GenRecord<Icaos>({
   __ICAOS__: true,
 
-  icaos: []
+  id: -1,
+  result: []
 }, {
-  icaos: { array: true, record: "string" }
+  result: { array: true, record: "string" }
 })
 
-export type Metar = {
-  __METAR__: true,
-
+export interface MetarResult {
   metar?: string,
   taf?: string,
   localMetar?: string,
@@ -301,73 +294,103 @@ export type Metar = {
   icao: string
 }
 
+export interface Metar {
+  __METAR__: true,
+
+  id: number,
+  result: MetarResult
+}
+
 export const MetarRecord = GenRecord<Metar>({
   __METAR__: true,
 
-  icao: "undef"
+  id: -1,
+  result: {
+    icao: "undef"
+  }
 }, {
-  metar: { optional: true, record: 'string' },
-  taf: { optional: true, record: 'string' },
-  localMetar: { optional: true, record: 'string' },
-  localTaf: { optional: true, record: 'string' },
-  cavok: { optional: true, record: 'boolean' },
+  result: {
+    metar: { optional: true, record: 'string' },
+    taf: { optional: true, record: 'string' },
+    localMetar: { optional: true, record: 'string' },
+    localTaf: { optional: true, record: 'string' },
+    cavok: { optional: true, record: 'boolean' },
+  }
 })
 
-export type GetFacilities = {
+export interface GetFacilities {
   __GET_FACILITIES__: true,
 
-  lat: number
+  id: number,
+
+  lat: number,
   lon: number
 };
 
 export const GetFacilitiesRecord = GenRecord<GetFacilities>({
   __GET_FACILITIES__: true,
 
+  id: -1,
   lat: -1,
   lon: -1
 }, {})
 
-export type GetICAOS = {
+export interface GetICAOS {
   __GET_ICAOS__: true,
 
+  id: number,
   icao: string
 };
 
 export const GetICAOSRecord = GenRecord<GetICAOS>({
   __GET_ICAOS__: true,
 
+  id: -1,
   icao: ""
 }, {})
 
-export type GetLatLon = {
+export interface GetLatLon {
   __GET_LAT_LON__: true,
+
+  id: number,
   icao: string
 };
 
 export const GetLatLonRecord = GenRecord<GetLatLon>({
   __GET_LAT_LON__: true,
 
+  id: -1,
   icao: ""
 }, {})
 
-export type LatLon = {
-  __LAT_LON__: true,
+export interface LatLonResult {
   icao: string,
   lat: number,
-  lon: number,
+  lon: number
+}
+
+export interface LatLon {
+  __LAT_LON__: true,
+
+  id: number,
+  result: LatLonResult
 };
 
 export const LatLonRecord = GenRecord<LatLon>({
   __LAT_LON__: true,
 
-  icao: "",
-  lat: 0,
-  lon: 0,
+  id: -1,
+  result: {
+    icao: "",
+    lat: 0,
+    lon: 0
+  }
 }, {})
 
-export type GetMetar = {
+export interface GetMetar {
   __GET_METAR__: true,
 
+  id: number,
   icao: string,
   lat: number,
   lon: number
@@ -376,6 +399,7 @@ export type GetMetar = {
 export const GetMetarRecord = GenRecord<GetMetar>({
   __GET_METAR__: true,
 
+  id: -1,
   icao: "undef",
   lat: -1,
   lon: -1

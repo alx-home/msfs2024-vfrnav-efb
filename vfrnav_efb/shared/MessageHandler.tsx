@@ -13,10 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { GenRecord, reduce, TypeRecord } from './Types';
+import { reduce, TypeRecord } from './Types';
 import { FacilitiesRecord, GetFacilitiesRecord, GetICAOSRecord, GetLatLonRecord, GetMetarRecord, IcaosRecord, LatLonRecord, MetarRecord, GetFacilityRecord, FacilityRecord } from './Facilities';
-import { SharedSettingsRecord, SetPanelSizeRecord, SetEfbModeRecord, CleanPlaneRecordsRecord, GetPanelSizeRecord, TabletShortcutMessageRecord, TabletJoystickMessageRecord } from './Settings';
-import { EditRecordRecord, GetPlaneBlobRecord, PlaneBlobRecord, PlanePosRecord, PlaneRecordsRecord, RemoveRecordRecord } from './PlanPos';
+import { SetPanelSizeRecord, SetEfbModeRecord, CleanPlaneRecordsRecord, GetPanelSizeRecord, TabletShortcutMessageRecord, TabletJoystickMessageRecord, GetSettingsRecord, SettingsRecord, SetSettingsRecord } from './Settings';
+import { EditRecordRecord, GetPlaneBlobRecord, GetRecordsRecord, PlaneBlobRecord, PlanePosRecord, PlaneRecordsRecord, RemoveRecordRecord } from './PlanPos';
 import { ByeByeRecord, HelloWorldRecord, SetIdRecord } from './HelloWorld';
 import { FileBlobRecord, FileExistRecord, FileExistResponseRecord, GetFileRecord, GetFileResponseRecord, OpenFileRecord, OpenFileResponseRecord } from './Files';
 import { EfbStateRecord, GetEFBStateRecord, GetServerStateRecord, ServerStateRecord } from './Server';
@@ -26,18 +26,9 @@ import { DefaultFuelPresetRecord, DeleteFuelPresetRecord, FuelPresetsRecord, Fue
 import { DefaultDeviationPresetRecord, DeleteDeviationPresetRecord, DeviationPresetsRecord, GetDeviationCurveRecord, GetDeviationPresetsRecord, SetDeviationCurveRecord } from './Deviation';
 import { DateResponseRecord, GetDateRecord } from './Date';
 import { ATCIDResponseRecord, GetATCIdRecord } from './ATCId';
+import { SetLangRecord, WatchLangRecord, GetLangRecord, GetLangResponseRecord } from './Lang';
 
-export type GetSettings = { __GET_SETTINGS__: true };
-export type GetRecords = { __GET_RECORDS__: true };
-
-const GetSettingsRecord = GenRecord<GetSettings>({
-   __GET_SETTINGS__: true
-}, {})
-const GetRecordsRecord = GenRecord<GetRecords>({
-   __GET_RECORDS__: true
-}, {});
-
-const Messages = {
+export const Messages = {
    "__ATC_ID_RESPONSE__": ATCIDResponseRecord,
    "__BYE_BYE__": ByeByeRecord,
    "__CLEAN_PLANE_RECORDS__": CleanPlaneRecordsRecord,
@@ -52,8 +43,8 @@ const Messages = {
    "__EFB_STATE__": EfbStateRecord,
    "__EXPORT_NAV__": ExportNavRecord,
    "__EXPORT_PDFS__": ExportPdfsRecord,
-   "__FACILITY__": FacilityRecord,
    "__FACILITIES__": FacilitiesRecord,
+   "__FACILITY__": FacilityRecord,
    "__FILE_BLOB__": FileBlobRecord,
    "__FILE_EXISTS__": FileExistRecord,
    "__FILE_EXISTS_RESPONSE__": FileExistResponseRecord,
@@ -73,8 +64,11 @@ const Messages = {
    "__GET_FUEL_CURVE__": GetFuelCurveRecord,
    "__GET_FUEL_PRESETS__": GetFuelPresetsRecord,
    "__GET_ICAOS__": GetICAOSRecord,
+   "__GET_LANG__": GetLangRecord,
+   "__GET_LANG_RESPONSE__": GetLangResponseRecord,
    "__GET_LAT_LON__": GetLatLonRecord,
    "__GET_METAR__": GetMetarRecord,
+   "__GET_PANEL_SIZE__": GetPanelSizeRecord,
    "__GET_PLANE_BLOB__": GetPlaneBlobRecord,
    "__GET_RECORDS__": GetRecordsRecord,
    "__GET_SERVER_STATE__": GetServerStateRecord,
@@ -95,40 +89,43 @@ const Messages = {
    "__SERVER_STATE__": ServerStateRecord,
    "__SET_EFB_MODE__": SetEfbModeRecord,
    "__SET_ID__": SetIdRecord,
+   "__SET_LANG__": SetLangRecord,
    "__SET_PANEL_SIZE__": SetPanelSizeRecord,
-   "__GET_PANEL_SIZE__": GetPanelSizeRecord,
-   "__TABLET_SHORTCUT__": TabletShortcutMessageRecord,
+   "__SET_SETTINGS__": SetSettingsRecord,
+   "__SETTINGS__": SettingsRecord,
    "__TABLET_JOYSTICK__": TabletJoystickMessageRecord,
-   "__SETTINGS__": SharedSettingsRecord,
+   "__TABLET_SHORTCUT__": TabletShortcutMessageRecord,
+   "__WATCH_LANG__": WatchLangRecord,
 };
 export type MessageType = {
    [Id in keyof typeof Messages]: typeof Messages[Id]["defaultValues"]
 }[keyof typeof Messages];
-type MessageId = keyof typeof Messages;
+export type MessageId = keyof typeof Messages;
+export type Callback<T extends MessageId> = (_message: typeof Messages[T]["defaultValues"]) => void;
 const MessageIdValues = Object.keys(Messages) as [MessageId];
 
-export const isMessage = <Id extends MessageId,>(id: Id, message: MessageType): message is typeof Messages[Id]["defaultValues"] => {
-   return id in message;
-};
+export const isMessage = <Id extends MessageId,>(id: Id, message: MessageType): message is typeof Messages[Id]["defaultValues"] =>
+   id in message;
 
 export class MessageHandler {
    private readonly callbacks: Record<MessageId, ((_message: unknown) => void)[]> = (() => {
-      const record_str = MessageIdValues.map(value => `"${value}":[]`).join();
-      return JSON.parse(`{${record_str}}`)
+      const recordStr = MessageIdValues.map(value => `"${value}":[]`).join();
+      return JSON.parse(`{${recordStr}}`)
    })();
 
-   // eslint-disable-next-line no-unused-vars
    constructor(private readonly iframe?: HTMLIFrameElement) {
       const onmessage = window.onmessage;
 
       if (__MSFS_EMBEDED__) {
-         window.onmessage = (e) => {
+         window.onmessage = e => {
             if (e.data.source === 'vfrNav') {
                const obj = JSON.parse(e.data.value);
 
                MessageIdValues.find(value => {
                   if (obj[value]) {
-                     this.callbacks[value].forEach(callback => callback(obj));
+                     for (const callback of this.callbacks[value]) {
+                        callback(obj);
+                     }
                      return true
                   }
 
@@ -153,40 +150,217 @@ export class MessageHandler {
       }
    }
 
-   send<T extends MessageType>(data: T) {
-      MessageIdValues.find(value => {
+   async send<T extends MessageType>(data: T, oneShot = true) {
+      for (const value of MessageIdValues) {
          // eslint-disable-next-line @typescript-eslint/no-explicit-any
          if ((data as any)[value]) {
-            this.sendImpl(data, Messages[value]);
-            return true
+            await this.sendImpl(data, Messages[value], oneShot);
+            return;
          }
+      }
 
-         return false
-      })
+      console.assert(false, "No matching message id found for data:", data);
    }
 
-   subscribe<T extends MessageId>(uuid: T, callback: (_message: typeof Messages[T]["defaultValues"]) => void) {
+   subscribe<T extends MessageId>(uuid: T, callback: Callback<T>) {
       this.callbacks[uuid].push(callback as (_: unknown) => void);
    }
 
-   unsubscribe<T extends MessageType>(uuid: MessageId, callback: (_message: T) => void) {
-      const index = this.callbacks[uuid].findIndex(value => value === callback as (_: unknown) => void);
+   unsubscribe<T extends MessageId>(uuid: T, callback: Callback<T>) {
+      const index = this.callbacks[uuid].findIndex(value => value === callback);
 
-      if (index !== -1) {
-         this.callbacks[uuid].splice(index, 1);
-      } else {
+      if (index === -1) {
          console.error(`Unsubscribe: callback not registered for message ${uuid}`);
+      } else {
+         this.callbacks[uuid].splice(index, 1);
       }
    }
 
-   private sendImpl(data: MessageType, record?: TypeRecord<MessageType>) {
+   private async sendImpl(data: MessageType, record: TypeRecord<MessageType>, oneShot: boolean) {
       if (__MSFS_EMBEDED__) {
          const sanitizedData = JSON.stringify(record ? reduce(data, record) : data);
 
          const elem = this.iframe ? this.iframe.contentWindow : window.top;
          elem?.postMessage({ source: 'vfrNav', value: sanitizedData }, elem.origin);
       } else {
-         window.vfrnav_postMessage!(record ? reduce(data, record) : data);
+         await window.vfrnav_postMessage!(record ? reduce(data, record) : data, oneShot);
       }
    }
 };
+
+export const messageHandler = new MessageHandler();
+
+type RequestMessages = {
+   [Id in keyof typeof Messages as typeof Messages[Id]["defaultValues"] extends {
+      id: number;
+   }
+   ? Id
+   : never]: typeof Messages[Id]["defaultValues"];
+};
+
+type ResponseMessages = {
+   [Id in keyof typeof Messages as typeof Messages[Id]["defaultValues"] extends {
+      id: number;
+      result: unknown;
+   }
+   ? Id
+   : never]: typeof Messages[Id]["defaultValues"];
+};
+
+type RequestMessageId = keyof RequestMessages;
+type ResponseMessageId = keyof ResponseMessages;
+
+type RequestMessage<T extends RequestMessageId> = RequestMessages[T];
+type RequestPayload<U extends RequestMessageId> = Omit<
+   RequestMessage<U>,
+   U | "id"
+>;
+
+type Message<T extends MessageId> = typeof Messages[T]["defaultValues"];
+type MessagePayload<U extends MessageId> = Omit<
+   Message<U>,
+   U
+>;
+
+type ResultOf<T extends ResponseMessageId> = typeof Messages[T]["defaultValues"]["result"];
+
+interface PendingRequest<T> {
+   resolve: (_: T) => void,
+   reject: (_: Error) => void
+};
+
+interface RequestRegistry<T> {
+   next: number,
+   resolvers: Map<number, PendingRequest<T>>
+};
+
+/*
+ * Several requests can share the same response id (__WATCH_LANG__ and __GET_LANG__ both answer
+ * through __GET_LANG_RESPONSE__). They must then also share a single id space and a single
+ * subscriber, otherwise a response gets routed to the request that did not issue it.
+ */
+const requestRegistries = new Map<ResponseMessageId, RequestRegistry<unknown>>();
+
+const getRequestRegistry = <T,>(responseId: ResponseMessageId): RequestRegistry<T> => {
+   const existing = requestRegistries.get(responseId) as RequestRegistry<T> | undefined;
+
+   if (existing) {
+      return existing;
+   }
+
+   const registry: RequestRegistry<T> = {
+      next: 0,
+      resolvers: new Map()
+   };
+
+   requestRegistries.set(responseId, registry as RequestRegistry<unknown>);
+
+   messageHandler.subscribe(responseId, message => {
+      const resolver = registry.resolvers.get(message.id);
+      console.assert(!!resolver, `No resolver found for message id ${message.id}`);
+
+      registry.resolvers.delete(message.id);
+      resolver?.resolve(message.result as T);
+   });
+
+   return registry;
+};
+
+const isServerNotConnected = (error: unknown): boolean =>
+   error instanceof Error && error.cause === 'server not connected';
+
+export const declareRequest = <U extends RequestMessageId, T extends ResponseMessageId, Args extends unknown[] = [], Type = ResultOf<T>>(
+   requestId: U,
+   responseId: T,
+   ...[create, transform]: keyof RequestPayload<U> extends never
+      ? [create?: (...args: Args) => RequestPayload<U>,
+         transform?: (promise: Promise<Type>, resolve: (value: Type) => void, reject: (error: Error) => void) => Promise<Type>]
+      : [create: (...args: Args) => RequestPayload<U>,
+         transform?: (promise: Promise<Type>, resolve: (value: Type) => void, reject: (error: Error) => void) => Promise<Type>]
+) => {
+   const registry = getRequestRegistry<Type>(responseId);
+
+   return (...args: Args): Promise<Type> => {
+      const id = ++registry.next;
+
+      let resolver!: PendingRequest<Type>;
+
+      let promise = new Promise<Type>((resolve, reject) => {
+         resolver = { resolve, reject };
+         registry.resolvers.set(id, resolver);
+
+         messageHandler.send({
+            [requestId]: true,
+
+            id,
+            ...create?.(...args),
+         } as RequestMessage<U>).catch(error => {
+            if (isServerNotConnected(error)) {
+               // Keep the request pending, it is sent again once the server reconnects.
+               return;
+            }
+
+            registry.resolvers.delete(id);
+            reject(error instanceof Error ? error : new Error(String(error)));
+         });
+      });
+
+      const serverConnected = () => {
+         if (!registry.resolvers.has(id)) {
+            return;
+         }
+
+         messageHandler.send({
+            [requestId]: true,
+
+            id,
+            ...create?.(...args),
+         } as RequestMessage<U>).catch(error => {
+            if (isServerNotConnected(error)) {
+               return;
+            }
+
+            registry.resolvers.delete(id);
+            resolver.reject(error instanceof Error ? error : new Error(String(error)));
+         });
+      };
+
+      let resolved = false;
+      (async () => {
+         await promise;
+         resolved = true;
+      })();
+
+      if (!resolved) {
+         window.addEventListener('serverConnected', serverConnected);
+
+         promise = promise.finally(() => {
+            window.removeEventListener('serverConnected', serverConnected);
+         });
+      }
+
+      return transform ? transform(promise, resolver.resolve, resolver.reject) : promise;
+   };
+};
+
+export const declareMessage = <U extends MessageId, Args extends unknown[] = []>(
+   requestId: U,
+   ...[create]: keyof MessagePayload<U> extends never
+      ? [create?: (...args: Args) => MessagePayload<U>]
+      : [create: (...args: Args) => MessagePayload<U>]
+) => {
+   return async (...args: Args): Promise<void> => {
+      try {
+         await messageHandler.send({
+            [requestId]: true,
+
+            ...create?.(...args),
+         } as Message<U>, false);
+      } catch (error) {
+         if (!(error instanceof Error && error.cause === 'server not connected')) {
+            throw error;
+         }
+      }
+   };
+};
+

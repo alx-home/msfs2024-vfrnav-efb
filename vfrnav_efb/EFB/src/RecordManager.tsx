@@ -299,7 +299,7 @@ export class RecordManager {
                }
 
                await this.StoreFlights(flights);
-               this.manager.broadCastMessage({ __RECORDS__: true, value: flights });
+               this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
             } else if (this.currentRecord?.blobs.length) {
                const promises: Promise<void>[] = [];
                // Delete blobs created during this flight as they are not valid due to short flight duration, 
@@ -331,7 +331,7 @@ export class RecordManager {
             flights.find(elem => elem.id === id)!.name = name
 
             await this.StoreFlights(flights);
-            this.manager.broadCastMessage({ __RECORDS__: true, value: flights });
+            this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
          });
       });
    }
@@ -347,12 +347,12 @@ export class RecordManager {
             await Promise.all(promises);
 
             await this.StoreFlights(flights);
-            this.manager.broadCastMessage({ __RECORDS__: true, value: flights });
+            this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
          });
       });
    }
 
-   async onGetPlaneBlob(id: number, { id: blob_id }: GetPlaneBlob) {
+   async onGetPlaneBlob(id: number, { id: reqId, blob: blob_id }: GetPlaneBlob) {
       this.promise = this.promise.then(async () => {
          const blob = await this.getBlobFromDisk(`blob-${blob_id}`);
          if (blob) {
@@ -362,16 +362,16 @@ export class RecordManager {
 
                if (isNaN(version) || (version != 1 && version != 2)) {
                   console.error(`Received blob with unsupported version ${version} for blob id ${blob_id}`);
-                  this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: blob_id, value: encodePlaneBlob([]), version: 2 });
+                  this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: encodePlaneBlob([]), version: 2 } });
                   return;
                }
-               this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: blob_id, value: blob.substring(sep + 1), version });
+               this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: blob.substring(sep + 1), version } });
                return;
             }
 
 
             console.error(`Blob with id ${blob_id} not found on disk`);
-            this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: blob_id, value: encodePlaneBlob([]), version: 2 });
+            this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: encodePlaneBlob([]), version: 2 } });
          }
       });
    }
@@ -379,7 +379,7 @@ export class RecordManager {
    onGetPlaneRecords(id: number) {
       this.promise = this.promise.then(async () => {
          this.flights.then(flights => {
-            this.manager.sendMessage(id, fill({ __RECORDS__: true, value: flights }, PlaneRecordsRecord.defaultValues));
+            this.manager.sendMessage(id, fill({ __RECORDS__: true, result: flights }, PlaneRecordsRecord.defaultValues));
          });
       });
    }
@@ -397,7 +397,7 @@ export class RecordManager {
 
             flights.length = 0;
             await this.StoreFlights(flights);
-            this.manager.broadCastMessage({ __RECORDS__: true, value: flights });
+            this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
          });
       });
    }

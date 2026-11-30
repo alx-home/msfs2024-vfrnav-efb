@@ -15,6 +15,7 @@
 
 import { useCallback } from "react";
 import { getSIAAuth } from "./SIA";
+import { translate } from "@shared/i18n/I18nContext";
 
 const SIACache = new Map<string, Promise<Uint8Array>>();
 
@@ -34,7 +35,7 @@ export const useSIAPDF = (SIAAddr: string, SIAAuth: string) => {
           if (response.ok) {
             return new Uint8Array(await response.arrayBuffer())
           } else {
-            throw new Error('SIA fetch ' + icao + ' error: ' + response.statusText);
+            throw new Error(translate('common.error.siaFetch', { icao, status: response.statusText }));
           }
         }));
       }

@@ -15,22 +15,29 @@
 
 import { GenRecord } from './Types';
 
-export type GetATCId = {
-   __GET_ATC_ID__: true
+export interface GetATCId {
+   __GET_ATC_ID__: true,
+
+   id: number
 };
 
-export type ATCIDResponse = {
+export interface ATCIDResponse {
    __ATC_ID_RESPONSE__: true,
 
-   value: string
+   id: number,
+   result: string
 };
 
 
 export const ATCIDResponseRecord = GenRecord<ATCIDResponse>({
    __ATC_ID_RESPONSE__: true,
-   value: ""
+
+   id: -1,
+   result: ""
 }, {});
 
 export const GetATCIdRecord = GenRecord<GetATCId>({
-   __GET_ATC_ID__: true
+   __GET_ATC_ID__: true,
+
+   id: -1
 }, {});

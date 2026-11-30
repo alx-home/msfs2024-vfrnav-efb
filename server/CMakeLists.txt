@@ -25,6 +25,7 @@ set(SOURCES
 
     Server/WebSockets/EFBWebSocket.cpp
     Server/WebSockets/WebSocket.cpp
+    Server/WebSockets/Messages/Messages.cpp
 
     SimConnect/FacilityData/AirportFacility.cpp
     SimConnect/FacilityData/Waypoint.cpp

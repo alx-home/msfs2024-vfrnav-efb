@@ -17,19 +17,21 @@ import { Tabs } from "@alx-home/Utils"
 import { useState, useMemo, RefObject, useEffect } from 'react';
 import { Deviation } from "./Settings/Deviation/Deviation";
 import { Fuel } from "./Settings/Fuel/Fuel";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 
 const settingsTabs = ['Deviation', 'Fuel'] as const;
 export type SettingsTabs = typeof settingsTabs[number];
-const settingsTabsStr: Record<SettingsTabs, string> = {
-   'Deviation': 'Compass',
-   'Fuel': 'Fuel'
-}
 
 export const Settings = ({ currentTab: currentPage, pageRef }: {
    currentTab: string,
    pageRef: RefObject<string | undefined>
 }) => {
+   const { t } = useTranslation();
+   const settingsTabsStr = useMemo((): Record<SettingsTabs, string> => ({
+      'Deviation': t('navlog.settings.tabs.deviation'),
+      'Fuel': t('navlog.settings.tabs.fuel')
+   }), [t]);
    const [tab, setTab] = useState<SettingsTabs>('Deviation')
    const tabElems = useMemo(() => [
       <Deviation key="deviation" curentPage={tab} active={(currentPage === 'Settings')} />,

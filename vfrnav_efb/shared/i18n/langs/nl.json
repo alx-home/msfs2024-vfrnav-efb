@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "Instellingen",
+      "groups": {
+         "navigation": "Navigatie",
+         "general": "Algemeen",
+         "efb": "EFB",
+         "map": "Kaart",
+         "mapDisplay": "Kaartweergave",
+         "data": "Gegevens"
+      },
+      "categories": {
+         "general": "Algemeen",
+         "panel": "Paneel",
+         "legs": "Etappes",
+         "marker": "Markering",
+         "tablet": "Tablet",
+         "layers": "Lagen",
+         "record": "Registratie"
+      },
+      "warnings": {
+         "title": "Waarschuwing !",
+         "resizeHint1": "Als u de formaatwijzigingsknoppen niet kunt bereiken omdat de interface te klein is,",
+         "resizeHint2": "Ctrl+Shift+Rechtsklik op de EFB om de standaardgrootte te herstellen.",
+         "recordsLost1": "U verliest al uw vliegregistraties",
+         "recordsLost2": "Wilt u doorgaan ?",
+         "ok": "OK",
+         "confirm": "Ja, doorgaan",
+         "cancel": "Annuleren"
+      },
+      "general": {
+         "language": "Taal"
+      },
+      "navigation": {
+         "margin": "Voorlooptijd",
+         "marginDescription": "Een AZBA-zone wordt als actief beschouwd {{range}} vóór de werkelijke begintijd.",
+         "speed": "Snelheid",
+         "speedDescription": "Stelt de standaard kruissnelheid van het vliegtuig in bij het genereren van een nieuwe navigatieroute.",
+         "speedError": "Voer een numerieke waarde in !"
+      },
+      "colorPicker": {
+         "red": "Rood:",
+         "green": "Groen:",
+         "blue": "Blauw:",
+         "alpha": "Alpha:"
+      },
+      "item": {
+         "undo": "Ongedaan maken"
+      },
+      "efb": {
+         "enabled": "Ingeschakeld",
+         "enabledDescription": "Schakelt de formaatwijzigingen van het EFB-paneel in of uit.",
+         "captionBar": "EFB-titelbalk",
+         "captionBarDescription": "Toon de titelbalk van de EFB.",
+         "xOffset": "x-offset",
+         "xOffsetDescription": "Stelt de X-offset van het EFB-paneel in als percentage van het beschikbare gebied.",
+         "yOffset": "y-offset",
+         "yOffsetDescription": "Stelt de Y-offset van het EFB-paneel in als percentage van het beschikbare gebied.",
+         "width": "Breedte",
+         "widthDescription": "Stelt de breedte van het EFB-paneel in als percentage van de standaardgrootte.",
+         "height": "Hoogte",
+         "heightDescription": "Stelt de hoogte van het EFB-paneel in als percentage van de standaardgrootte.",
+         "dpiScale": "DPI-schaal",
+         "dpiScaleDescription": "Past de DPI-schaal van de VfrNav-app aan.",
+         "menuDpiScale": "DPI-schaal van menu",
+         "menuDpiScaleDescription": "Past de DPI-schaal van het linkermenupaneel aan.",
+         "border": "EFB-rand",
+         "borderDescription": "Past de randgrootte van de EFB aan."
+      },
+      "map": {
+         "sections": {
+            "airports": "Vliegvelden",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "Topografisch",
+            "world": "Wereld",
+            "cheat": "Cheat",
+            "visibility": "Zichtbaarheid"
+         },
+         "layers": {
+            "airports": "Vliegveldenlaag gebruiken",
+            "hardRunway": "- Vliegvelden met verharde baan",
+            "softRunway": "- Vliegvelden met onverharde baan",
+            "private": "- Privé- / militaire vliegvelden",
+            "helipads": "- Helikopterplatforms",
+            "waterRunway": "- Waterlandingsbanen",
+            "azba": "AZBA-laag Frankrijk gebruiken (sia)",
+            "oaci": "OACI-laag Frankrijk gebruiken (geoportal)",
+            "germany": "DFS-laag Duitsland gebruiken (secais).",
+            "openAip": "Open Aip-laag gebruiken (uitgeschakeld: tot optimalisatie).",
+            "openFlight": "Open Flight-laag gebruiken.",
+            "openFlightBase": "Open Flight-basislaag gebruiken (achtergrond).",
+            "usSectional": "Sectional-lagen VS gebruiken (iflightplanner).",
+            "usIfrHigh": "IFR-high-lagen VS gebruiken (iflightplanner).",
+            "usIfrLow": "IFR-low-lagen VS gebruiken (iflightplanner).",
+            "openTopo": "Open Topo-laag gebruiken.",
+            "mapForFree": "Map for free-laag gebruiken.",
+            "google": "Google Maps-laag gebruiken.",
+            "openStreet": "Open Street Map-laag gebruiken.",
+            "plane": "Vliegtuiglaag gebruiken (toont de positie van het vliegtuig op de kaart)."
+         },
+         "visibilityHint": "Stelt de zoomniveaus in waarbij de laag op de kaart wordt weergegeven. Bij uitzoomen buiten dit bereik wordt de laag verborgen.",
+         "zoom": {
+            "airports": "Vliegvelden",
+            "azba": "AZBA Frankrijk",
+            "oaci": "OACI Frankrijk",
+            "germany": "DFS Duitsland",
+            "usSectional": "Sectional VS",
+            "usIfrHigh": "IFR high VS",
+            "usIfrLow": "IFR low VS",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight basis",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "Vliegtuig"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "Kleur actief hoog",
+         "activeHighColorDescription": "Stelt de kleur van de AZBA-laag (actief hoog) in.",
+         "activeLowColor": "Kleur actief laag",
+         "activeLowColorDescription": "Stelt de kleur van de AZBA-laag (actief laag) in.",
+         "inactiveHighColor": "Kleur inactief hoog",
+         "inactiveHighColorDescription": "Stelt de kleur van de AZBA-laag (inactief hoog) in.",
+         "inactiveLowColor": "Kleur inactief laag",
+         "inactiveLowColorDescription": "Stelt de kleur van de AZBA-laag (inactief laag) in.",
+         "textSize": "Tekstgrootte",
+         "textSizeDescription": "Stelt de grenswaarden van de tekstgrootte van de navigatie-etappes in.",
+         "borderSize": "Randgrootte",
+         "borderSizeDescription": "Stelt de grootte van de tekstomranding van de navigatie-etappes in.",
+         "textColor": "Tekstkleur",
+         "textColorDescription": "Stelt de tekstkleur van de navigatie-etappes in.",
+         "borderColor": "Randkleur",
+         "borderColorDescription": "Stelt de randkleur van de tekst van de navigatie-etappes in.",
+         "markerSize": "Grootte",
+         "markerSizeDescription": "Stelt de grootte van de markeringen van de navigatie-etappes in.",
+         "markerAlt": "Markering"
+      },
+      "tablet": {
+         "shortcut": "Tablet-sneltoets",
+         "shortcutDescription": "Leg een nieuwe toetsencombinatie vast om de globale 3D EFB-tablet (verbergen/tonen) voor elk vliegtuig te wisselen.",
+         "currentShortcut": "Huidige sneltoets:",
+         "pressShortcut": "Druk op de sneltoets (Esc om te annuleren)",
+         "captureShortcut": "Sneltoets vastleggen",
+         "resetShortcut": "Terugzetten naar Ctrl+T",
+         "applyingShortcut": "Sneltoets wordt toegepast...",
+         "joystick": "Tablet-joystickknop",
+         "joystickDescription": "Leg tijdens een vlucht een joystickknop vast om de globale 3D EFB-tablet (verbergen/tonen) voor elk vliegtuig te wisselen.",
+         "currentButton": "Huidige knop:",
+         "notAssigned": "Niet toegewezen",
+         "captureJoystick": "Joystickknop vastleggen",
+         "cancelCapture": "Vastleggen annuleren",
+         "removeJoystick": "Joystickknop verwijderen",
+         "pressJoystick": "Druk een joystickknop in en laat hem binnen 8 seconden los...",
+         "updatingJoystick": "Joystickbinding wordt bijgewerkt...",
+         "error": {
+            "shortcutTimeout": "Time-out bij het toepassen van de sneltoets.",
+            "invalidKey": "Gebruik een letter of cijfer met Ctrl, Shift of Alt.",
+            "missingModifier": "Neem Ctrl, Shift of Alt op in de sneltoets.",
+            "joystickTimeout": "Time-out bij de communicatie met de joystickmodule. Probeer opnieuw vast te leggen."
+         }
+      },
+      "data": {
+         "cleanup": "Opschonen",
+         "cleanupDescription": "Opgeslagen gegevens opschonen. Gebruik deze optie om alle in de simulator opgeslagen vliegregistraties te wissen. Gebruik deze optie bij problemen met vliegregistratiegegevens (zoals een beschadigde registratie of een \"Cloud save error\" doordat een eerdere versie de gegevens niet correct heeft gewist).",
+         "cleanupButton": "Vliegregistraties wissen"
+      }
+   },
+   "app": {
+      "loading": "Laden...",
+      "icon": {
+         "map": "Kaart",
+         "navLog": "Navigatielog",
+         "charts": "Kaarten",
+         "settings": "Instellingen",
+         "credits": "Dankbetuigingen"
+      },
+      "error": {
+         "fileNotFound": "Bestand niet gevonden",
+         "fileRetrievalTimedOut": "Time-out bij het ophalen van het bestand",
+         "serverNotConnected": "Server niet verbonden"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "Registraties",
+         "flightPlan": "Vluchtplan",
+         "layers": "Lagen"
+      },
+      "flash": {
+         "startDrawing": "Begin met tekenen !"
+      },
+      "search": {
+         "icao": "ICAO:"
+      },
+      "layer": {
+         "plane": {
+            "label": "vliegtuiglaag"
+         },
+         "airports": {
+            "label": "vliegveldenlaag"
+         },
+         "azba": {
+            "label": "AZBA-laag"
+         },
+         "oaci": {
+            "label": "OACI-laag"
+         },
+         "dsf": {
+            "label": "DSF-laag"
+         },
+         "openflightmaps": {
+            "label": "OpenFlightMaps-laag"
+         },
+         "openflightmapsBase": {
+            "label": "OpenFlightMaps-basislaag"
+         },
+         "sectional": {
+            "label": "sectional-laag"
+         },
+         "mapForFree": {
+            "label": "Map for free-laag"
+         },
+         "google": {
+            "label": "Google Maps-laag"
+         },
+         "openTopo": {
+            "label": "Open Topo-laag"
+         },
+         "ifrLow": {
+            "label": "IFR-low-laag"
+         },
+         "ifrHigh": {
+            "label": "IFR-high-laag"
+         },
+         "osm": {
+            "label": "OSM-laag"
+         }
+      },
+      "server": {
+         "connected": "{{name}} verbonden",
+         "disconnected": "{{name}} niet verbonden",
+         "name": "Server"
+      },
+      "layers": {
+         "title": "Lagen"
+      },
+      "nav": {
+         "title": "Navs",
+         "create": "Aanmaken",
+         "import": "Importeren",
+         "export": "Exporteren",
+         "item": {
+            "edit": "bewerken",
+            "delete": "verwijderen"
+         }
+      },
+      "records": {
+         "title": "Registraties",
+         "reset": "ongedaan maken",
+         "item": {
+            "edit": "bewerken",
+            "delete": "verwijderen"
+         },
+         "toolbar": {
+            "scale": "Schaal 1:{{scale}}",
+            "range": "Bereik {{min}}% - {{max}}%",
+            "offset": "Verschuiving ({{value}})",
+            "rules": "Regels {{rule1}} {{rule2}}",
+            "slopes": "Hellingen {{slope1}}° {{slope2}}°",
+            "touchdown": "Landingspunt",
+            "groundLayer": "Grondlaag"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "De instellingenopslag is niet geïnitialiseerd"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "Openen",
+         "removeDocument": "document verwijderen"
+      },
+      "popup": {
+         "cancel": "Annuleren",
+         "download": "Downloaden",
+         "loading": "laden",
+         "name": "Naam",
+         "notImplemented": "Nog niet geïmplementeerd !",
+         "pageNameFile": "Paginanaam voor deze pdf (standaard: bestandsnaam)",
+         "pageNameIcao": "Paginanaam voor deze pdf (standaard: ICAO-code)",
+         "serverNotConnected": "Server niet verbonden!",
+         "source": "Bron",
+         "unknownSource": "Onbekend brontype"
+      },
+      "source": {
+         "enterIcao": "Voer een OACI-code in",
+         "error": {
+            "icaoCode": "De ICAO-code moet de vorm LF** hebben (alleen Frankrijk)",
+            "invalidPath": "Ongeldig pad"
+         },
+         "notImplemented": "nog niet geïmplementeerd !",
+         "pdfFileFilter": "Pdf-bestand",
+         "selectFile": "Selecteer een bestand om te uploaden",
+         "tabs": {
+            "local": "Lokaal",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "Weerfronten"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "Gebruiksvoorwaarden"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "Annuleren",
+         "done": "Gereed",
+         "edit": "Bewerken",
+         "export": "Exporteren",
+         "import": "Importeren",
+         "ok": "OK",
+         "upload": "Uploaden",
+         "validate": "Bevestigen"
+      },
+      "deviation": {
+         "preset": {
+            "title": "Deviatie-voorinstelling"
+         },
+         "title": "Kompasdeviatie"
+      },
+      "empty": {
+         "description": "Teken een pad op de kaart om het bijbehorende navigatielog te kunnen bewerken.",
+         "title": "De navigatieroute is leeg."
+      },
+      "export": {
+         "deviation": "Deviatie",
+         "fileType": "Navigatielog",
+         "fuelConsumption": "Brandstofverbruik",
+         "namePlaceholder": "Naam",
+         "title": "Navigatielog exporteren"
+      },
+      "fuel": {
+         "oat": "OAT {{value}} :",
+         "preset": {
+            "baseConsumption": "Basisverbruik:",
+            "title": "Brandstof-voorinstelling"
+         },
+         "title": "Brandstofverbruik",
+         "unit": {
+            "gallon": "Gallon",
+            "liter": "Liter"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "Hoogte",
+            "dataset": "gegevens",
+            "deviation": "Dev",
+            "fuel": "Brandstof",
+            "mh": "MH",
+            "thrust": "Stuwkracht",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "Er is een fout opgetreden, het navigatielog kon niet worden geïmporteerd !",
+            "title": "Fout"
+         }
+      },
+      "legend": {
+         "ata": "ATA: ",
+         "ataFull": "Werkelijke aankomsttijd",
+         "ch": "CH: ",
+         "chFull": "Kompaskoers",
+         "estFuelFull": "Geschat brandstofniveau bij voltooiing van de etappe",
+         "estFuelHint": "(Gebaseerd op de laatste invoer / vertrekbrandstof)",
+         "eta": "ETA: ",
+         "etaFull": "Geschatte aankomsttijd",
+         "ete": "ETE: ",
+         "eteFull": "Geschatte vliegtijd",
+         "fuel": "Brandstof: ",
+         "fuelFull": "Brandstofniveau bij voltooiing van de etappe",
+         "gs": "GS: ",
+         "gsFull": "Grondsnelheid",
+         "ias": "IAS: ",
+         "iasFull": "Aangegeven luchtsnelheid",
+         "mh": "MH: ",
+         "mhFull": "Magnetische koers",
+         "oat": "OAT: ",
+         "oatFull": "Buitentemperatuur",
+         "obs": "OBS: ",
+         "obsFull": "Omni-koerskiezer",
+         "var": "VAR: ",
+         "varFull": "Variatie"
+      },
+      "mode": {
+         "enroute": "Onderweg",
+         "full": "Volledig",
+         "remarks": "Opmerkingen",
+         "vor": "VOR",
+         "weather": "Weer"
+      },
+      "nav": {
+         "after": "Daarna : ",
+         "consoOffset": "Verbruikscorrectie : ",
+         "departureTime": "Vertrektijd : ",
+         "loadedFuel": "Geladen brandstof : ",
+         "none": "Geen",
+         "taxiConso": "Taxiverbruik : ",
+         "taxiDuration": "Taxitijd : ",
+         "timeOffset": "Tijdsverschuiving : "
+      },
+      "preset": {
+         "name": "Naam voorinstelling:",
+         "none": "geen",
+         "simple": "eenvoudig",
+         "unsaved": "*niet opgeslagen"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "Kompas",
+            "fuel": "Brandstof"
+         }
+      },
+      "table": {
+         "altitude": "Hoogte",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "Afst",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "Brandstof ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "Opmerkingen",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR Ind/Freq",
+         "waypoint": "Wegpunt",
+         "windDirVel": "Wind Richting/Snelh."
+      },
+      "tabs": {
+         "settings": "Instellingen"
+      },
+      "title": "Navigatielog"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "Koersvergrendeling",
+         "positionLock": "Positievergrendeling"
+      },
+      "airport": {
+         "size": "Grootte: {{width}} x {{length}}",
+         "elevation": "Hoogte: {{value}}",
+         "direction": "Richting: {{value}}",
+         "latitude": "Breedtegraad: {{value}}",
+         "longitude": "Lengtegraad: {{value}}",
+         "fuel1": "Brandstof 1",
+         "fuel2": "Brandstof 2",
+         "siaPdf": "SIA-pdf",
+         "chartsDescription": "Karten uit de SIA-database ophalen en in de pdf-pagina opnemen",
+         "download": "Downloaden",
+         "altitude": "Hoogte",
+         "level": "Laag",
+         "airport": "Vliegveld",
+         "metar": "METAR",
+         "taf": "TAF",
+         "nearestAirport": "Dichtstbijzijnde vliegveld",
+         "loading": "Laden...",
+         "tabFrequencies": "Frequenties",
+         "tabTransitions": "Overgangen",
+         "tabRunways": "Banen",
+         "tabFuels": "Brandstoffen",
+         "tabMetar": "METAR / TAF",
+         "tabCharts": "Kaarten",
+         "towered": "met toren",
+         "notTowered": "zonder toren",
+         "close": "Sluiten"
+      },
+      "airports": {
+         "helipad": "helikopterplatform",
+         "airport": "vliegveld",
+         "softAirport": "onverhard vliegveld",
+         "waterAirport": "watervliegveld",
+         "militaryAirport": "militair vliegveld"
+      },
+      "azba": {
+         "activity": "Activiteit",
+         "altitude": "Hoogte",
+         "upper": "Bovengrens: {{value}}",
+         "lower": "Ondergrens: {{value}}",
+         "info": "Info",
+         "close": "Sluiten"
+      },
+      "route": {
+         "newNav": "Nieuwe nav {{id}}",
+         "startMarker": "startmarkering",
+         "destinationMarker": "bestemmingsmarkering",
+         "intermediateMarker": "tussenmarkering"
+      },
+      "openAip": {
+         "helipad": "helikopterplatform"
+      },
+      "plane": {
+         "icon": "vliegtuig"
+      },
+      "records": {
+         "fetchCancelled": "Ophalen geannuleerd",
+         "fetchTimeout": "Time-out bij ophalen",
+         "profileTooltip": "Hoogte MSL: {{amsl}} ft\nHoogte AGL: {{agl}} ft\nKoers: {{hdg}}°\nWind: {{wind}}kts @{{windDir}}°\n\nVerticale snelheid: {{vspeed}} ft/min\n",
+         "profileIas": "Snelheid (IAS): {{ias}} kts\n",
+         "profileTas": "Snelheid (TAS): {{tas}} kts\n",
+         "profileGs": "Grondsnelheid (GS): {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "Inzoomen",
+         "zoomOut": "Uitzoomen",
+         "previousPage": "vorige",
+         "nextPage": "volgende"
+      },
+      "error": {
+         "siaFetch": "SIA-ophalen {{icao}} fout: {{status}}"
+      }
+   }
+}

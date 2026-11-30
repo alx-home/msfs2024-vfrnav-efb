@@ -21,10 +21,12 @@ import { fromLonLat } from "ol/proj";
 import { PropsWithChildren, useEffect, useRef, useState, memo } from 'react';
 import headingImg from "@efb-images/headingLock.svg";
 import posImg from "@efb-images/posLock.svg";
-import useEvent from "react-use-event-hook";
+import { useEvent } from "react-use-event-hook";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const OlMap = memo(function OlMap({ children, id, className }: PropsWithChildren<{ id: string, className: string }>) {
+  const { t } = useTranslation();
   const { map, followMode, setFollowMode, cancel } = useMapSubSettings(settings => ({
     map: settings.map,
     followMode: settings.followMode,
@@ -90,7 +92,7 @@ export const OlMap = memo(function OlMap({ children, id, className }: PropsWithC
         flex h-full w-full items-center justify-center ${followMode?.heading ? '!bg-highlight' : ''}
       `}
       >
-        <img src={headingImg} alt="Heading Lock" className="h-7 w-7 m-auto" />
+        <img src={headingImg} alt={t('layers.map.headingLock')} className="h-7 w-7 m-auto" />
       </button>
       <button
         onClick={switchPositionLock}
@@ -98,7 +100,7 @@ export const OlMap = memo(function OlMap({ children, id, className }: PropsWithC
         flex h-full w-full items-center justify-center ${followMode?.position ? '!bg-highlight' : ''}
       `}
       >
-        <img src={posImg} alt="Position Lock" className="h-7 w-7 m-auto" />
+        <img src={posImg} alt={t('layers.map.positionLock')} className="h-7 w-7 m-auto" />
       </button>
     </div>}
     {children}

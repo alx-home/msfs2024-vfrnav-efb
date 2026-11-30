@@ -15,16 +15,17 @@
 
 import { EventBus, FacilityLoader, FacilityRepository, FacilitySearchType, FacilityType } from "@microsoft/msfs-sdk";
 import { DefaultDeviationPreset, DeleteDeviationPreset, SetDeviationCurve as DeviationCurve, DeviationPresets, GetDeviationPresets } from "@shared/Deviation";
-import { AirportFacility, GetFacilities, GetFacility, GetICAOS, GetLatLon, GetMetar, Metar } from "@shared/Facilities";
+import { AirportFacility, GetFacilities, GetFacility, GetICAOS, GetLatLon, GetMetar, MetarResult } from "@shared/Facilities";
 import { FileBlob, FileExist, FileExistResponse, GetFile, GetFileResponse, OpenFile, OpenFileResponse } from "@shared/Files";
-import { DefaultFuelPreset, DeleteFuelPreset, SetFuelCurve as FuelCurve, FuelPresets, GetFuelPresets, Tank } from "@shared/Fuel";
+import { DefaultFuelPreset, DeleteFuelPreset, SetFuelCurve as FuelCurve, FuelPresets, GetFuel, GetFuelPresets, Tank } from "@shared/Fuel";
 import { isMessage, MessageType } from "@shared/MessageHandler";
 import { ExportNav } from "@shared/NavData";
 import { ExportPdfs, PdfBlob, PdfProcessed } from "@shared/Pdfs";
-import { SharedSettings, SharedSettingsRecord } from "@shared/Settings";
+import { Settings, SharedSettings, SharedSettingsRecord } from "@shared/Settings";
 import { fill } from "@shared/Types";
 import { RecordManager } from './RecordManager';
 import { FacilityManager } from "./FacilitiesManager";
+import { GetDate } from "@shared/Date";
 
 export class Manager {
    private readonly facilityLoader: FacilityLoader;
@@ -45,8 +46,9 @@ export class Manager {
 
    public readonly recordManager = new RecordManager(this);
 
+   private langWatchers: [number, number][] = [];
 
-   /* eslint-disable no-unused-vars */
+
    constructor(private readonly bus: EventBus) {
       this.facilityLoader = new FacilityLoader(FacilityRepository.getRepository(this.bus));
       this.facilityManager.set(0, new FacilityManager(this.facilityLoader));
@@ -226,21 +228,44 @@ export class Manager {
                         state: true
                      });
 
+                     // Reconnection: push our stored language so the server can adopt
+                     // it when it is the newest selection (last-write-wins by date).
+                     const storedLang = GetStoredData("Language") as string | undefined;
+                     if (storedLang) {
+                        this.serverMessageHandler?.(1, {
+                           "__SET_LANG__": true,
+
+                           value: storedLang,
+                           date: this.getLangDate()
+                        });
+                     }
+
                      this.recordManager.onGetPlaneRecords(1);
                   } else if (isMessage("__SETTINGS__", data.content)) {
+                     console.assert(false);
+                  } else if (isMessage("__SET_SETTINGS__", data.content)) {
                      console.assert(false);
                   } else if (isMessage("__GET_SETTINGS__", data.content)) {
                      console.assert(false);
                   } else if (isMessage("__GET_FUEL__", data.content)) {
-                     this.onGetFuel(data.id);
+                     this.onGetFuel(data.id, data.content);
                   } else if (isMessage("__CLEAN_PLANE_RECORDS__", data.content)) {
                      this.recordManager.onCleanPlaneRecords();
                   } else if (isMessage("__GET_RECORDS__", data.content)) {
                      this.recordManager.onGetPlaneRecords(data.id);
                   } else if (isMessage("__GET_DATE__", data.content)) {
-                     this.onGetDate(data.id);
+                     this.onGetDate(data.id, data.content);
+                  } else if (isMessage("__GET_LANG__", data.content)) {
+                     this.onGetLang(data.id, data.content.id);
+                  } else if (isMessage("__GET_LANG_RESPONSE__", data.content)) {
+                     console.assert(data.id === 1);
+                     this.onSetLang(data.content.result, data.content.date, false);
+                  } else if (isMessage("__SET_LANG__", data.content)) {
+                     this.onSetLang(data.content.value, data.content.date);
+                  } else if (isMessage("__WATCH_LANG__", data.content)) {
+                     this.onWatchLang(data.id, data.content.id);
                   } else if (isMessage("__GET_ATC_ID__", data.content)) {
-                     this.onGetATCId(data.id);
+                     this.onGetATCId(data.id, data.content.id);
                   } else if (isMessage("__GET_FACILITIES__", data.content)) {
                      this.onGetFacilities(data.id, data.content);
                   } else if (isMessage("__GET_FACILITY__", data.content)) {
@@ -375,15 +400,16 @@ export class Manager {
 
    public sendMessage(id: number, message: MessageType) {
       if (id === 0) {
+         // id 0 corresponds to the EFB instance within the simulator.
          this.messageHandler?.(message);
       } else {
+         // Other ids correspond to server instances (Web Browser, executable EFBs).
          this.serverMessageHandler?.(id, message);
       }
    }
 
-   async getMetar(ident: string, lat: number, lon: number) {
-      const result: Metar = {
-         __METAR__: true,
+   async getMetar(ident: string, lat: number, lon: number): Promise<MetarResult> {
+      const result: MetarResult = {
          icao: ident
       };
 
@@ -454,33 +480,99 @@ export class Manager {
       return SharedSettingsRecord.defaultValues;
    }
 
-   onGetSettings(id: number) {
-      const settings = this.GetSettings()
+   onGetSettings(id: number, mId: number) {
+      const settings = this.GetSettings();
 
       if (settings) {
-         this.sendMessage(id, settings);
+         this.sendMessage(id, {
+            __SETTINGS__: true,
+
+            id: mId,
+            result: settings
+         });
       }
    }
 
-   onGetFuel(id: number) {
+   onGetFuel(id: number, message: GetFuel) {
       this.sendMessage(id, {
          __FUEL__: true,
 
-         tanks: this.getFuel()
+         id: message.id,
+         result: this.getFuel()
       });
    }
 
-   onGetDate(id: number) {
+   onGetDate(id: number, message: GetDate) {
       // Offset between year 1 and Unix epoch (1970-01-01)
       const EPOCH_OFFSET_SECONDS = 62135596800;
       const unixSeconds = SimVar.GetSimVarValue("E:ABSOLUTE TIME", "Seconds") - EPOCH_OFFSET_SECONDS;
       const offset = SimVar.GetSimVarValue("E:TIME ZONE OFFSET", "Seconds");
 
-      this.sendMessage(id, { __DATE_RESPONSE__: true, date: unixSeconds * 1000, timezone: offset * 1000 });
+      this.sendMessage(id, {
+         __DATE_RESPONSE__: true,
+
+         id: message.id,
+         result: {
+            date: unixSeconds * 1000,
+            timezone: offset * 1000
+         }
+      });
    }
 
-   onGetATCId(id: number) {
-      this.sendMessage(id, { __ATC_ID_RESPONSE__: true, value: SimVar.GetSimVarValue("ATC ID", "String") });
+   onGetLang(id: number, mId: number) {
+      const lang = GetStoredData("Language");
+
+      this.sendMessage(id, {
+         __GET_LANG_RESPONSE__: true,
+
+         id: mId,
+         result: lang,
+         date: this.getLangDate()
+      });
+   }
+
+   private getLangDate(): number {
+      const date = Number(GetStoredData("LanguageDate"));
+      return Number.isNaN(date) ? 0 : date;
+   }
+
+   onSetLang(lang: string, date: number, notify = true) {
+      // Last-write-wins: a selection queued before a reconnection, or a slower peer,
+      // must not override a more recent one.
+      if (date < this.getLangDate()) {
+         return;
+      }
+
+      SetStoredData("Language", lang);
+      SetStoredData("LanguageDate", date.toString());
+
+      for (const [id, mId] of this.langWatchers) {
+         this.sendMessage(id, {
+            __GET_LANG_RESPONSE__: true,
+
+            id: mId,
+            result: lang,
+            date
+         });
+      }
+
+      if (notify) {
+         this.serverMessageHandler?.(1, { __GET_LANG_RESPONSE__: true, id: 0, result: lang, date });
+      }
+      this.langWatchers = [];
+   }
+
+   onWatchLang(id: number, mId: number) {
+      this.langWatchers.push([id, mId]);
+   }
+
+   onGetATCId(id: number, mId: number) {
+      this.sendMessage(id, {
+         __ATC_ID_RESPONSE__: true,
+
+         id: mId,
+         result: SimVar.GetSimVarValue("ATC ID", "String")
+      });
    }
 
    onGetServerState(id: number) {
@@ -489,30 +581,55 @@ export class Manager {
 
    async onGetFacilities(id: number, message: GetFacilities) {
       const list = await this.getFacilitiesList(id, message.lat, message.lon);
-      this.sendMessage(id, { __FACILITIES__: true, facilities: Array.from(list.values()) });
+      this.sendMessage(id, {
+         __FACILITIES__: true,
+
+         id: message.id,
+         result: Array.from(list.values())
+      });
    }
 
    async onGetFacility(id: number, message: GetFacility) {
       const facility = await this.getFacility(id, message.icao);
-      this.sendMessage(id, { __FACILITY__: true, data: JSON.stringify(facility) });
+      this.sendMessage(id, {
+         __FACILITY__: true,
+
+         id: message.id,
+         result: JSON.stringify(facility)
+      });
    }
 
    async onGetIcaos(id: number, message: GetICAOS) {
       const list = await this.getIcaos(message.icao);
-      this.sendMessage(id, { __ICAOS__: true, icaos: Array.from(list.values()) });
+      this.sendMessage(id, {
+         __ICAOS__: true,
+
+         id: message.id,
+         result: Array.from(list.values())
+      });
    }
 
    async onGetLatLon(id: number, message: GetLatLon) {
       const result = await this.getLatLon(message.icao);
-      this.sendMessage(id, { __LAT_LON__: true, icao: message.icao, ...result });
+      this.sendMessage(id, {
+         __LAT_LON__: true,
+
+         id: message.id,
+         result: { icao: message.icao, ...result }
+      });
    }
 
    async onGetMetar(id: number, message: GetMetar) {
-      this.sendMessage(id, await this.getMetar(message.icao, message.lat, message.lon));
+      this.sendMessage(id, {
+         __METAR__: true,
+
+         id: message.id,
+         result: await this.getMetar(message.icao, message.lat, message.lon)
+      });
    }
 
-   onSharedSettings(message: SharedSettings) {
-      SetStoredData("settings", JSON.stringify(message));
+   onSharedSettings(message: Settings) {
+      SetStoredData("settings", JSON.stringify(message.result));
    }
 
    onExportNav(message: ExportNav) {

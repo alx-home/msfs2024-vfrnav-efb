@@ -1,0 +1,537 @@
+{
+   "settings": {
+      "title": "Einstellungen",
+      "groups": {
+         "navigation": "Navigation",
+         "general": "Allgemein",
+         "efb": "EFB",
+         "map": "Karte",
+         "mapDisplay": "Kartenanzeige",
+         "data": "Daten"
+      },
+      "categories": {
+         "general": "Allgemein",
+         "panel": "Panel",
+         "legs": "Teilstrecken",
+         "marker": "Marker",
+         "tablet": "Tablet",
+         "layers": "Ebenen",
+         "record": "Datensatz"
+      },
+      "warnings": {
+         "title": "Warnung !",
+         "resizeHint1": "Wenn Sie die Schaltflächen zum Ändern der Größe nicht erreichen, weil die Oberfläche zu klein ist,",
+         "resizeHint2": "Ctrl+Shift+Rechtsklick auf das EFB, um die Standardgröße wiederherzustellen.",
+         "recordsLost1": "Sie verlieren alle Ihre Flugaufzeichnungen",
+         "recordsLost2": "Möchten Sie fortfahren ?",
+         "ok": "OK",
+         "confirm": "Ja, fortfahren",
+         "cancel": "Abbrechen"
+      },
+      "general": {
+         "language": "Sprache"
+      },
+      "navigation": {
+         "margin": "Vorlaufzeit",
+         "marginDescription": "Eine AZBA-Zone gilt als aktiv {{range}} vor ihrer tatsächlichen Beginnzeit.",
+         "speed": "Fahrt",
+         "speedDescription": "Legt die Standard-Reisegeschwindigkeit des Flugzeugs fest, wenn ein neuer Navigationspfad erzeugt wird.",
+         "speedError": "Bitte geben Sie einen numerischen Wert ein !"
+      },
+      "colorPicker": {
+         "red": "Rot:",
+         "green": "Grün:",
+         "blue": "Blau:",
+         "alpha": "Alpha:"
+      },
+      "item": {
+         "undo": "Rückgängig"
+      },
+      "efb": {
+         "enabled": "Aktiviert",
+         "enabledDescription": "Aktiviert oder deaktiviert die Größenanpassung des EFB-Panels.",
+         "captionBar": "EFB-Titelleiste",
+         "captionBarDescription": "Titelleiste des EFB anzeigen.",
+         "xOffset": "x-Versatz",
+         "xOffsetDescription": "Legt den X-Versatz des EFB-Panels als Prozentsatz der verfügbaren Fläche fest.",
+         "yOffset": "y-Versatz",
+         "yOffsetDescription": "Legt den Y-Versatz des EFB-Panels als Prozentsatz der verfügbaren Fläche fest.",
+         "width": "Breite",
+         "widthDescription": "Legt die Breite des EFB-Panels als Prozentsatz der Standardgröße fest.",
+         "height": "Höhe",
+         "heightDescription": "Legt die Höhe des EFB-Panels als Prozentsatz der Standardgröße fest.",
+         "dpiScale": "DPI-Skalierung",
+         "dpiScaleDescription": "Passt die DPI-Skalierung der VfrNav-App an.",
+         "menuDpiScale": "DPI-Skalierung des Menüs",
+         "menuDpiScaleDescription": "Passt die DPI-Skalierung des linken Menüpanels an.",
+         "border": "EFB-Rahmen",
+         "borderDescription": "Passt die Rahmengröße des EFB an."
+      },
+      "map": {
+         "sections": {
+            "airports": "Flugplätze",
+            "vfr": "VFR",
+            "ifr": "IFR",
+            "topographic": "Topografisch",
+            "world": "Welt",
+            "cheat": "Cheat",
+            "visibility": "Sichtbarkeit"
+         },
+         "layers": {
+            "airports": "Flugplatz-Ebene verwenden",
+            "hardRunway": "- Flugplätze mit befestigter Bahn",
+            "softRunway": "- Flugplätze mit unbefestigter Bahn",
+            "private": "- Privat- / Militärflugplätze",
+            "helipads": "- Hubschrauberlandeplätze",
+            "waterRunway": "- Wasserlandebahnen",
+            "azba": "AZBA-Ebene Frankreich verwenden (sia)",
+            "oaci": "OACI-Ebene Frankreich verwenden (geoportal)",
+            "germany": "DFS-Ebene Deutschland verwenden (secais).",
+            "openAip": "Open-Aip-Ebene verwenden (deaktiviert: bis zur Optimierung).",
+            "openFlight": "Open-Flight-Ebene verwenden.",
+            "openFlightBase": "Open-Flight-Basisebene verwenden (Hintergrund).",
+            "usSectional": "US-Sectional-Ebenen verwenden (iflightplanner).",
+            "usIfrHigh": "US-IFR-High-Ebenen verwenden (iflightplanner).",
+            "usIfrLow": "US-IFR-Low-Ebenen verwenden (iflightplanner).",
+            "openTopo": "Open-Topo-Ebene verwenden.",
+            "mapForFree": "Map-for-free-Ebene verwenden.",
+            "google": "Google-Maps-Ebene verwenden.",
+            "openStreet": "Open-Street-Map-Ebene verwenden.",
+            "plane": "Flugzeug-Ebene verwenden (zeigt die Flugzeugposition auf der Karte)."
+         },
+         "visibilityHint": "Legt die Zoomstufen fest, bei denen die Ebene auf der Karte angezeigt wird. Beim Herauszoomen aus diesem Bereich wird die Ebene ausgeblendet.",
+         "zoom": {
+            "airports": "Flugplätze",
+            "azba": "AZBA Frankreich",
+            "oaci": "OACI Frankreich",
+            "germany": "DFS Deutschland",
+            "usSectional": "US Sectional",
+            "usIfrHigh": "US IFR High",
+            "usIfrLow": "US IFR Low",
+            "openAip": "Open Aip",
+            "openFlight": "Open Flight",
+            "openFlightBase": "Open Flight Base",
+            "openTopo": "Open Topo",
+            "openStreet": "Open Street",
+            "mapForFree": "Map4Free",
+            "google": "Google",
+            "plane": "Flugzeug"
+         }
+      },
+      "mapDisplay": {
+         "activeHighColor": "Farbe aktiv hoch",
+         "activeHighColorDescription": "Legt die Farbe der AZBA-Ebene fest (aktiv hoch).",
+         "activeLowColor": "Farbe aktiv niedrig",
+         "activeLowColorDescription": "Legt die Farbe der AZBA-Ebene fest (aktiv niedrig).",
+         "inactiveHighColor": "Farbe inaktiv hoch",
+         "inactiveHighColorDescription": "Legt die Farbe der AZBA-Ebene fest (inaktiv hoch).",
+         "inactiveLowColor": "Farbe inaktiv niedrig",
+         "inactiveLowColorDescription": "Legt die Farbe der AZBA-Ebene fest (inaktiv niedrig).",
+         "textSize": "Textgröße",
+         "textSizeDescription": "Legt die Grenzwerte für die Textgröße der Navigationsstrecken fest.",
+         "borderSize": "Rahmengröße",
+         "borderSizeDescription": "Legt die Größe der Textumrandung der Navigationsstrecken fest.",
+         "textColor": "Textfarbe",
+         "textColorDescription": "Legt die Textfarbe der Navigationsstrecken fest.",
+         "borderColor": "Rahmenfarbe",
+         "borderColorDescription": "Legt die Rahmenfarbe des Textes der Navigationsstrecken fest.",
+         "markerSize": "Größe",
+         "markerSizeDescription": "Legt die Größe der Marker der Navigationsstrecken fest.",
+         "markerAlt": "Marker"
+      },
+      "tablet": {
+         "shortcut": "Tablet-Tastenkürzel",
+         "shortcutDescription": "Erfassen Sie eine neue Tastenkombination, um das globale 3D-EFB-Tablet (Einblenden/Ausblenden) für alle Flugzeuge umzuschalten.",
+         "currentShortcut": "Aktuelles Kürzel:",
+         "pressShortcut": "Tastenkürzel drücken (Esc zum Abbrechen)",
+         "captureShortcut": "Tastenkürzel erfassen",
+         "resetShortcut": "Auf Ctrl+T zurücksetzen",
+         "applyingShortcut": "Tastenkürzel wird angewendet...",
+         "joystick": "Tablet-Joysticktaste",
+         "joystickDescription": "Erfassen Sie im Flug eine Joysticktaste, um das globale 3D-EFB-Tablet (Einblenden/Ausblenden) für alle Flugzeuge umzuschalten.",
+         "currentButton": "Aktuelle Taste:",
+         "notAssigned": "Nicht zugewiesen",
+         "captureJoystick": "Joysticktaste erfassen",
+         "cancelCapture": "Erfassung abbrechen",
+         "removeJoystick": "Joysticktaste entfernen",
+         "pressJoystick": "Drücken und lassen Sie eine Joysticktaste innerhalb von 8 Sekunden los...",
+         "updatingJoystick": "Joystickzuordnung wird aktualisiert...",
+         "error": {
+            "shortcutTimeout": "Zeitüberschreitung beim Anwenden des Tastenkürzels.",
+            "invalidKey": "Verwenden Sie einen Buchstaben oder eine Ziffer mit Ctrl, Shift oder Alt.",
+            "missingModifier": "Fügen Sie Ctrl, Shift oder Alt in das Tastenkürzel ein.",
+            "joystickTimeout": "Zeitüberschreitung bei der Kommunikation mit dem Joystick-Modul. Versuchen Sie die Erfassung erneut."
+         }
+      },
+      "data": {
+         "cleanup": "Bereinigung",
+         "cleanupDescription": "Gespeicherte Daten bereinigen. Verwenden Sie diese Option, um alle im Simulator gespeicherten Flugaufzeichnungen zu löschen. Verwenden Sie diese Option bei Problemen mit Flugaufzeichnungsdaten (z. B. beschädigter Datensatz oder „Cloud save error“ aufgrund einer früheren Version, die die Daten nicht ordnungsgemäß bereinigt hat).",
+         "cleanupButton": "Flugaufzeichnungen löschen"
+      }
+   },
+   "app": {
+      "loading": "Wird geladen...",
+      "icon": {
+         "map": "Karte",
+         "navLog": "Navigationslog",
+         "charts": "Karten",
+         "settings": "Einstellungen",
+         "credits": "Danksagungen"
+      },
+      "error": {
+         "fileNotFound": "Datei nicht gefunden",
+         "fileRetrievalTimedOut": "Zeitüberschreitung beim Abrufen der Datei",
+         "serverNotConnected": "Server nicht verbunden"
+      }
+   },
+   "map": {
+      "overlay": {
+         "records": "Datensätze",
+         "flightPlan": "Flugplan",
+         "layers": "Ebenen"
+      },
+      "flash": {
+         "startDrawing": "Zeichnen beginnen !"
+      },
+      "search": {
+         "icao": "ICAO:"
+      },
+      "layer": {
+         "plane": {
+            "label": "Flugzeug-Ebene"
+         },
+         "airports": {
+            "label": "Flugplatz-Ebene"
+         },
+         "azba": {
+            "label": "AZBA-Ebene"
+         },
+         "oaci": {
+            "label": "OACI-Ebene"
+         },
+         "dsf": {
+            "label": "DSF-Ebene"
+         },
+         "openflightmaps": {
+            "label": "OpenFlightMaps-Ebene"
+         },
+         "openflightmapsBase": {
+            "label": "OpenFlightMaps-Basisebene"
+         },
+         "sectional": {
+            "label": "Sectional-Ebene"
+         },
+         "mapForFree": {
+            "label": "Map-for-free-Ebene"
+         },
+         "google": {
+            "label": "Google-Maps-Ebene"
+         },
+         "openTopo": {
+            "label": "Open-Topo-Ebene"
+         },
+         "ifrLow": {
+            "label": "IFR-Low-Ebene"
+         },
+         "ifrHigh": {
+            "label": "IFR-High-Ebene"
+         },
+         "osm": {
+            "label": "OSM-Ebene"
+         }
+      },
+      "server": {
+         "connected": "{{name}} verbunden",
+         "disconnected": "{{name}} nicht verbunden",
+         "name": "Server"
+      },
+      "layers": {
+         "title": "Ebenen"
+      },
+      "nav": {
+         "title": "Navs",
+         "create": "Erstellen",
+         "import": "Importieren",
+         "export": "Exportieren",
+         "item": {
+            "edit": "bearbeiten",
+            "delete": "löschen"
+         }
+      },
+      "records": {
+         "title": "Aufzeichnungen",
+         "reset": "rückgängig",
+         "item": {
+            "edit": "bearbeiten",
+            "delete": "löschen"
+         },
+         "toolbar": {
+            "scale": "Maßstab 1:{{scale}}",
+            "range": "Bereich {{min}}% - {{max}}%",
+            "offset": "Versatz ({{value}})",
+            "rules": "Regeln {{rule1}} {{rule2}}",
+            "slopes": "Neigungen {{slope1}}° {{slope2}}°",
+            "touchdown": "Aufsetzpunkt",
+            "groundLayer": "Bodenebene"
+         }
+      },
+      "error": {
+         "storeNotInitialized": "Der Einstellungsspeicher wurde nicht initialisiert"
+      }
+   },
+   "charts": {
+      "page": {
+         "open": "Öffnen",
+         "removeDocument": "Dokument entfernen"
+      },
+      "popup": {
+         "cancel": "Abbrechen",
+         "download": "Herunterladen",
+         "loading": "wird geladen",
+         "name": "Name",
+         "notImplemented": "Noch nicht implementiert !",
+         "pageNameFile": "Seitenname für dieses PDF (Standard: Dateiname)",
+         "pageNameIcao": "Seitenname für dieses PDF (Standard: ICAO-Code)",
+         "serverNotConnected": "Server nicht verbunden!",
+         "source": "Quelle",
+         "unknownSource": "Unbekannter Quelltyp"
+      },
+      "source": {
+         "enterIcao": "OACI-Code eingeben",
+         "error": {
+            "icaoCode": "Der ICAO-Code muss die Form LF** haben (nur Frankreich)",
+            "invalidPath": "Ungültiger Pfad"
+         },
+         "notImplemented": "noch nicht implementiert !",
+         "pdfFileFilter": "PDF-Datei",
+         "selectFile": "Datei zum Hochladen auswählen",
+         "tabs": {
+            "local": "Lokal",
+            "sia": "SIA",
+            "temsi": "TEMSI",
+            "weatherFronts": "Wetterfronten"
+         }
+      }
+   },
+   "credits": {
+      "termsOfUse": "Nutzungsbedingungen"
+   },
+   "navlog": {
+      "actions": {
+         "cancel": "Abbrechen",
+         "done": "Fertig",
+         "edit": "Bearbeiten",
+         "export": "Exportieren",
+         "import": "Importieren",
+         "ok": "OK",
+         "upload": "Hochladen",
+         "validate": "Bestätigen"
+      },
+      "deviation": {
+         "preset": {
+            "title": "Abweichungs-Voreinstellung"
+         },
+         "title": "Kompassabweichung"
+      },
+      "empty": {
+         "description": "Bitte zeichnen Sie einen Pfad auf der Karte, um die Bearbeitung des zugehörigen Navigationslogs zu ermöglichen.",
+         "title": "Der Navigationspfad ist leer."
+      },
+      "export": {
+         "deviation": "Abweichung",
+         "fileType": "Navigationslog",
+         "fuelConsumption": "Kraftstoffverbrauch",
+         "namePlaceholder": "Name",
+         "title": "Navigationslog exportieren"
+      },
+      "fuel": {
+         "oat": "OAT {{value}} :",
+         "preset": {
+            "baseConsumption": "Grundverbrauch:",
+            "title": "Kraftstoff-Voreinstellung"
+         },
+         "title": "Kraftstoffverbrauch",
+         "unit": {
+            "gallon": "Gallone",
+            "liter": "Liter"
+         }
+      },
+      "graph": {
+         "legend": {
+            "altitude": "Höhe",
+            "dataset": "Daten",
+            "deviation": "Abw",
+            "fuel": "Kraftstoff",
+            "mh": "MH",
+            "thrust": "Schub",
+            "x": "x",
+            "y": "y"
+         }
+      },
+      "import": {
+         "error": {
+            "message": "Ein Fehler ist aufgetreten, das Navigationslog konnte nicht importiert werden !",
+            "title": "Fehler"
+         }
+      },
+      "legend": {
+         "ata": "ATA: ",
+         "ataFull": "Tatsächliche Ankunftszeit",
+         "ch": "CH: ",
+         "chFull": "Kompasskurs",
+         "estFuelFull": "Geschätzter Kraftstoffstand bei Abschluss der Teilstrecke",
+         "estFuelHint": "(Basierend auf der letzten Eingabe / Abflugkraftstoff)",
+         "eta": "ETA: ",
+         "etaFull": "Geschätzte Ankunftszeit",
+         "ete": "ETE: ",
+         "eteFull": "Geschätzte Flugzeit",
+         "fuel": "Kraftstoff: ",
+         "fuelFull": "Kraftstoffstand bei Abschluss der Teilstrecke",
+         "gs": "GS: ",
+         "gsFull": "Geschwindigkeit über Grund",
+         "ias": "IAS: ",
+         "iasFull": "Angezeigte Fluggeschwindigkeit",
+         "mh": "MH: ",
+         "mhFull": "Magnetischer Steuerkurs",
+         "oat": "OAT: ",
+         "oatFull": "Außentemperatur",
+         "obs": "OBS: ",
+         "obsFull": "Omni-Kurswähler",
+         "var": "VAR: ",
+         "varFull": "Missweisung"
+      },
+      "mode": {
+         "enroute": "Unterwegs",
+         "full": "Vollständig",
+         "remarks": "Bemerkungen",
+         "vor": "VOR",
+         "weather": "Wetter"
+      },
+      "nav": {
+         "after": "Danach : ",
+         "consoOffset": "Verbrauchsversatz : ",
+         "departureTime": "Abflugzeit : ",
+         "loadedFuel": "Getankter Kraftstoff : ",
+         "none": "Keine",
+         "taxiConso": "Rollverbrauch : ",
+         "taxiDuration": "Rolldauer : ",
+         "timeOffset": "Zeitversatz : "
+      },
+      "preset": {
+         "name": "Name der Voreinstellung:",
+         "none": "keine",
+         "simple": "einfach",
+         "unsaved": "*ungespeichert"
+      },
+      "settings": {
+         "tabs": {
+            "deviation": "Kompass",
+            "fuel": "Kraftstoff"
+         }
+      },
+      "table": {
+         "altitude": "Höhe",
+         "ata": "ATA",
+         "ch": "CH",
+         "dist": "Entf",
+         "eta": "ETA",
+         "ete": "ETE",
+         "fuel": "Kraftstoff ({{unit}})",
+         "gs": "GS",
+         "ias": "IAS",
+         "mh": "MH",
+         "oat": "OAT",
+         "obs": "OBS",
+         "remarks": "Bemerkungen",
+         "tas": "TAS",
+         "var": "VAR",
+         "vorIndFreq": "VOR Ind/Freq",
+         "waypoint": "Wegpunkt",
+         "windDirVel": "Wind Richtung/Geschw."
+      },
+      "tabs": {
+         "settings": "Einstellungen"
+      },
+      "title": "Navigationslog"
+   },
+   "layers": {
+      "map": {
+         "headingLock": "Kurssperre",
+         "positionLock": "Positionssperre"
+      },
+      "airport": {
+         "size": "Größe: {{width}} x {{length}}",
+         "elevation": "Höhe: {{value}}",
+         "direction": "Richtung: {{value}}",
+         "latitude": "Breitengrad: {{value}}",
+         "longitude": "Längengrad: {{value}}",
+         "fuel1": "Kraftstoff 1",
+         "fuel2": "Kraftstoff 2",
+         "siaPdf": "SIA-Pdf",
+         "chartsDescription": "Karten aus der SIA-Datenbank abrufen und in die PDF-Seite einfügen",
+         "download": "Herunterladen",
+         "altitude": "Höhe",
+         "level": "Ebene",
+         "airport": "Flugplatz",
+         "metar": "METAR",
+         "taf": "TAF",
+         "nearestAirport": "Nächster Flugplatz",
+         "loading": "Wird geladen...",
+         "tabFrequencies": "Frequenzen",
+         "tabTransitions": "Übergänge",
+         "tabRunways": "Startbahnen",
+         "tabFuels": "Kraftstoffe",
+         "tabMetar": "METAR / TAF",
+         "tabCharts": "Karten",
+         "towered": "mit Tower",
+         "notTowered": "ohne Tower",
+         "close": "Schließen"
+      },
+      "airports": {
+         "helipad": "Hubschrauberlandeplatz",
+         "airport": "Flugplatz",
+         "softAirport": "unbefestigter Flugplatz",
+         "waterAirport": "Wasserflugplatz",
+         "militaryAirport": "Militärflugplatz"
+      },
+      "azba": {
+         "activity": "Aktivität",
+         "altitude": "Höhe",
+         "upper": "Obergrenze: {{value}}",
+         "lower": "Untergrenze: {{value}}",
+         "info": "Info",
+         "close": "Schließen"
+      },
+      "route": {
+         "newNav": "Neues Nav {{id}}",
+         "startMarker": "Startmarker",
+         "destinationMarker": "Zielmarker",
+         "intermediateMarker": "Zwischenmarker"
+      },
+      "openAip": {
+         "helipad": "Hubschrauberlandeplatz"
+      },
+      "plane": {
+         "icon": "Flugzeug"
+      },
+      "records": {
+         "fetchCancelled": "Abruf abgebrochen",
+         "fetchTimeout": "Zeitüberschreitung beim Abrufen",
+         "profileTooltip": "Höhe MSL: {{amsl}} ft\nHöhe AGL: {{agl}} ft\nSteuerkurs: {{hdg}}°\nWind: {{wind}}kts @{{windDir}}°\n\nVertikalgeschw.: {{vspeed}} ft/min\n",
+         "profileIas": "Fahrt (IAS): {{ias}} kts\n",
+         "profileTas": "Fahrt (TAS): {{tas}} kts\n",
+         "profileGs": "Geschwindigkeit über Grund (GS): {{gs}} kts"
+      }
+   },
+   "common": {
+      "pdf": {
+         "zoomIn": "Vergrößern",
+         "zoomOut": "Verkleinern",
+         "previousPage": "zurück",
+         "nextPage": "weiter"
+      },
+      "error": {
+         "siaFetch": "SIA-Abruf {{icao}} Fehler: {{status}}"
+      }
+   }
+}

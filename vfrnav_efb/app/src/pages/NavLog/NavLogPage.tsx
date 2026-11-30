@@ -19,7 +19,8 @@ import { ReactElement, useEffect, useMemo, useState, useRef, memo } from 'react'
 import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
 
 import { Settings } from "./Settings";
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { messageHandler } from "@shared/MessageHandler";
+import { useSettings } from "@Settings/SettingsStore";
 import { useEFBServer } from "@Utils/useServer";
 import { Navlog } from "./NavLog";
 import { useKeyUp } from "@alx-home/Events";
@@ -29,6 +30,7 @@ import { useATCId } from "@Utils/ATCId";
 import { useSimDate } from "@Utils/SimDate";
 import { useEvent } from 'react-use-event-hook';
 import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   navData: NavData[],
@@ -36,6 +38,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   deviationCurve: [number, number][],
   fuelCurve: [number, FuelPoint[]][]
 }) => {
+  const { t } = useTranslation();
   const setPopup = useSettings(settings => settings.setPopup);
   const emptyPopup = useSettings(settings => settings.emptyPopup);
   const key = useKeyUp();
@@ -108,7 +111,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
               + (exportFuel ? ((navs.length || exportDev) ? "+" : "") + exportFuelName : '')
               + ".json",
             types: [{
-              description: 'Navlog',
+              description: t('navlog.export.fileType'),
               accept: { 'application/json': ['.json'] },
             }],
           });
@@ -157,7 +160,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
 
   return <div className='flex flex-col p-2 w-full max-h-full'>
     <div className='text-2xl mt-4 mb-6 flex flex-row'>
-      Export Navlog
+      {t('navlog.export.title')}
     </div>
     <div className="flex flex-row w-full justify-center [&_.invalid]:text-red-500">
       <div className="flex flex-col text-base w-full px-10">
@@ -165,7 +168,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
           {exportNavElems}
           <div className="flex flex-row mt-2">
             <CheckBox value={exportDev} onChange={setExportDev} />
-            <div className="flex ml-2 m-auto mr-4 w-36">Deviation</div>
+            <div className="flex ml-2 m-auto mr-4 w-36">{t('navlog.export.deviation')}</div>
             <Input active={exportDev} onChange={setExportDevName}
               onValidate={validate}
               validate={async (value) => {
@@ -173,11 +176,11 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
                 setDevValid(result && value.length !== 0)
                 return result
               }}
-              placeholder="name" />
+              placeholder={t('navlog.export.namePlaceholder')} />
           </div>
           <div className="flex flex-row">
             <CheckBox value={exportFuel} onChange={setExportFuel} />
-            <div className="flex ml-2 m-auto mr-4 w-36">Fuel Consumption</div>
+            <div className="flex ml-2 m-auto mr-4 w-36">{t('navlog.export.fuelConsumption')}</div>
             <Input active={exportFuel} onChange={setExportFuelName}
               validate={async (value) => {
                 const result = (value !== 'simple') && (value !== 'custom')
@@ -185,21 +188,22 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
                 return result
               }}
               onValidate={validate}
-              placeholder="name" />
+              placeholder={t('navlog.export.namePlaceholder')} />
           </div>
         </div>
       </div>
     </div>
     <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
       <Button active={true} className='px-2'
-        onClick={cancel}>Cancel</Button>
+        onClick={cancel}>{t('navlog.actions.cancel')}</Button>
       <Button active={ok} disabled={!ok} className='px-2'
-        onClick={validate}>Export</Button>
+        onClick={validate}>{t('navlog.actions.export')}</Button>
     </div>
   </div >;
 }
 
 export const NavLogPage = memo(function NavLogPage() {
+  const { t } = useTranslation();
   const {
     navData, deviationCurve, fuelUnit, fuelCurve, importNav,
     setSavedDeviationCurves, setSavedFuelCurves, deviationPreset, fuelPreset,
@@ -248,16 +252,16 @@ export const NavLogPage = memo(function NavLogPage() {
 
       const diplayError = () => setPopup(<div className='flex flex-col p-2 w-full max-h-full'>
         <div className='text-2xl mt-4 mb-6 flex flex-row text-red-600'>
-          Error
+          {t('navlog.import.error.title')}
         </div>
         <div className="flex ml-8 text-base">
-          An error occurred, couldn&apos;t import navlog !
+          {t('navlog.import.error.message')}
         </div>
         <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
           <Button active={true} className='px-2'
             onClick={() => {
               setPopup(emptyPopup);
-            }}>Ok</Button>
+            }}>{t('navlog.actions.ok')}</Button>
         </div>
       </div>)
 
@@ -381,10 +385,10 @@ export const NavLogPage = memo(function NavLogPage() {
         <div className="flex w-full">
           <div className="flex flex-col justify-center m-auto text-center">
             <div className="flex m-auto">
-              Navigation path is empty.
+              {t('navlog.empty.title')}
             </div>
             <div className="flex m-auto">
-              Please draw a path on the map to enable editing of the associated navlog.
+              {t('navlog.empty.description')}
             </div>
           </div>
         </div>
@@ -397,11 +401,11 @@ export const NavLogPage = memo(function NavLogPage() {
         <Settings currentTab={tab} pageRef={settingPage} />
       </div>)
       tabs.push('Settings')
-      tabNames['Settings'] = 'Settings'
+      tabNames['Settings'] = t('navlog.tabs.settings')
     }
 
     return [tabs, elems, tabNames]
-  }, [edit, navData, tab]);
+  }, [edit, navData, t, tab]);
 
   const tabsArray = useMemo(() => Array.from(tabs), [tabs]);
 
@@ -483,7 +487,7 @@ export const NavLogPage = memo(function NavLogPage() {
         <div className={"relative flex flex-col grow overflow-hidden h-full"}>
           <div className="flex flex-row text-2xl pt-6 px-8 pb-4 shadow-md border-slate-700/60 border-b-2">
             <div className="flex flex-row grow">
-              <div>Nav Log</div>
+              <div>{t('navlog.title')}</div>
               <div className="ml-3">{atcId.length ? ' [' + atcId + ']' : ''}</div>
             </div>
             <div className="">{simDate.toLocaleTimeString("en-US", { timeZone: "UTC" })}</div>
@@ -502,15 +506,15 @@ export const NavLogPage = memo(function NavLogPage() {
             __MSFS_EMBEDED__ ? <></> :
               <div className="flex flex-row mr-2 grow [&>*:not(:first-child)]:ml-1">
                 <Button active={!empty} disabled={empty || !efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav}>
-                  Upload
+                  {t('navlog.actions.upload')}
                 </Button>
                 <Button active={!empty} disabled={empty}
                   onClick={exportCb}>
-                  Export
+                  {t('navlog.actions.export')}
                 </Button>
                 <Button active={true}
                   onClick={importCb}>
-                  Import
+                  {t('navlog.actions.import')}
                 </Button>
               </div>
           }
@@ -519,7 +523,7 @@ export const NavLogPage = memo(function NavLogPage() {
               ? <></>
               : <Button active={!empty} disabled={empty}
                 onClick={switchEdit}>
-                {edit ? "Done" : "Edit"}
+                {edit ? t('navlog.actions.done') : t('navlog.actions.edit')}
               </Button>
           }
         </div>

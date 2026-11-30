@@ -17,6 +17,7 @@ import { Button, EndSlot, Input, Tabs } from "@alx-home/Utils";
 import { useKeyUp } from "@alx-home/Events";
 
 import { useSettings } from "@Settings/SettingsStore";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Src } from "./ChartsPage";
@@ -91,6 +92,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   loading: boolean,
   enable: boolean
 }) => {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const openDialog = useFileDialog();
 
@@ -101,27 +103,27 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   const errorMessage = useMemo(() => {
     switch (sourceType) {
       case "SIA":
-        return "ICAO Code must be of the form LF** (France only)"
+        return t('charts.source.error.icaoCode')
 
       case "Local":
-        return "Invalid Path"
+        return t('charts.source.error.invalidPath')
 
       default:
-        return "not yet implemented !"
+        return t('charts.source.notImplemented')
     }
-  }, [sourceType]);
+  }, [sourceType, t]);
 
   const sourceMessage = useMemo(() => {
     switch (sourceType) {
       case "SIA":
-        return "Enter an OACI code"
+        return t('charts.source.enterIcao')
       case "Local":
-        return "Select a file to upload"
+        return t('charts.source.selectFile')
 
       default:
-        return "not yet implemented !"
+        return t('charts.source.notImplemented')
     }
-  }, [sourceType]);
+  }, [sourceType, t]);
 
   const openFile = useCallback(async () => {
     const result = await (async () => {
@@ -130,7 +132,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
       }
 
       return await window.openFile(inputRef.current!.value.length ? inputRef.current!.value : path, [{
-        name: "Pdf File",
+        name: t('charts.source.pdfFileFilter'),
         value: ["*.pdf"]
       }])
     })()
@@ -142,7 +144,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
 
       inputRef.current?.focus();
     }
-  }, [path, setValid, openDialog]);
+  }, [path, setValid, openDialog, t]);
 
   const validator = useMemo(() => {
     switch (sourceType) {
@@ -259,6 +261,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
 export const ChartsPopup = ({ setSrcs }: {
   setSrcs: Dispatch<SetStateAction<Map<string, Src>>>
 }) => {
+  const { t } = useTranslation();
   const getSIAPDF = useSettings(settings => settings.getSIAPDF);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -281,14 +284,14 @@ export const ChartsPopup = ({ setSrcs }: {
   const nameMessage = useMemo(() => {
     switch (sourceType) {
       case "SIA":
-        return "Page name for this pdf (default: ICAO code)"
+        return t('charts.popup.pageNameIcao')
       case "Local":
-        return "Page name for this pdf (default: File name)"
+        return t('charts.popup.pageNameFile')
 
       default:
-        return "not yet implemented !"
+        return t('charts.source.notImplemented')
     }
-  }, [sourceType]);
+  }, [sourceType, t]);
 
   const setSource = useCallback((sourceType: Source) => {
     inputRef.current!.value = ''
@@ -299,11 +302,11 @@ export const ChartsPopup = ({ setSrcs }: {
   const switchSource = useCallback((source: Source) => {
     setSource(source);
     if (source !== 'SIA' && source !== "Local") {
-      setError('Not yet implemented !');
+      setError(t('charts.popup.notImplemented'));
     } else {
       setError(undefined);
     }
-  }, [setSource]);
+  }, [setSource, t]);
 
   const download = useCallback(() => {
     if (valid) {
@@ -357,10 +360,10 @@ export const ChartsPopup = ({ setSrcs }: {
 
         default:
           setLoading(false);
-          setError("Unknown source type");
+          setError(t('charts.popup.unknownSource'));
       }
     }
-  }, [sourceType, getSIAPDF, result, valid]);
+  }, [sourceType, getSIAPDF, result, valid, t]);
 
   const tabs = useMemo(() =>
     sources.map(source => <Tab enable={source === sourceType} key={source} sourceType={source} loading={loading || !!disabled} download={download} inputRef={inputRef} setResult={setResult} setValid={setValid} />)
@@ -394,27 +397,33 @@ export const ChartsPopup = ({ setSrcs }: {
   useEffect(() => {
     if (sourceType === 'Local' && !window.__WEB_SERVER__) {
       if (serverConnected) {
-        if (error === "Server not connected!") {
+        if (error === t('charts.popup.serverNotConnected')) {
           setError(undefined);
         }
       } else {
-        setError("Server not connected!");
+        setError(t('charts.popup.serverNotConnected'));
       }
     }
-  }, [error, serverConnected, sourceType]);
+  }, [error, serverConnected, sourceType, t]);
 
   useEffect(() => {
     inputRef.current?.focus()
   }, []);
 
   return <div className='relative flex flex-col p-2 [&>:not(:first-child_.no-margin)]:mt-5 w-full'>
-    <img src={loadingImg} alt='loading' className={"absolute w-72 right-[-5rem] top-[-4rem] z-50" + (loading ? '' : ' hidden')} />
+    <img src={loadingImg} alt={t('charts.popup.loading')} className={"absolute w-72 right-[-5rem] top-[-4rem] z-50" + (loading ? '' : ' hidden')} />
     <div className="flex flex-col [&>:not(:first-child)]:mt-3 shadow-xl border-slate-700 border-1 p-4">
       <div className='text-base '>
-        Source
+        {t('charts.popup.source')}
       </div>
       <div className='flex flex-col'>
-        <Tabs disabled={loading} tabs={Array.from(sources)} activeTab={sourceType} switchTab={switchSource} />
+        <Tabs disabled={loading} tabs={Array.from(sources)} activeTab={sourceType} switchTab={switchSource}
+          names={{
+            'Local': t('charts.source.tabs.local'),
+            'SIA': t('charts.source.tabs.sia'),
+            'TEMSI': t('charts.source.tabs.temsi'),
+            'Weather Fronts': t('charts.source.tabs.weatherFronts')
+          }} />
         <div className='grid shrink px-4'>
           <div className='flex flex-col grow justify-center'>
             {tabs}
@@ -424,7 +433,7 @@ export const ChartsPopup = ({ setSrcs }: {
     </div>
     <div className="flex flex-col [&>:not(:first-child)]:mt-3 shadow-xl border-slate-700 border-1 p-4">
       <div className='text-base '>
-        Name
+        {t('charts.popup.name')}
       </div>
       <div className='flex px-4'>
         <Input active={!disabled} placeholder={nameMessage}
@@ -435,9 +444,9 @@ export const ChartsPopup = ({ setSrcs }: {
       <Button active={notLoading} disabled={loading} className='px-2'
         onClick={() => {
           setPopup(emptyPopup);
-        }}>Cancel</Button>
+        }}>{t('charts.popup.cancel')}</Button>
       <Button active={ready} disabled={!ready} className='px-2'
-        onClick={download}>Download</Button>
+        onClick={download}>{t('charts.popup.download')}</Button>
     </div>
     <div className={"px-8 absolute -top-4 flex h-full w-full pointer-events-none" + ((error || (sourceType !== 'SIA' && sourceType != 'Local')) ? '' : ' hidden')}>
       <div className="w-full flex flex-row m-auto justify-center">

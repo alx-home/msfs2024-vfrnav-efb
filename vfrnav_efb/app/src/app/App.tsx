@@ -16,6 +16,7 @@
 import { MouseContextProvider } from '@alx-home/Events';
 
 import { Menu } from '@app/Menu';
+import { useTranslation } from '@shared/i18n/I18nContext';
 import { JSX, ReactElement, Suspense, lazy, useMemo, useState } from 'react';
 
 // Lazy load all page components to enable code-splitting
@@ -37,7 +38,11 @@ import creditsImg from '@alx-home/images/credits.svg';
 import MapSettingsInitializer from '@pages/Map/MapSettings';
 
 // Loading placeholder shown while page chunks are being loaded
-const PageLoadingPlaceholder = () => <div className='flex items-center justify-center w-full h-full text-gray-400'>Loading...</div>;
+const PageLoadingPlaceholder = () => {
+  const { t } = useTranslation();
+
+  return <div className='flex items-center justify-center w-full h-full text-gray-400'>{t('app.loading')}</div>;
+};
 
 export class Page {
   public readonly type: string = 'page';
@@ -71,6 +76,7 @@ export class Space {
 };
 
 export const App = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState<string>("map");
 
   const empty = useMemo(() => <></>, []);
@@ -79,22 +85,22 @@ export const App = () => {
   const pages: (Page | Space)[] = useMemo(() => [
     new Page({
       name: "map",
-      icon: <img src={mapImg} alt='map' />,
+      icon: <img src={mapImg} alt={t('app.icon.map')} />,
       elem: <MapPage key="map" />
     }),
     new Page({
       name: "navlog",
-      icon: <img src={navlogImg} alt='nav log' />,
+      icon: <img src={navlogImg} alt={t('app.icon.navLog')} />,
       elem: <NavLogPage key="navlog" />,
     }),
     new Page({
       name: "charts",
-      icon: <img src={filesImg} alt='charts' />,
+      icon: <img src={filesImg} alt={t('app.icon.charts')} />,
       elem: <ChartsPage key="charts" />
     }),
     new Page({
       name: "settings",
-      icon: <img src={settingsImg} alt='settings' />,
+      icon: <img src={settingsImg} alt={t('app.icon.settings')} />,
       elem: <SettingsPage key="settings" />
     }),
     new Space({
@@ -102,10 +108,10 @@ export const App = () => {
     }),
     new Page({
       name: "credits",
-      icon: <img src={creditsImg} alt='credits' />,
+      icon: <img src={creditsImg} alt={t('app.icon.credits')} />,
       elem: <CreditsPage key="credits" />
     })
-  ], []);
+  ], [t]);
 
 
   return (

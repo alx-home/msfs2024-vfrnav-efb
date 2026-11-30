@@ -19,7 +19,7 @@ import { fileURLToPath } from "url";
 
 import { lint, LibConfig, VitePlugin } from '@alx-home/build';
 
-import { minify } from "terser";
+import { transform } from "esbuild";
 
 import externalGlobals from 'rollup-plugin-external-globals';
 import { copyFile, mkdir } from 'fs';
@@ -69,12 +69,23 @@ const minifyBundles = (): VitePlugin => {
     name: "minifyBundles",
     async generateBundle(_options, bundle): Promise<void> {
       for (const key in bundle) {
-        if (bundle[key].type === 'chunk' && key.endsWith('.js')) {
-          if (dev) {
-            bundle[key].code = `(()=>{${bundle[key].code}\n})()`
-          } else {
-            const minifyCode = await minify(bundle[key].code, { sourceMap: false })
-            bundle[key].code = `(()=>{${minifyCode.code}})()`
+        if (Object.hasOwn(bundle, key)) {
+          const chunk = bundle[key];
+
+          if (chunk.type === 'chunk' && key.endsWith('.js')) {
+            // Use the same minifier/target as the official MSFS EFB template app.
+            const { code } = await transform(chunk.code, {
+              minify: !dev,
+              target: 'es2017',
+              legalComments: 'none',
+            });
+            chunk.code = `(()=>{${code}})()`;
+
+            try {
+              new Function(chunk.code);
+            } catch (error) {
+              throw new Error(`Generated bundle ${key} is not valid JavaScript: ${error}`);
+            }
           }
         }
       }

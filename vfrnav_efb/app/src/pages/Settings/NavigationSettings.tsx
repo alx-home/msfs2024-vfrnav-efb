@@ -5,6 +5,7 @@
 
 import { useSettings } from "@Settings/SettingsStore";
 import { SharedSettingsRecord } from "@shared/Settings";
+import { useTranslation } from "@shared/i18n/I18nContext";
 import { PropsWithChildren, useMemo } from "react";
 import { useEvent } from "react-use-event-hook";
 import { useShallow } from "zustand/react/shallow";
@@ -15,6 +16,7 @@ import { SliderItem } from "./SliderItem";
 const ErrorMessage = ({ children }: PropsWithChildren<{ type: string }>) => children;
 
 export const NavigationSettings = () => {
+   const { t } = useTranslation();
    const azba = useSettings(useShallow(settings => ({
       range: settings.map.azba.range,
       setRange: settings.map.azba.setRange
@@ -29,18 +31,18 @@ export const NavigationSettings = () => {
       return (hours ? hours + 'h' : '') + (minutes < 10 ? '0' : '') + minutes + 'min';
    }, [azba.range]);
 
-   return <Group name="Navigation">
-      <SliderItem category="AZBA" name="Margin" range={{ min: 0, max: 24 * 60 }}
+   return <Group name={t('settings.groups.navigation')}>
+      <SliderItem category="AZBA" name={t('settings.navigation.margin')} range={{ min: 0, max: 24 * 60 }}
          defaultValue={SharedSettingsRecord.defaultValues.map.azba.range} value={azba.range} onChange={azba.setRange}>
          <div className="flex flex-row">
-            <div className="flex flex-col justify-center">Consider an AZBA zone to be active {AZBARange} before its real beginning time.</div>
+            <div className="flex flex-col justify-center">{t('settings.navigation.marginDescription', { range: AZBARange })}</div>
          </div>
       </SliderItem>
-      <InputItem name="Speed" type="text" placeholder={SharedSettingsRecord.defaultValues.defaultSpeed.toString()} inputMode="decimal"
+      <InputItem name={t('settings.navigation.speed')} type="text" placeholder={SharedSettingsRecord.defaultValues.defaultSpeed.toString()} inputMode="decimal"
          value={defaultSpeed.toString()} defaultValue={SharedSettingsRecord.defaultValues.defaultSpeed.toString()}
          validate={validate} onChange={setSpeed}>
-         <div>Specify the default cruise speed for the aircraft when generating a new navigation path.</div>
-         <ErrorMessage type="Error">Please enter a numerical value !</ErrorMessage>
+         <div>{t('settings.navigation.speedDescription')}</div>
+         <ErrorMessage type="Error">{t('settings.navigation.speedError')}</ErrorMessage>
       </InputItem>
    </Group>;
 };

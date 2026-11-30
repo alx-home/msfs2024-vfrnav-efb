@@ -45,7 +45,7 @@ export type OpenFileResponse = {
    __OPEN_FILE_RESPONSE__: true
 
    id: number,
-   path: string
+   result: string
 };
 
 export type GetFile = {
@@ -105,7 +105,7 @@ export const OpenFileResponseRecord = GenRecord<OpenFileResponse>({
    "__OPEN_FILE_RESPONSE__": true,
 
    id: -1,
-   path: "undef",
+   result: "undef",
 }, {});
 
 export const GetFileRecord = GenRecord<GetFile>({

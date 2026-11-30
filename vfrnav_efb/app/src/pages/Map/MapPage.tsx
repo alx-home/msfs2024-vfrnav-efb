@@ -25,7 +25,7 @@ import { Dispatch, KeyboardEvent, SetStateAction, useCallback, useEffect, useMem
 import { OnLayerChange } from './MapMenu/Menus/Layers';
 import { LayerSettings } from "@Settings/Settings";
 import { AZBALayer } from "@Ol/layers/AZBALayer";
-import { messageHandler, useSettings } from "@Settings/SettingsStore";
+import { useSettings } from "@Settings/SettingsStore";
 import { useShallow } from "zustand/react/shallow";
 import { AirportsLayer } from "@Ol/layers/AirportsLayer";
 import { PlaneLayer } from "@Ol/layers/PlaneLayer";
@@ -52,7 +52,7 @@ import ifrHighImg from '@efb-images/ifr_high.jpg';
 import sectionalImg from '@efb-images/sectional.jpg';
 import osmImg from '@efb-images/osm.jpg';
 import { Input } from "@alx-home/Utils";
-import { Icaos, LatLon } from "@shared/Facilities";
+import { useTranslation } from "@shared/i18n/I18nContext";
 import { RecordViewpoint } from "./RecordViewPoint";
 import { useMapSettings, useMapSubSettings } from "./MapSettings";
 
@@ -91,16 +91,18 @@ const Overlay = memo(function Overlay({ menu, setMenu, setOpen }: {
   setMenu: Dispatch<SetStateAction<Menu>>,
   setOpen: Dispatch<SetStateAction<boolean>>
 }) {
+  const { t } = useTranslation();
   return <div className='flex flex-col justify-end m-2 pointer-events-auto'>
     <div className="group flex flex-col shrink w-9 transition-all hover:w-20 [&_*]:transition-all">
-      <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.records} alt='records' image={recordImg} />
-      <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.nav} alt='flight plan' image={flightPlanImg} />
-      <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.layers} alt='layers' image={layersImg} />
+      <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.records} alt={t('map.overlay.records')} image={recordImg} />
+      <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.nav} alt={t('map.overlay.flightPlan')} image={flightPlanImg} />
+      <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.layers} alt={t('map.overlay.layers')} image={layersImg} />
     </div>
   </div>;
 });
 
 const SpinAnimation = memo(function SpinAnimation() {
+  const { t } = useTranslation();
   const { triggerFlash, flash, flashKey } = useMapSubSettings(settings => ({ triggerFlash: settings.triggerFlash, flash: settings.flash, flashKey: settings.flashKey }));
 
   return <div className="absolute top-0 left-0 right-0 bottom-0 flex justify-center" >
@@ -110,7 +112,7 @@ const SpinAnimation = memo(function SpinAnimation() {
       onAnimationEnd={() => triggerFlash(false)}
     >
       <h1 className="flex justify-center text-[2vw] m-auto">
-        Start Drawing !
+        {t('map.flash.startDrawing')}
       </h1>
     </span>
   </div>;
@@ -149,6 +151,7 @@ const openFlightMapUrl = (() => {
 })()
 
 export const MapPage = memo(function MapPage() {
+  const { t } = useTranslation();
   const map = useMapSettings(settings => settings.map);
   const settings = useSettings(useShallow((settings): LayerSettings => ({
     plane: settings.plane,
@@ -170,23 +173,23 @@ export const MapPage = memo(function MapPage() {
   const [open, setOpen] = useState(true);
   const [menu, setMenu] = useState<Menu>(Menu.layers);
 
-  const [layers, setLayers] = useState([
+  const [layers, setLayers] = useState(([
     {
       olLayer: <PlaneLayer key="plane" />,
       src: planeImg,
-      alt: 'plane layer',
+      labelKey: 'map.layer.plane.label',
       getSettings: (_settings: LayerSettings) => _settings.plane,
     },
     {
       olLayer: <AirportsLayer key="airports" />,
       src: airportsImg,
-      alt: 'airports layer',
+      labelKey: 'map.layer.airports.label',
       getSettings: (_settings: LayerSettings) => _settings.airports,
     },
     {
       olLayer: <AZBALayer key="azba" />,
       src: azbaImg,
-      alt: 'azba layer',
+      labelKey: 'map.layer.azba.label',
       getSettings: (_settings: LayerSettings) => _settings.azba,
     },
     {
@@ -205,13 +208,13 @@ export const MapPage = memo(function MapPage() {
         }}
       />,
       src: oaciImg,
-      alt: 'oaci layer',
+      labelKey: 'map.layer.oaci.label',
       getSettings: (_settings: LayerSettings) => _settings.OACI,
     },
     {
       olLayer: <OlOSMLayer key="dsf" url="https://secais.dfs.de/static-maps/icao500/tiles/{z}/{x}/{y}.png" crossOrigin={null} />,
       src: dsfImg,
-      alt: 'dsf layer',
+      labelKey: 'map.layer.dsf.label',
       getSettings: (_settings: LayerSettings) => _settings.germany
     },
     // {
@@ -223,55 +226,55 @@ export const MapPage = memo(function MapPage() {
     {
       olLayer: <OlOSMLayer key="openflightmaps" url={openFlightMapUrl + '/aero/latest'} crossOrigin={null} />,
       src: openflightmapsImg,
-      alt: 'openflightmaps layer',
+      labelKey: 'map.layer.openflightmaps.label',
       getSettings: (_settings: LayerSettings) => _settings.openflightmaps
     },
     {
       olLayer: <OlOSMLayer key="openflightmapsBase" url={openFlightMapUrl.replace('png', 'jpg') + '/base/latest'} crossOrigin={null} clipAera={OPENFLightsBoundaries} />,
       src: openflightmapsBaseImg,
-      alt: 'openflightmaps base layer',
+      labelKey: 'map.layer.openflightmapsBase.label',
       getSettings: (_settings: LayerSettings) => _settings.openflightmapsBase
     },
     {
       olLayer: <OlOSMLayer key="sectional" url="https://maps.iflightplanner.com/Maps/Tiles/Sectional/Z{z}/{y}/{x}.png" crossOrigin={null} />,
       src: sectionalImg,
-      alt: 'sectional layer',
+      labelKey: 'map.layer.sectional.label',
       getSettings: (_settings: LayerSettings) => _settings.USSectional
     },
     {
       olLayer: <OlOSMLayer key="map-for-free" url="https://maps-for-free.com/layer/relief/z{z}/row{y}/{z}_{x}-{y}.jpg" crossOrigin={null} />,
       src: map4freeImg,
-      alt: 'map for free layer',
+      labelKey: 'map.layer.mapForFree.label',
       getSettings: (_settings: LayerSettings) => _settings.mapforfree
     },
     {
       olLayer: <OlOSMLayer key="google" url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}" crossOrigin={null} />,
       src: bingImg,
-      alt: 'google layer',
+      labelKey: 'map.layer.google.label',
       getSettings: (_settings: LayerSettings) => _settings.googlemap
     },
     {
       olLayer: <OlOSMLayer key="open-topo" url="https://tile.opentopomap.org/{z}/{x}/{y}.png" crossOrigin={null} />,
       src: opentopoImg,
-      alt: 'open topo layer',
+      labelKey: 'map.layer.openTopo.label',
       getSettings: (_settings: LayerSettings) => _settings.opentopo
     },
     {
       olLayer: <OlOSMLayer key="ifr low" url="https://maps.iflightplanner.com/Maps/Tiles/IFRLow/Z{z}/{y}/{x}.png" crossOrigin={null} />,
       src: ifrLowImg,
-      alt: 'ifr low layer',
+      labelKey: 'map.layer.ifrLow.label',
       getSettings: (_settings: LayerSettings) => _settings.USIFRLow,
     },
     {
       olLayer: <OlOSMLayer key="ifr high" url="https://maps.iflightplanner.com/Maps/Tiles/IFRHigh/Z{z}/{y}/{x}.png" crossOrigin={null} />,
       src: ifrHighImg,
-      alt: 'ifr high layer',
+      labelKey: 'map.layer.ifrHigh.label',
       getSettings: (_settings: LayerSettings) => _settings.USIFRHigh,
     },
     {
       olLayer: <OlOSMLayer key="osm" />,
       src: osmImg,
-      alt: 'osm layer',
+      labelKey: 'map.layer.osm.label',
       getSettings: (_settings: LayerSettings) => _settings.openstreet,
     },
     // {
@@ -279,7 +282,7 @@ export const MapPage = memo(function MapPage() {
     //    src: bingImg,
     //    alt: 'bing layer'
     // }
-  ].map((elem, index) => ({
+  ] as const).map((elem, index) => ({
     ...elem,
     order: index
   })));
@@ -317,10 +320,9 @@ export const MapPage = memo(function MapPage() {
   const searchIcao = useCallback((icao: string) => {
     updateIcao(icao);
 
-    messageHandler.send({
-      __GET_ICAOS__: true,
-      icao: icao.toUpperCase()
-    });
+    window.getIcaos(icao.toUpperCase()).then(result => {
+      setIcaos(result.map(value => value.toUpperCase()));
+    }).catch(() => { });
   }, [updateIcao]);
 
 
@@ -338,32 +340,20 @@ export const MapPage = memo(function MapPage() {
   }, [filteredIcaos, suggestIndex, updateIcao]);
 
   useEffect(() => {
-    const callback = (message: Icaos) => {
-      setIcaos(message.icaos.map(value => value.toUpperCase()));
-    }
-
-    messageHandler.subscribe('__ICAOS__', callback);
-    return () => messageHandler.unsubscribe('__ICAOS__', callback);
-  }, [icao, icaos]);
-
-  useEffect(() => {
-    const callback = (message: LatLon) => {
-      map.getView().animate({ center: fromLonLat([message.lon, message.lat]) })
-    }
-
-    messageHandler.subscribe('__LAT_LON__', callback);
-    return () => messageHandler.unsubscribe('__LAT_LON__', callback);
-  }, [map]);
-
-
-  useEffect(() => {
     if (icaoValid) {
-      messageHandler.send({
-        __GET_LAT_LON__: true,
-        icao: icao.toUpperCase()
-      });
+      let ended = false;
+
+      window.getLatLon(icao.toUpperCase()).then(result => {
+        if (!ended) {
+          map.getView().animate({ center: fromLonLat([result.lon, result.lat]) })
+        }
+      }).catch(() => { });
+
+      return () => {
+        ended = true;
+      };
     }
-  }, [icao, icaoValid])
+  }, [icao, icaoValid, map])
 
   return <div className={'z-0 transition transition-std relative grow h-full'} >
     <OlMap id='map' className='absolute w-full h-full top-0 left-0'>
@@ -384,7 +374,7 @@ export const MapPage = memo(function MapPage() {
               + " hocus-within:max-w-80 hocus-within:opacity-100 [&:focus-within_.suggests]:max-h-[8000px] [&:focus-within_.suggests]:opacity-100 [&:hover_.hide]:opacity-100 [&:focus-within_.hide]:opacity-100"
             }>
               <div className="relative flex flex-row grow">
-                <div className="flex flex-col grow justify-center mr-4">ICAO: </div>
+                <div className="flex flex-col grow justify-center mr-4">{t('map.search.icao')}</div>
                 <div className="hide flex flex-col w-full opacity-0">
                   <div className="flex flex-row w-32 overflow-hidden">
                     <Input active={true} inputMode="text" onChange={searchIcao}

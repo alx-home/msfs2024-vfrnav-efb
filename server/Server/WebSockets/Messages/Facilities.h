@@ -24,11 +24,14 @@ namespace ws::msg {
 struct GetFacilities {
    bool header_{true};
 
-   double lat_{};
-   double lon_{};
+   std::size_t id_{};
+   double      lat_{};
+   double      lon_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FACILITIES__", &GetFacilities::header_},
+
+     js::_{"id", &GetFacilities::id_},
      js::_{"lat", &GetFacilities::lat_},
      js::_{"lon", &GetFacilities::lon_},
    };
@@ -37,10 +40,13 @@ struct GetFacilities {
 struct GetIcaos {
    bool header_{true};
 
+   std::size_t id_{};
    std::string icao_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_ICAOS__", &GetIcaos::header_},
+
+     js::_{"id", &GetIcaos::id_},
      js::_{"icao", &GetIcaos::icao_},
    };
 };
@@ -48,26 +54,40 @@ struct GetIcaos {
 struct GetLatLon {
    bool header_{true};
 
+   std::size_t id_{};
    std::string icao_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_LAT_LON__", &GetLatLon::header_},
+
+     js::_{"id", &GetLatLon::id_},
      js::_{"icao", &GetLatLon::icao_},
+   };
+};
+
+struct LatLonResult {
+   std::string icao_{};
+   double      lat_{};
+   double      lon_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"icao", &LatLonResult::icao_},
+     js::_{"lat", &LatLonResult::lat_},
+     js::_{"lon", &LatLonResult::lon_},
    };
 };
 
 struct LatLon {
    bool header_{true};
 
-   std::string icao_{};
-   double      lat_{};
-   double      lon_{};
+   std::size_t   id_{};
+   LatLonResult result_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__LAT_LON__", &LatLon::header_},
-     js::_{"icao", &LatLon::icao_},
-     js::_{"lat", &LatLon::lat_},
-     js::_{"lon", &LatLon::lon_},
+
+     js::_{"id", &LatLon::id_},
+     js::_{"result", &LatLon::result_},
    };
 };
 
@@ -110,10 +130,13 @@ struct Runway {
 struct GetFacility {
    bool header_{true};
 
+   std::size_t id_{};
    std::string icao_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FACILITY__", &GetFacility::header_},
+
+     js::_{"id", &GetFacility::id_},
      js::_{"icao", &GetFacility::icao_},
    };
 };
@@ -121,71 +144,44 @@ struct GetFacility {
 struct Facility {
    bool header_{true};
 
-   std::string data_{
-   };  //@todo improve json parser performance to avoid stringifying the whole object
+   std::size_t id_{};
+
+   std::string
+     result_{};  //@todo improve json parser performance to avoid stringifying the whole object
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FACILITY__", &Facility::header_},
 
-     js::_{"data", &Facility::data_},
+     js::_{"id", &Facility::id_},
+     js::_{"result", &Facility::result_},
    };
-
-   //  std::string            icao_{};
-   //  double                 lat_{};
-   //  double                 lon_{};
-   //  bool                   towered_{};
-   //  std::size_t            airport_class_{};
-   //  std::size_t            airspace_type_{};
-   //  std::string            best_approach_{};
-   //  std::string            fuel1_{};
-   //  std::string            fuel2_{};
-   //  std::size_t            airport_private_type_{};
-   //  std::vector<Frequency> frequencies_{};
-   //  std::vector<Runway>    runways_{};
-   //  double                 transition_alt_{};
-   //  double                 transition_level_{};
-
-   //  static constexpr js::Proto PROTOTYPE{
-   //    js::_{"__FACILITY__", &Facility::header_},
-
-   //    js::_{"icao", &Facility::icao_},
-   //    js::_{"lat", &Facility::lat_},
-   //    js::_{"lon", &Facility::lon_},
-   //    js::_{"towered", &Facility::towered_},
-   //    js::_{"airportClass", &Facility::airport_class_},
-   //    js::_{"airspaceType", &Facility::airspace_type_},
-   //    js::_{"bestApproach", &Facility::best_approach_},
-   //    js::_{"fuel1", &Facility::fuel1_},
-   //    js::_{"fuel2", &Facility::fuel2_},
-   //    js::_{"airportPrivateType", &Facility::airport_private_type_},
-   //    js::_{"frequencies", &Facility::frequencies_},
-   //    js::_{"runways", &Facility::runways_},
-   //    js::_{"transitionAlt", &Facility::transition_alt_},
-   //    js::_{"transitionLevel", &Facility::transition_level_},
-   //  };
 };
 
 struct Facilities {
    bool header_{true};
 
+   std::size_t              id_{};
    std::vector<std::string> facilities_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FACILITIES__", &Facilities::header_},
 
-     js::_{"facilities", &Facilities::facilities_},
+     js::_{"id", &Facilities::id_},
+     js::_{"result", &Facilities::facilities_},
    };
 };
 
 struct Icaos {
    bool header_{true};
 
-   std::vector<std::string> icaos_{};
+   std::size_t              id_{};
+   std::vector<std::string> result_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"__ICAOS__", &Icaos::header_},
 
-     js::_{"icaos", &Icaos::icaos_},
+     js::_{"id", &Icaos::id_},
+     js::_{"result", &Icaos::result_},
    };
 };
 

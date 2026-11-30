@@ -95,6 +95,7 @@ struct GetEFBState {
 #include "Date.h"
 #include "ATCId.h"
 #include "Panel.h"
+#include "Lang.h"
 
 namespace ws {
 
@@ -142,6 +143,10 @@ using Message = std::variant<
   msg::HelloWorld,
   msg::Icaos,
   msg::ImportNav,
+  msg::lang::GetLang,
+  msg::lang::GetLangResponse,
+  msg::lang::SetLang,
+  msg::lang::WatchLang,
   msg::LatLon,
   msg::Metar,
   msg::OpenFile,
@@ -154,6 +159,7 @@ using Message = std::variant<
   msg::RemoveRecord,
   msg::ServerState,
   msg::SetId,
+  msg::SetSettings,
   msg::Settings,
   msg::SetPanelSize,
   msg::GetPanelSize>;

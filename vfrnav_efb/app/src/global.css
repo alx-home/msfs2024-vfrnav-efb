@@ -18,6 +18,18 @@
    outline: none;
 }
 
+/*
+ * Inter has no CJK glyphs: in the simulator the Noto Sans SC family is registered from the
+ * EFB OS assets (see main.tsx), so it is used as the fallback for Chinese/Japanese labels.
+ */
+html {
+   font-family: Inter-normal, "NotoSansSC", sans-serif;
+}
+
+:root {
+   font-family: Inter-Bold, "NotoSansSC", sans-serif;
+}
+
 .ol-attribution {
    display: none !important;
 }

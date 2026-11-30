@@ -15,14 +15,14 @@
 
 import { GenRecord } from "./Types";
 
-export type LayerSetting = {
+export interface LayerSetting {
   active: boolean,
   enabled: boolean,
   minZoom?: number,
   maxZoom?: number
 }
 
-export type AirportLayerOptions = {
+export interface AirportLayerOptions {
   hardRunway: boolean
   softRunway: boolean
   waterRunway: boolean
@@ -30,22 +30,22 @@ export type AirportLayerOptions = {
   helipads: boolean
 }
 
-export type Color = {
+export interface Color {
   red: number
   green: number
   blue: number
   alpha: number
 };
 
-export type SharedSettings = {
-  __SETTINGS__: true
-
+export interface SyncedSettings {
   defaultSpeed: number,
   SIAAuth: string,
   SIAAddr: string,
   SIAAZBAAddr: string,
   SIAAZBADateAddr: string,
+};
 
+export interface SharedSettings extends SyncedSettings {
   azba: LayerSetting,
   plane: LayerSetting,
   airports: LayerSetting & AirportLayerOptions,
@@ -81,7 +81,7 @@ export type SharedSettings = {
   },
 };
 
-export type SetEfbMode = {
+export interface SetEfbMode {
   __SET_EFB_MODE__: true,
   mode2D: boolean
 };
@@ -91,7 +91,7 @@ export const SetEfbModeRecord = GenRecord<SetEfbMode>({
   mode2D: true
 }, {});
 
-export type SetPanelSize = {
+export interface SetPanelSize {
   __SET_PANEL_SIZE__: true,
 
   enabled: boolean,
@@ -101,7 +101,7 @@ export type SetPanelSize = {
   height: number,
   borderScale: number,
   dpiScale: number,
-  menuDpiScale: number
+  menuDpiScale: number,
   captionBar: boolean
 };
 
@@ -119,7 +119,7 @@ export const SetPanelSizeRecord = GenRecord<SetPanelSize>({
   captionBar: true
 }, {});
 
-export type GetPanelSize = {
+export interface GetPanelSize {
   __GET_PANEL_SIZE__: true,
 };
 
@@ -128,7 +128,7 @@ export const GetPanelSizeRecord = GenRecord<GetPanelSize>({
 }, {});
 
 /** @brief Request or return the simulator's shared cockpit-tablet keyboard shortcut. */
-export type TabletShortcutMessage = {
+export interface TabletShortcutMessage {
   __TABLET_SHORTCUT__: true,
 
   action: "get" | "set" | "response",
@@ -145,7 +145,7 @@ export const TabletShortcutMessageRecord = GenRecord<TabletShortcutMessage>({
 }, {});
 
 /** @brief Request joystick binding operations and correlate responses by request ID. */
-export type TabletJoystickMessage = {
+export interface TabletJoystickMessage {
   __TABLET_JOYSTICK__: true,
 
   action: "get" | "capture" | "cancel" | "clear" | "response",
@@ -163,7 +163,7 @@ export const TabletJoystickMessageRecord = GenRecord<TabletJoystickMessage>({
   error: ""
 }, {});
 
-export type CleanPlaneRecords = {
+export interface CleanPlaneRecords {
   __CLEAN_PLANE_RECORDS__: true
 };
 
@@ -180,8 +180,6 @@ const LayerRecord = GenRecord<LayerSetting>({
 })
 
 export const SharedSettingsRecord = GenRecord<SharedSettings>({
-  __SETTINGS__: true,
-
   defaultSpeed: 95,
   SIAAuth: __SIA_AUTH__,
   SIAAddr: __SIA_ADDR__,
@@ -323,3 +321,45 @@ export const SharedSettingsRecord = GenRecord<SharedSettings>({
   googlemap: LayerRecord,
   openstreet: LayerRecord,
 })
+
+export interface Settings {
+  __SETTINGS__: true,
+
+  id: number,
+  result: SharedSettings
+};
+
+export const SettingsRecord = GenRecord<Settings>({
+  __SETTINGS__: true,
+
+  id: -1,
+  result: SharedSettingsRecord.defaultValues
+}, {
+  result: SharedSettingsRecord
+})
+
+export interface SetSettings {
+  __SET_SETTINGS__: true,
+
+  value: SharedSettings
+};
+
+export const SetSettingsRecord = GenRecord<SetSettings>({
+  __SET_SETTINGS__: true,
+
+  value: SharedSettingsRecord.defaultValues
+}, {
+  value: SharedSettingsRecord
+})
+
+export interface GetSettings {
+  __GET_SETTINGS__: true,
+
+  id: number
+};
+
+export const GetSettingsRecord = GenRecord<GetSettings>({
+  __GET_SETTINGS__: true,
+
+  id: -1
+}, {})

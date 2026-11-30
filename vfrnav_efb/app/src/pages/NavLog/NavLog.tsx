@@ -22,22 +22,14 @@ import { CheckBox, Input, Scroll, Select, SelectOption, Tabs, useDelayed } from 
 import { JSX } from "react/jsx-runtime";
 
 import UndoImg from '@alx-home/images/undo.svg?react';
-import { messageHandler } from "@Settings/SettingsStore";
-import { Fuel } from "@shared/Fuel";
 import { useSimDate } from "@Utils/SimDate";
 import { useEvent } from "react-use-event-hook";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { Properties } from "@shared/NavData";
+import { useTranslation } from "@shared/i18n/I18nContext";
 
 const modes = ['Enroute', 'Vor', 'Weather', 'Remarks', 'Full'] as const;
 type Modes = typeof modes[number];
-const modesStr: Record<Modes, string> = {
-   'Enroute': 'Enroute',
-   'Vor': 'Vor',
-   'Weather': 'Weather',
-   'Full': 'Full',
-   'Remarks': 'Remarks'
-}
 
 const GridElem = ({ children, className, col: col_, row: row_, size, active, edit, currentMode }: PropsWithChildren<{
    col?: number,
@@ -113,40 +105,17 @@ const Reset = ({ onReset, children, className }: PropsWithChildren<{
 }
 
 const useFuel = () => {
-   const [fuel, setFuel] = useState(0);
    const delayFuel = useDelayed<number>();
-   const promises = useRef<{
-      resolve: (_value: number) => void,
-      reject: (_error: Error) => void
-   }[]>([])
 
-   const getFuel = useCallback(async () => {
-      const promise = new Promise<number>((resolve, reject) => {
-         promises.current.push({
-            resolve,
-            reject
-         })
-      });
+   const getFuel = useCallback((): Promise<number> => {
+      const promise = window.getFuel().then(tanks =>
+         tanks.reduce((result, tank) => result + tank.value, 0) * 3.785411784
+      );
 
-      messageHandler.send({ __GET_FUEL__: true });
       return delayFuel(promise, 1000)
    }, [delayFuel])
 
-   useEffect(() => {
-      const onFuel = (fuel: Fuel) => {
-         const value = fuel.tanks.reduce((result, tank) => result + tank.value, 0) * 3.785411784;
-         setFuel(value);
-         for (const { resolve } of promises.current) {
-            resolve(value)
-         }
-         promises.current = []
-      }
-
-      messageHandler.subscribe("__FUEL__", onFuel);
-      return () => messageHandler.unsubscribe("__FUEL__", onFuel)
-   }, [setFuel]);
-
-   return { fuel, getFuel }
+   return { getFuel }
 }
 
 const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypoints, actives,
@@ -602,6 +571,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    edit: boolean,
    navData: NavData
 }) {
+   const { t } = useTranslation();
    const [fuelUnit, setLoadedFuel,
       setDepartureTime, setTaxiTime, setTaxiConso, setLinks, navDatas] = useMapSubSettings(settings => ([
          settings.fuelUnit,
@@ -641,6 +611,14 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    const taxiFuelStr = useMemo(() => toUnit(taxiConso).toString(), [taxiConso, toUnit])
    const { getFuel } = useFuel();
 
+   const modeNames = useMemo((): Record<Modes, string> => ({
+      'Enroute': t('navlog.mode.enroute'),
+      'Vor': t('navlog.mode.vor'),
+      'Weather': t('navlog.mode.weather'),
+      'Remarks': t('navlog.mode.remarks'),
+      'Full': t('navlog.mode.full')
+   }), [t]);
+
    const [mode, setMode] = useState<Modes>('Enroute');
    const [collapseWaypoints, setCollapseWaypoints] = useState(true);
    const delayedRef = useRef<(() => void)[]>([])
@@ -668,38 +646,38 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
 
    const header = useMemo(() => {
       return [
-         <GridElem key="Waypoint" active={true} edit={edit} currentMode={mode}>{(collapseWaypoints) ? "" : "Waypoint"}</GridElem>,
-         <GridElem key="Altitude" active={true} edit={edit} mode="Enroute" currentMode={mode}>Altitude</GridElem>,
-         ...(edit ? [] : [<GridElem key="Dist" active={true} edit={edit} mode="Enroute" currentMode={mode}>Dist</GridElem>]),
-         <GridElem key="VOR Ind/Freq" active={true} edit={edit} mode="Vor" currentMode={mode}>VOR Ind/Freq</GridElem>,
-         <GridElem key="OBS" active={true} edit={edit} mode="Vor" currentMode={mode}>OBS</GridElem>,
+         <GridElem key="Waypoint" active={true} edit={edit} currentMode={mode}>{(collapseWaypoints) ? "" : t('navlog.table.waypoint')}</GridElem>,
+         <GridElem key="Altitude" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.altitude')}</GridElem>,
+         ...(edit ? [] : [<GridElem key="Dist" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.dist')}</GridElem>]),
+         <GridElem key="VOR Ind/Freq" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.vorIndFreq')}</GridElem>,
+         <GridElem key="OBS" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.obs')}</GridElem>,
 
          ...(edit ?
             [
-               <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>Wind Dir/Vel</GridElem>,
-               <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>OAT</GridElem>,
-               <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>VAR</GridElem>,
-               <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>IAS</GridElem>,
-               <GridElem key="ATA" active={true} edit={edit} mode="Enroute" currentMode={mode}>ATA</GridElem>
+               <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
+               <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
+               <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>,
+               <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
+               <GridElem key="ATA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ata')}</GridElem>
             ]
             : (mode === 'Weather') ? [
-               <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>Wind Dir/Vel</GridElem>,
-               <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>OAT</GridElem>,
-               <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>VAR</GridElem>,
+               <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
+               <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
+               <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>,
             ] : [
-               <GridElem key="CH" active={true} edit={edit} mode="Full" currentMode={mode}>CH</GridElem>,
-               <GridElem key="MH" active={true} edit={edit} mode="Vor" currentMode={mode}>MH</GridElem>,
-               <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>IAS</GridElem>,
-               <GridElem key="TAS" active={true} edit={edit} mode="Full" currentMode={mode}>TAS</GridElem>,
-               <GridElem key="GS" active={true} edit={edit} mode="Full" currentMode={mode}>GS</GridElem>,
-               <GridElem key="ETE" active={true} edit={edit} mode="Full" currentMode={mode}>ETE</GridElem>,
-               <GridElem key="ETA" active={true} edit={edit} mode="Enroute" currentMode={mode}>ETA</GridElem>
+               <GridElem key="CH" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ch')}</GridElem>,
+               <GridElem key="MH" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.mh')}</GridElem>,
+               <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
+               <GridElem key="TAS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.tas')}</GridElem>,
+               <GridElem key="GS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.gs')}</GridElem>,
+               <GridElem key="ETE" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ete')}</GridElem>,
+               <GridElem key="ETA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.eta')}</GridElem>
             ]
          ),
-         <GridElem key="Fuel" active={true} edit={edit} mode="Enroute" currentMode={mode}>Fuel ({fuelUnit === 'gal' ? 'gal' : 'l'})</GridElem>,
-         <GridElem key="Remarks" active={true} edit={edit} mode="Remarks" currentMode={mode}>Remarks</GridElem>
+         <GridElem key="Fuel" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.fuel', { unit: fuelUnit === 'gal' ? 'gal' : 'l' })}</GridElem>,
+         <GridElem key="Remarks" active={true} edit={edit} mode="Remarks" currentMode={mode}>{t('navlog.table.remarks')}</GridElem>
       ].filter(elem => !elem.props.mode || mode === elem.props.mode || mode === 'Full').map((elem, index, all) => <elem.type key={elem.key} {...elem.props} col={index} size={all.length} />)
-   }, [collapseWaypoints, edit, fuelUnit, mode]);
+   }, [collapseWaypoints, edit, fuelUnit, mode, t]);
 
    const legs = useLegs({
       departureTime, taxiTime, loadedFuel, taxiConso,
@@ -724,7 +702,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
       }>
          <div className="flex flex-row pt-2 ml-8">
             <div className="h-4 w-4 border-l-2 border-b-2 border-slate-700 mr-1 shadow-md"></div>
-            <Tabs tabs={tabs} activeTab={mode} names={modesStr} switchTab={setMode} />
+            <Tabs tabs={tabs} activeTab={mode} names={modeNames} switchTab={setMode} />
          </div>
          <Scroll className={
             'block [&>:not(:first-child)]:mt-8'
@@ -758,14 +736,14 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                   edit ?
                      <div className="flex flex-col mx-auto shrink">
                         <div className="flex flex-row text-sm justify-center">
-                           <div className="flex m-auto grow">After : </div>
+                           <div className="flex m-auto grow">{t('navlog.nav.after')}</div>
                            <div className="flex flex-row shrink [&_.invalid]:text-red-500 w-32 mr-4 ml-4">
                               <Select active={true} value={link} className="my-1 max-w-32"
                                  onChange={(value) => {
                                     setLinks(id, value);
                                  }} >
                                  <SelectOption id='None'>
-                                    None
+                                    {t('navlog.nav.none')}
                                  </SelectOption>
                                  {linkOptions}
                               </Select>
@@ -775,7 +753,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                            link === 'None'
                               ? <>
                                  <div className="flex flex-row text-sm justify-center">
-                                    <div className="flex m-auto grow">Loaded Fuel : </div>
+                                    <div className="flex m-auto grow">{t('navlog.nav.loadedFuel')}</div>
                                     <Reset className="flex-row justify-end min-w-20" onReset={() => {
                                        getFuel().then((fuel) => {
                                           delayedRef.current.push(() => {
@@ -796,7 +774,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     <div className="flex shrink ml-1 my-auto w-3">{fuelUnitStr}</div>
                                  </div>
                                  <div className="flex flex-row text-sm justify-center">
-                                    <div className="flex mr-2 m-auto grow">Departure Time : </div>
+                                    <div className="flex mr-2 m-auto grow">{t('navlog.nav.departureTime')}</div>
                                     <Reset className="justify-end min-w-20" onReset={async () => {
                                        const date = await getSimDate().catch(() => new Date());
                                        setDepartureTime(id, date.getHours() * 60 + date.getMinutes() + new Date().getTimezoneOffset());
@@ -819,7 +797,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     <div className="flex ml-1 m-auto w-3"></div>
                                  </div>
                                  <div className="flex flex-row text-sm justify-center">
-                                    <div className="flex mr-2 m-auto grow">Taxi Duration : </div>
+                                    <div className="flex mr-2 m-auto grow">{t('navlog.nav.taxiDuration')}</div>
                                     <Reset className="justify-end min-w-20" onReset={() => {
                                        setTaxiTime(id, 15);
                                     }}>
@@ -847,7 +825,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     <div className="flex ml-1 m-auto w-3"></div>
                                  </div>
                                  <div className="flex flex-row text-sm justify-center">
-                                    <div className="flex mr-2 m-auto grow">Taxi Conso : </div>
+                                    <div className="flex mr-2 m-auto grow">{t('navlog.nav.taxiConso')}</div>
                                     <Reset className="justify-end min-w-20" onReset={() => {
                                        setTaxiConso(id, 30);
                                     }}>
@@ -865,7 +843,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                               </>
                               : <>
                                  <div className="flex flex-row text-sm justify-center">
-                                    <div className="flex mr-2 m-auto grow">Time Offset : </div>
+                                    <div className="flex mr-2 m-auto grow">{t('navlog.nav.timeOffset')}</div>
                                     <Reset className="justify-end min-w-20" onReset={() => {
                                        setTaxiTime(id, 0);
                                     }}>
@@ -893,7 +871,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     <div className="flex ml-1 m-auto w-3"></div>
                                  </div>
                                  <div className="flex flex-row text-sm justify-center">
-                                    <div className="flex mr-2 m-auto grow">Conso Offset : </div>
+                                    <div className="flex mr-2 m-auto grow">{t('navlog.nav.consoOffset')}</div>
                                     <Reset className="justify-end min-w-20" onReset={() => {
                                        setTaxiConso(id, 30);
                                     }}>
@@ -916,24 +894,24 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                <div className="flex flex-row p-4 pt-4">
                   <div className="flex flex-col mx-auto text-sm border-2 border-slate-700 shadow-lg py-4 px-10 whitespace-nowrap">
                      {edit ? <>
-                        <div className="flex flex-row"><div className="w-24">OBS: </div>Omni Beer Selector</div>
-                        <div className="flex flex-row"><div className="w-24">VAR: </div>Variation</div>
-                        <div className="flex flex-row"><div className="w-24">IAS: </div>Indicated Air Speed</div>
-                        <div className="flex flex-row"><div className="w-24">OAT: </div>Outside Air Temperature</div>
-                        <div className="flex flex-row"><div className="w-24">ATA: </div>Actual Time of Arrival</div>
-                        <div className="flex flex-row"><div className="w-24">Fuel: </div>Fuel Level at Leg Completion</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.obs')}</div>{t('navlog.legend.obsFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.var')}</div>{t('navlog.legend.varFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.ias')}</div>{t('navlog.legend.iasFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.oat')}</div>{t('navlog.legend.oatFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.ata')}</div>{t('navlog.legend.ataFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.fuel')}</div>{t('navlog.legend.fuelFull')}</div>
                      </> : <>
-                        <div className="flex flex-row"><div className="w-24">OBS: </div>Omni Beer Selector</div>
-                        <div className="flex flex-row"><div className="w-24">CH: </div>Compass Heading</div>
-                        <div className="flex flex-row"><div className="w-24">MH: </div>Magnetic Heading</div>
-                        <div className="flex flex-row mt-2"><div className="w-24">IAS: </div>Indicated Air Speed</div>
-                        <div className="flex flex-row"><div className="w-24">GS: </div>Ground Speed</div>
-                        <div className="flex flex-row mt-2"><div className="w-24">ETE: </div>Estimated Time Enroute</div>
-                        <div className="flex flex-row"><div className="w-24">ETA: </div>Estimated Time of Arrival</div>
-                        <div className="flex flex-row mt-2"><div className="w-24">Fuel: </div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.obs')}</div>{t('navlog.legend.obsFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.ch')}</div>{t('navlog.legend.chFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.mh')}</div>{t('navlog.legend.mhFull')}</div>
+                        <div className="flex flex-row mt-2"><div className="w-24">{t('navlog.legend.ias')}</div>{t('navlog.legend.iasFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.gs')}</div>{t('navlog.legend.gsFull')}</div>
+                        <div className="flex flex-row mt-2"><div className="w-24">{t('navlog.legend.ete')}</div>{t('navlog.legend.eteFull')}</div>
+                        <div className="flex flex-row"><div className="w-24">{t('navlog.legend.eta')}</div>{t('navlog.legend.etaFull')}</div>
+                        <div className="flex flex-row mt-2"><div className="w-24">{t('navlog.legend.fuel')}</div>
                            <div className="flex flex-col">
-                              <div>Estimated Fuel Level at Leg Completion</div>
-                              <div>&#40;Based on last input / departure fuel&#41;</div>
+                              <div>{t('navlog.legend.estFuelFull')}</div>
+                              <div>{t('navlog.legend.estFuelHint')}</div>
                            </div>
                         </div>
                      </>
