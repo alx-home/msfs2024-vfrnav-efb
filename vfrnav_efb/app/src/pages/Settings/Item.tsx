@@ -35,8 +35,8 @@ export const Item = ({ children, name, category, className, onReset }: PropsWith
    }, [onReset, reset, setReset]);
 
    return <div className="group flex flex-row py-4 pl-6 hover:bg-menu [&>*:not(:first-child)]:ml-[22px] pr-4">
-      <div className="flex flex-col grow basis-0">
-         <div className="flex text-base ">
+      <div className="flex flex-col grow basis-0 min-w-0">
+         <div className="flex flex-wrap text-base">
             {(category ? <div className="flex text-slate-500">{category}:&nbsp;</div> : <></>)}
             {name}
          </div>

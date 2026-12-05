@@ -57,7 +57,6 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    const [editMode, setEditMode] = useState<boolean>(false)
 
    const mouse = useMouseMove((active ?? true) && (editIndex !== undefined));
-   const mousePos = useRef<[number, number]>([0, 0]);
    const mouseUp = useMouseRelease((active ?? true) && (editIndex !== undefined));
 
    const getPixelsFromPoint = useCallback((coords: [number, number]): [number, number] => {
@@ -130,8 +129,10 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    }, [addPoint, setEditMode])
 
    const removePoint = useCallback((dataset_index: number, index: number) => {
+      setEditIndex(undefined);
+      setEditMode(false);
+
       if ((fullCoverMode !== 'None') && (index === 0 || (index >= (baseDatasets[dataset_index].length - 1)))) {
-         setEditIndex(undefined)
 
          if (fullCoverMode === 'Weak') {
             setBaseDatasetsWeak?.(value => value.toSpliced(dataset_index, 1, value[dataset_index].toSpliced(index, 1)))
@@ -154,7 +155,7 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    ), [baseDatasets, editIndex, editMode, editCursor]);
 
    const lines = useMemo(() => datasets.map((dataset, dataset_index) => dataset.filter((_, index) => index !== 0).map((elem, index) =>
-      <Line key={JSON.stringify(dataset[index]) + '-' + JSON.stringify(elem)} index={index} parentRef={graphRef} graphWidth={graphWidth} graphHeight={graphHeight}
+      <Line key={`${dataset_index}:${index}`} index={index} parentRef={graphRef} graphWidth={graphWidth} graphHeight={graphHeight}
          addPoint={addPoint} editIndex={editIndex} editPoint={editPoint} removePoint={removePoint}
          setSelectorCount={setSelectorCount} setSelector={setSelectorPos} setPointCount={setPointCount}
          dataset_index={dataset_index} from={dataset[index]} to={elem} bounds={bounds} />
@@ -169,16 +170,12 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    useEffect(() => {
       if (mouseUp && (editIndex !== undefined)) {
          setEditIndex(undefined)
-         setBaseDatasets(values => values.toSpliced(editIndex[0], 1, values[editIndex[0]].toSpliced(editIndex[1], editMode ? 1 : 0, [...getBoundedPointFromPixels(editIndex[0], editIndex[1], mousePos.current), false])))
+         if (!mouseUp.cancelled) {
+            setBaseDatasets(values => values.toSpliced(editIndex[0], 1, values[editIndex[0]].toSpliced(editIndex[1], editMode ? 1 : 0, [...getBoundedPointFromPixels(editIndex[0], editIndex[1], [mouseUp.x, mouseUp.y]), false])))
+         }
          setEditMode(false)
       }
-   }, [editIndex, editMode, getBoundedPointFromPixels, mousePos, mouseUp, setBaseDatasets])
-
-   useEffect(() => {
-      if (mouse) {
-         mousePos.current = [mouse.x, mouse.y]
-      }
-   }, [mouse])
+   }, [editIndex, editMode, getBoundedPointFromPixels, mouseUp, setBaseDatasets])
 
 
    return <div className="absolute flex w-full h-full">

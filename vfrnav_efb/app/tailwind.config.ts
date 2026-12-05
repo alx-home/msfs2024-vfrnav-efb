@@ -19,6 +19,7 @@ import { PluginAPI } from "tailwindcss/types/config";
 
 const Tailwind: Config = {
    ...BaseTailwind, content: [
+      "./index.html",
       "./src/**/*.{js,ts,jsx,tsx,mdx}",
       "../../common/ts/**/*.{js,ts,jsx,tsx,mdx}",
       "../../submodules/ts-utils/src/**/*.{js,ts,jsx,tsx,mdx}"

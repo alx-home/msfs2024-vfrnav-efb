@@ -424,6 +424,9 @@ export const OlRouteLayer = memo(function OlRouteLayer({
       geometry.setCoordinates(coords);
 
       if (geometry.getType() === 'MultiLineString') {
+         context.save();
+         context.scale(state.pixelRatio, state.pixelRatio);
+
          const mapRotation = state.rotation;
          const mapSize = map.getSize()!;
 
@@ -687,6 +690,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             }
             context.restore()
          }
+         context.restore();
       }
    });
 

@@ -94,7 +94,7 @@ Use `-DBUILD_TESTING=OFF` to omit first-party tests and the Catch2 dependency.
 VS Code uses TestMate C++ for all first-party tests. Workspace settings discover
 the six Catch2 executables from the active CMake build directory and group them
 by suite. Integration tests have separate top-level Website (help, VirusTotal)
-and App (aircraft, joystick, panel) folders. CMake's duplicate CTest explorer tree is disabled,
+and App (aircraft, joystick, panel, touch) folders. CMake's duplicate CTest explorer tree is disabled,
 but CTest remains available for command-line and CI runs.
 
 The native targets are `tablet_fleet_test`, `tablet_rig_test`,
