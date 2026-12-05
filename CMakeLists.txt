@@ -20,6 +20,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/options.cmake)
 
 project(vfrnav LANGUAGES CXX)
 
+include(CTest)
+
 set(FETCHCONTENT_SOURCE_DIR_TS_UTILS ${CMAKE_SOURCE_DIR}/submodules/ts-utils)
 set(FETCHCONTENT_SOURCE_DIR_BUILD_TOOLS ${CMAKE_SOURCE_DIR}/submodules/build_tools)
 set(FETCHCONTENT_SOURCE_DIR_WEBVIEW ${CMAKE_SOURCE_DIR}/submodules/webview)
@@ -41,6 +43,13 @@ add_dependencies(vfrnav_efb_msfs efb_tablet_panel)
 add_subdirectory(server)
 add_subdirectory(installer)
 add_subdirectory(github_app)
+
+if(BUILD_TESTING)
+   add_subdirectory(tests)
+   add_custom_target(vfrnav_tests DEPENDS
+      tablet_fleet_test tablet_rig_test tablet_compiled_rig_test
+      tablet_templates_test tablet_vfs_test vfrnav_js_integration)
+endif()
 
 add_custom_target(init_submodules
    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}

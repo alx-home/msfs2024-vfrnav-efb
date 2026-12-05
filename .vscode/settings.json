@@ -1,4 +1,56 @@
 {
+   "cmake.ctest.testExplorerIntegrationEnabled": false,
+   "testMate.cpp.test.advancedExecutables": [
+      {
+         "pattern": "${command:cmake.buildDirectory}/server/Tablet/CompiledRig/**/tablet_compiled_rig_test.exe",
+         "name": "Compiled rig",
+         "description": "",
+         "cwd": "${workspaceFolder}"
+      },
+      {
+         "pattern": "${command:cmake.buildDirectory}/server/Tablet/CompiledRig/**/tablet_fleet_test.exe",
+         "name": "Fleet",
+         "description": "",
+         "cwd": "${workspaceFolder}"
+      },
+      {
+         "pattern": "${command:cmake.buildDirectory}/server/Tablet/CompiledRig/**/tablet_rig_test.exe",
+         "name": "Rig transformations",
+         "description": "",
+         "cwd": "${workspaceFolder}"
+      },
+      {
+         "pattern": "${command:cmake.buildDirectory}/server/Tablet/CompiledRig/**/tablet_templates_test.exe",
+         "name": "Templates",
+         "description": "",
+         "cwd": "${workspaceFolder}"
+      },
+      {
+         "pattern": "${command:cmake.buildDirectory}/server/Tablet/CompiledRig/**/tablet_vfs_test.exe",
+         "name": "VFS watcher",
+         "description": "",
+         "cwd": "${workspaceFolder}"
+      },
+      {
+         "pattern": "${command:cmake.buildDirectory}/tests/**/vfrnav_js_integration.exe",
+         "name": "JavaScript and WASM",
+         "description": "",
+         "cwd": "${workspaceFolder}",
+         "testGrouping": {
+            "groupByTagRegex": {
+               "regexes": ["^(help|virustotal)$"],
+               "label": "Website",
+               "description": "",
+               "groupUngroupedTo": "App",
+               "groupByTags": {
+                  "tags": [["aircraft"], ["help"], ["joystick"], ["panel"], ["virustotal"]],
+                  "tagFormat": "${tag}",
+                  "groupUngroupedTo": "Other"
+               }
+            }
+         }
+      }
+   ],
    "sonarlint.pathToCompileCommands": "${workspaceFolder}\\build\\compile_commands.json",
    "cSpell.words": ["FILEOPENDIALOGOPTIONS"],
    "eslint.useFlatConfig": true,

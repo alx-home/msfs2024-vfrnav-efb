@@ -22,7 +22,12 @@ rmSync(resolve(siteRoot, "help/assets"), { recursive: true, force: true });
 
 mkdirSync(resolve(siteRoot, ".github/workflows"), { recursive: true });
 mkdirSync(resolve(siteRoot, ".github/scripts"), { recursive: true });
+mkdirSync(resolve(siteRoot, "tests"), { recursive: true });
 copyFileSync(resolve(appRoot, "../../.github/workflows/virustotal.yml"), resolve(siteRoot, ".github/workflows/virustotal.yml"));
-for (const script of ["update-virustotal.mjs", "virustotal.test.mjs"]) {
+for (const script of ["update-virustotal.mjs", "virustotal.adapter.mjs"]) {
   copyFileSync(resolve(appRoot, "scripts", script), resolve(siteRoot, ".github/scripts", script));
+}
+rmSync(resolve(siteRoot, ".github/scripts/virustotal.test.mjs"), { force: true });
+for (const source of ["CMakeLists.txt", "JsIntegration.cpp"]) {
+  copyFileSync(resolve(appRoot, "../../tests", source), resolve(siteRoot, "tests", source));
 }

@@ -8,7 +8,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "test": "node --test scripts/*.test.mjs",
+    "test": "cmake -S ../../tests -B ../../build/github-app-tests -DCMAKE_BUILD_TYPE=Release -DVFRNAV_JS_FULL=ON \"-DVFRNAV_JS_TEST_SPEC=[help],[virustotal]\" && cmake --build ../../build/github-app-tests --config Release --parallel 2 && ctest --test-dir ../../build/github-app-tests -C Release --no-tests=error --output-on-failure",
     "dev": "tsx build.ts --dev --watch",
     "watch": "tsx build.ts --dev --watch",
     "build": "npm run typecheck && tsx build.ts",

@@ -185,12 +185,15 @@ to the separate component/version reports rather than hardcoding scan counts.
 
 ### Automatic VirusTotal updates
 
-Publishing also copies `.github/workflows/virustotal.yml` and the small standalone
-updater/test scripts into `.github/scripts/` on `github-pages`. The workflow
+Publishing also copies `.github/workflows/virustotal.yml`, the standalone
+updater and Node adapter into `.github/scripts/`, and the portable Catch2
+integration harness into `tests/` on `github-pages`. The workflow
 always checks out only `github-pages`, reads its root `releases.json`, and uses the supported
 VirusTotal v3 file API. It retrieves existing analyses only: it does not upload
-files or request rescans. It does not need `github_app`, app source, dependencies
-or build tools on the published branch. Changes to the published manifest or
+files or request rescans. It does not need `github_app`, app source, npm
+dependencies or the MSFS SDK on the published branch. It builds and runs the
+updater's Catch2 integration tests with CMake and a C++ compiler before fetching
+reports. Changes to the published manifest or
 updater trigger a check, and manual runs can select `github-pages`.
 Before enabling it:
 
@@ -230,7 +233,7 @@ default branch. If you publish the workflow only on `github-pages` while another
 branch remains the default, its push trigger works, but GitHub will not run its
 cron schedule.
 
-No npm install or build is needed for scheduled updates. The updater deduplicates
+No npm install or website build is needed for scheduled updates. The updater deduplicates
 hashes, spaces requests by 16 seconds (four requests/minute), and fails explicitly
 on missing secrets, API/HTTP errors, missing files or inconsistent results.
 Only a completely successful fetch replaces the snapshot. The workflow commits
@@ -258,3 +261,7 @@ npm run dev
 npm test
 npm run build
 ```
+
+`npm test` configures and builds the portable Catch2 Help/VirusTotal suite.
+It requires CMake, a C++17 compiler and Node, but not the MSFS SDK or a full
+project build. Catch2 is fetched on the first configuration.

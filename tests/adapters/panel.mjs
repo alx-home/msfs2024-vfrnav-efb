@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+function createPanel(ready = 1, failure, acknowledged = true) {
+  const listeners = new Map();
+  const output = { textContent: "" };
+  let hidden = 1;
+  const active = [];
+  const local = [];
+  let tick;
+  const frame = {
+    visible: true,
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name) => listeners.delete(name),
+  };
+  const classes = new Set();
+  const button = {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name) => listeners.delete(name),
+  };
+  let constructor;
+  const writes = [];
+  runInNewContext(readFileSync(process.argv[3], "utf8"), {
+    TemplateElement: class {
+      classList = {
+        toggle: (name, force) => { if (force) classes.add(name); else classes.delete(name); },
+      };
+      connectedCallback() {}
+      disconnectedCallback() {}
+      querySelector(selector) {
+        return selector === "ingame-ui" ? frame : selector === "button" ? button : output;
+      }
+    },
+    SimVar: {
+      GetSimVarValue: (name) => name === "L:VFRNAV_EFB_READY" ? ready
+        : name === "L:VFRNAV_EFB_HIDDEN" ? hidden : acknowledged ? 0 : 1,
+      SetSimVarValue: async (name, unit, value) => {
+        if (failure) throw failure;
+        writes.push([name, unit, value]);
+        if (acknowledged) hidden = 1 - hidden;
+      },
+    },
+    customElements: { define: (_name, value) => { constructor = value; } },
+    checkAutoload() {},
+    RegisterToolBarListener: () => ({
+      setButtonChildActive: (_id, value) => { active.push(value); },
+      pushLocalPanelVisibility: (_id, value) => { local.push(value); },
+    }),
+    setInterval: (callback) => { tick = callback; return 1; },
+    clearInterval: () => { tick = undefined; },
+    setTimeout: (callback) => callback(),
+    console: { info() {} },
+  });
+  const panel = new constructor();
+  panel.connectedCallback();
+  return {
+    panel, listeners, output, writes, active, local, frame, classes,
+    keyboard: (value) => { hidden = value; tick?.(); }
+  };
+}
+
+const observations = [];
+const observe = (value) => observations.push(JSON.stringify(value));
+switch (process.argv[2]) {
+  case "hidden": {
+    const state = createPanel();
+    observe(state.frame.visible);
+    state.frame.visible = true;
+    await state.listeners.get("panelActive")();
+    observe(state.frame.visible);
+    observe(state.classes.has("failed"));
+    break;
+  }
+  case "deactivate-error": {
+    const state = createPanel(0);
+    await state.listeners.get("panelActive")();
+    observe(state.frame.visible);
+    observe(state.classes.has("failed"));
+    await state.listeners.get("panelInactive")();
+    observe(state.frame.visible);
+    observe(state.classes.has("failed"));
+    observe(state.writes.length);
+    break;
+  }
+  case "feedback": {
+    const state = createPanel();
+    const activate = state.listeners.get("panelActive");
+    await Promise.all([activate(), activate()]);
+    observe(state.writes);
+    observe(state.active);
+    observe(state.local.at(-1));
+    await activate();
+    observe(state.writes.length);
+    await state.listeners.get("click")();
+    observe(state.writes.length);
+    observe(state.active.at(-1));
+    state.panel.disconnectedCallback();
+    observe(state.listeners.size);
+    break;
+  }
+  case "missing-rig": {
+    const state = createPanel(0);
+    await state.listeners.get("panelActive")();
+    observe(state.output.textContent);
+    observe(state.writes.length);
+    observe(state.local.at(-1));
+    break;
+  }
+  case "rejection": {
+    const state = createPanel(1, new Error("Write failed"));
+    await state.listeners.get("panelActive")();
+    observe(state.output.textContent);
+    await state.listeners.get("click")();
+    observe(state.local.at(-1));
+    observe(state.writes.length);
+    break;
+  }
+  case "acknowledgement": {
+    const state = createPanel(1, undefined, false);
+    await state.listeners.get("panelActive")();
+    observe(state.output.textContent);
+    observe(state.writes.length);
+    observe(state.local.at(-1));
+    break;
+  }
+  case "keyboard": {
+    const state = createPanel();
+    state.keyboard(0);
+    observe(state.active.at(-1));
+    await state.listeners.get("panelActive")();
+    observe(state.writes.length);
+    await state.listeners.get("panelInactive")();
+    observe(state.writes.length);
+    observe(state.active.at(-1));
+    await state.listeners.get("panelInactive")();
+    observe(state.writes.length);
+    break;
+  }
+  default: throw new Error(`Unknown panel scenario: ${process.argv[2]}`);
+}
+for (const value of observations)
+  process.stdout.write(`${Buffer.from(value, "utf8").toString("hex")}\n`);

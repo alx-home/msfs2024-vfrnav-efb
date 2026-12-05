@@ -71,22 +71,39 @@ add_custom_command(
 
 add_custom_target(tablet_compiled_rig DEPENDS ${RIG_OUTPUTS})
 
-add_executable(tablet_compiled_rig_test EXCLUDE_FROM_ALL
-    ../../tests/CompiledRigTest.cpp "${TABLET_RIG_RC}")
+if(BUILD_TESTING)
+    add_executable(tablet_compiled_rig_test
+        ../../tests/CompiledRigTest.cpp "${TABLET_RIG_RC}")
 
-target_compile_features(tablet_compiled_rig_test PRIVATE cxx_std_23)
+    target_compile_features(tablet_compiled_rig_test PRIVATE cxx_std_23)
 
-target_link_libraries(tablet_compiled_rig_test PRIVATE tablet_fleet)
+    target_link_libraries(tablet_compiled_rig_test PRIVATE tablet_fleet Catch2::Catch2WithMain)
 
-add_dependencies(tablet_compiled_rig_test tablet_compiled_rig)
+    add_dependencies(tablet_compiled_rig_test tablet_compiled_rig)
 
-add_executable(tablet_rig_test EXCLUDE_FROM_ALL ../../tests/TransformRigTest.cpp)
-target_compile_features(tablet_rig_test PRIVATE cxx_std_23)
-target_link_libraries(tablet_rig_test PRIVATE tablet_rig Boost::json)
+    add_executable(tablet_rig_test ../../tests/TransformRigTest.cpp)
+    target_compile_features(tablet_rig_test PRIVATE cxx_std_23)
+    target_link_libraries(tablet_rig_test PRIVATE tablet_rig Boost::json Catch2::Catch2)
 
-add_executable(tablet_fleet_test EXCLUDE_FROM_ALL
-    ../../tests/TabletFleetTest.cpp "${TABLET_RIG_RC}")
-target_compile_features(tablet_fleet_test PRIVATE cxx_std_23)
-target_compile_definitions(tablet_fleet_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(tablet_fleet_test PRIVATE tablet_fleet Boost::json)
-add_dependencies(tablet_fleet_test tablet_compiled_rig)
+    add_executable(tablet_fleet_test
+        ../../tests/TabletFleetTest.cpp "${TABLET_RIG_RC}")
+    target_compile_features(tablet_fleet_test PRIVATE cxx_std_23)
+    target_compile_definitions(tablet_fleet_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(tablet_fleet_test PRIVATE tablet_fleet Boost::json Catch2::Catch2)
+    add_dependencies(tablet_fleet_test tablet_compiled_rig)
+
+    add_executable(tablet_templates_test ../../tests/TabletTemplatesTest.cpp)
+    target_compile_features(tablet_templates_test PRIVATE cxx_std_23)
+    target_link_libraries(tablet_templates_test PRIVATE tablet_templates Boost::json Catch2::Catch2WithMain)
+
+    add_executable(tablet_vfs_test ../../tests/VfsWatcherTest.cpp)
+    target_compile_features(tablet_vfs_test PRIVATE cxx_std_23)
+    target_compile_definitions(tablet_vfs_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(tablet_vfs_test PRIVATE tablet_vfs Catch2::Catch2WithMain)
+
+    foreach(TEST_TARGET IN ITEMS
+        tablet_compiled_rig_test tablet_rig_test tablet_fleet_test
+        tablet_templates_test tablet_vfs_test)
+        catch_discover_tests(${TEST_TARGET} TEST_PREFIX "${TEST_TARGET}::")
+    endforeach()
+endif()

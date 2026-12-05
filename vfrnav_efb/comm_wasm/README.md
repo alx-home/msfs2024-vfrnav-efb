@@ -80,8 +80,9 @@ browser index. Missing or indistinguishable duplicate controllers are reported
 in the WASM log instead of guessing a device; reconnect and capture again.
 Axes and POV hats are not button bindings.
 
-After building the module, run `node --test vfrnav_efb/comm_wasm/Joystick.test.mjs`
-from the repository root. These tests execute the compiled WASM with simulated
+Build the `vfrnav_js_integration` CMake target with `BUILD_TESTING=ON`, then
+run its WASM cases through CTest or VS Code's TestMate C++ test explorer.
+Catch2 owns assertions and reporting; a Node adapter executes the compiled WASM with simulated
 SimConnect callbacks and WASI storage, covering capture, cancellation, timeout,
 controller identity resolution, rollback, persistence and independent keyboard
 bindings. Actual hardware delivery still needs verification in the simulator.
