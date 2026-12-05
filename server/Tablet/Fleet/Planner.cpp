@@ -183,17 +183,28 @@ Planner::Track(Plan& plan, fs::path const& file, std::vector<fs::path> const& ro
 }
 
 fs::path
-Planner::AttachmentModel(Section const& sec, std::vector<fs::path> const& roots) {
+Planner::AttachmentRoot(Section const& sec, std::vector<fs::path> const& roots) {
    if (!sec.Get("attachment").empty()) {
-      return FileSystem::Resolve(roots, FileSystem::VirtualPath(sec.Get("attachment")));
+      // Single-file reference form: the model lives under <root>\model\model.xml.
+      auto model{FileSystem::Resolve(roots, FileSystem::VirtualPath(sec.Get("attachment")))};
+      return model.parent_path().parent_path();
    }
 
    if (!sec.Get("attachment_root").empty() && !sec.Get("attachment_file").empty()) {
-      return FileSystem::Resolve(
-        roots,
-        FileSystem::VirtualPath(sec.Get("attachment_root"))
-          / FileSystem::VirtualPath(sec.Get("attachment_file"))
-      );
+      // Modular reference form: attachment_root names a directory while attachment_file is a
+      // file inside it (model\model.xml or attachment.cfg). Resolve the directory itself rather
+      // than deriving it from the file path, which would fail for attachment.cfg references.
+      auto relative{FileSystem::VirtualPath(sec.Get("attachment_root"))};
+      for (auto const& root : roots) {
+         auto target{root / relative};
+
+         FileSystem::SafePath(target);
+         if (fs::is_directory(target)) {
+            return target;
+         }
+      }
+
+      throw FleetError(FleetError::Code::DEPENDENCY_NOT_READABLE, relative);
    }
 
    return {};
@@ -220,7 +231,7 @@ Planner::IsTablet(Section const& sec, std::vector<fs::path> const& roots, Plan& 
    bool named{
      reference.find("tablet") != std::string::npos || reference.find("efb") != std::string::npos
    };
-   auto model{Planner::AttachmentModel(sec, roots)};
+   auto model{Planner::AttachmentRoot(sec, roots)};
    if (model.empty()) {
       if (named) {
          throw FleetError(FleetError::Code::UNREADABLE_TABLET_ATTACHMENT);
@@ -229,7 +240,7 @@ Planner::IsTablet(Section const& sec, std::vector<fs::path> const& roots, Plan& 
       return false;
    }
 
-   auto panel{model.parent_path().parent_path() / "panel" / "panel.cfg"};
+   auto panel{model / "panel" / "panel.cfg"};
    if (!fs::is_regular_file(panel)) {
       return named;
    }
@@ -380,12 +391,12 @@ Planner::PatchPreset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
          continue;
       }
 
-      auto model{Planner::AttachmentModel(sec, roots)};
+      auto model{Planner::AttachmentRoot(sec, roots)};
       if (model.empty()) {
          continue;
       }
 
-      auto nested{model.parent_path().parent_path() / "config" / "attached_objects.cfg"};
+      auto nested{model / "config" / "attached_objects.cfg"};
       if (!fs::is_regular_file(nested)) {
          continue;
       }
@@ -400,14 +411,12 @@ Planner::PatchPreset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
       // tablet.
       for (auto const& part : child.sections_) {
          if (part.name_.starts_with("sim_attachment.") && !Planner::OwnRig(part)) {
-            auto child_model{Planner::AttachmentModel(part, roots)};
+            auto child_model{Planner::AttachmentRoot(part, roots)};
             if (child_model.empty()) {
                continue;
             }
 
-            auto deeper{
-              child_model.parent_path().parent_path() / "config" / "attached_objects.cfg"
-            };
+            auto deeper{child_model / "config" / "attached_objects.cfg"};
             if (fs::is_regular_file(deeper)) {
                Ini  grandchild{Planner::Track(plan, deeper, roots)};
                bool deeper_rig_placed{false};
