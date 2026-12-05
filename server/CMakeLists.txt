@@ -11,6 +11,15 @@ if(WATCH_MODE)
     )
 endif()
 
+if(BUILD_TESTING)
+    add_executable(efb_connections_test tests/EFBConnectionsTest.cpp)
+    target_compile_features(efb_connections_test PRIVATE cxx_std_23)
+    target_link_libraries(efb_connections_test PRIVATE
+        Catch2::Catch2WithMain alx-home::json alx-home::jsprocpp vfrnav::window)
+    include(Catch)
+    catch_discover_tests(efb_connections_test TEST_PREFIX "efb_connections_test::")
+endif()
+
 set(SOURCES
     main.cpp
     main.rc
