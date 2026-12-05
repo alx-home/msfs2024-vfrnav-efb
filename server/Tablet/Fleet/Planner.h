@@ -101,14 +101,18 @@ private:
      std::vector<std::filesystem::path> const& roots
    );
 
-   /** @brief Resolve either supported attachment model reference form.
+   /** @brief Resolve the directory that owns an attachment's model and configuration.
     *
-    * @param sec Attachment section containing the model reference.
+    * Supports both the single-file `attachment` reference and the modular
+    * `attachment_root`/`attachment_file` reference where the file may be `model\model.xml`
+    * or `attachment.cfg`.
+    *
+    * @param sec Attachment section containing the reference.
     * @param roots Dependency search roots.
     *
-    * @return Resolved model path. */
+    * @return Resolved attachment root directory. */
    static std::filesystem::path
-   AttachmentModel(Section const& sec, std::vector<std::filesystem::path> const& roots);
+   AttachmentRoot(Section const& sec, std::vector<std::filesystem::path> const& roots);
 
    /** @brief Recognize an attachment belonging to this generator.
     *

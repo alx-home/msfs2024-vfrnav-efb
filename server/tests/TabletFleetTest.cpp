@@ -241,6 +241,74 @@ PresetNamesTests(fs::path const& root) {
    return 0;
 }
 
+int
+ModularAttachmentTests(fs::path const& root) {
+   tablet::Paths paths{
+     .community_  = root / "Community",
+     .projection_ = {},
+     .output_     = root / "output",
+     .containers_ = {}
+   };
+   auto              source = paths.community_ / "modular-source";
+   auto              plane  = source / "SimObjects" / "Airplanes" / "ModularPlane";
+   auto              preset = plane / "presets" / "Maker" / "Main" / "config";
+   const std::string version{"[VERSION]\r\nmajor=1\r\nminor=0\r\n"};
+
+   // Direct cockpit tablet replaced with the managed rig.
+   Write(source / "SimAttachments" / "Instruments" / "Tablet" / "model" / "tablet.xml", "<Model/>");
+   Write(
+     preset / "attached_objects.cfg",
+     version + "[SIM_ATTACHMENT.0]\r\n"
+       "attachment=\"SimAttachments\\Instruments\\Tablet\\model\\tablet.xml\"\r\n"
+       "attach_to_node=\"TABLET_MOUNT\"\r\nattach_offset=0.1, 0.2, 0.3\r\n"
+   );
+
+   // Nested modular SimObject referenced through attachment.cfg (not model\model.xml). It
+   // carries the stock Asobo EFB tablet, which the patch must remove so the rig's tablet is the
+   // only EFB left.
+   Write(
+     preset / "attached_objects.cfg",
+     Read(preset / "attached_objects.cfg") + "[SIM_ATTACHMENT.1]\r\n"
+       "attachment_root=\"SimObjects\\Airplanes\\ModularPlane\\attachments\\Maker\\Console\"\r\n"
+       "attachment_file=\"attachment.cfg\"\r\n"
+   );
+
+   auto console = plane / "attachments" / "Maker" / "Console";
+   Write(console / "attachment.cfg", "[VERSION]\r\nmajor=1\r\nminor=0\r\n");
+   Write(console / "model" / "model.xml", "<Model/>");
+   Write(
+     source / "SimAttachments" / "Instruments" / "Asobo_Tablet_Generic_8_3" / "model"
+     / "TABLET_Generic_8_3.xml",
+     "<Model/>"
+   );
+   Write(
+     console / "config" / "attached_objects.cfg",
+     version + "[SIM_ATTACHMENT.0]\r\n"
+       "attachment_root=\"SimAttachments\\Instruments\\Asobo_Tablet_Generic_8_3\"\r\n"
+       "attachment_file=\"model\\TABLET_Generic_8_3.xml\"\r\n"
+       "attach_to_node=\"TABLET_MOUNT\"\r\n"
+   );
+
+   Write(preset / "aircraft.cfg", "[FLTSIM.0]\r\nisuserselectable=1\r\n");
+   Write(
+     plane / "common" / "config" / "cameras.cfg",
+     "[VIEWS]\r\neyepoint=0,0,0\r\n[CAMERADEFINITION.0]\r\nTitle=Pilot\r\nInitialXyz=0,0,0\r\n"
+   );
+
+   auto scan{Manage(paths, "standard", "scan")};
+   CHECK(scan.available_ == 1 && scan.aircraft_.front().efb_ == "nested");
+   auto id{scan.aircraft_.front().id_};
+   CHECK(Manage(paths, "standard", "apply", {id}).generated_ == 1);
+
+   auto console_output =
+     paths.output_ / ("alexhome-efb-" + id)
+     / (console / "config" / "attached_objects.cfg").lexically_relative(source);
+   auto text{Read(console_output)};
+   CHECK(text.find("Asobo_Tablet_Generic_8_3") == std::string::npos);
+   CHECK(text.find("Alexhome_EFB_Tablet") == std::string::npos);
+   return 0;
+}
+
 class SimulatorPathsTest {
 private:
    class Environment {
@@ -299,7 +367,7 @@ public:
          tablet::Fleet::FindPaths();
          CHECK(false);
       } catch (std::runtime_error const& error) {
-         CHECK(std::string_view{error.what()} == "Cannot locate the MSFS installation.");
+         CHECK(std::string_view{error.what()} == "FLEET_ERR:{\"code\":\"msfsNotFound\"}");
       }
 
       auto store{local_appdata / "Packages" / "Microsoft.Limitless_8wekyb3d8bbwe"};
@@ -312,7 +380,10 @@ public:
          tablet::Fleet::FindPaths();
          CHECK(false);
       } catch (std::runtime_error const& error) {
-         CHECK(std::string_view{error.what()} == "Cannot locate Community from MSFS UserCfg.opt.");
+         CHECK(
+           std::string_view{error.what()}
+           == "FLEET_ERR:{\"code\":\"communityFromCfgNotFound\"}"
+         );
       }
 
       Write(cache / "UserCfg.opt", config);
@@ -334,7 +405,10 @@ public:
          tablet::Fleet::FindPaths();
          CHECK(false);
       } catch (std::runtime_error const& error) {
-         CHECK(std::string_view{error.what()} == "Cannot locate Community from MSFS UserCfg.opt.");
+         CHECK(
+           std::string_view{error.what()}
+           == "FLEET_ERR:{\"code\":\"communityFromCfgNotFound\"}"
+         );
       }
 
       return 0;
@@ -452,6 +526,7 @@ main(int argc, char** argv) {
       CHECK(SimulatorPathsTest::Run(root / "discovery") == 0);
       CHECK(PlacementTests(root / "placement") == 0);
       CHECK(PresetNamesTests(root / "preset-names") == 0);
+      CHECK(ModularAttachmentTests(root / "modular-attachment") == 0);
 
       tablet::Paths paths{
         .community_  = root / "Community",
