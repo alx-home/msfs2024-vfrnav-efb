@@ -23,7 +23,7 @@ const Section = ({ children, title }: PropsWithChildren<{
   title: string
 }>) => {
   return <ul className={"group [&>*:not(:first-child)]:inter-light transition transition-std"
-    + ' flex flex-col p-5 px-20 first:pt-16 last:pb-16 text-sm hover:bg-item-hocus hover:text-slate-700'
+    + ' flex flex-col shrink-0 p-5 px-4 sm:px-20 first:pt-16 last:pb-16 text-sm hover:bg-item-hocus hover:text-slate-700'
     + ' [&>*:not(:first-child)]:mt-[0.5rem] [&>*]:text-center [&>*:not(:first-child)]:flex [&>*:not(:first-child)]:flex-row [&>*:not(:first-child)]:justify-center'
   }>
     <h1 className="mb-4 text-xl">{title}</h1>
@@ -34,8 +34,8 @@ const Section = ({ children, title }: PropsWithChildren<{
 export const CreditsPage = () => {
   const { t } = useTranslation();
 
-  return <div className="flex grow p-12 align-middle justify-center max-h-full ">
-    <div className={"flex flex-col m-auto max-h-full transition transition-std shadow-md rounded-sm border-2 bg-gray-700 border-gray-900 hocus:border-msfs"}>
+  return <div className="flex grow p-2 sm:p-12 min-w-0 min-h-0 overflow-hidden align-middle justify-center max-h-full">
+    <div className={"flex flex-col m-auto min-w-0 min-h-0 max-w-full max-h-full overflow-hidden transition transition-std shadow-md rounded-sm border-2 bg-gray-700 border-gray-900 hocus:border-msfs"}>
       <Scroll className="flex flex-col">
         <Section title='OpenLayer'>
           <li>

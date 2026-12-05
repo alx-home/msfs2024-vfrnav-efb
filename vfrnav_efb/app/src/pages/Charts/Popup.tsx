@@ -25,6 +25,7 @@ import { Src } from "./ChartsPage";
 import loadingImg from '@alx-home/images/loading.svg';
 import { useServer } from "@Utils/useServer";
 import { sha256 } from "js-sha256";
+import { useEvent } from "react-use-event-hook";
 
 const sources = ['Local', 'SIA', 'TEMSI', 'Weather Fronts'] as const;
 type Source = typeof sources[number];
@@ -410,9 +411,13 @@ export const ChartsPopup = ({ setSrcs }: {
     inputRef.current?.focus()
   }, []);
 
-  return <div className='relative flex flex-col p-2 [&>:not(:first-child_.no-margin)]:mt-5 w-full'>
+  const close = useEvent(() => {
+    setPopup(emptyPopup);
+  });
+
+  return <div className='relative flex flex-col self-start p-2 [&>:not(:first-child_.no-margin)]:mt-5 w-full min-w-0'>
     <img src={loadingImg} alt={t('charts.popup.loading')} className={"absolute w-72 right-[-5rem] top-[-4rem] z-50" + (loading ? '' : ' hidden')} />
-    <div className="flex flex-col [&>:not(:first-child)]:mt-3 shadow-xl border-slate-700 border-1 p-4">
+    <div className="flex flex-col shrink-0 [&>:not(:first-child)]:mt-3 shadow-xl border-slate-700 border-1 p-4">
       <div className='text-base '>
         {t('charts.popup.source')}
       </div>
@@ -424,14 +429,14 @@ export const ChartsPopup = ({ setSrcs }: {
             'TEMSI': t('charts.source.tabs.temsi'),
             'Weather Fronts': t('charts.source.tabs.weatherFronts')
           }} />
-        <div className='grid shrink px-4'>
+        <div className='flex flex-col px-4'>
           <div className='flex flex-col grow justify-center'>
             {tabs}
           </div>
         </div>
       </div>
     </div>
-    <div className="flex flex-col [&>:not(:first-child)]:mt-3 shadow-xl border-slate-700 border-1 p-4">
+    <div className="flex flex-col shrink-0 [&>:not(:first-child)]:mt-3 shadow-xl border-slate-700 border-1 p-4">
       <div className='text-base '>
         {t('charts.popup.name')}
       </div>
@@ -440,19 +445,16 @@ export const ChartsPopup = ({ setSrcs }: {
           inputMode="text" onChange={setName} onValidate={download} />
       </div>
     </div>
-    <div className='flex flex-row grow w-full [&>:not(:first-child)]:ml-2 pt-4' >
+    <div className='flex flex-row shrink-0 w-full [&>:not(:first-child)]:ml-2 pt-4' >
       <Button active={notLoading} disabled={loading} className='px-2'
-        onClick={() => {
-          setPopup(emptyPopup);
-        }}>{t('charts.popup.cancel')}</Button>
+        onClick={close}>{t('charts.popup.cancel')}</Button>
       <Button active={ready} disabled={!ready} className='px-2'
         onClick={download}>{t('charts.popup.download')}</Button>
     </div>
     <div className={"px-8 absolute -top-4 flex h-full w-full pointer-events-none" + ((error || (sourceType !== 'SIA' && sourceType != 'Local')) ? '' : ' hidden')}>
       <div className="w-full flex flex-row m-auto justify-center">
-        <div className={"flex flex-row grow text-sm justify-center shrink p-2"
-          + " text-rose-600 border-slate-900 border-1 shadow-smd bg-slate-800"
-          + (error ? '' : ' hidden')}>
+        <div className={`flex flex-row grow text-sm justify-center shrink p-2`
+          + ` text-rose-600 border-slate-900 border-1 shadow-smd bg-slate-800${error ? '' : ' hidden'}`}>
           {error}
         </div>
       </div>

@@ -39,6 +39,21 @@ export type Src = {
   name: string
 };
 
+const DocumentButton = ({ name, index, selected, onSelect }: {
+  name: string,
+  index: number,
+  selected: boolean,
+  onSelect: (_index: number) => void
+}) => {
+  const onClick = useEvent(() => onSelect(index));
+
+  return <Button active={true}
+    className="flex flex-row grow h-5 px-2 sm:px-5 overflow-visible whitespace-nowrap min-w-max"
+    disabled={selected} onClick={onClick}>
+    {name}
+  </Button>;
+};
+
 export const ChartsPage = () => {
   const { t } = useTranslation();
   const setPopup = useSettings(settings => settings.setPopup);
@@ -57,12 +72,8 @@ export const ChartsPage = () => {
       <Pdf key={src.name} alt="pdf" className={activeDocument === index ? "" : "hidden"} src={src.src} id={src.id} />)],
     [activeDocument, srcs]);
   const buttons = useMemo(() =>
-    [...srcs.values().map((src, index) => <Button key={src.name} active={true}
-      className="flex flex-row grow h-5 px-5 overflow-visible text-nowrap min-w-max"
-      disabled={activeDocument === index}
-      onClick={() => setActiveDocument(index)}>
-      {src.name}
-    </Button>)],
+    [...srcs.values().map((src, index) => <DocumentButton key={src.name} name={src.name} index={index}
+      selected={activeDocument === index} onSelect={setActiveDocument} />)],
     [activeDocument, srcs]);
 
   const onWheel = useEvent((e: WheelEvent) => {
@@ -250,9 +261,9 @@ export const ChartsPage = () => {
     setActiveDocument(Math.max(0, srcs.size - 1, 0));
   }, [srcs]);
 
-  return <div className="flex grow justify-center overflow-hidden max-w-full">
-    <div className="flex flex-row grow justify-center max-w-full">
-      <div className={"flex flex-col shrink transition transition-std py-1 px-2 h-full text-left"
+  return <div className="flex grow min-w-0 min-h-0 justify-center overflow-hidden max-w-full">
+    <div className="flex flex-row grow min-w-0 min-h-0 justify-center max-w-full">
+      <div className={"flex flex-col shrink min-w-0 min-h-0 max-w-full transition transition-std py-1 px-2 h-full text-left"
         + " justify-start overflow-hidden bg-menu rounded-sm shadow-md"
         + " hocus:border-msfs"
       }>
@@ -265,12 +276,12 @@ export const ChartsPage = () => {
             <img src={deleteImg} alt={t('charts.page.removeDocument')} className="w-full opacity-20 group-hocus:opacity-100 transition"></img>
           </button>
         </div>
-        <div className="flex flex-row shrink overflow-hidden mb-2 h-max min-h-max">
+        <div className="flex flex-row shrink-0 min-w-0 overflow-hidden mb-2 h-max min-h-max max-sm:[&_button]:min-h-[44px] max-sm:[&_button]:min-w-[44px] max-sm:[&_button]:items-center">
           <Scroll onWheel={onWheel} ref={scrollRef} >
             <div className="flex flex-row grow justify-center w-max h-max min-h-0 [&>*]:min-w-max min-w-max">
               {buttons}
               <div className={"flex flex-row h-max " + (pdfs.length ? 'shrink' : 'grow')}>
-                <Button active={true} className="flex flex-row px-5 text-nowrap justify-center h-5"
+                <Button active={true} className="flex flex-row px-2 sm:px-5 whitespace-nowrap justify-center h-5"
                   onClick={loadDocument}>
                   {
                     pdfs.length ?
@@ -282,7 +293,7 @@ export const ChartsPage = () => {
                   __MSFS_EMBEDED__ || (pdfs.length === 0) ? <></>
                     : <Button active={pdfs.length > 0}
                       disabled={(pdfs.length === 0) || !efbConnected || !pdfProcessed}
-                      className="flex flex-row px-5 text-nowrap justify-center shrink h-5"
+                      className="flex flex-row px-2 sm:px-5 whitespace-nowrap justify-center shrink h-5"
                       onClick={exportAll}>
                       <ExportIcon className="invert m-auto h-5" />
                     </Button>

@@ -174,6 +174,110 @@ void checkEvidence(const std::string& group, const std::string& scenario) {
 
 #include "JsScenarios.inc"
 
+TEST_CASE("Touch PDF pans and stops tracking a released pointer", "[js][touch]") {
+  const auto values = observations("pan", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+  REQUIRE((values == std::vector<std::string>{R"({"zoom":1.5,"left":160,"top":100})", "undefined"}));
+}
+
+TEST_CASE("Touch gesture listeners stop observing events after cleanup", "[js][touch]") {
+  const auto values = observations("listeners", VFRNAV_TOUCH_ADAPTER, VFRNAV_POINTER_TS);
+  REQUIRE(values.size() == 2);
+  CHECK(values[0] == R"(["pointermove","pointerup","pointercancel"])");
+  CHECK(values[1] == values[0]);
+}
+
+TEST_CASE("Touch PDF pinch preserves its focal point and minimum zoom", "[js][touch]") {
+  const auto values = observations("pinch", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+  REQUIRE((values == std::vector<std::string>{
+    R"({"zoom":4,"left":200,"top":100})",
+    R"({"zoom":1,"left":-25,"top":-50})",
+    R"({"zoom":1,"left":-10,"top":-50})"}));
+}
+
+TEST_CASE("Touch PDF transitions from pan to pinch and back without jumps", "[js][touch]") {
+  const auto values = observations("transition", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+  REQUIRE((values == std::vector<std::string>{
+    "undefined", R"({"zoom":4,"left":460,"top":300})", R"({"zoom":4,"left":450,"top":290})"}));
+}
+
+TEST_CASE("Touch PDF cancellation ignores unrelated pointers and resets the gesture", "[js][touch]") {
+  const auto values = observations("cancel", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+  REQUIRE((values == std::vector<std::string>{
+    R"({"zoom":2,"left":160,"top":100})", "undefined", "undefined", R"({"zoom":1,"left":-10,"top":0})"}));
+}
+
+TEST_CASE("Touch PDF handles coincident fingers without invalid zoom", "[js][touch]") {
+  const auto values = observations("coincident", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+  REQUIRE((values == std::vector<std::string>{
+    R"({"zoom":2,"left":40,"top":60})", R"({"zoom":4,"left":80,"top":120})"}));
+}
+
+TEST_CASE("Nav legs match map pixels and retain CSS sizes at high DPI", "[js][touch]") {
+  const auto values = observations("dpi", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
+  REQUIRE(values.size() == 12);
+  const std::vector<std::string> expected{
+    "[[300,220],[520,360]]", "[[600,440],[1040,720]]", "[[900,660],[1560,1080]]"};
+  for (std::size_t i = 0; i < expected.size(); ++i) {
+    CHECK(values[i * 4] == expected[i]);
+    CHECK(values[i * 4] == values[i * 4 + 1]);
+    CHECK(values[i * 4 + 2] == R"({"markerSize":24,"lineWidth":5})");
+    CHECK(values[i * 4 + 3] == R"({"transform":[1,0,0,1,0,0],"saved":0})");
+  }
+}
+
+TEST_CASE("Nav legs follow map pan rotation and zoom on high DPI displays", "[js][touch]") {
+  const auto values = observations("motion", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
+  REQUIRE(values.size() == 12);
+  const std::vector<std::string> expected{
+    "[[500,480],[940,760]]", "[[400,640],[840,920]]", "[[600,420],[1920,1260]]"};
+  for (std::size_t i = 0; i < expected.size(); ++i) {
+    CHECK(values[i * 4] == expected[i]);
+    CHECK(values[i * 4] == values[i * 4 + 1]);
+    CHECK(values[i * 4 + 2] == R"({"markerSize":24,"lineWidth":5})");
+    CHECK(values[i * 4 + 3] == R"({"transform":[1,0,0,1,0,0],"saved":0})");
+  }
+}
+
+TEST_CASE("Touch button activation clears pointer focus but preserves keyboard and input focus", "[js][touch]") {
+  const auto app = observations("button-focus", VFRNAV_UI_ADAPTER, VFRNAV_APP_TS);
+  CHECK((app == std::vector<std::string>{"true", "true", "true"}));
+  const auto button = observations("shared-button-focus", VFRNAV_UI_ADAPTER, VFRNAV_BUTTON_TS);
+  CHECK((button == std::vector<std::string>{"true", "true", "2"}));
+}
+
+TEST_CASE("Touch reduced navigation menu retains navigation actions as compact icons", "[js][touch]") {
+  const auto values = observations("menu", VFRNAV_UI_ADAPTER, VFRNAV_NAV_MENU_TS);
+  REQUIRE((values == std::vector<std::string>{
+    R"({"create":true,"icon":true,"import":true,"export":true,"compact":true})",
+    R"({"create":true,"icon":true,"import":true,"export":true,"compact":false})"}));
+}
+
+TEST_CASE("Touch map menu resize starts immediately and cleans up release cancellation and unmount", "[js][touch][resize]") {
+  const auto values = observations("menu-resize", VFRNAV_UI_ADAPTER, VFRNAV_MAP_MENU_TS);
+  REQUIRE((values == std::vector<std::string>{
+    "1", R"({"width":35,"defaultWidth":35,"open":true,"active":0,"cursor":""})",
+    R"({"width":155,"defaultWidth":155,"open":true,"active":0,"cursor":""})",
+    R"({"width":235,"defaultWidth":235,"open":true,"active":0,"cursor":""})",
+    R"({"width":35,"defaultWidth":35,"open":true,"active":0,"cursor":""})"}));
+}
+
+TEST_CASE("Touch curve double taps delete but drags cancellation and other fingers do not", "[js][touch]") {
+  const auto values = observations("graph-taps", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_POINT_TS);
+  REQUIRE((values == std::vector<std::string>{
+    R"(["edit","remove"])", "true", "0",
+    R"(["edit","edit"])", "true", "0",
+    R"(["remove"])", "true", "0",
+    R"(["edit"])", "true", "0"}));
+}
+
+TEST_CASE("Touch curve deletion cancels pending edits and preserves endpoint rules", "[js][touch]") {
+  const auto values = observations("graph-delete", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_CONTENT_TS);
+  REQUIRE((values == std::vector<std::string>{
+    "[[[0,0,false],[100,100,false]]]", "true", "false",
+    "[[[0,0,false],[50,50,false],[100,100,false]]]", "true", "false",
+    "[[[50,50,false],[100,100,false]]]", "true", "false"}));
+}
+
 TEST_CASE("Panel toolbar activation keeps the floating window hidden", "[js][panel]") {
   const auto values = panel("hidden");
   REQUIRE((values == std::vector<std::string>{"false", "false", "false"}));

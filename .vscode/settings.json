@@ -43,7 +43,7 @@
                "description": "",
                "groupUngroupedTo": "App",
                "groupByTags": {
-                  "tags": [["aircraft"], ["help"], ["joystick"], ["panel"], ["virustotal"]],
+                  "tags": [["aircraft"], ["help"], ["joystick"], ["panel"], ["touch"], ["virustotal"]],
                   "tagFormat": "${tag}",
                   "groupUngroupedTo": "Other"
                }

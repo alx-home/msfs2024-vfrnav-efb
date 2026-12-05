@@ -35,7 +35,7 @@ export const TextColorSetting = ({ border = false }: { border?: boolean }) => {
             <div className={border ? "relative flex flex-col justify-center" : "flex flex-col justify-center bg-white rounded-md px-2 mr-2"}
                style={border ? { font: `900 50px Inter-bold, sans-serif` } : { font: `900 50px Inter-bold, sans-serif`, color: colorToCss(color) }}>
                {border && <div className="z-0 text-transparent" style={{ WebkitTextStroke: `10px ${colorToCss(color)}` }}>A</div>}
-               <div className={border ? "absolute top-0 bottom-0 left-0 right-0 text-[var(--background)] group-hover:text-[var(--menu-bg)] z-10" : ""}>A</div>
+               <div className={border ? "absolute flex flex-col justify-center top-0 bottom-0 left-0 right-0 text-[var(--background)] group-hover:text-[var(--menu-bg)] z-10" : ""}>A</div>
             </div>
          </div>
          <div className="flex flex-col justify-center">{t(border ? 'settings.mapDisplay.borderColorDescription' : 'settings.mapDisplay.textColorDescription')}</div>

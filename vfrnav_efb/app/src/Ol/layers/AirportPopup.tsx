@@ -25,6 +25,7 @@ import toweredImg from '@efb-images/towered.svg';
 import notToweredImg from '@efb-images/nottowered.svg';
 import { sha256 } from 'js-sha256';
 import { useTranslation } from "@shared/i18n/I18nContext";
+import { useEvent } from "react-use-event-hook";
 
 
 const Category = ({ title, children }: PropsWithChildren<{
@@ -343,13 +344,13 @@ const TabElem = ({ tab, currentTab, children }: PropsWithChildren<{
    currentTab: Tab,
    tab: Tab
 }>) => {
-   return <div className={'flex flex-row [grid-row:1] [grid-column:1] overflow-hidden'
-      + ((tab === currentTab) ? '' : ' opacity-0 select-none pointer-events-none')
+   return <div className={'flex flex-row grow min-w-0 min-h-0 overflow-hidden'
+      + ((tab === currentTab) ? '' : ' hidden')
    }>
       <Scroll className={
-         'block ml-2'
+         'flex flex-col ml-2'
       }>
-         <div className='flex flex-col mx-5 shadow-sm w-full'>
+         <div className='flex flex-col shrink-0 mx-5 shadow-sm'>
             <div className='flex flex-col [&>*]:mb-4'>
                {children}
             </div>
@@ -428,22 +429,27 @@ export const AirportPopup = ({ data }: {
       }
    }, [tab, tabs]);
 
-   return <div className='flex flex-col p-2 w-full max-h-full'>
-      <div className='text-2xl mt-4 mb-6 flex flex-row'>
+   const close = useEvent(() => {
+      setPopup(emptyPopup);
+   });
+
+   return <div className='flex flex-col p-2 w-full min-w-0 min-h-0 max-h-full'>
+      <div className='text-2xl mt-4 mb-6 [@media(max-height:600px)]:mt-0 [@media(max-height:600px)]:mb-2 flex flex-row shrink-0'>
          <div><img src={data.towered ? toweredImg : notToweredImg} alt={data.towered ? t('layers.airport.towered') : t('layers.airport.notTowered')} width={20} className='invert' /></div>
          <div className='ml-2'>{data.icao}{airportClass}</div>
       </div>
-      <div className='flex flex-col overflow-hidden'>
-         <Tabs tabs={Array.from(tabs)} names={tabNames} activeTab={tab} switchTab={setTab} />
-         <div className='grid shrink overflow-hidden h-[60vh]'>
+      <div className='flex flex-col grow min-w-0 min-h-0 overflow-hidden'>
+         <div className='shrink-0 overflow-x-auto'>
+            <Tabs tabs={Array.from(tabs)} names={tabNames} activeTab={tab} switchTab={setTab}
+               className='[@media(max-height:600px)]:hidden' />
+         </div>
+         <div className='flex flex-col shrink min-h-0 overflow-hidden h-[60vh] [@media(max-height:600px)]:mt-1'>
             {tabElems}
          </div>
       </div>
       <div className='flex flex-row w-full min-h-0 shrink-0 pt-4 justify-end' >
          <Button active={true} className='px-2'
-            onClick={() => {
-               setPopup(emptyPopup);
-            }}>{t('layers.airport.close')}</Button>
+            onClick={close}>{t('layers.airport.close')}</Button>
       </div>
    </div >;
 };

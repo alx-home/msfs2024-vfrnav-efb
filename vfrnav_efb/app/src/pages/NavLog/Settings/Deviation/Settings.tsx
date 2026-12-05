@@ -174,7 +174,7 @@ export const Settings = ({ active }: {
    return active ? <div className="flex flex-row shrink text-sm justify-center m-auto mb-4 pt-2" >
       <div className="flex flex-col pr-2 text-sm justify-center w-[17.4rem]">
          <div className="flex flex-row">
-            <Select active={true} value={preset} close={closePreset} className="[&_.option:hover_.edit]:w-full [&_.option]:p-0"
+            <Select active={true} value={preset} close={closePreset} className="[&_.option:hover_.edit]:w-full [&_.option:focus-within_.edit]:w-full [&_.option]:p-0"
                onChange={updatePreset}>
                {[...savedDeviationCurves
                   .filter(curve => curve[2].length).map(elem => elem[0]), ...hardPresets, ...(preset === 'custom' ? ['custom'] : [])]

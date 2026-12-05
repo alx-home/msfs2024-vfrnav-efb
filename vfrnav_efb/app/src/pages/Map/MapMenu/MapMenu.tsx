@@ -13,14 +13,15 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { useMouseMove, MouseContext, useMouseRelease } from '@alx-home/Events';
+import { listenPointerGesture, MouseContext } from '@alx-home/Events';
 
-import { Dispatch, KeyboardEvent, MouseEvent, SetStateAction, useCallback, useContext, useEffect, useMemo, useRef, useState, memo } from 'react';
+import { Dispatch, KeyboardEvent, PointerEvent, SetStateAction, useContext, useEffect, useMemo, useRef, useState, memo } from 'react';
 
 import { Layer, Layers, OnLayerChange } from './Menus/Layers';
 import { Nav } from './Menus/Nav';
 
 import { Records } from './Menus/Records';
+import { useEvent } from 'react-use-event-hook';
 
 export enum Menu { layers, nav, records };
 
@@ -36,36 +37,34 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
   const minWidth = 120;
   const maxWidth = 250;
 
-  const [initialDelta, setInitialDelta] = useState<number | undefined>();
   const [defaultWidth, setDefaultWidth] = useState(reduceWidth);
   const [width, setWidth] = useState(reduceWidth);
   const reduced = useMemo(() => width === reduceWidth, [width]);
 
   const handleRef = useRef<HTMLDivElement>(null);
-
-  const mousePosition = useMouseMove(initialDelta !== undefined);
-  const mouseUp = useMouseRelease(initialDelta !== undefined);
+  const widthRef = useRef(reduceWidth);
+  const resize = useRef<{ pointerId: number, initialDelta: number } | undefined>(undefined);
+  const unsubscribe = useRef<(() => void) | undefined>(undefined);
   const { cursorChangeHandler } = useContext(MouseContext);
 
+  const stopResize = useEvent(() => {
+    const active = resize.current !== undefined;
 
-  const onDragStart = useCallback((mouseX: number) => {
-    setInitialDelta(width + mouseX);
-    setOpen(width > 0);
-  }, [setOpen, width]);
+    unsubscribe.current?.();
+    unsubscribe.current = undefined;
+    resize.current = undefined;
 
-  const onDragEnd = useCallback(() => {
     handleRef.current?.blur();
 
-    if (width > 0) {
-      setDefaultWidth(width);
+    if (active) {
+      cursorChangeHandler("");
     }
-    setInitialDelta(undefined);
-  }, [width, setInitialDelta]);
+  });
 
-  const updateWidth = useCallback((width: number) => {
+  const updateWidth = useEvent((width: number) => {
     if (width < closeWidth) {
       width = 0;
-    } else if (width < reduceWidth) {
+    } else if (width <= reduceWidth) {
       width = reduceWidth;
     } else if (width < minWidth) {
       width = minWidth;
@@ -74,58 +73,75 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
     }
 
     setOpen(width > 0);
+    widthRef.current = width;
     setWidth(width);
-  }, [setOpen]);
+  });
 
-  const onDrag = useCallback((mouseX: number) => {
-    if (initialDelta !== undefined) {
-      updateWidth(initialDelta - mouseX);
+  const onPointerMove = useEvent((event: globalThis.PointerEvent) => {
+    if (resize.current?.pointerId === event.pointerId) {
+      updateWidth(resize.current.initialDelta - event.clientX);
     }
-  }, [initialDelta, updateWidth]);
+  });
 
-  const handleKey = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+  const onPointerEnd = useEvent((event: globalThis.PointerEvent) => {
+    if (resize.current?.pointerId !== event.pointerId) return;
+
+    if (event.type !== 'pointercancel') {
+      onPointerMove(event);
+    }
+
+    if (widthRef.current > 0) {
+      setDefaultWidth(widthRef.current);
+    }
+
+    stopResize();
+  });
+
+  const onHandleRef = useEvent((element: HTMLDivElement | null) => {
+    if (!element) {
+      stopResize();
+    }
+
+    handleRef.current = element;
+  });
+
+  const handleKey = useEvent((e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowLeft") {
-      updateWidth(width + 10);
+      updateWidth(widthRef.current + 10);
     } else if (e.key === "ArrowRight") {
-      updateWidth(width - 10);
+      updateWidth(widthRef.current - 10);
     }
-  }, [updateWidth, width]);
-
-  useEffect(() => {
-    if (mousePosition) {
-      onDrag(mousePosition.x);
-    }
-  }, [mousePosition, onDrag]);
-
-  useEffect(() => {
-    if (mouseUp !== undefined) {
-      onDragEnd();
-    }
-  }, [mouseUp, onDragEnd]);
+  });
 
   useEffect(() => {
     if (open) {
       if (!width) {
+        widthRef.current = defaultWidth;
         setWidth(defaultWidth);
       }
     } else if (width) {
+      widthRef.current = 0;
       setWidth(0);
     }
   }, [open, defaultWidth, width]);
 
-  useEffect(() => {
-    if (initialDelta) {
-      cursorChangeHandler("ew-resize");
-    } else {
-      cursorChangeHandler("");
-    }
-  }, [initialDelta, cursorChangeHandler]);
-
-  const closeMenu = useCallback(() => {
+  const closeMenu = useEvent(() => {
     setOpen(false);
-  }, [setOpen]);
+  });
 
-  const onMouseDown = useCallback((e: MouseEvent) => onDragStart(e.pageX), [onDragStart])
+  const onPointerDown = useEvent((event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || event.button !== 0 || resize.current) {
+      return;
+    }
+
+    event.preventDefault();
+
+    resize.current = { pointerId: event.pointerId, initialDelta: widthRef.current + event.clientX };
+    cursorChangeHandler("ew-resize");
+
+    unsubscribe.current = listenPointerGesture(onPointerMove, onPointerEnd);
+  });
+
   const className = useMemo(() => ('overflow-hidden shrink-0 flex flex-col'
     + (width > reduceWidth ? ' pt-3' : width > 0 ? '' : ' hidden')), [width]);
 
@@ -142,11 +158,14 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
 
   return <>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-static-element-interactions */}
-    <div ref={handleRef} aria-orientation="vertical" tabIndex={0}
-      onMouseDown={onMouseDown}
-      onMouseUp={onDragEnd}
+    <div ref={onHandleRef} aria-orientation="vertical" tabIndex={0}
+      onPointerDown={onPointerDown}
       onKeyDown={handleKey}
-      className='relative z-10 select-none transition-all w-2 bg-slate-900 hocus:bg-msfs shadow-smd cursor-ew-resize' />
+      style={{ touchAction: 'none' }}
+      className='relative shrink-0 select-none transition-all w-2 bg-slate-900 hocus:bg-msfs shadow-smd cursor-ew-resize'>
+      {/* Keep the expanded hit area behind nearby map controls. */}
+      <div className='absolute -z-10 inset-y-0 right-0 w-[44px] pointer-events-auto' />
+    </div>
 
     <div className={'overflow-hidden shrink-0 border-l border-gray-700 pointer-events-auto'
       + ' flex flex-col bg-gray-800 text-center text-white'

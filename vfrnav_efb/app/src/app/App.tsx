@@ -17,7 +17,8 @@ import { MouseContextProvider } from '@alx-home/Events';
 
 import { Menu } from '@app/Menu';
 import { useTranslation } from '@shared/i18n/I18nContext';
-import { JSX, ReactElement, Suspense, lazy, useMemo, useState } from 'react';
+import { JSX, MouseEvent, ReactElement, Suspense, lazy, useMemo, useState } from 'react';
+import { useEvent } from 'react-use-event-hook';
 
 // Lazy load all page components to enable code-splitting
 // Each page will be in its own chunk and loaded on demand
@@ -78,6 +79,11 @@ export class Space {
 export const App = () => {
   const { t } = useTranslation();
   const [page, setPage] = useState<string>("map");
+  const onClickCapture = useEvent((event: MouseEvent<HTMLDivElement>) => {
+    if (event.detail > 0 && event.target instanceof Element) {
+      event.target.closest('button')?.blur();
+    }
+  });
 
   const empty = useMemo(() => <></>, []);
   const [popup, setPopup] = useState<ReactElement>(empty);
@@ -118,21 +124,21 @@ export const App = () => {
     <MouseContextProvider>
       <SettingsStoreInitializer setPopup={setPopup} emptyPopup={empty} setPage={setPage}>
         <MapSettingsInitializer>
-          <div className={'fixed flex flex-col w-full h-full bg-opacity-80 bg-slate-600 z-50 justify-center text-sm'
+          <div onClickCapture={onClickCapture} className={'fixed top-0 left-0 flex flex-col w-full h-full min-w-0 min-h-0 overflow-hidden bg-opacity-80 bg-slate-600 z-50 justify-center text-sm'
             + (popup === empty ? ' hidden' : '')
           }>
-            <div className='flex flex-row box-border relative m-auto w-full max-w-4xl max-h-full'>
-              <div className='flex flex-row grow bg-menu border-2 hover:border-msfs px-8 py-5 shadow-slate-950 shadow-md m-8 max-h-full'>
-                <div className='flex flex-row grow overflow-hidden'>
+            <div className='flex flex-col box-border relative m-auto w-full min-w-0 min-h-0 max-w-4xl max-h-full'>
+              <div className='flex flex-row grow min-w-0 min-h-0 overflow-hidden bg-menu border-2 hover:border-msfs px-3 py-3 sm:px-8 sm:py-5 [@media(max-height:600px)]:py-3 shadow-slate-950 shadow-md m-2 sm:m-8 [@media(max-height:600px)]:my-2 max-h-full'>
+                <div className='flex flex-row grow min-w-0 min-h-0 overflow-auto overscroll-contain'>
                   {popup}
                 </div>
               </div>
             </div>
           </div>
-          <div key='home' className='flex flex-row h-full' inert={popup !== empty}>
-            <Menu pages={pages} setPage={page => setPage(page)} activePage={page} />
+          <div key='home' className='flex flex-row w-full h-full min-w-0 min-h-0 overflow-hidden' inert={popup !== empty} onClickCapture={onClickCapture}>
+            <Menu pages={pages} setPage={setPage} activePage={page} />
             {pages.map(elem =>
-              <div className='flex grow max-w-full min-w-0' key={elem.name} style={{ display: elem.name == page ? '' : 'none' }}>
+              <div className='flex grow max-w-full min-w-0 min-h-0 overflow-hidden' key={elem.name} style={{ display: elem.name == page ? '' : 'none' }}>
                 <Suspense fallback={<PageLoadingPlaceholder />}>
                   {elem.elem}
                 </Suspense>

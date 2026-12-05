@@ -124,8 +124,13 @@ const LineComp = ({
                   setSelectorCount(1)
                }}
                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0) {
+                     return;
+                  }
+
                   addPoint(dataset_index, index + 1, [e.clientX, e.clientY])
                }}
+               style={{ touchAction: 'none' }}
             />
             <div className="relative flex w-full h-full">
                <div className={"flex rounded-lg bg-msfs m-auto"

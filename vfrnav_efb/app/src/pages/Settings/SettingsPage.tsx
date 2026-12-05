@@ -230,11 +230,11 @@ export const SettingsPage = () => {
       return () => messageHandler.unsubscribe("__SET_PANEL_SIZE__", callback);
    }, [setInitialized, setPanelOffsetX, setPanelOffsetY, setPanelWidth, setPanelHeight, setBorderScale, setDpiScale, setMenuDpi, setEnabled]);
 
-   return <div className="flex grow justify-center m-2 p-4">
-      <div className={"transition transition-std p-4 max-w-[1280px] h-full  m-auto flex text-left flex-col "
+   return <div className="flex grow min-w-0 min-h-0 max-h-full overflow-hidden justify-center m-2 p-1 sm:p-4">
+      <div className={"transition transition-std p-2 sm:p-4 min-w-0 min-h-0 overflow-hidden max-w-[1280px] h-full m-auto flex text-left flex-col "
          + " hocus:border-msfs"
       }>
-         <div className="flex flex-row pl-4 pb-[32px]">
+         <div className="flex flex-row shrink-0 min-w-0 pl-4 pb-[32px]">
             <div className="flex flex-row grow min-h-12 items-center justify-between p-4 text-2xl border-b-2 border-gray-700 mb-4">
                {t('settings.title')}
             </div>

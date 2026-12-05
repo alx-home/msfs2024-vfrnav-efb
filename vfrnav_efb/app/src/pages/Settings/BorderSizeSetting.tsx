@@ -22,7 +22,7 @@ export const BorderSizeSetting = () => {
          <div className="flex min-w-[50px] justify-center mr-2">
             <div className="relative flex flex-col justify-center" style={{ font: `900 50px Inter-bold, sans-serif` }}>
                <div className="z-0 text-transparent" style={{ WebkitTextStroke: `${value.toFixed(0)}px #fff` }}>A</div>
-               <div className="absolute top-0 bottom-0 left-0 right-0 z-10 text-[var(--background)] group-hover:text-[var(--menu-bg)]">A</div>
+               <div className="absolute flex flex-col justify-center top-0 bottom-0 left-0 right-0 z-10 text-[var(--background)] group-hover:text-[var(--menu-bg)]">A</div>
             </div>
          </div>
          <div className="flex flex-col justify-center">{t('settings.mapDisplay.borderSizeDescription')}</div>

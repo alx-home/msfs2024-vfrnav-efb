@@ -13,7 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Dispatch, RefObject, SetStateAction, useState, memo } from 'react';
+import { Dispatch, RefObject, SetStateAction, useRef, memo } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { listenPointerGesture } from '@alx-home/Events';
+import { useEvent } from 'react-use-event-hook';
 
 const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated, dataset_index, setPointCount, setSelector, parentRef }: {
    dataset_index: number
@@ -27,33 +30,85 @@ const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated
    setSelector: (_value: { dataset: number, pos: [number, number] }) => void,
    parentRef: RefObject<HTMLDivElement | null>,
 }) => {
-   const [lastDown, setLastDown] = useState(new Date())
+   const lastTap = useRef<{ time: number, x: number, y: number } | undefined>(undefined);
+   const press = useRef<{ id: number, x: number, y: number, moved: boolean } | undefined>(undefined);
+   const unsubscribe = useRef<(() => void) | undefined>(undefined);
 
-   return <div className="absolute -translate-x-1/2 translate-y-1/2 z-10"
+   const stopTracking = useEvent(() => {
+      unsubscribe.current?.();
+      unsubscribe.current = undefined;
+      press.current = undefined;
+   });
+
+   const onPointerMove = useEvent((event: PointerEvent) => {
+      const start = press.current;
+      if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+         start.moved = true;
+      }
+   });
+
+   const onPointerEnd = useEvent((event: PointerEvent) => {
+      const start = press.current;
+      if (!start || start.id !== event.pointerId) {
+         return;
+      }
+
+      if (event.type === 'pointerup' && !start.moved && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 8) {
+         lastTap.current = { time: Date.now(), x: event.clientX, y: event.clientY };
+      }
+
+      stopTracking();
+   });
+
+   const onPointerDown = useEvent((event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!event.isPrimary) {
+         return;
+      }
+
+      stopTracking();
+
+      const previous = lastTap.current;
+      lastTap.current = undefined;
+
+      const doubleTap = previous && Date.now() - previous.time < 300
+         && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 8;
+
+      if (doubleTap || event.button === 1 || event.button === 2) {
+         setPointCount(0);
+         removePoint(dataset_index, index, [event.clientX, event.clientY]);
+      } else if (event.button === 0) {
+         press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+         unsubscribe.current = listenPointerGesture(onPointerMove, onPointerEnd);
+
+         editPoint(dataset_index, index, [event.clientX, event.clientY]);
+      }
+   });
+
+   const onPointerEnter = useEvent(() => {
+      const bounds = parentRef.current!.getBoundingClientRect();
+      setPointCount(1);
+      setSelector({ dataset: dataset_index, pos: [pos[0] * bounds.width * 0.01, (1 - pos[1] * 0.01) * bounds.height] });
+   });
+
+   const onPointerLeave = useEvent(() => setPointCount(0));
+
+   const onRef = useEvent((element: HTMLDivElement | null) => {
+      if (!element) {
+         stopTracking();
+      }
+   });
+
+   return <div ref={onRef} className="absolute -translate-x-1/2 translate-y-1/2 z-10"
       style={{
          bottom: pos[1] + '%',
          left: pos[0] + '%'
       }}
    >
       <div className="group flex w-5 h-5 rounded-xl cursor-pointer"
-         onPointerEnter={() => {
-            const bounds = parentRef.current!.getBoundingClientRect();
-            setPointCount(1)
-            setSelector({ dataset: dataset_index, pos: [pos[0] * bounds.width * 0.01, (1 - pos[1] * 0.01) * bounds.height] })
-         }}
-
-         onPointerLeave={() => setPointCount(0)}
-         onPointerDownCapture={(e) => {
-            const now = new Date()
-
-            if ((now.getTime() - lastDown.getTime() < 300) || ((e.button === 1) || e.button === 2)) {
-               setPointCount(0)
-               removePoint(dataset_index, index, [e.clientX, e.clientY])
-            } else {
-               setLastDown(now)
-               editPoint(dataset_index, index, [e.clientX, e.clientY])
-            }
-         }}
+         style={{ touchAction: 'none' }}
+         onPointerEnter={onPointerEnter}
+         onPointerLeave={onPointerLeave}
+         onPointerDownCapture={onPointerDown}
       >
          <div className={"group-hover:opacity-100 transition-all border-2 rounded-xl m-auto w-3 h-3 group-hover:w-4 group-hover:h-4"
             + ((editIndex?.[1] === index) && (editIndex?.[0] === dataset_index)

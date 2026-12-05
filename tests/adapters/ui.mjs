@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+
+const source = readFileSync(process.argv[3], "utf8");
+const ast = ts.createSourceFile(process.argv[3], source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const callbacks = new Map();
+function visit(node) {
+  if (ts.isVariableDeclaration(node) && node.initializer) {
+    const callback = ts.isCallExpression(node.initializer) ? node.initializer.arguments[0] : node.initializer;
+    if (callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) callbacks.set(node.name.getText(ast), callback);
+  }
+  ts.forEachChild(node, visit);
+}
+visit(ast);
+function loadCallback(name, globals) {
+  const callback = callbacks.get(name);
+  if (!callback) throw new Error(`Production callback not found: ${name}`);
+  const compiled = ts.transpileModule(`(${callback.getText(ast)});`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React }
+  }).outputText;
+  return runInNewContext(compiled, globals);
+}
+const require = createRequire(pathToFileURL(process.argv[3]));
+const observe = value => process.stdout.write(`${Buffer.from(JSON.stringify(value), "utf8").toString("hex")}\n`);
+const rounded = values => values.map(value => Math.round(value * 1e6) / 1e6);
+
+async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation = 0) {
+  const { default: MultiLineString } = await import(pathToFileURL(require.resolve("ol/geom/MultiLineString.js")).href);
+  const { rotate } = await import(pathToFileURL(require.resolve("ol/coordinate.js")).href);
+  const { apply, compose, makeInverse, multiply } = await import(pathToFileURL(require.resolve("ol/transform.js")).href);
+  const size = [800, 600];
+  const world = [[-100, 80], [120, -60]];
+  const screen = compose([], size[0] / 2, size[1] / 2, 1 / resolution, -1 / resolution, -rotation, -center[0], -center[1]);
+  const inverse = makeInverse([], screen);
+  const cosine = Math.abs(Math.cos(rotation)), sine = Math.abs(Math.sin(rotation));
+  const renderTransform = compose([],
+    (size[0] * cosine + size[1] * sine) * pixelRatio / 2,
+    (size[0] * sine + size[1] * cosine) * pixelRatio / 2,
+    pixelRatio / resolution, -pixelRatio / resolution, 0, -center[0], -center[1]);
+  const nativePixels = [world.map(point => apply(renderTransform, [...point]))];
+  let matrix = [1, 0, 0, 1, 0, 0], path = [];
+  const saved = [], strokes = [], widths = [], markers = [];
+  const context = {
+    save() { saved.push([...matrix]); },
+    restore() {
+      if (!saved.length) throw new Error("Unbalanced navigation canvas state");
+      matrix = saved.pop();
+    },
+    scale(x, y) { multiply(matrix, [x, 0, 0, y, 0, 0]); },
+    translate(x, y) { multiply(matrix, [1, 0, 0, 1, x, y]); },
+    rotate(angle) { multiply(matrix, [Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), 0, 0]); },
+    measureText(text) { return { width: text.length * 8 }; },
+    strokeText() {},
+    fillText() {},
+    beginPath() { path = []; },
+    moveTo(x, y) { path.push(rounded(apply(matrix, [x, y]))); },
+    lineTo(x, y) { path.push(rounded(apply(matrix, [x, y]))); },
+    stroke() {
+      strokes.push([...path]);
+      widths.push(this.lineWidth * Math.hypot(matrix[0], matrix[1]));
+    },
+    drawImage(_image, _x, _y, width) { markers.push(width * Math.hypot(matrix[0], matrix[1])); }
+  };
+  const properties = {
+    active: true, CH: 90, TC: 90, MH: 90, dist: 10, altitude: 1500,
+    dur: { days: 0, hours: 0, minutes: 10, seconds: 0 }, remark: ""
+  };
+  const geometry = new MultiLineString([world]);
+  const render = loadCallback("navRenderer", {
+    console, rotate,
+    navData: [{ id: 1, properties: [properties], waypoints: ["FROM", "TO"] }],
+    map: {
+      getSize: () => size,
+      getPixelFromCoordinate: point => apply(screen, [...point]),
+      getCoordinateFromPixel: point => apply(inverse, [...point]),
+      getView: () => ({ getRotation: () => rotation })
+    },
+    mapSettings: {
+      markerSize: 24,
+      text: { maxSize: 20, minSize: 9, borderSize: 2,
+        borderColor: { red: 0, green: 0, blue: 0, alpha: 1 },
+        color: { red: 255, green: 255, blue: 255, alpha: 1 } }
+    },
+    updateNavProps: () => properties,
+    PropertiesRecord: { defaultValues: properties },
+    greenMarkerImg: { current: {} }, redMarkerImg: { current: {} }, blueMarkerImg: { current: {} }
+  });
+  render(nativePixels, { context, pixelRatio, rotation, geometry, feature: { getId: () => 1 } }, geometry);
+  observe(strokes[0]);
+  observe(nativePixels[0].map(rounded));
+  observe({ markerSize: markers[0] / pixelRatio, lineWidth: widths[0] / pixelRatio });
+  observe({ transform: rounded(matrix), saved: saved.length });
+}
+
+switch (process.argv[2]) {
+  case "dpi":
+    for (const ratio of [1, 2, 3]) await renderFrame(ratio);
+    break;
+  case "motion":
+    await renderFrame(2, [50, 20]);
+    await renderFrame(2, [0, 0], 1, Math.PI / 2);
+    await renderFrame(3, [0, 0], 0.5);
+    break;
+  case "button-focus":
+  case "shared-button-focus": {
+    let focused, clicks = 0;
+    const button = { blur() { focused = undefined; } };
+    class Element {
+      constructor(button) { this.button = button; }
+      closest() { return this.button; }
+    }
+    const shared = process.argv[2] === "shared-button-focus";
+    const click = loadCallback(shared ? "handleClick" : "onClickCapture", {
+      Element, onClick: () => ++clicks
+    });
+    focused = button;
+    click({ detail: 1, target: new Element(button), currentTarget: button });
+    observe(focused === undefined);
+    focused = button;
+    click({ detail: 0, target: new Element(button), currentTarget: button });
+    observe(focused === button);
+    if (shared) {
+      observe(clicks);
+    } else {
+      const input = new Element(null);
+      focused = input;
+      click({ detail: 1, target: input });
+      observe(focused === input);
+    }
+    break;
+  }
+  case "menu": {
+    const React = require("react");
+    const { renderToStaticMarkup } = require("react-dom/server");
+    const useEvent = require("react-use-event-hook").default;
+    const globals = {
+      React, useMemo: React.useMemo, useState: React.useState, useEvent,
+      useEFBServer: () => false,
+      useTranslation: () => ({ t: key => ({
+        "map.nav.create": "Create navigation", "map.nav.import": "Import navigation",
+        "map.nav.export": "Export navigation"
+      })[key] ?? key }),
+      useMapSubSettings: selector => selector({ navData: [] }),
+      newFileImg: "new-file.svg", importImg: "import.svg", exportImg: "export.svg",
+      __MSFS_EMBEDED__: false,
+      Button: props => React.createElement("button", {
+        title: props.title, className: props.className, disabled: props.disabled
+      }, props.children),
+      Draggable: props => React.createElement("div", null, props.children),
+      Scroll: props => React.createElement("div", null, props.children)
+    };
+    globals.Add = loadCallback("Add", globals);
+    const Nav = loadCallback("Nav", globals);
+    for (const reduced of [true, false]) {
+      const html = renderToStaticMarkup(React.createElement(Nav, {
+        reduced, className: "", style: {}, closeMenu() {}
+      }));
+      observe({
+        create: html.includes('title="Create navigation"'), icon: html.includes('src="new-file.svg"'),
+        import: html.includes('title="Import navigation"'), export: html.includes('title="Export navigation"'),
+        compact: !html.includes("px-2")
+      });
+    }
+    break;
+  }
+  case "menu-resize": {
+    function fixture() {
+      let width = 35, defaultWidth = 35, open = true, active = 0, cursor = "";
+      const globals = {
+        closeWidth: 10, reduceWidth: 35, minWidth: 120, maxWidth: 250,
+        widthRef: { current: width }, resize: { current: undefined }, unsubscribe: { current: undefined },
+        handleRef: { current: { blur() {} } },
+        setWidth: value => width = value, setDefaultWidth: value => defaultWidth = value,
+        setOpen: value => open = value, cursorChangeHandler: value => cursor = value,
+        listenPointerGesture: () => { ++active; return () => --active; }
+      };
+      for (const name of ["stopResize", "updateWidth", "onPointerMove", "onPointerEnd", "onHandleRef", "handleKey", "onPointerDown"]) {
+        globals[name] = loadCallback(name, globals);
+      }
+      const event = (type, x = 300, pointerId = 1, isPrimary = true) => ({
+        type, clientX: x, pointerId, isPrimary, button: 0, preventDefault() {}
+      });
+      return {
+        globals, event,
+        observe: () => observe({ width, defaultWidth, open, active, cursor }),
+        active: () => active
+      };
+    }
+    const tap = fixture();
+    tap.globals.onPointerDown(tap.event("pointerdown"));
+    observe(tap.active());
+    tap.globals.onPointerEnd(tap.event("pointerup"));
+    tap.observe();
+    const drag = fixture();
+    drag.globals.onPointerDown(drag.event("pointerdown"));
+    drag.globals.onPointerMove(drag.event("pointermove", 240));
+    drag.globals.onPointerMove(drag.event("pointermove", 0, 2));
+    drag.globals.onPointerDown(drag.event("pointerdown", 0, 2));
+    drag.globals.onPointerEnd(drag.event("pointerup", 0, 2));
+    drag.globals.onPointerEnd(drag.event("pointerup", 180));
+    drag.globals.onPointerMove(drag.event("pointermove", 300));
+    drag.observe();
+    const cancel = fixture();
+    cancel.globals.onPointerDown(cancel.event("pointerdown"));
+    cancel.globals.onPointerMove(cancel.event("pointermove", 100));
+    cancel.globals.onPointerEnd(cancel.event("pointercancel", 500));
+    cancel.observe();
+    const unmount = fixture();
+    unmount.globals.onPointerDown(unmount.event("pointerdown"));
+    unmount.globals.onHandleRef(null);
+    unmount.globals.onPointerMove(unmount.event("pointermove", 100));
+    unmount.observe();
+    break;
+  }
+  case "graph-taps": {
+    function fixture() {
+      let time = 1000, active = 0;
+      const calls = [];
+      const globals = {
+        lastTap: { current: undefined }, press: { current: undefined },
+        unsubscribe: { current: undefined }, dataset_index: 0, index: 1,
+        Date: { now: () => time }, setPointCount() {},
+        editPoint: () => calls.push("edit"), removePoint: () => calls.push("remove"),
+        listenPointerGesture: () => { ++active; return () => --active; }
+      };
+      for (const name of ["stopTracking", "onPointerMove", "onPointerEnd", "onPointerDown", "onRef"]) {
+        globals[name] = loadCallback(name, globals);
+      }
+      const event = (type, x = 100, button = 0, isPrimary = true) => ({
+        type, clientX: x, clientY: 100, pointerId: 1, button, isPrimary
+      });
+      return {
+        globals, event, time: value => time = value,
+        observe() { observe(calls); observe(globals.lastTap.current === undefined); observe(active); }
+      };
+    }
+    const tap = fixture();
+    tap.globals.onPointerDown(tap.event("pointerdown"));
+    tap.time(1080);
+    tap.globals.onPointerEnd(tap.event("pointerup"));
+    tap.time(1300);
+    tap.globals.onPointerDown(tap.event("pointerdown"));
+    tap.globals.onPointerEnd(tap.event("pointerup"));
+    tap.observe();
+    const drag = fixture();
+    drag.globals.onPointerDown(drag.event("pointerdown"));
+    drag.globals.onPointerMove(drag.event("pointermove", 140));
+    drag.globals.onPointerEnd(drag.event("pointerup", 140));
+    drag.time(1100);
+    drag.globals.onPointerDown(drag.event("pointerdown", 140));
+    drag.globals.onPointerEnd(drag.event("pointercancel", 140));
+    drag.observe();
+    const secondary = fixture();
+    secondary.globals.onPointerDown(secondary.event("pointerdown", 100, 0, false));
+    secondary.globals.onPointerDown(secondary.event("pointerdown", 100, 1));
+    secondary.observe();
+    const unmount = fixture();
+    unmount.globals.onPointerDown(unmount.event("pointerdown"));
+    unmount.globals.onRef(null);
+    unmount.observe();
+    break;
+  }
+  case "graph-delete": {
+    for (const mode of ["None", "Strong", "Weak"]) {
+      let data = [[[0, 0, false], [50, 50, false], [100, 100, false]]];
+      let edit = [0, 1], editing = true, weak = data;
+      const remove = loadCallback("removePoint", {
+        fullCoverMode: mode, baseDatasets: data,
+        setEditIndex: value => edit = value, setEditMode: value => editing = value,
+        setBaseDatasets: update => data = update(data),
+        setBaseDatasetsWeak: update => weak = update(weak)
+      });
+      remove(0, mode === "None" ? 1 : 0);
+      observe(mode === "Weak" ? weak : data);
+      observe(edit === undefined);
+      observe(editing);
+    }
+    break;
+  }
+  default: throw new Error(`Unknown UI scenario: ${process.argv[2]}`);
+}

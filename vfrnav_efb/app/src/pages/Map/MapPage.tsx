@@ -20,7 +20,7 @@ import { OlWMTSLayer } from "@Ol/layers/OlWMTSLayer";
 import { OlMap } from "@Ol/OlMap";
 import { getTopLeft, getWidth } from 'ol/extent';
 import { fromLonLat, get as getProjection } from 'ol/proj';
-import { Dispatch, KeyboardEvent, SetStateAction, useCallback, useEffect, useMemo, useState, memo } from 'react';
+import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useMemo, useState, memo } from 'react';
 
 import { OnLayerChange } from './MapMenu/Menus/Layers';
 import { LayerSettings } from "@Settings/Settings";
@@ -55,6 +55,9 @@ import { Input } from "@alx-home/Utils";
 import { useTranslation } from "@shared/i18n/I18nContext";
 import { RecordViewpoint } from "./RecordViewPoint";
 import { useMapSettings, useMapSubSettings } from "./MapSettings";
+import { useEvent } from "react-use-event-hook";
+import type { MouseEvent, PointerEvent } from "react";
+
 
 const projection = getProjection('EPSG:3857')!;
 const projectionExtent = projection.getExtent();
@@ -76,12 +79,18 @@ const OverlayItem = ({ menu, setMenu, setOpen, image, alt, currentMenu }: {
   alt: string,
   currentMenu: Menu
 }) => {
-  return <button className='p-2 w-full bg-overlay hocus:bg-highlight'
-    onClick={() => {
-      setOpen(open => menu !== currentMenu ? true : !open);
-      setMenu(currentMenu);
-    }}
-    onMouseUp={e => e.currentTarget.blur()}>
+  const onClick = useEvent(() => {
+    setOpen(open => menu !== currentMenu ? true : !open);
+    setMenu(currentMenu);
+  });
+
+  const onMouseUp = useEvent((event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.blur();
+  });
+
+  return <button className='p-2 w-full bg-overlay focus-visible:bg-highlight active:bg-highlight group-data-[touch=false]:hover:bg-highlight'
+    onClick={onClick}
+    onMouseUp={onMouseUp}>
     <img src={image} alt={alt} />
   </button>;
 };
@@ -92,8 +101,20 @@ const Overlay = memo(function Overlay({ menu, setMenu, setOpen }: {
   setOpen: Dispatch<SetStateAction<boolean>>
 }) {
   const { t } = useTranslation();
+  const onPointerDown = useEvent((event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') {
+      event.currentTarget.dataset.touch = 'true';
+    }
+  });
+  const onPointerLeave = useEvent((event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') {
+      event.currentTarget.dataset.touch = 'false';
+    }
+  });
+
   return <div className='flex flex-col justify-end m-2 pointer-events-auto'>
-    <div className="group flex flex-col shrink w-9 transition-all hover:w-20 [&_*]:transition-all">
+    <div data-touch="false" onPointerDownCapture={onPointerDown} onPointerLeave={onPointerLeave}
+      className="group flex flex-col shrink w-9 transition-all data-[touch=false]:hover:w-20 [&_*]:transition-all">
       <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.records} alt={t('map.overlay.records')} image={recordImg} />
       <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.nav} alt={t('map.overlay.flightPlan')} image={flightPlanImg} />
       <OverlayItem menu={menu} setMenu={setMenu} setOpen={setOpen} currentMenu={Menu.layers} alt={t('map.overlay.layers')} image={layersImg} />
@@ -290,7 +311,7 @@ export const MapPage = memo(function MapPage() {
   const [icaos, setIcaos] = useState<string[]>([]);
   const [suggestIndex, setSuggestIndex] = useState(0);
 
-  const onLayerChange = useCallback<OnLayerChange>((values) =>
+  const onLayerChange = useEvent<OnLayerChange>(values =>
     setLayers(layers => {
       const newLayers = [...layers];
 
@@ -301,7 +322,7 @@ export const MapPage = memo(function MapPage() {
       });
 
       return newLayers;
-    }), []);
+    }));
 
   const olLayers = useMemo(() =>
     layers.map(layer => {
@@ -311,25 +332,25 @@ export const MapPage = memo(function MapPage() {
     [layers, settings]);
 
   const [icao, setIcao] = useState("");
-  const updateIcao = useCallback((icao?: string) => {
+  const updateIcao = useEvent((icao?: string) => {
     if (icao) {
       setIcao(icao);
       setSuggestIndex(0);
     }
-  }, [])
-  const searchIcao = useCallback((icao: string) => {
+  })
+  const searchIcao = useEvent((icao: string) => {
     updateIcao(icao);
 
     window.getIcaos(icao.toUpperCase()).then(result => {
       setIcaos(result.map(value => value.toUpperCase()));
     }).catch(() => { });
-  }, [updateIcao]);
+  });
 
 
   const filteredIcaos = useMemo(() => icaos.filter(value => value !== icao.toUpperCase()), [icao, icaos]);
   const icaoValid = useMemo(() => filteredIcaos.length !== icaos.length, [filteredIcaos, icaos]);
 
-  const onIcaoSearchKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
+  const onIcaoSearchKeyDown = useEvent((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       setSuggestIndex(index => (index + 1) % filteredIcaos.length)
     } else if (event.key === 'ArrowUp') {
@@ -337,7 +358,17 @@ export const MapPage = memo(function MapPage() {
     } else if (event.key === 'Enter' || event.key === 'Tab') {
       updateIcao(filteredIcaos[suggestIndex])
     }
-  }, [filteredIcaos, suggestIndex, updateIcao]);
+  });
+
+  const onPointerDown = useEvent((event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') {
+      event.currentTarget.querySelector('input')?.focus();
+    }
+  });
+
+  const setSuggestIcao = useEvent(() => {
+    updateIcao(icao);
+  });
 
   useEffect(() => {
     if (icaoValid) {
@@ -369,12 +400,12 @@ export const MapPage = memo(function MapPage() {
         <div className="relative flex flex-row h-full grow transition-all overflow-hidden">
           <div className={"relative flex grow justify-end h-full overflow-hidden"} >
             <SpinAnimation />
-            <div className={"absolute transition-all right-0 top-0 m-5 max-w-20 text-base pointer-events-auto"
+            <div onPointerDown={onPointerDown} className={"absolute transition-all right-0 top-0 m-5 max-w-20 text-base pointer-events-auto"
               + " [&_*]:uppercase p-2 rounded-md opacity-40 bg-slate-800 overflow-hidden hocus-within:overflow-visible "
               + " hocus-within:max-w-80 hocus-within:opacity-100 [&:focus-within_.suggests]:max-h-[8000px] [&:focus-within_.suggests]:opacity-100 [&:hover_.hide]:opacity-100 [&:focus-within_.hide]:opacity-100"
             }>
               <div className="relative flex flex-row grow">
-                <div className="flex flex-col grow justify-center mr-4">{t('map.search.icao')}</div>
+                <div className="flex flex-col grow shrink-0 justify-center mr-4 whitespace-nowrap">{t('map.search.icao')}</div>
                 <div className="hide flex flex-col w-full opacity-0">
                   <div className="flex flex-row w-32 overflow-hidden">
                     <Input active={true} inputMode="text" onChange={searchIcao}
@@ -386,18 +417,15 @@ export const MapPage = memo(function MapPage() {
                   }>
                     <div className="transition-all suggests flex absolute flex-col left-0 right-0 max-h-0 overflow-hidden hocus-within:overflow-visible opacity-0">
                       <div className="transition-all flex flex-col bg-gray-700 hocus:bg-gray-800 p-2 rounded-sm border-x-2 border-b-2 border-msfs ">
-                        {filteredIcaos.map((icao, index) => <button key={icao} className={
-                          "flex flex-row border-2 border-transparent hover:border-msfs p-2 cursor-pointer h-max"
-                          + (suggestIndex === index ? ' border-msfs' : '')
-                        }
-                          // eslint-disable-next-line jsx-a11y/mouse-events-have-key-events
-                          onMouseOver={() => { setSuggestIndex(index) }}
-                          onClick={() => {
-                            if (filteredIcaos.length) {
-                              updateIcao(filteredIcaos[suggestIndex]);
-                            }
-                          }}
-                        >{icao}</button>)}
+                        {filteredIcaos.map((icao, index) =>
+                          <button key={icao} className={
+                            "flex flex-row border-2 border-transparent hover:border-msfs p-2 cursor-pointer h-max"
+                            + (suggestIndex === index ? ' border-msfs' : '')
+                          }
+                            // eslint-disable-next-line jsx-a11y/mouse-events-have-key-events
+                            onMouseOver={() => { setSuggestIndex(index) }}
+                            onClick={setSuggestIcao}
+                          >{icao}</button>)}
                       </div>
                     </div>
                   </div>
