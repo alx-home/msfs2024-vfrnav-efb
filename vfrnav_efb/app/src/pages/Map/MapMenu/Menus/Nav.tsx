@@ -190,19 +190,21 @@ const NavItem = ({ name, shortName, active, id, reduced, setDraggable }: {
   </div>;
 };
 
-const Add = ({ name, image, onClick, disabled, active }: PropsWithChildren<{
+const Add = ({ name, image, onClick, disabled, active, reduced }: PropsWithChildren<{
   name: string,
   image: string,
   onClick: MouseEventHandler<HTMLButtonElement>,
   disabled?: boolean,
-  active?: boolean
+  active?: boolean,
+  reduced?: boolean
 }>) => {
   const isActive = useMemo(() => active ?? true, [active]);
   const isDisabled = useMemo(() => disabled ?? false, [disabled]);
-  return <Button onClick={onClick} active={isActive} disabled={isDisabled} className='px-2 min-h-4 pt-[0.1rem] flex flex-row grow @container'>
+  return <Button onClick={onClick} active={isActive} disabled={isDisabled} title={name}
+    className={'flex flex-row grow @container' + (reduced ? ' min-h-6 items-center justify-center' : ' px-2 min-h-4 pt-[0.1rem]')}>
     <div className='hidden @[47px]:flex justify-center w-full'>{name}</div>
-    <div className='flex grow justify-center @[47px]:hidden w-5 h-5'>
-      <img src={image} alt={name} width={'100%'} height={'100%'} className='invert' />
+    <div className={'flex justify-center @[47px]:hidden w-5 h-5' + (reduced ? ' mx-auto min-w-5 min-h-5' : ' grow')}>
+      <img src={image} alt={name} width={'100%'} height={'100%'} className='invert w-full h-full' />
     </div>
   </Button>;
 };
@@ -301,9 +303,9 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
     setTimeout(() => setUploading(false), 1000);
   });
 
-  const onOrdersChange = useMemo(() => (orders: number[]) => {
+  const onOrdersChange = useEvent((orders: number[]) => {
     reorderNav(orders);
-  }, [reorderNav]);
+  });
 
   return <div className={'flex flex-col h-full overflow-hidden' + (reduced ? ' pt-24' : ' pt-8')} style={style}>
     {!reduced && (<div className="flex min-h-12 shrink-0 items-center justify-between ps-1 text-2xl shadow-md border-slate-700/60 border-b-2 mb-2">
@@ -322,16 +324,14 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
         </Draggable>
       </div>
     </Scroll>
-    {!reduced && (
-      <div className='flex flex-col p-2 mt-auto'>
-        <div className='flex pt-4'>
-          <Add name={t('map.nav.create')} image={newFileImg} onClick={onAdd} />
+      <div className={'flex flex-col mt-auto' + (reduced ? ' mb-2 gap-1 [&_button]:p-0' : ' p-2')}>
+        <div className={'flex' + (reduced ? '' : ' pt-4')}>
+          <Add name={t('map.nav.create')} image={newFileImg} onClick={onAdd} reduced={reduced} />
         </div>
-        <div className='flex'>
-          <Add name={t('map.nav.import')} image={importImg} disabled={true} onClick={importNav} />
-          <Add name={t('map.nav.export')} image={exportImg} disabled={!efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav} />
+        <div className={'flex' + (reduced ? ' flex-col gap-1' : '')}>
+          <Add name={t('map.nav.import')} image={importImg} disabled={true} onClick={importNav} reduced={reduced} />
+          <Add name={t('map.nav.export')} image={exportImg} disabled={!efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav} reduced={reduced} />
         </div>
       </div>
-    )}
   </div >
 };

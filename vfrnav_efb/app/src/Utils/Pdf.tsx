@@ -13,10 +13,11 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { createRef, JSX, MouseEvent, PropsWithChildren, RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createRef, JSX, MouseEvent, PointerEvent, PropsWithChildren, RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Scroll } from "@alx-home/Utils";
-import { useMouseMove, useMouseRelease } from "@alx-home/Events";
+import { PanZoomGesture, GestureView } from "./PanZoomGesture";
+import { listenPointerGesture } from "@alx-home/Events";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
 import '@alx-home/pdfjs-dist/web/pdf_viewer.css';
@@ -27,6 +28,7 @@ import zoomInImg from '@alx-home/images/zoom-in.svg';
 import zoomOutImg from '@alx-home/images/zoom-out.svg';
 
 import { PDFDocumentProxy, RenderTask } from "@alx-home/pdfjs-dist";
+import { useEvent } from "react-use-event-hook";
 
 type PDFJs = typeof import("@alx-home/pdfjs-dist/types/src/pdf");
 
@@ -42,7 +44,7 @@ type Refs = { canvas: RefObject<HTMLCanvasElement | null>, text: RefObject<HTMLD
 
 const usePdf = (src: Uint8Array, id: string) => {
   const [canvas, setCanvas] = useState<JSX.Element[]>([]);
-  const timeouts = useRef<NodeJS.Timeout[]>([]);
+  const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [renderers, setRenderers] = useState<((_scale: number) => Promise<void>)[]>([]);
   const [ref, setRef] = useState<(Refs & { renderIndex: number })[]>([]);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
@@ -189,61 +191,112 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
   renderer: (_scale: number) => Promise<void>
 }>) => {
   const { t } = useTranslation();
-  const [offset, setOffset] = useState<{
-    x: number,
-    y: number
-  } | undefined>();
-  const [scrolling, setScrolling] = useState(false);
-  const mousePosition = useMouseMove(scrolling);
-  const mouseUp = useMouseRelease(scrolling);
+  const gesture = useRef(new PanZoomGesture());
+  const gestureView = useRef<GestureView | undefined>(undefined);
   const ref = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1.5);
-  const [oldZoom, setOldZoom] = useState(0);
-  const [oldClient, setOldClient] = useState<{ width: number, height: number } | undefined>();
+  const zoomRef = useRef(zoom);
+  const oldZoom = useRef(0);
+  const oldClient = useRef<{ width: number, height: number } | undefined>(undefined);
+  const unsubscribe = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
     renderer(zoom).then(() => {
-      if (oldZoom !== zoom) {
-        const delta = zoom / oldZoom - 1;
+      if (!ref.current || zoomRef.current !== zoom) return;
+      if (oldZoom.current !== zoom) {
+        const delta = oldZoom.current > 0 ? zoom / oldZoom.current - 1 : 0;
+        const client = oldClient.current ?? { width: ref.current!.clientWidth, height: ref.current!.clientHeight };
+        const view = gestureView.current?.zoom === zoom ? gestureView.current : undefined;
 
-        const client = oldClient ?? { width: ref.current!.clientWidth, height: ref.current!.clientHeight };
-
-        ref.current!.scroll({
-          left: ref.current!.scrollLeft + delta * (ref.current!.scrollLeft + client.width / 2),
-          top: ref.current!.scrollTop + delta * (ref.current!.scrollTop + client.height / 2),
+        ref.current.scroll({
+          left: view?.left ?? ref.current!.scrollLeft + delta * (ref.current!.scrollLeft + client.width / 2),
+          top: view?.top ?? ref.current!.scrollTop + delta * (ref.current!.scrollTop + client.height / 2),
         });
 
-        setOldClient({ width: ref.current!.clientWidth, height: ref.current!.clientHeight });
-        setOldZoom(zoom);
+        oldClient.current = { width: ref.current!.clientWidth, height: ref.current!.clientHeight };
+        oldZoom.current = zoom;
       }
     }).catch(() => { });
-  }, [renderer, zoom, oldZoom, oldClient]);
+  }, [renderer, zoom]);
 
-  useEffect(() => {
-    setScrolling(false);
-    setOffset(undefined);
-  }, [mouseUp])
+  const stopGesture = useEvent(() => {
+    unsubscribe.current?.();
+    unsubscribe.current = undefined;
 
-  useEffect(() => {
-    if (ref.current && mousePosition && offset) {
-      ref.current.scroll({
-        top: offset.y - mousePosition.y,
-        left: offset.x - mousePosition.x
-      })
+    gesture.current.cancel();
+    gestureView.current = undefined;
+  });
+
+  const currentView = useEvent((element: HTMLDivElement): GestureView => {
+    if (oldZoom.current !== zoomRef.current && gestureView.current?.zoom === zoomRef.current) {
+      return gestureView.current;
     }
-  }, [mousePosition, offset])
+    return { left: element.scrollLeft, top: element.scrollTop, zoom: zoomRef.current };
+  });
 
-  const onClick = useCallback((e: MouseEvent<HTMLDivElement, globalThis.MouseEvent>) => {
-    if (e.button === 0) {
-      setOffset({ x: e.clientX + ref.current!.scrollLeft, y: e.clientY + ref.current!.scrollTop });
-      setScrolling(true);
+  const onMove = useEvent((event: globalThis.PointerEvent) => {
+    if (hidden) {
+      stopGesture();
+      return;
     }
-  }, []);
 
-  const onWheel = useCallback((e: WheelEvent) => {
+    if (!ref.current) {
+      return;
+    }
+
+    const bounds = ref.current.getBoundingClientRect();
+    const view = gesture.current.move(event.pointerId, {
+      x: event.clientX - bounds.left, y: event.clientY - bounds.top
+    });
+
+    if (!view) {
+      return;
+    }
+
+    gestureView.current = view;
+    zoomRef.current = view.zoom;
+    setZoom(view.zoom);
+    ref.current.scroll({ left: view.left, top: view.top });
+  });
+
+  const onRelease = useEvent((event: globalThis.PointerEvent) => {
+    if (event.type === 'pointercancel') {
+      gesture.current.cancel(event.pointerId);
+    } else if (ref.current) {
+      onMove(event);
+      gesture.current.end(event.pointerId, currentView(ref.current));
+    }
+
+    if (!gesture.current.active) {
+      unsubscribe.current?.();
+      unsubscribe.current = undefined;
+    }
+  });
+
+  const onPointerDown = useEvent((event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !ref.current || hidden) {
+      return;
+    }
+
+    const bounds = ref.current.getBoundingClientRect();
+    gesture.current.start(event.pointerId, { x: event.clientX - bounds.left, y: event.clientY - bounds.top }, currentView(ref.current));
+
+    unsubscribe.current ??= listenPointerGesture(onMove, onRelease);
+  });
+
+  const onRef = useEvent((element: HTMLDivElement | null) => {
+    if (!element) {
+      stopGesture();
+    }
+  });
+
+  const onWheel = useEvent((e: WheelEvent) => {
+    gestureView.current = undefined;
+
     if (e.altKey || e.shiftKey) {
       const delta = -e.deltaY / 500;
-      setZoom(zoom => Math.max(1, zoom + delta));
+      zoomRef.current = Math.max(1, zoomRef.current + delta);
+      setZoom(zoomRef.current);
       e.preventDefault();
     } else if (e.ctrlKey) {
       ref.current!.scrollBy({
@@ -251,19 +304,22 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
       });
       e.preventDefault();
     }
-  }, [])
+  });
 
-  const zoomIn = useCallback((e: MouseEvent<HTMLButtonElement>) => {
+  const zoomIn = useEvent((e: MouseEvent<HTMLButtonElement>) => {
+    gestureView.current = undefined;
     e.currentTarget.blur();
-    setZoom(zoom => zoom + 1);
-  }, []);
+    setZoom(++zoomRef.current);
+  });
 
-  const zoomOut = useCallback((e: MouseEvent<HTMLButtonElement>) => {
+  const zoomOut = useEvent((e: MouseEvent<HTMLButtonElement>) => {
+    gestureView.current = undefined;
     e.currentTarget.blur();
-    setZoom(zoom => Math.max(1, zoom - 1));
-  }, []);
+    zoomRef.current = Math.max(1, zoomRef.current - 1);
+    setZoom(zoomRef.current);
+  });
 
-  return <div className="flex flex-row grow justify-center overflow-hidden">
+  return <div ref={onRef} className="flex flex-row grow justify-center overflow-hidden">
     <div className={"absolute flex flex-col transition-all right-0 top-0 mt-[40px] mr-3 z-10 p-2 opacity-40 w-12 hocus-within:w-20 hocus-within:h-auto hocus-within:opacity-100 cursor-pointer"
       + (hidden ? ' hidden' : '')
     }>
@@ -279,7 +335,8 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
       </button>
     </div>
     <Scroll hidden={hidden} ref={ref} onWheel={onWheel} >
-      <div onPointerDown={e => onClick(e)} className="flex flex-row grow justify-center overflow-visible">
+      <div onPointerDown={onPointerDown} style={{ touchAction: 'none' }}
+        className="flex flex-row grow justify-center overflow-visible">
         {children}
       </div>
     </Scroll>

@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Button, CheckBox, Input, Tabs } from "@alx-home/Utils";
+import { Button, CheckBox, Input, Scroll, Tabs } from "@alx-home/Utils";
 import { ReactElement, useEffect, useMemo, useState, useRef, memo } from 'react';
 
 import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
@@ -493,8 +493,10 @@ export const NavLogPage = memo(function NavLogPage() {
             <div className="">{simDate.toLocaleTimeString("en-US", { timeZone: "UTC" })}</div>
           </div>
           <div className='flex flex-col overflow-hidden grow m-4 mt-5 mb-0 h-full'>
-            <div className="pl-4">
-              <Tabs tabs={tabsArray} activeTab={tab} names={tabNames} switchTab={setTab} className="hidden" />
+            <div className="pl-4 min-w-0 shrink-0">
+              <Scroll className="[&>div]:shrink-0 [&_button]:shrink-0 [&_button]:whitespace-nowrap">
+                <Tabs tabs={tabsArray} activeTab={tab} names={tabNames} switchTab={setTab} className="hidden" />
+              </Scroll>
             </div>
             <div className='relative grow overflow-hidden h-full hi'>
               {tabElems}
