@@ -48,7 +48,7 @@ if(BUILD_TESTING)
    add_subdirectory(tests)
    add_custom_target(vfrnav_tests DEPENDS
       tablet_fleet_test tablet_rig_test tablet_compiled_rig_test
-      tablet_templates_test tablet_vfs_test vfrnav_js_integration)
+      tablet_templates_test tablet_vfs_test vfrnav_js_integration efb_connections_test)
 endif()
 
 add_custom_target(init_submodules

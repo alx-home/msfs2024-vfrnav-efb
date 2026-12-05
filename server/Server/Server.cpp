@@ -133,9 +133,10 @@ Server::CloseSockets() {
    std::condition_variable cv{};
    bool                    done  = false;
    auto const              clear = [this, &mutex, &cv, &done]() {
-      if (efb_socket_) {
-         efb_socket_->Stop();
-         efb_socket_ = nullptr;
+      auto const efb_sockets = efb_sockets_.Sockets();
+      for (auto const& connection : efb_sockets) {
+         connection.socket_->Stop();
+         efb_sockets_.Remove(connection.id_);
       }
 
       for (auto const& socket : web_sockets_) {
@@ -206,7 +207,7 @@ Server::Server(Main& main)
 
                ScopeExit verify_shutdown{[this] {
                   (void)this;
-                  assert(!efb_socket_);
+                  assert(efb_sockets_.Empty());
                   assert(web_sockets_.empty());
                }};
 
@@ -870,8 +871,6 @@ Server::HandleWatchLang(std::size_t id, ws::Message&& message) {
 
 bool
 Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
-   auto const efb_socket = efb_socket_;
-
    if (std::holds_alternative<ws::msg::fuel::Presets>(message)) {
       HandleFuelPresets(id, std::move(message));
    } else if (std::holds_alternative<ws::msg::fuel::Curves>(message)) {
@@ -894,25 +893,24 @@ Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
       HandleGetLang(id, std::move(message));
    } else if (std::holds_alternative<ws::msg::lang::WatchLang>(message)) {
       HandleWatchLang(id, std::move(message));
-   } else if (efb_socket) {
+   } else {
       try {
-         Dispatch([efb_socket, id, message = std::move(message)]() mutable {
-            efb_socket->VDispatchMessage(id, std::move(message));
+         Dispatch([this, id, message = std::move(message)]() mutable {
+            if (!efb_sockets_.Empty()) {
+               efb_sockets_.Send(id, std::move(message));
+            } else if (std::holds_alternative<ws::msg::GetFacilities>(message)) {
+               if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
+                  // Replay the requested area when an EFB connects.
+                  auto const& facilities = std::get<ws::msg::GetFacilities>(message);
+                  it->second.lat_ = facilities.lat_;
+                  it->second.lon_ = facilities.lon_;
+               }
+            }
          });
       } catch (QueueStopped const&) {
          std::cerr << "Failed to dispatch message to EFB WebSocket" << std::endl;
          return false;
       }
-   } else if (std::holds_alternative<ws::msg::GetFacilities>(message)) {
-      Dispatch([this, id, message = std::move(message)]() {
-         if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
-            // Cache latitude and longitude to send GetFacilities later when the server becomes
-            // available
-            auto const& facilities = std::get<ws::msg::GetFacilities>(message);
-            it->second.lat_        = facilities.lat_;
-            it->second.lon_        = facilities.lon_;
-         }
-      });
    }
 
    return false;
@@ -924,8 +922,8 @@ Server::SetMessageHandler(std::size_t id, MessageHandler&& message_handler) {
       auto const [handler, _] = message_handlers_.emplace(id, std::move(message_handler));
       assert(_);
 
-      auto const efb_socket = efb_socket_;
-      if (efb_socket) {
+      auto const efb_socket = efb_sockets_.Primary();
+      if (efb_socket && !efb_sockets_.Contains(id)) {
          efb_socket->VSendMessage(id, ws::msg::GetRecords{});
          efb_socket->VSendMessage(
            id, ws::msg::GetFacilities{.lat_ = handler->second.lat_, .lon_ = handler->second.lon_}
@@ -938,6 +936,7 @@ void
 Server::UnsetMessageHandler(std::size_t id) {
    try {
       Dispatch([this, id]() {
+         efb_sockets_.RemoveRequester(id);
          auto const _ = message_handlers_.erase(id);
          assert(_ == 1);
       });

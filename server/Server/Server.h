@@ -18,6 +18,7 @@
 #include "Registry/Registry.h"
 #include "Server/WebSockets/Messages/Messages.h"
 #include "WebSockets/Messages/Fuel.h"
+#include "WebSockets/EFBConnections.h"
 #include "Window/template/Window.h"
 
 #include <utils/MessageQueue.h>
@@ -155,7 +156,7 @@ struct Server : public MessageQueue<true> {
    class WebWebSocket;
 
    std::unordered_map<std::size_t, MessageHandler> message_handlers_{};
-   std::shared_ptr<EFBWebSocket>                   efb_socket_{nullptr};
+   EFBConnections<EFBWebSocket>                   efb_sockets_{};
    std::vector<std::shared_ptr<EFBWebSocket>>      web_sockets_{};
 
    std::unordered_map<std::string, ws::msg::fuel::Curves> fuel_presets_{};

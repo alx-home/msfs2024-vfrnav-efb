@@ -100,16 +100,10 @@ Server::WebSocket::OnRead(error_code ec, size_t n) {
             if (*hello_world.type_ == "EFB") {
                auto& server = self->server_;
 
-               // Close existing EFB connection if present before creating new one
-               if (server.efb_socket_) {
-                  std::cout << "Replacing existing EFB connection with new one" << std::endl;
-                  server.efb_socket_->Stop();
-                  server.efb_socket_ = nullptr;
-               }
-
-               server.efb_socket_ = std::make_shared<EFBWebSocket>(std::move(*self.get()), false);
-               self               = nullptr;
-               server.efb_socket_->Start();
+               auto const socket = std::make_shared<EFBWebSocket>(std::move(*self.get()), false);
+               server.efb_sockets_.Add(std::bit_cast<std::size_t>(socket.get()), socket);
+               self = nullptr;
+               socket->Start();
             } else {
                assert(*hello_world.type_ == "Web");
                auto const socket = self->server_.web_sockets_.emplace_back(

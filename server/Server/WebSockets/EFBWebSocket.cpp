@@ -56,11 +56,11 @@ Server::EFBWebSocket::~EFBWebSocket() {
       // EFB MSFS App Closed - Notify server state
 
       server_.Dispatch([&server = server_, my_id = my_id_]() {
-         server.efb_connected_ = false;
-         server.UnsetMessageHandler(0);
+         server.UnsetMessageHandler(my_id);
+         server.efb_connected_ = !server.efb_sockets_.Empty();
 
          for (auto const& [id, handler] : server.message_handlers_) {
-            handler(my_id, ws::msg::EFBState{.state_ = false});
+            handler(my_id, ws::msg::EFBState{.state_ = server.efb_connected_});
          }
       });
 
@@ -120,8 +120,10 @@ Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
          });
       } else {
          try {
-            auto const message_str =
-              js::Stringify(ws::Proxy{.id_ = id, .content_ = std::move(message)});
+            auto const message_str = js::Stringify(ws::Proxy{
+              .id_ = !web_browser_ && id == my_id_ ? 0 : id,
+              .content_ = std::move(message)
+            });
 
             ws_.text(true);
             ws_.write(net::buffer(message_str));
@@ -163,7 +165,7 @@ Server::EFBWebSocket::Start() noexcept(false) {
       return;
    }
 
-   my_id_ = web_browser_ ? std::bit_cast<std::size_t>(this) : 0;
+   my_id_ = std::bit_cast<std::size_t>(this);
 
    server_.Dispatch([self = shared_from_this()]() {
       self->VSendMessage(1, ws::msg::HelloWorld{.type_ = "Server"});
@@ -248,8 +250,7 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
 
             assert(false);
          } else {
-            assert(self->server_.efb_socket_ == self);
-            self->server_.efb_socket_ = nullptr;
+            self->server_.efb_sockets_.Remove(self->my_id_);
          }
       });
       return;
@@ -364,13 +365,28 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
          } else {
             assert(message.id_ != 2);
 
-            if (message.id_ == 1) {
+            if (!web_browser_ && std::holds_alternative<ws::msg::PdfProcessed>(message.content_)) {
+               server_.Dispatch([&server = server_, my_id = my_id_,
+                                 token = std::get<ws::msg::PdfProcessed>(message.content_).id_]() {
+                  if (auto const requester = server.efb_sockets_.Processed(my_id, token)) {
+                     if (auto const handler = server.message_handlers_.find(*requester);
+                         handler != server.message_handlers_.end()) {
+                        handler->second(my_id, ws::msg::PdfProcessed{.id_ = *requester});
+                     }
+                  }
+               });
+            } else if (message.id_ == 0) {
+               server_.Dispatch([&server = server_, my_id = my_id_,
+                                 message = std::move(message)]() mutable {
+                  server.efb_sockets_.Send(my_id, std::move(message.content_));
+               });
+            } else if (message.id_ == 1) {
                // Broadcast
                server_.Dispatch(
                  [&server = server_, my_id = my_id_, message = std::move(message)]() {
                     for (auto const message_handler : server.message_handlers_) {
                        if (message_handler.first != my_id) {
-                          message_handler.second(my_id, std::move(message.content_));
+                          message_handler.second(my_id, message.content_);
                        }
                     }
                  }
