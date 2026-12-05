@@ -1,5 +1,17 @@
 include(FetchContent)
 
+if(BUILD_TESTING)
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.5.2
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(Catch2)
+    list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
+    include(Catch)
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/modules")
 
 find_package(MSFS_SDK MODULE REQUIRED)
@@ -108,4 +120,7 @@ set(BOOST_ENABLE_CMAKE ON)
 set(BOOST_LIBRARIES iostreams uuid)
 
 # @TODO first configure failed...
+set(UPX_CONFIG_CMAKE_DISABLE_TEST ON)
+# UPX prefers its persisted option cache, even on subsequent reconfigurations.
+set(UPX_CACHE_VALUE_UPX_CONFIG_CMAKE_DISABLE_TEST ON)
 FetchContent_MakeAvailable(Boost upx build_tools cpp_utils windows promise json webview ts_utils)

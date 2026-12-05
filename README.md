@@ -81,6 +81,36 @@ to the Pages checkout.
 <br>
 <br>
 
+## Tests
+
+First-party tests use Catch2, with individual cases registered in CTest.
+Configure with `cmake -S . -B build -DBUILD_TESTING=ON`, build the test targets,
+then run `ctest --test-dir build --output-on-failure -R "^(tablet_.*_test|vfrnav_js_integration)::"`
+The filter excludes dependency tests.
+UPX dependency tests are disabled by the project's CMake configuration.
+The `vfrnav_tests` target builds all first-party tests and their prerequisites.
+Use `-DBUILD_TESTING=OFF` to omit first-party tests and the Catch2 dependency.
+
+VS Code uses TestMate C++ for all first-party tests. Workspace settings discover
+the six Catch2 executables from the active CMake build directory and group them
+by suite. Integration tests have separate top-level Website (help, VirusTotal)
+and App (aircraft, joystick, panel) folders. CMake's duplicate CTest explorer tree is disabled,
+but CTest remains available for command-line and CI runs.
+
+The native targets are `tablet_fleet_test`, `tablet_rig_test`,
+`tablet_compiled_rig_test`, `tablet_templates_test`, and `tablet_vfs_test`.
+The JavaScript integration target is `vfrnav_js_integration`.
+The fleet executable retains `--ini-only`, `--scan-standard`, `--scan-deep`,
+and `--sample-generate` diagnostic modes. Rig source generation retains its
+two positional arguments. Normal test runs use isolated temporary fixtures
+and do not change the simulator installation.
+
+JavaScript, TypeScript and WASM integration tests execute their production
+code under Node, with assertions and reporting owned by Catch2 rather than
+Node's test runner. The MSFS SDK and built WASM module are needed for the
+WASM integration cases; actual simulator and hardware behavior still require
+in-simulator validation.
+
 ## Credits / Crédits
 
 ### OpenLayers
