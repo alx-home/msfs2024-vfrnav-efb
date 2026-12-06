@@ -16,11 +16,132 @@
 #pragma once
 
 #include "State.h"
+#include <cstdint>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace tablet {
+
+/** JSON representation of an owned package file. */
+struct PackageFileJson {
+   std::string path_{};
+   std::string hash_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"path", &PackageFileJson::path_},
+     js::_{"hash", &PackageFileJson::hash_}
+   };
+};
+
+/** JSON representation of captured stock source data. */
+struct PackageSourceJson {
+   std::string path_{};
+   std::string origin_{};
+   std::string hash_{};
+   std::string text_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"path", &PackageSourceJson::path_},
+     js::_{"origin", &PackageSourceJson::origin_},
+     js::_{"hash", &PackageSourceJson::hash_},
+     js::_{"text", &PackageSourceJson::text_}
+   };
+};
+
+/** JSON ownership marker stored in each generated package. */
+struct PackageOwnerJson {
+   std::string                                   owner_{};
+   unsigned                                      schema_{};
+   std::string                                   package_{};
+   std::optional<std::string>                    container_{};
+   std::optional<std::string>                    efb_{};
+   std::vector<PackageFileJson>                  files_{};
+   std::optional<std::vector<PackageSourceJson>> source_files_{};
+   std::optional<std::vector<PackageFileJson>>   generator_files_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"owner", &PackageOwnerJson::owner_},
+     js::_{"schema", &PackageOwnerJson::schema_},
+     js::_{"package", &PackageOwnerJson::package_},
+     js::_{"container", &PackageOwnerJson::container_},
+     js::_{"efb", &PackageOwnerJson::efb_},
+     js::_{"files", &PackageOwnerJson::files_},
+     js::_{"sourceFiles", &PackageOwnerJson::source_files_},
+     js::_{"generatorFiles", &PackageOwnerJson::generator_files_}
+   };
+};
+
+/** JSON representation of a package layout entry. */
+struct PackageLayoutItemJson {
+   std::string   path_{};
+   std::uint64_t size_{};
+   std::uint64_t date_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"path", &PackageLayoutItemJson::path_},
+     js::_{"size", &PackageLayoutItemJson::size_},
+     js::_{"date", &PackageLayoutItemJson::date_}
+   };
+};
+
+/** JSON representation of a generated package layout. */
+struct PackageLayoutJson {
+   std::vector<PackageLayoutItemJson> content_{};
+
+   static constexpr js::Proto PROTOTYPE{js::_{"content", &PackageLayoutJson::content_}};
+};
+
+/** JSON representation of the package manifest emitted by the fleet generator. */
+struct PackageManifestJson {
+   struct NeutralReleaseNotes {
+      std::string last_update_{};
+      std::string older_history_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"LastUpdate", &NeutralReleaseNotes::last_update_},
+        js::_{"OlderHistory", &NeutralReleaseNotes::older_history_}
+      };
+   };
+   struct ReleaseNotes {
+      NeutralReleaseNotes neutral_{};
+
+      static constexpr js::Proto PROTOTYPE{js::_{"neutral", &ReleaseNotes::neutral_}};
+   };
+
+   std::vector<std::string> dependencies_{};
+   std::string              content_type_{};
+   std::string              title_{};
+   std::string              manufacturer_{};
+   std::string              creator_{};
+   std::string              package_version_{};
+   std::string              minimum_game_version_{};
+   std::string              minimum_compatibility_version_{};
+   std::string              export_type_{};
+   std::string              builder_{};
+   std::string              package_order_hint_{};
+   ReleaseNotes             release_notes_{};
+   std::string              total_package_size_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"dependencies", &PackageManifestJson::dependencies_},
+     js::_{"content_type", &PackageManifestJson::content_type_},
+     js::_{"title", &PackageManifestJson::title_},
+     js::_{"manufacturer", &PackageManifestJson::manufacturer_},
+     js::_{"creator", &PackageManifestJson::creator_},
+     js::_{"package_version", &PackageManifestJson::package_version_},
+     js::_{"minimum_game_version", &PackageManifestJson::minimum_game_version_},
+     js::_{"minimum_compatibility_version", &PackageManifestJson::minimum_compatibility_version_},
+     js::_{"export_type", &PackageManifestJson::export_type_},
+     js::_{"builder", &PackageManifestJson::builder_},
+     js::_{"package_order_hint", &PackageManifestJson::package_order_hint_},
+     js::_{"release_notes", &PackageManifestJson::release_notes_},
+     js::_{"total_package_size", &PackageManifestJson::total_package_size_}
+   };
+};
+
 /** @brief Read, verify, and generate managed overlay package metadata and resources. */
 class Package {
 public:

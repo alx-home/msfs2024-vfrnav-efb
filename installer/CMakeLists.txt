@@ -36,7 +36,6 @@ target_link_libraries(installer PRIVATE
         vfrnav::common
         vfrnav::window
         Dwmapi
-        Boost::iostreams
 )
 
 set(MAJOR_VERSION 1)

@@ -61,7 +61,6 @@ DerivePointerAlignment: false
 ##ForEachMacros:
 ##  - foreach
 ##  - Q_FOREACH
-##  - BOOST_FOREACH
 IncludeBlocks: Regroup # requires clang-format 6
 IncludeCategories:
   - Regex: '^<.*\.h.*>'

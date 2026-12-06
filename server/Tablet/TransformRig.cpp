@@ -18,6 +18,7 @@
 #include "Rig/RigAssets.h"
 #include "Rig/RigModel.h"
 #include "Rig/RigText.h"
+#include <json/json.inl>
 
 namespace tablet {
 
@@ -44,7 +45,7 @@ TransformRig::Write(
    std::filesystem::create_directories(destination / "model");
 
    try {
-      RigText::Write(destination / "model" / "rig.gltf", boost::json::serialize(model.model_));
+      RigText::Write(destination / "model" / "rig.gltf", js::Stringify(model.model_));
       RigText::Write(
         destination / "model" / "rig.bin", std::string{model.bytes_.begin(), model.bytes_.end()}
       );

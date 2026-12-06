@@ -15,12 +15,12 @@
 
 #include "../Tablet/Fleet.h"
 #include "../Tablet/Fleet/Ini.h"
+#include "../Tablet/Fleet/Package.h"
 
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <json/json.inl>
-#include <boost/json.hpp>
 #include <promise/Pool.h>
 #include <windows.h>
 #include <algorithm>
@@ -210,16 +210,13 @@ PlacementTests(fs::path const& root) {
    old_text.replace(start, old_text.find('\n', start) - start, "attach_offset = 0, 0, 0\r");
    Write(output, old_text);
    auto marker{package / "alexhome-efb-owner.json"};
-   auto owner{boost::json::parse(Read(marker)).as_object()};
-   for (auto& entry : owner.at("files").as_array()) {
-      if (
-        entry.as_object().at("path").as_string()
-        == output.lexically_relative(package).generic_string()
-      ) {
-         entry.as_object().at("hash") = tablet::FileSystem::Hash(old_text);
+   auto owner{js::Parse<tablet::PackageOwnerJson>(Read(marker))};
+   for (auto& entry : owner.files_) {
+      if (entry.path_ == output.lexically_relative(package).generic_string()) {
+         entry.hash_ = tablet::FileSystem::Hash(old_text);
       }
    }
-   Write(marker, boost::json::serialize(owner));
+   Write(marker, js::Stringify(owner));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", {id}).generated_ == 1);
    REQUIRE(placement(
@@ -256,8 +253,8 @@ PresetNamesTests(fs::path const& root) {
    REQUIRE((scan.available_ == 1 && scan.aircraft_.front().name_ == "Oh6a"));
    REQUIRE(scan.aircraft_.front().preset_names_ == expected);
    REQUIRE(scan.aircraft_.front().preset_count_ == expected.size());
-   auto json{boost::json::parse(js::Stringify(scan))};
-   REQUIRE(json.at("aircraft").as_array().front().at("presetNames").as_array().size() == 3);
+   auto parsed{js::Parse<tablet::Report>(js::Stringify(scan))};
+   REQUIRE(parsed.aircraft_.front().preset_names_.size() == 3);
    REQUIRE(Manage(paths, "standard", "apply", {scan.aircraft_.front().id_}).generated_ == 1);
    auto inventory{Manage(paths, "standard", "installed")};
    REQUIRE(
@@ -815,16 +812,14 @@ TEST_CASE(
             "model/rig.bin"}) {
          REQUIRE((assets.contains(name) && !assets.at(name).empty()));
       }
-      auto manifest = boost::json::parse(Read(package.path() / "manifest.json")).as_object();
-      REQUIRE(manifest.at("dependencies").as_array().empty());
-      auto layout = boost::json::parse(Read(package.path() / "layout.json"))
-                      .as_object()
-                      .at("content")
-                      .as_array();
+      auto manifest = js::Parse<tablet::PackageManifestJson>(
+        Read(package.path() / "manifest.json")
+      );
+      REQUIRE(manifest.dependencies_.empty());
+      auto layout = js::Parse<tablet::PackageLayoutJson>(Read(package.path() / "layout.json"));
       std::map<std::string, std::size_t> listed;
-      for (auto const& entry : layout) {
-         auto const& item = entry.as_object();
-         auto        rel  = std::string{item.at("path").as_string()};
+      for (auto const& item : layout.content_) {
+         auto const& rel = item.path_;
          REQUIRE(++listed[rel] == 1);
          REQUIRE(
            (rel.starts_with("simattachments/alexhome/efb_tablet_" + package_id + "/")
@@ -843,7 +838,7 @@ TEST_CASE(
                );
             }
          }
-         REQUIRE(fs::file_size(package.path() / rel) == item.at("size").to_number<std::uint64_t>());
+         REQUIRE(fs::file_size(package.path() / rel) == item.size_);
          WIN32_FILE_ATTRIBUTE_DATA data{};
          REQUIRE(
            GetFileAttributesExW((package.path() / rel).c_str(), GetFileExInfoStandard, &data)
@@ -851,14 +846,16 @@ TEST_CASE(
          ULARGE_INTEGER ft{};
          ft.LowPart  = data.ftLastWriteTime.dwLowDateTime;
          ft.HighPart = data.ftLastWriteTime.dwHighDateTime;
-         REQUIRE(ft.QuadPart == item.at("date").to_number<std::uint64_t>());
+         REQUIRE(ft.QuadPart == item.date_);
       }
       auto files = Snapshot(package.path());
-      REQUIRE(files.size() == layout.size() + 3);
+      REQUIRE(files.size() == layout.content_.size() + 3);
       REQUIRE(files.contains("en-US.locPak"));
-      auto owner = boost::json::parse(Read(package.path() / "alexhome-efb-owner.json")).as_object();
-      REQUIRE((owner.at("schema").as_int64() == 3 && !owner.at("sourceFiles").as_array().empty()));
-      REQUIRE(owner.at("files").as_array().size() == files.size() - 1);
+      auto owner = js::Parse<tablet::PackageOwnerJson>(
+        Read(package.path() / "alexhome-efb-owner.json")
+      );
+      REQUIRE((owner.schema_ == 3 && owner.source_files_ && !owner.source_files_->empty()));
+      REQUIRE(owner.files_.size() == files.size() - 1);
       auto preset_path = "UpdateFrequencyPresets/VFRNAV_Tablet.xml";
       REQUIRE(listed.contains("updatefrequencypresets/vfrnav_tablet.xml"));
       REQUIRE(
@@ -868,7 +865,7 @@ TEST_CASE(
       );
       assets.emplace(preset_path, Read(package.path() / preset_path));
       assets.emplace("en-US.locPak", Read(package.path() / "en-US.locPak"));
-      REQUIRE(owner.at("generatorFiles").as_array().size() == assets.size());
+      REQUIRE(owner.generator_files_->size() == assets.size());
       for (auto const& [name, bytes] : assets) {
          auto path  = name == preset_path || name == "en-US.locPak"
                         ? name
@@ -879,24 +876,21 @@ TEST_CASE(
          });
          REQUIRE(listed.contains(lower));
          auto generator =
-           std::ranges::find_if(owner.at("generatorFiles").as_array(), [&](auto const& entry) {
-              return entry.as_object().at("path").as_string() == path;
+           std::ranges::find_if(*owner.generator_files_, [&](auto const& entry) {
+              return entry.path_ == path;
            });
-         auto owned = std::ranges::find_if(owner.at("files").as_array(), [&](auto const& entry) {
-            return entry.as_object().at("path").as_string() == path;
+         auto owned = std::ranges::find_if(owner.files_, [&](auto const& entry) {
+            return entry.path_ == path;
          });
          REQUIRE(
-           (generator != owner.at("generatorFiles").as_array().end()
-            && owned != owner.at("files").as_array().end())
+           (generator != owner.generator_files_->end() && owned != owner.files_.end())
          );
-         REQUIRE(generator->as_object().at("hash") == owned->as_object().at("hash"));
-         REQUIRE(!generator->as_object().at("hash").as_string().empty());
+         REQUIRE(generator->hash_ == owned->hash_);
+         REQUIRE(!generator->hash_.empty());
       }
-      for (auto const& entry : owner.at("sourceFiles").as_array()) {
-         REQUIRE(!entry.as_object().at("hash").as_string().empty());
-         REQUIRE(!entry.as_object().at("path").as_string().starts_with(
-           "SimAttachments/Alexhome/EFB_Tablet/"
-         ));
+      for (auto const& entry : *owner.source_files_) {
+         REQUIRE(!entry.hash_.empty());
+         REQUIRE(!entry.path_.starts_with("SimAttachments/Alexhome/EFB_Tablet/"));
       }
    }
    // A protected cfg becoming readable is a legitimate source change; refresh once before no-op
@@ -905,34 +899,34 @@ TEST_CASE(
    REQUIRE(refresh.generated_ == 1);
    auto no_op = Manage(paths, "standard", "apply", selected);
    REQUIRE((no_op.generated_ == 0 && !no_op.restart_required_));
-   auto old_generator =
-     boost::json::parse(Read(direct_package / "alexhome-efb-owner.json")).as_object();
-   old_generator.erase("generatorFiles");
-   Write(direct_package / "alexhome-efb-owner.json", boost::json::serialize(old_generator));
+   auto old_generator = js::Parse<tablet::PackageOwnerJson>(
+     Read(direct_package / "alexhome-efb-owner.json")
+   );
+   old_generator.generator_files_.reset();
+   Write(direct_package / "alexhome-efb-owner.json", js::Stringify(old_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
-   auto changed_generator =
-     boost::json::parse(Read(direct_package / "alexhome-efb-owner.json")).as_object();
-   changed_generator.at("generatorFiles").as_array().at(0).as_object().at("hash") =
-     "obsolete generator hash";
-   Write(direct_package / "alexhome-efb-owner.json", boost::json::serialize(changed_generator));
+   auto changed_generator = js::Parse<tablet::PackageOwnerJson>(
+     Read(direct_package / "alexhome-efb-owner.json")
+   );
+   changed_generator.generator_files_->at(0).hash_ = "obsolete generator hash";
+   Write(direct_package / "alexhome-efb-owner.json", js::Stringify(changed_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
    // Existing owned packages from the per-aircraft shortcut model must shed their profiles on
    // Apply.
-   auto old_marker =
-     boost::json::parse(Read(nested_package / "alexhome-efb-owner.json")).as_object();
-   auto const& old_file         = old_marker.at("files").as_array().at(0).as_object();
-   auto        old_hash         = std::string{old_file.at("hash").as_string()};
+   auto old_marker = js::Parse<tablet::PackageOwnerJson>(
+     Read(nested_package / "alexhome-efb-owner.json")
+   );
+   auto const& old_file         = old_marker.files_.at(0);
+   auto        old_hash         = old_file.hash_;
    auto        profile_relative = "SimObjects/Airplanes/NestedPlane/inputs/keyboard.xml";
    Write(
      nested_package / profile_relative,
-     Read(nested_package / fs::path{std::string{old_file.at("path").as_string()}})
+     Read(nested_package / fs::path{old_file.path_})
    );
-   old_marker.at("files").as_array().emplace_back(
-     boost::json::object{{"path", profile_relative}, {"hash", old_hash}}
-   );
-   Write(nested_package / "alexhome-efb-owner.json", boost::json::serialize(old_marker));
+   old_marker.files_.push_back({.path_ = profile_relative, .hash_ = old_hash});
+   Write(nested_package / "alexhome-efb-owner.json", js::Stringify(old_marker));
    auto old_scan = Manage(paths, "standard", "scan");
    REQUIRE(old_scan.outdated_ == 1);
    auto migrated = Manage(paths, "standard", "apply", selected);
@@ -1038,23 +1032,22 @@ TEST_CASE(
    auto foreign_scan = Manage(paths, "standard", "scan");
    REQUIRE(foreign_scan.foreign_ >= 1);
    auto legacy = paths.output_ / "alexhome-efb-tablet-core";
-   auto marker = boost::json::parse(Read(nested_package / "alexhome-efb-owner.json")).as_object();
-   auto const& first       = marker.at("files").as_array().at(0).as_object();
-   auto        legacy_hash = std::string{first.at("hash").as_string()};
+   auto marker = js::Parse<tablet::PackageOwnerJson>(
+     Read(nested_package / "alexhome-efb-owner.json")
+   );
+   auto const& first       = marker.files_.at(0);
+   auto        legacy_hash = first.hash_;
    Write(
-     legacy / "test.txt", Read(nested_package / fs::path{std::string{first.at("path").as_string()}})
+     legacy / "test.txt", Read(nested_package / fs::path{first.path_})
    );
    Write(
      legacy / "alexhome-efb-owner.json",
-     boost::json::serialize(
-       boost::json::object{
-         {"owner", "alexhome.efb-fleet"},
-         {"schema", 2},
-         {"package", "alexhome-efb-tablet-core"},
-         {"files",
-          boost::json::array{boost::json::object{{"path", "test.txt"}, {"hash", legacy_hash}}}}
-       }
-     )
+     js::Stringify(tablet::PackageOwnerJson{
+       .owner_ = "alexhome.efb-fleet",
+       .schema_ = 2,
+       .package_ = "alexhome-efb-tablet-core",
+       .files_ = {{.path_ = "test.txt", .hash_ = legacy_hash}}
+     })
    );
    auto final_remove = Manage(paths, "standard", "remove");
    REQUIRE((final_remove.removed_ == 3 && !fs::exists(legacy) && fs::exists(foreign)));

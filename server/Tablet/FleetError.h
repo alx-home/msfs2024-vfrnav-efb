@@ -17,14 +17,45 @@
 
 #include "VfsWatcher.h"
 
-#include <boost/json.hpp>
+#ifndef NOMINMAX
+#   define NOMINMAX
+#endif
+
+#include <json/json.inl>
 
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 
 namespace tablet {
+
+struct FleetDiagnostic {
+   std::optional<std::string> path_{};
+   std::optional<std::string> name_{};
+   std::optional<std::string> error_{};
+   std::string                code_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"path", &FleetDiagnostic::path_},
+     js::_{"name", &FleetDiagnostic::name_},
+     js::_{"error", &FleetDiagnostic::error_},
+     js::_{"code", &FleetDiagnostic::code_},
+   };
+};
+
+struct VfsStatusJson {
+   bool        available_{};
+   int         state_{};
+   std::string detail_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"available", &VfsStatusJson::available_},
+     js::_{"status", &VfsStatusJson::state_},
+     js::_{"detail", &VfsStatusJson::detail_},
+   };
+};
 
 class FleetError : public std::runtime_error {
 public:
@@ -240,33 +271,31 @@ public:
       , code_{code} {}
 
    FleetError(Code code, std::filesystem::path const& path)
-      : std::runtime_error(Format(code, {{"path", path.string()}}))
+      : std::runtime_error(Format(code, {.path_ = path.string()}))
       , code_{code}
       , path_{path} {}
 
    FleetError(Code code, std::filesystem::path const& path, std::string_view detail)
-      : std::runtime_error(Format(code, {{"path", path.string()}, {"error", detail}}))
+      : std::runtime_error(Format(code, {.path_ = path.string(), .error_ = std::string{detail}}))
       , code_{code}
       , path_{path} {}
 
    explicit FleetError(VfsStatus const& status)
       : std::runtime_error(
           "VFS_STATUS:"
-          + boost::json::serialize(
-            boost::json::object{
-              {"available", status.available_},
-              {"status", static_cast<int>(status.state_)},
-              {"detail", status.detail_}
-            }
-          )
+          + js::Stringify(VfsStatusJson{
+            .available_ = status.available_,
+            .state_     = static_cast<int>(status.state_),
+            .detail_    = status.detail_
+          })
         ) {}
 
    static FleetError WithName(Code code, std::string_view name) {
-      return FleetError{Format(code, {{"name", name}})};
+      return FleetError{Format(code, {.name_ = std::string{name}})};
    }
 
    static FleetError WithDetail(Code code, std::string_view detail) {
-      return FleetError{Format(code, {{"error", detail}})};
+      return FleetError{Format(code, {.error_ = std::string{detail}})};
    }
 
    [[nodiscard]] Code                         GetCode() const noexcept { return code_; }
@@ -279,9 +308,9 @@ private:
    explicit FleetError(std::string const& message)
       : std::runtime_error(message) {}
 
-   static std::string Format(Code code, boost::json::object payload) {
-      payload["code"] = ToKey(code);
-      return "FLEET_ERR:" + boost::json::serialize(payload);
+   static std::string Format(Code code, FleetDiagnostic payload) {
+      payload.code_ = ToKey(code);
+      return "FLEET_ERR:" + js::Stringify(payload);
    }
 };
 
@@ -345,25 +374,25 @@ public:
    static std::string Make(Code code) { return Format(code, {}); }
 
    static std::string Make(Code code, std::filesystem::path const& path) {
-      return Format(code, {{"path", path.string()}});
+      return Format(code, {.path_ = path.string()});
    }
 
    static std::string Make(Code code, std::filesystem::path const& path, std::string_view detail) {
-      return Format(code, {{"path", path.string()}, {"error", detail}});
+      return Format(code, {.path_ = path.string(), .error_ = std::string{detail}});
    }
 
    static std::string MakeWithName(Code code, std::string_view name, std::string_view detail = {}) {
-      boost::json::object payload{{"name", name}};
+      FleetDiagnostic payload{.name_ = std::string{name}};
       if (!detail.empty()) {
-         payload["error"] = detail;
+         payload.error_ = detail;
       }
       return Format(code, std::move(payload));
    }
 
 private:
-   static std::string Format(Code code, boost::json::object payload) {
-      payload["code"] = ToKey(code);
-      return "FLEET_MSG:" + boost::json::serialize(payload);
+   static std::string Format(Code code, FleetDiagnostic payload) {
+      payload.code_ = ToKey(code);
+      return "FLEET_MSG:" + js::Stringify(payload);
    }
 };
 

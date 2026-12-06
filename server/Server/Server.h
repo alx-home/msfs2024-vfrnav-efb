@@ -20,6 +20,11 @@
 #include "WebSockets/Messages/Fuel.h"
 #include "WebSockets/EFBConnections.h"
 #include "Window/template/Window.h"
+#include <promise-http/AsyncSocket.h>
+#include <promise-http/HttpRequestParser.h>
+#include <promise-http/SocketReadiness.h>
+#include <promise-http/SocketPlatform.h>
+#include <promise-http/WebSocketStream.h>
 
 #include <utils/MessageQueue.h>
 #include <utils/Pool.h>
@@ -33,22 +38,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
-
-#ifdef __clang__
-#   pragma clang diagnostic push
-#   pragma clang diagnostic ignored "-Weverything"
-#elif defined(_MSC_VER)
-#   pragma warning(push, 0)
-#endif
-#include <boost/beast.hpp>
-#include <boost/asio.hpp>
-#include <boost/beast/core/error.hpp>
-#include <boost/beast/http/string_body_fwd.hpp>
-#ifdef __clang__
-#   pragma clang diagnostic pop
-#elif defined(_MSC_VER)
-#   pragma warning(pop)
-#endif
+#include <deque>
 
 template <class TYPE>
 class Resolvers
@@ -120,11 +110,11 @@ struct Server : public MessageQueue<true> {
    void HandleGetLang(std::size_t id, ws::Message&& message);
    void HandleWatchLang(std::size_t id, ws::Message&& message);
 
-   using tcp         = boost::asio::ip::tcp;
-   using io_context  = boost::asio::io_context;
-   using boost_error = boost::system::error_code;
-
-   void Accept(const boost_error& error, tcp::socket socket);
+   /** @brief Adopt and begin parsing one accepted native TCP socket. */
+   void                                                  Accept(transport::NativeSocket socket);
+   [[nodiscard]] std::shared_ptr<transport::AsyncSocket> AdoptSocket(
+     transport::NativeSocket socket
+   );
 
    bool VDispatchMessage(std::size_t id, ws::Message&& message);
    void SetMessageHandler(std::size_t id, MessageHandler&&);
@@ -144,10 +134,26 @@ struct Server : public MessageQueue<true> {
    }()};
 
    struct Tcp {
-      Tcp(tcp::endpoint endpoint);
+      /** @brief Bind and listen on the configured IPv4 port. */
+      explicit Tcp(std::uint16_t port);
+      /** @brief Stop accepting and close the listener after its thread exits. */
+      ~Tcp();
+      /** @brief Start the native accept loop. */
+      void StartAccepting(Server& server);
+      /** @brief Request accept-loop shutdown and wake its poll. */
+      void StopAccepting();
+      /** @brief Join the accept loop after StopAccepting has been requested. */
+      void Wait();
 
-      io_context    ioc_{};
-      tcp::acceptor acceptor_;
+      Pool<true, 10>             io_pool_{"Server IO"};
+      transport::SocketReadiness readiness_{io_pool_};
+      transport::SocketPlatform  accept_platform_{};
+      transport::NativeSocket    listener_{transport::SocketPlatform::INVALID};
+      std::mutex                 connections_mutex_{};
+      std::vector<std::weak_ptr<transport::AsyncSocket>> connections_{};
+      std::atomic<bool>                                  stopping_{};
+      std::mutex                                         accept_thread_mutex_{};
+      std::jthread                                       accept_thread_{};
    };
    std::unique_ptr<Tcp> tcp_{};
 
@@ -156,7 +162,7 @@ struct Server : public MessageQueue<true> {
    class WebWebSocket;
 
    std::unordered_map<std::size_t, MessageHandler> message_handlers_{};
-   EFBConnections<EFBWebSocket>                   efb_sockets_{};
+   EFBConnections<EFBWebSocket>                    efb_sockets_{};
    std::vector<std::shared_ptr<EFBWebSocket>>      web_sockets_{};
 
    std::unordered_map<std::string, ws::msg::fuel::Curves> fuel_presets_{};
@@ -173,35 +179,30 @@ struct Server : public MessageQueue<true> {
 class Server::WebSocket : public std::enable_shared_from_this<WebSocket> {
 public:
    WebSocket(
-     Server&                                                      server,
-     boost::beast::http::request<boost::beast::http::string_body> request,
-     tcp::socket                                                  socket
+     Server&                                 server,
+     transport::HttpRequest                  request,
+     std::shared_ptr<transport::AsyncSocket> socket
    );
    ~WebSocket();
 
    void Start();
-   void Run();
 
 private:
-   void OnAccept(boost::beast::error_code);
-   void Read();
-   void OnRead(boost::beast::error_code ec, size_t n);
-   void OnWrite(boost::beast::error_code ec, size_t n);
+   static Promise<void> Run(std::shared_ptr<WebSocket> self);
+   void                 Promote(std::shared_ptr<transport::WebSocketStream> stream, bool browser);
 
-   Server&                                                      server_;
-   boost::beast::http::request<boost::beast::http::string_body> request_;
-   boost::beast::websocket::stream<tcp::socket>                 ws_;
-   boost::beast::flat_buffer                                    buffer_;
-   tcp::endpoint peer_{ws_.next_layer().remote_endpoint()};
-   std::string   response_{};
-   bool          moved_{false};
-
-   friend class Server::EFBWebSocket;
+   Server&                                 server_;
+   transport::HttpRequest                  request_;
+   std::shared_ptr<transport::AsyncSocket> socket_;
 };
 
 class Server::EFBWebSocket : public std::enable_shared_from_this<EFBWebSocket> {
 public:
-   EFBWebSocket(Server::WebSocket&& socket, bool web_browser);
+   EFBWebSocket(
+     Server&                                 server,
+     std::shared_ptr<transport::WebSocketStream> stream,
+     bool                                    web_browser
+   );
    ~EFBWebSocket();
 
    void Start() noexcept(false);
@@ -211,23 +212,26 @@ public:
    void VSendMessage(std::size_t id, ws::Message&& message);
 
 private:
-   void Read();
-   void OnRead(boost::beast::error_code ec, size_t n);
-   void OnWrite(boost::beast::error_code ec, size_t n);
+   static Promise<void> ReadLoop(std::shared_ptr<EFBWebSocket> self);
+   static Promise<void> SendFile(
+     std::shared_ptr<EFBWebSocket> self,
+     std::size_t                   requester,
+     std::size_t                   file_id,
+     std::string                   file_data
+   );
+   void OnMessage(std::string data);
+   /** @brief Serialize and enqueue one application message, resolving after socket write. */
+   WPromise<void> QueueMessage(std::size_t id, ws::Message&& message);
+   /** @brief Log an asynchronous send failure and stop this connection. */
+   void HandleSendFailure(std::exception_ptr error);
 
    Server&     server_;
    bool        web_browser_{};
    std::size_t my_id_{1};
 
-   boost::beast::flat_buffer                    buffer_;
-   tcp::endpoint                                peer_;
-   boost::beast::websocket::stream<tcp::socket> ws_;
+   std::shared_ptr<transport::WebSocketStream> stream_;
 
    Pool<true, 10> poll_{"ServPoll"};
-
-   std::shared_mutex           mutex_{};
-   std::condition_variable_any cv_{};
-   std::atomic<std::size_t>    promises_{};
 
    std::jthread thread_;
 };

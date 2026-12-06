@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright © 2026 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -17,114 +17,73 @@
 #include "../Server.h"
 
 #include <iostream>
-#include <memory>
-
-using namespace boost::beast;
 
 Server::WebSocket::WebSocket(
-  Server&                          server,
-  http::request<http::string_body> request,
-  tcp::socket                      socket
+  Server&                                 server,
+  transport::HttpRequest                  request,
+  std::shared_ptr<transport::AsyncSocket> socket
 )
    : server_(server)
    , request_(std::move(request))
-   , ws_(std::move(socket)) {}
+   , socket_(std::move(socket)) {}
 
 void
 Server::WebSocket::Start() {
-   net::dispatch(ws_.get_executor(), bind_front_handler(&WebSocket::Run, shared_from_this()));
+   WPromise task{[self = shared_from_this()] { return Run(std::move(self)); }};
+   std::move(task).Detach();
+}
+
+Promise<void>
+Server::WebSocket::Run(std::shared_ptr<WebSocket> self) {
+   try {
+      if (!self->server_.want_run_) {
+         self->socket_->Stop();
+         co_return;
+      }
+
+      auto stream =
+        co_await transport::WebSocketStream::Accept(self->socket_, std::move(self->request_));
+      if (auto data = co_await stream->Read()) {
+         auto message = js::Parse<ws::Message>(*data);
+         auto hello   = std::get_if<ws::msg::HelloWorld>(&message);
+         if (!hello) {
+            throw std::runtime_error("Unexpected message before WebSocket identification");
+         }
+
+         if (*hello->type_ != "EFB" && *hello->type_ != "Web") {
+            throw std::runtime_error("Unknown WebSocket client type");
+         }
+
+         self->Promote(std::move(stream), *hello->type_ == "Web");
+         self->socket_.reset();
+         co_return;
+      }
+   } catch (std::exception const& error) {
+      std::cerr << "WebSocket handshake/read error: " << error.what() << std::endl;
+   }
+
+   self->socket_->Stop();
 }
 
 void
-Server::WebSocket::Run() {
-   if (!server_.want_run_) {
-      return;
-   }
+Server::WebSocket::Promote(std::shared_ptr<transport::WebSocketStream> stream, bool browser) {
+   (void)server_.Dispatch(
+     [self = shared_from_this(), stream = std::move(stream), browser]() mutable {
+        auto socket = std::make_shared<EFBWebSocket>(self->server_, std::move(stream), browser);
 
-   ws_.set_option(websocket::stream_base::timeout::suggested(role_type::server));
-   ws_.set_option(websocket::stream_base::decorator([](websocket::response_type& res) {
-      res.set(
-        http::field::server, std::string(BOOST_BEAST_VERSION_STRING) + " websocket-server-async"
-      );
-   }));
+        if (browser) {
+           self->server_.web_sockets_.push_back(socket);
+        } else {
+           self->server_.efb_sockets_.Add(std::bit_cast<std::size_t>(socket.get()), socket);
+        }
 
-   ws_.async_accept(
-     std::move(request_), bind_front_handler(&WebSocket::OnAccept, shared_from_this())
+        socket->Start();
+     }
    );
 }
 
 Server::WebSocket::~WebSocket() {
-   if (!moved_) {
-      std::cout << "Session " << peer_ << " closed" << std::endl;
-   }
-}
-
-void
-Server::WebSocket::OnAccept(error_code ec) {
-   std::cout << "Accept: " << ec.message() << " for " << peer_ << std::endl;
-   if (!ec) {
-      Read();
-   }
-}
-
-void
-Server::WebSocket::Read() {
-   if (server_.want_run_) {
-      ws_.async_read(buffer_, bind_front_handler(&WebSocket::OnRead, shared_from_this()));
-   }
-}
-
-void
-Server::WebSocket::OnRead(error_code ec, size_t n) {
-   if (ec) {
-      if (ec == websocket::error::closed) {
-         return;
-      }
-
-      std::cerr << "Read error: " << ec.message() << std::endl;
-      return;
-   }
-
-   auto        it = buffers_begin(buffer_.data());
-   std::string data{it, it + n};
-   buffer_.consume(n);
-
-   try {
-      auto message = js::Parse<ws::Message>(data);
-
-      if (std::holds_alternative<ws::msg::HelloWorld>(message)) {
-         (void)server_.Dispatch([self    = shared_from_this(),
-                                 message = std::move(message)]() mutable constexpr {
-            auto const& hello_world = std::get<ws::msg::HelloWorld>(message);
-
-            if (*hello_world.type_ == "EFB") {
-               auto& server = self->server_;
-
-               auto const socket = std::make_shared<EFBWebSocket>(std::move(*self.get()), false);
-               server.efb_sockets_.Add(std::bit_cast<std::size_t>(socket.get()), socket);
-               self = nullptr;
-               socket->Start();
-            } else {
-               assert(*hello_world.type_ == "Web");
-               auto const socket = self->server_.web_sockets_.emplace_back(
-                 std::make_shared<EFBWebSocket>(std::move(*self.get()), true)
-               );
-
-               self = nullptr;
-               socket->Start();
-            }
-         });
-      } else {
-         std::cerr << "Unexpected message for peer " << peer_ << std::endl;
-      }
-   } catch (std::exception const& e) {
-      std::cerr << "Exception occurred for peer " << peer_ << " " << e.what() << std::endl;
-   }
-}
-
-void
-Server::WebSocket::OnWrite(error_code ec, size_t) {
-   if (!ec) {
-      Read();
+   if (socket_) {
+      socket_->Stop();
    }
 }

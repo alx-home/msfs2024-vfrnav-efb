@@ -12,6 +12,12 @@ if(WATCH_MODE)
 endif()
 
 if(BUILD_TESTING)
+    add_executable(http_session_test tests/HttpSessionTest.cpp Server/HttpSession.cpp)
+    target_compile_features(http_session_test PRIVATE cxx_std_23)
+    target_link_libraries(http_session_test PRIVATE alx-home::promise-http alx-home::windows Catch2::Catch2WithMain)
+    target_include_directories(http_session_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    catch_discover_tests(http_session_test TEST_PREFIX "http_session_test::")
+
     add_executable(efb_connections_test tests/EFBConnectionsTest.cpp)
     target_compile_features(efb_connections_test PRIVATE cxx_std_23)
     target_link_libraries(efb_connections_test PRIVATE
@@ -31,6 +37,8 @@ set(SOURCES
     Window/template/Window.cpp
 
     Server/Server.cpp
+    Server/HttpConnection.cpp
+    Server/HttpSession.cpp
 
     Server/WebSockets/EFBWebSocket.cpp
     Server/WebSockets/WebSocket.cpp
@@ -68,11 +76,7 @@ target_link_libraries(server
         msfs_sdk
         Dwmapi
         Bcrypt
-        Boost::json
-        Boost::asio
-        Boost::uuid
-        boost_beast
-        boost_url
+        alx-home::promise-http
         tablet_fleet
         tablet_rig
         tablet_vfs

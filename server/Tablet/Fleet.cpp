@@ -23,7 +23,6 @@
 #include "Fleet/Transaction.h"
 #include <Utils/FindMSFS.h>
 #include <json/json.inl>
-#include <boost/json.hpp>
 #include <algorithm>
 #include <exception>
 #include <map>
@@ -362,20 +361,16 @@ Fleet::ManageJsonTask(
   std::string action,
   std::string selectionJson
 ) {
-   auto value{boost::json::parse(selectionJson)};
-
-   if (!value.is_array()) {
+   auto const first = selectionJson.find_first_not_of(" \t\r\n");
+   if (first == std::string::npos || selectionJson[first] != '[') {
       throw FleetError(FleetError::Code::SELECTION_NOT_ARRAY);
    }
 
-   std::vector<std::string> selection{};
-
-   for (auto const& item : value.as_array()) {
-      if (!item.is_string()) {
-         throw FleetError(FleetError::Code::SELECTION_IDS_NOT_STRINGS);
-      }
-
-      selection.emplace_back(item.as_string());
+   std::vector<std::string> selection;
+   try {
+      selection = js::Parse<std::vector<std::string>>(selectionJson);
+   } catch (js::ParsingError const&) {
+      throw FleetError(FleetError::Code::SELECTION_IDS_NOT_STRINGS);
    }
 
    co_return js::Stringify(

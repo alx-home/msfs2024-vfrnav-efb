@@ -1,6 +1,6 @@
 add_executable(tablet_fleet_rig_sources EXCLUDE_FROM_ALL ../../tests/BuildFleetRig.cpp)
 
-target_link_libraries(tablet_fleet_rig_sources PRIVATE tablet_rig Bcrypt Boost::json)
+target_link_libraries(tablet_fleet_rig_sources PRIVATE tablet_rig Bcrypt)
 
 target_compile_features(tablet_fleet_rig_sources PRIVATE cxx_std_23)
 target_compile_definitions(tablet_fleet_rig_sources PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
@@ -83,18 +83,18 @@ if(BUILD_TESTING)
 
     add_executable(tablet_rig_test ../../tests/TransformRigTest.cpp)
     target_compile_features(tablet_rig_test PRIVATE cxx_std_23)
-    target_link_libraries(tablet_rig_test PRIVATE tablet_rig Boost::json Catch2::Catch2)
+    target_link_libraries(tablet_rig_test PRIVATE tablet_rig Catch2::Catch2)
 
     add_executable(tablet_fleet_test
         ../../tests/TabletFleetTest.cpp "${TABLET_RIG_RC}")
     target_compile_features(tablet_fleet_test PRIVATE cxx_std_23)
     target_compile_definitions(tablet_fleet_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(tablet_fleet_test PRIVATE tablet_fleet Boost::json Catch2::Catch2)
+    target_link_libraries(tablet_fleet_test PRIVATE tablet_fleet Catch2::Catch2)
     add_dependencies(tablet_fleet_test tablet_compiled_rig)
 
     add_executable(tablet_templates_test ../../tests/TabletTemplatesTest.cpp)
     target_compile_features(tablet_templates_test PRIVATE cxx_std_23)
-    target_link_libraries(tablet_templates_test PRIVATE tablet_templates Boost::json Catch2::Catch2WithMain)
+    target_link_libraries(tablet_templates_test PRIVATE tablet_templates Catch2::Catch2WithMain)
 
     add_executable(tablet_vfs_test ../../tests/VfsWatcherTest.cpp)
     target_compile_features(tablet_vfs_test PRIVATE cxx_std_23)
