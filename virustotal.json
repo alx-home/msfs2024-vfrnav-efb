@@ -1,9 +1,9 @@
 {
-  "checkedAt": "2026-12-06T19:36:12.052Z",
+  "checkedAt": "2026-12-06T20:09:27.832Z",
   "files": {
-    "c385a77f5fc1bb508f996806552526b6c3d323a83199e47412be4257eeda953c": {
-      "analyzedAt": "2026-12-06T18:59:45.000Z",
-      "score": "2 / 69",
+    "b01203571591f15fdc88eb57f87c05c55be8921d85799b8abe344acf11ba3093": {
+      "analyzedAt": "2026-12-06T20:03:18.000Z",
+      "score": "2 / 68",
       "vendors": [
         {
           "name": "APEX",
@@ -13,18 +13,18 @@
         {
           "name": "Bkav",
           "category": "malicious",
-          "label": "W32.Malware.757EF700"
+          "label": "W32.Malware.283A48CD"
         }
       ]
     },
-    "7eea438e4dc8d4c37b4f747257a8321657743e862bb121bb1c4516e66f219dfe": {
-      "analyzedAt": "2026-12-06T18:59:51.000Z",
+    "2ccb783534edfa1b1677bcadda1fb09f0ec98cade4d591d2b01067488c3a688c": {
+      "analyzedAt": "2026-12-06T20:05:14.000Z",
       "score": "0 / 69",
       "vendors": []
     },
-    "bcf920b836c48be86f046cb5b27268668fd5840d195baa8a8063e8e7be53d6f1": {
-      "analyzedAt": "2026-12-06T19:02:54.000Z",
-      "score": "0 / 65",
+    "f5cab5c1de1fad249419a1bc3f3c27c4e72be5d8b9d8f4515c84ede6a806025c": {
+      "analyzedAt": "2026-12-06T20:04:57.000Z",
+      "score": "0 / 54",
       "vendors": []
     },
     "7b18bbb4ff34bf8bdfd2b5e09ba42a390d4ebaa1ec0c289cbd6a26e6e69aa7f3": {
