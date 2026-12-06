@@ -16,8 +16,8 @@ export const notificationText = {
       action: "Take the survey"
     },
     version: {
-      title: "What's new in 1.5.0",
-      details: "Explore the changes"
+      title: "New updates to version 1.5.0",
+      details: "See the updated release notes"
     }
   },
   fr: {
@@ -28,8 +28,8 @@ export const notificationText = {
       action: "Donner mon avis"
     },
     version: {
-      title: "Les nouveautés de la version 1.5.0",
-      details: "Découvrir les nouveautés"
+      title: "Nouveautés ajoutées à la version 1.5.0",
+      details: "Voir les notes de version mises à jour"
     }
   },
   de: {
@@ -40,8 +40,8 @@ export const notificationText = {
       action: "An der Umfrage teilnehmen"
     },
     version: {
-      title: "Neu in Version 1.5.0",
-      details: "Die Neuerungen entdecken"
+      title: "Neue Ergänzungen zu Version 1.5.0",
+      details: "Aktualisierte Versionshinweise ansehen"
     }
   },
   es: {
@@ -52,8 +52,8 @@ export const notificationText = {
       action: "Responder a la encuesta"
     },
     version: {
-      title: "Novedades de la versión 1.5.0",
-      details: "Descubrir los cambios"
+      title: "Novedades añadidas a la versión 1.5.0",
+      details: "Ver las notas de versión actualizadas"
     }
   },
   it: {
@@ -64,8 +64,8 @@ export const notificationText = {
       action: "Rispondi al sondaggio"
     },
     version: {
-      title: "Le novità della versione 1.5.0",
-      details: "Scopri le novità"
+      title: "Novità aggiunte alla versione 1.5.0",
+      details: "Vedi le note di rilascio aggiornate"
     }
   },
   ja: {
@@ -76,8 +76,8 @@ export const notificationText = {
       action: "アンケートに回答する"
     },
     version: {
-      title: "バージョン1.5.0の新機能",
-      details: "変更内容を見る"
+      title: "バージョン1.5.0に新しい変更を追加",
+      details: "更新されたリリースノートを見る"
     }
   },
   nl: {
@@ -88,8 +88,8 @@ export const notificationText = {
       action: "Vul de enquête in"
     },
     version: {
-      title: "Nieuw in versie 1.5.0",
-      details: "Ontdek de veranderingen"
+      title: "Nieuwe aanvullingen op versie 1.5.0",
+      details: "Bekijk de bijgewerkte release-opmerkingen"
     }
   },
   pl: {
@@ -100,8 +100,8 @@ export const notificationText = {
       action: "Wypełnij ankietę"
     },
     version: {
-      title: "Nowości w wersji 1.5.0",
-      details: "Poznaj zmiany"
+      title: "Nowe zmiany w wersji 1.5.0",
+      details: "Zobacz zaktualizowane informacje o wydaniu"
     }
   },
   pt: {
@@ -112,8 +112,8 @@ export const notificationText = {
       action: "Responder ao inquérito"
     },
     version: {
-      title: "Novidades da versão 1.5.0",
-      details: "Descobrir as novidades"
+      title: "Novidades adicionadas à versão 1.5.0",
+      details: "Ver as notas de versão atualizadas"
     }
   },
   "pt-BR": {
@@ -124,8 +124,8 @@ export const notificationText = {
       action: "Responder à pesquisa"
     },
     version: {
-      title: "Novidades da versão 1.5.0",
-      details: "Conheça as novidades"
+      title: "Novidades adicionadas à versão 1.5.0",
+      details: "Ver as notas de versão atualizadas"
     }
   },
   ru: {
@@ -136,8 +136,8 @@ export const notificationText = {
       action: "Пройти опрос"
     },
     version: {
-      title: "Что нового в версии 1.5.0",
-      details: "Посмотреть изменения"
+      title: "Новые дополнения к версии 1.5.0",
+      details: "Посмотреть обновлённые примечания к выпуску"
     }
   },
   sv: {
@@ -148,8 +148,8 @@ export const notificationText = {
       action: "Svara på enkäten"
     },
     version: {
-      title: "Nytt i version 1.5.0",
-      details: "Upptäck ändringarna"
+      title: "Nya tillägg i version 1.5.0",
+      details: "Visa de uppdaterade versionsanteckningarna"
     }
   },
   tr: {
@@ -160,8 +160,8 @@ export const notificationText = {
       action: "Ankete katılın"
     },
     version: {
-      title: "1.5.0 sürümündeki yenilikler",
-      details: "Değişiklikleri keşfedin"
+      title: "1.5.0 sürümüne eklenen yenilikler",
+      details: "Güncellenen sürüm notlarını görüntüleyin"
     }
   },
   "zh-CN": {
@@ -172,8 +172,8 @@ export const notificationText = {
       action: "填写问卷"
     },
     version: {
-      title: "1.5.0 版本新功能",
-      details: "了解更新内容"
+      title: "1.5.0 版本新增内容",
+      details: "查看更新后的发行说明"
     }
   }
 } satisfies LocaleMap<NotificationText>;
