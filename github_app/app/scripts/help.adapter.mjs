@@ -333,9 +333,30 @@ if (scenario === "19") {
       evidence.ok(html.includes(resourceUrls[0]));
       evidence.ok(!/[\u{1F527}\u{1F41E}]/u.test(html));
       evidence.match(html, /<h4[^>]*>[\s\S]*?<svg/);
-      for (const item of release.groups.flatMap((group) => group.categories.flatMap((category) => category.items))) {
-        const escaped = renderToStaticMarkup(createElement(KeyboardText, { children: item }));
-        evidence.ok(html.includes(escaped), `${language}: ${release.version}: ${item}`);
+      const releaseItems = release.groups.flatMap((group) => group.categories.flatMap((category) => category.items));
+      for (const item of releaseItems) {
+        const plainTextHtml = html.replace(/<a\b[^>]*>(#\d+)<\/a>/g, "$1");
+        const renderedText = renderToStaticMarkup(createElement(KeyboardText, { children: item }));
+        evidence.ok(plainTextHtml.includes(renderedText), `${language}: ${release.version}: ${item}`);
+        for (const [, issueNumber] of item.matchAll(/#(\d+)/g)) {
+          evidence.match(html, new RegExp(
+            `<a href="https://github\\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
+          ), `${language}: ${release.version}: #${issueNumber}`);
+        }
+      }
+      if (release.version === "1.5.0") {
+        for (const [pullNumber, issueNumber] of [
+          ["323", "322"], ["326", "5"], ["328", "327"], ["330", "329"],
+          ["325", "111"], ["320", "317"], ["324", "321"]
+        ]) {
+          evidence.ok(releaseItems.some((item) => item.includes(`#${issueNumber}`)),
+            `${language}: release references issue #${issueNumber}`);
+          evidence.ok(!releaseItems.some((item) => item.includes(`#${pullNumber}`)),
+            `${language}: release does not reference PR #${pullNumber}`);
+          evidence.match(html, new RegExp(
+            `<a href="https://github\\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
+          ), `${language}: ${release.version}: issue #${issueNumber}`);
+        }
       }
     }
   }
@@ -382,6 +403,7 @@ if (scenario === "22") {
   await (async () => {
   const source = JSON.parse(await readFile(new URL("../public/releases.json", import.meta.url), "utf8"));
   evidence.deepEqual(parseReleases(source), source);
+  evidence.equal(source[0].version, "v1.5.0 (latest)");
   evidence.equal(scoreTone("0 / 71"), "green");
   evidence.equal(scoreTone("3 / 71"), "yellow");
   evidence.equal(scoreTone("4 / 71"), "red");

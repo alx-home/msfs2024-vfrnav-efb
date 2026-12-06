@@ -13,6 +13,17 @@ import { KeyboardText } from "../components/KeyboardShortcut";
 
 const componentIcons = { all: "layers", server: "download", efb: "tablet" } as const;
 
+function ReleaseText({ text }: { text: string }) {
+  return <>{text.split(/(#\d+)/g).map((part, index) => {
+    const issue = /^#(\d+)$/.exec(part);
+    return issue
+      ? <a key={index} href={`https://github.com/alx-home/msfs2024-vfrnav-efb/issues/${issue[1]}`}
+        target="_blank" rel="noopener noreferrer"
+        className="text-accent underline underline-offset-2 hover:text-ink">{part}</a>
+      : <KeyboardText key={index}>{part}</KeyboardText>;
+  })}</>;
+}
+
 export default function ReleasesPage({ language, locationHash, onSelectTopic }: {
   language: Language;
   locationHash: string;
@@ -76,7 +87,7 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
                       <span className="min-w-0">{text[category.kind]}</span>
                     </h5>
                     <ul className="list-disc space-y-5 pl-5 text-sm leading-7 marker:text-accent">
-                      {category.items.map((item, itemIndex) => <li key={itemIndex} className="text-ink"><KeyboardText>{item}</KeyboardText></li>)}
+                      {category.items.map((item, itemIndex) => <li key={itemIndex} className="text-ink"><ReleaseText text={item} /></li>)}
                     </ul>
                   </div>
                 ))}
