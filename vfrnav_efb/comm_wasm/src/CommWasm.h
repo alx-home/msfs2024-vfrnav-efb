@@ -37,6 +37,7 @@ constexpr char const* STORE_CURRENT_BLOB_ID_EVENT{"VFRNAV_STORE_CURRENT_BLOB_ID"
 constexpr char const* GET_TABLET_SHORTCUT_EVENT{"VFRNAV_GET_TABLET_SHORTCUT"};
 constexpr char const* SET_TABLET_SHORTCUT_EVENT{"VFRNAV_SET_TABLET_SHORTCUT"};
 constexpr char const* TABLET_JOYSTICK_EVENT{"VFRNAV_TABLET_JOYSTICK"};
+constexpr char const* GET_PORT_EVENT{"VFRNAV_GET_PORT"};
 
 constexpr char const* STORE_BLOB_EVENT{"VFRNAV_STORE_BLOB"};
 constexpr char const* DELETE_BLOB_EVENT{"VFRNAV_DELETE_BLOB"};
@@ -85,6 +86,7 @@ public:
     *
     * @return Joystick binding callback context. */
    Context& TabletJoystickContext();
+   Context& GetPortContext();
 
    Context& WasmInitContext();
 
@@ -176,6 +178,7 @@ private:
    OnSetTabletShortcutEvent(std::string_view request_id, std::string_view buffer);
    std::optional<std::string>
    OnTabletJoystickEvent(std::string_view request_id, std::string_view buffer);
+   std::optional<std::string> OnGetPortEvent(std::string_view request_id, std::string_view buffer);
 
    void SendResponse(std::string_view request_id, std::string_view data);
 

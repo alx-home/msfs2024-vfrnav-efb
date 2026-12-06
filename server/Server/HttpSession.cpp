@@ -15,7 +15,7 @@
 
 #include "HttpSession.h"
 #include "AppResources.h"
-#include <promise-http/HttpResponse.h>
+#include <jspronet/HttpResponse.h>
 
 #include <span>
 
@@ -24,35 +24,39 @@ HttpSession::Respond(transport::HttpRequest const& request, std::string_view pat
    transport::HttpResponse response;
 
    if (request.method_ != "GET") {
-      response.status = "405 Method Not Allowed";
-      response.headers.emplace_back("Content-Type", "text/plain");
-      response.body = "Method Not Allowed";
+      response.status_ = "405 Method Not Allowed";
+      response.headers_.emplace_back("Content-Type", "text/plain");
+      response.body_ = "Method Not Allowed";
    } else if (!path.starts_with('/')) {
-      response.status = "404 Not Found";
-      response.headers.emplace_back("Content-Type", "text/plain");
-      response.body = "Not Found";
+      response.status_ = "404 Not Found";
+      response.headers_.emplace_back("Content-Type", "text/plain");
+      response.body_ = "Not Found";
    } else if (path == "/" && alive) {
-      response.headers.emplace_back("Access-Control-Allow-Origin", "*");
+      response.headers_.emplace_back("Access-Control-Allow-Origin", "*");
    } else {
 #ifndef WATCH_MODE
       std::string const name     = path == "/" ? "index.html" : std::string{path.substr(1)};
       auto const        resource = EFB_RESOURCES.find(name);
       if (resource != EFB_RESOURCES.end()) {
-         response.body.resize(resource->second.size());
+         response.body_.resize(resource->second.size());
 
-         std::ranges::copy(resource->second, std::as_writable_bytes(std::span{response.body}).begin());
+         std::ranges::copy(
+           resource->second, std::as_writable_bytes(std::span{response.body_}).begin()
+         );
 
          auto const ext = path.substr(path.find_last_of('.') + 1);
 
-         response.headers.emplace_back("Access-Control-Allow-Origin", "*");
-         response.headers.emplace_back("Content-Type", ext == "js" ? "text/javascript" : "text/html");
+         response.headers_.emplace_back("Access-Control-Allow-Origin", "*");
+         response.headers_.emplace_back(
+           "Content-Type", ext == "js" ? "text/javascript" : "text/html"
+         );
       } else {
-         response.status = "404 Not Found";
-         response.headers.emplace_back("Content-Type", "text/plain");
-         response.body = "Not Found";
+         response.status_ = "404 Not Found";
+         response.headers_.emplace_back("Content-Type", "text/plain");
+         response.body_ = "Not Found";
       }
 #else
-      response.include_content_length = false;
+      response.include_content_length_ = false;
 #endif
    }
 

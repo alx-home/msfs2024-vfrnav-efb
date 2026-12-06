@@ -78,7 +78,8 @@ void
 HttpConnection::Start() {
    if (request_.upgrade_) {
       try {
-         auto websocket = std::make_shared<Server::WebSocket>(server_, std::move(request_), socket_);
+         auto websocket =
+           std::make_shared<Server::WebSocket>(server_, std::move(request_), socket_);
          socket_.reset();
          websocket->Start();
       } catch (std::exception const& error) {

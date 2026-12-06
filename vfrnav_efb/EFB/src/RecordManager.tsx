@@ -75,6 +75,10 @@ export class RecordManager {
       setInterval(this.fetchPosition.bind(this), 100);
    }
 
+   requestServerPort() {
+      return this.wasm_comm.callWasm("VFRNAV_GET_PORT", "");
+   }
+
    private encodePayload(key: string, data: string = "") {
       return `${key}:${data}`;
    }

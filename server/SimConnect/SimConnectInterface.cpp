@@ -114,8 +114,16 @@ SimConnect::AIReleaseControl(SIMCONNECT_OBJECT_ID objectId) {
 
 WPromise<bool>
 SimConnect::SetServerPort(uint32_t port) {
+   server_port_ = port;
+   return PublishServerPort();
+}
+
+WPromise<bool>
+SimConnect::PublishServerPort() {
    auto const set_port_send_id{std::make_shared<std::optional<DWORD>>(std::nullopt)};
-   return Proxy([this, port, set_port_send_id] {
+   return Proxy([this, set_port_send_id] {
+      auto const port = server_port_.load();
+
       return WPromise{
         [this, port, set_port_send_id](
           Resolve<bool> const& resolve, Reject const& reject
@@ -126,9 +134,8 @@ SimConnect::SetServerPort(uint32_t port) {
               try {
                  assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
-                 server_port_ = port;
-                 if (sent_port_ == server_port_) {
-                    resolve(true);
+                 if (server_port_ != port) {
+                    resolve(false);
                     co_return;
                  }
 
@@ -143,23 +150,27 @@ SimConnect::SetServerPort(uint32_t port) {
                     co_return;
                  }
 
-                 auto server_port = static_cast<double>(server_port_);
+                 auto server_port{static_cast<double>(port)};
 
-                 std::cout << "SimConnect: Setting server port to " << server_port_ << std::endl;
-                 if (
-                   S_OK
-                   != SimConnect_SetDataOnSimObject(
-                     *handle,
-                     static_cast<uint32_t>(DataId::SET_PORT),
-                     SIMCONNECT_OBJECT_ID_USER,
-                     0,
-                     0,
-                     sizeof(server_port),
-                     &server_port
-                   )
-                 ) {
+                 std::cout << "SimConnect: Setting server port to " << port << std::endl;
+                 auto const result = SimConnect_SetDataOnSimObject(
+                   *handle,
+                   static_cast<uint32_t>(DataId::SET_PORT),
+                   SIMCONNECT_OBJECT_ID_USER,
+                   0,
+                   0,
+                   sizeof(server_port),
+                   &server_port
+                 );
+
+                 if (result != S_OK) {
+                    if (ReconnectIfPipeBroken(result)) {
+                       throw Disconnected();
+                    }
+
                     throw UnknownError(
-                      "SimConnect: Failed to set server port to " + std::to_string(server_port_)
+                      "SimConnect: Failed to set server port to " + std::to_string(port)
+                      + " (result " + std::to_string(static_cast<uint32_t>(result)) + ")"
                     );
                  } else {
                     assert(std::this_thread::get_id() == MessageQueue::ThreadId());
@@ -179,9 +190,13 @@ SimConnect::SetServerPort(uint32_t port) {
                     assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
                     auto const sim_port = data.dw_data_.value_;
-                    sent_port_          = static_cast<int64_t>(sim_port);
 
-                    if (sim_port == server_port_) {
+                    if (server_port_ != port) {
+                       resolve(false);
+                       co_return;
+                    }
+
+                    if (sim_port == port) {
                        std::cout << "SimConnect: Server port " << sim_port
                                  << " set successfully in simulator" << std::endl;
                        resolve(true);
@@ -189,7 +204,7 @@ SimConnect::SetServerPort(uint32_t port) {
                     } else {
                        reject.Apply<UnknownError>(
                          "Failed to set server port in simulator, got " + std::to_string(sim_port)
-                         + " expected " + std::to_string(server_port_)
+                         + " expected " + std::to_string(port)
                        );
                        co_return;
                     }
@@ -197,6 +212,8 @@ SimConnect::SetServerPort(uint32_t port) {
 
                  assert(false);
                  co_return;
+              } catch (Disconnected const&) {
+                 throw;
               } catch (std::exception const& e) {
                  std::cerr << "SimConnect: Failed to set server port: " << e.what() << std::endl;
               }

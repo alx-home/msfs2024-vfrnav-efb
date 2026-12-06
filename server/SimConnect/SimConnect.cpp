@@ -43,6 +43,7 @@
 #include <string_view>
 #include <synchapi.h>
 #include <thread>
+#include <utility>
 #include <utils/MessageQueue.h>
 #include <utils/Scoped.h>
 #include <winbase.h>
@@ -103,14 +104,13 @@ SimConnect::SimConnect(Main& main)
       while (!stoken.stop_requested()) {
          HANDLE handle;
          if (SUCCEEDED(SimConnect_Open(&handle, "MSFS VFRNav'", nullptr, 0, event_, 0))) {
+            reconnect_requested_ = false;
             std::shared_ptr<HANDLE> handle_ptr{
               new HANDLE(handle),
-              [this](HANDLE* ptr) {
+              [](HANDLE* ptr) {
                  std::cout << "SimConnect: Disconnected from simulator" << std::endl;
                  SimConnect_Close(*ptr);
                  delete ptr;
-
-                 sent_port_ = -1;
               },
             };
             handle_ = handle_ptr;
@@ -673,15 +673,24 @@ SimConnect::Run(std::stop_token const& stoken) {
       return;
    }
 
+   auto constexpr get_port_event = static_cast<uint32_t>(ClientEventId::GET_PORT);
+   auto constexpr get_port_group = 0U;
+   if (
+     SimConnect_MapClientEventToSimEvent(*handle, get_port_event, "VFRNAV.GET_PORT") != S_OK
+     || (SimConnect_AddClientEventToNotificationGroup(*handle, get_port_group, get_port_event, FALSE) != S_OK)
+     || (SimConnect_SetNotificationGroupPriority(*handle, get_port_group, SIMCONNECT_GROUP_PRIORITY_STANDARD) != S_OK)
+   ) {
+      std::cerr << "SimConnect: Failed to subscribe to server port requests" << std::endl;
+      Sleep(5000);
+      return;
+   }
+
    // Request data for all aircraft in range (radius 0 = unlimited)
    // RequestDataOnSimObjectType<TRAFFIC_INFO>(SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT, 0, handle);
    // RequestDataOnSimObjectType<HELI_TRAFFIC_INFO>(SIMCONNECT_SIMOBJECT_TYPE_HELICOPTER, 0,
    // handle);
 
-   auto const server_port_to_set = static_cast<uint32_t>(std::clamp<int64_t>(
-     server_port_, 0, static_cast<int64_t>(std::numeric_limits<uint32_t>::max())
-   ));
-   SetServerPort(server_port_to_set).Detach();
+   PublishServerPort().Detach();
 
    ScopeExit connection_done{[this] { connection_promise_.Done(); }};
 
@@ -689,13 +698,30 @@ SimConnect::Run(std::stop_token const& stoken) {
    while ((result = ::WaitForSingleObject(event_, INFINITE)),
           (result == WAIT_OBJECT_0) && !ShouldStop(stoken)) {
       MessageQueue::Dispatch([this, handle]() {
-         SimConnect_CallDispatch(
-           *handle,
-           [](SIMCONNECT_RECV* data, DWORD, void* self) {
-              reinterpret_cast<SimConnect*>(self)->Dispatch(*data);
-           },
-           this
-         );
+         // Auto-reset event notifications can coalesce while messages remain queued.
+         while (handle_.lock() == handle && !reconnect_requested_) {
+            SIMCONNECT_RECV* data{nullptr};
+            DWORD            size{0};
+            auto const       result = SimConnect_GetNextDispatch(*handle, &data, &size);
+            if (result != S_OK) {
+               if ((result != E_FAIL) && !ReconnectIfPipeBroken(result)) {
+                  std::cerr << "SimConnect: Failed to receive message, result "
+                            << static_cast<uint32_t>(result) << std::endl;
+               }
+               break;
+            }
+
+            if (!data || (size < sizeof(SIMCONNECT_RECV))) {
+               std::cerr << "SimConnect: Received invalid message" << std::endl;
+               break;
+            }
+
+            if (data->dwID == SIMCONNECT_RECV_ID_NULL) {
+               break;
+            }
+
+            Dispatch(*data);
+         }
       }).Detach();
    }
    std::cout << "SimConnect: Stopping SimConnect thread, result " << result << std::endl;
@@ -718,7 +744,27 @@ SimConnect::Done() const {
 
 bool
 SimConnect::ShouldStop(std::stop_token const& stoken) const noexcept {
-   return stoken.stop_requested() || !handle_.lock();
+   return stoken.stop_requested() || reconnect_requested_ || !handle_.lock();
+}
+
+bool
+SimConnect::ReconnectIfPipeBroken(HRESULT result) {
+   constexpr auto STATUS_PIPE_BROKEN_VALUE = 0xC000014BU;
+
+   if (
+     static_cast<uint32_t>(result) != STATUS_PIPE_BROKEN_VALUE
+     && (result != HRESULT_FROM_WIN32(ERROR_BROKEN_PIPE))
+   ) {
+      return false;
+   }
+
+   std::cerr << "SimConnect: Connection pipe broken, reconnecting" << std::endl;
+   reconnect_requested_ = true;
+   if (!SetEvent(event_)) {
+      std::cerr << "SimConnect: Failed to wake connection thread: " << GetLastError() << std::endl;
+   }
+
+   return true;
 }
 
 void
@@ -733,6 +779,15 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
    }
 
    switch (data.dwID) {
+      case SIMCONNECT_RECV_ID_EVENT: {
+         auto const& event = static_cast<SIMCONNECT_RECV_EVENT const&>(data);
+         if (event.uEventID == static_cast<uint32_t>(ClientEventId::GET_PORT)) {
+            PublishServerPort().Detach();
+         } else {
+            std::cerr << "SimConnect: Unexpected event " << event.uEventID << std::endl;
+         }
+      } break;
+
       case SIMCONNECT_RECV_ID_OPEN: {
          std::cout << "SimConnect: Connection opened" << std::endl;
 
@@ -740,9 +795,15 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
          // setting the port and requesting data, otherwise we might get errors from
          // the simulator
          MessageQueue::Dispatch(
-           [this] {
+           [this, connection = std::weak_ptr<HANDLE>{handle}] {
               assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-              connection_promise_.Ready();
+              auto const current = connection.lock();
+              if (
+                current && (current == handle_.lock()) && !reconnect_requested_
+                && !connection_promise_.IsDone()
+              ) {
+                 connection_promise_.Ready();
+              }
            },
            1s
          )

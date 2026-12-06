@@ -78,6 +78,27 @@ WasmHandler::Simulator::Shutdown() {
    }
 }
 
+bool
+WasmHandler::Simulator::RequestServerPort() {
+   if (!connection_) {
+      TryOpen();
+   }
+
+   if (!connection_) {
+      return false;
+   }
+
+   return SimConnect_TransmitClientEvent(
+            connection_,
+            SIMCONNECT_OBJECT_ID_USER,
+            GET_PORT_EVENT,
+            0,
+            SIMCONNECT_GROUP_PRIORITY_HIGHEST,
+            SIMCONNECT_EVENT_FLAG_GROUPID_IS_PRIORITY
+          )
+          == S_OK;
+}
+
 std::optional<std::string>
 WasmHandler::Simulator::SetShortcut(std::string_view request_id, std::string_view label) {
    if (!connection_) {
@@ -242,6 +263,9 @@ WasmHandler::Simulator::TryOpen() {
         FAILED(SimConnect_SubscribeToSystemEvent(connection_, FRAME_EVENT, "Frame"))
         || FAILED(
           SimConnect_SubscribeToSystemEvent(connection_, AIRCRAFT_LOADED_EVENT, "AircraftLoaded")
+        )
+        || FAILED(
+          SimConnect_MapClientEventToSimEvent(connection_, GET_PORT_EVENT, "VFRNAV.GET_PORT")
         )
         || FAILED(SimConnect_CallDispatch(connection_, Dispatch, this))
       ) {

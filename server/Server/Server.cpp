@@ -15,7 +15,7 @@
 
 #include "Server.h"
 #include "HttpConnection.h"
-#include <promise-http/HttpRequestReader.h>
+#include <jspronet/HttpRequestReader.h>
 
 #include "main.h"
 

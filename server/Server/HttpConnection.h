@@ -16,7 +16,7 @@
 #pragma once
 
 #include "Server.h"
-#include <promise-http/HttpRequestParser.h>
+#include <jspronet/HttpRequestParser.h>
 
 #include <memory>
 

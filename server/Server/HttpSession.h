@@ -15,7 +15,7 @@
 
 #pragma once
 
-#include <promise-http/HttpRequestParser.h>
+#include <jspronet/HttpRequestParser.h>
 
 #include <string>
 #include <string_view>
