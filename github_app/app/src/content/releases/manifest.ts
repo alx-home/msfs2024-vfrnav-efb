@@ -5,7 +5,7 @@ export type ReleaseGroup = { component: ReleaseComponent; improvements?: readonl
 type Release = { version: string; date: string; groups: readonly ReleaseGroup[] };
 
 export const releaseManifest: readonly Release[] = [
-  { version: "1.5.0", date: "2026-11-12", groups: [
+  { version: "1.5.0", date: "2026-12-06", groups: [
     { component: "server", improvements: ["donationPage", "simplifiedStop", "allAircraftTablet", "multilangSupport", "touchMobileLayouts"], fixes: ["reopenSettings", "installerSimConnect", "websocketClose", "vrEfbSync"] },
     { component: "efb", improvements: ["headingFollow", "disable2dResize", "performance", "scrollbarBehavior"], fixes: ["siaV3", "desktopFontSize", "movable2dPanel"] }
   ] },

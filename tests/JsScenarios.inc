@@ -18,7 +18,7 @@ TEST_CASE("renders visible destination-specific section controls without waiting
 TEST_CASE("keeps the survey and links to release details instead of duplicating them in notifications", "[js][help]") { checkEvidence("help", "16"); }
 TEST_CASE("keeps all historical versions and dates in the independently authored site manifest", "[js][help]") { checkEvidence("help", "17"); }
 TEST_CASE("provides every rewritten change in all languages without English fallbacks or lost issue references", "[js][help]") { checkEvidence("help", "18"); }
-TEST_CASE("renders localized release text, dates and framed categories while keeping Flightsim.to downloads", "[js][help]") { checkEvidence("help", "19"); }
+TEST_CASE("renders localized release text and links change references to the correct issues", "[js][help]") { checkEvidence("help", "19"); }
 TEST_CASE("renders decorative icons alongside every tab label, reusing the donation image for Support", "[js][help]") { checkEvidence("help", "20"); }
 TEST_CASE("finds every release using its rewritten notes in the selected language", "[js][help]") { checkEvidence("help", "21"); }
 TEST_CASE("preserves report metadata without hardcoded scores and keeps detection-score thresholds", "[js][help]") { checkEvidence("help", "22"); }

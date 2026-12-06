@@ -1,6 +1,6 @@
 [
    {
-      "version": "v1.5.0 (under testing)",
+      "version": "v1.5.0 (latest)",
       "date": "13-11-2026",
       "scans": [
          {
@@ -30,7 +30,7 @@
       ]
    },
    {
-      "version": "v1.4.0 (latest)",
+      "version": "v1.4.0",
       "date": "02-01-2025",
       "scans": [
          {
