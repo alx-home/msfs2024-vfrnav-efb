@@ -35,7 +35,7 @@ export const Donation = () => {
          </p>
          <div className='relative flex flex-col gap-3'>
             <div className="shadow-[0_0_10px_rgba(34,197,94,.15)]">
-               <a href='https://liberapay.com' target='_blank' rel='noopener noreferrer'
+               <a href='https://liberapay.com/alex-home/donate' target='_blank' rel='noopener noreferrer'
                   onClick={openDonation}
                   className='relative flex flex-col items-center justify-center gap-3 rounded-sm border border-slate-600 bg-gray-800 px-4 py-3 pt-4 font-semibold shadow-md transition-colors hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-msfs'>
                   <div className='flex items-center gap-2'>
@@ -50,7 +50,7 @@ export const Donation = () => {
                   </span>
                </a>
             </div>
-            <a href='https://paypal.com'
+            <a href='https://www.paypal.com/donate/?hosted_button_id=UFLZE3KQB78Z4'
                onClick={openDonation}
                target='_blank' rel='noopener noreferrer'
                aria-label={t('donation.paypalAriaLabel')}
@@ -66,7 +66,7 @@ export const Donation = () => {
                   {t('donation.convenientBadge')}
                </span>
             </a>
-            <a href='https://buymeacoffee.com' target='_blank' rel='noopener noreferrer'
+            <a href='https://buymeacoffee.com/alex.home' target='_blank' rel='noopener noreferrer'
                onClick={openDonation}
                className={`flex flex-col gap-2 items-center justify-center rounded-sm 
                border border-slate-600 bg-gray-800 px-4 py-3 pt-4 text-center font-semibold shadow-md transition-colors

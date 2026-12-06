@@ -50,6 +50,7 @@ if(VFRNAV_JS_FULL)
     VFRNAV_TOUCH_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/Utils/PanZoomGesture.ts"
     VFRNAV_POINTER_TS="${CMAKE_CURRENT_LIST_DIR}/../submodules/ts-utils/src/Events/PointerGesture.ts"
     VFRNAV_UI_ADAPTER="${CMAKE_CURRENT_LIST_DIR}/adapters/ui.mjs"
+    VFRNAV_DONATION_TS="${CMAKE_CURRENT_LIST_DIR}/../server/ts/app/App/Donation.tsx"
     VFRNAV_MAP_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/Ol/layers/OlRoute.tsx"
     VFRNAV_APP_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/app/App.tsx"
     VFRNAV_BUTTON_TS="${CMAKE_CURRENT_LIST_DIR}/../submodules/ts-utils/src/Utils/Button.tsx"
