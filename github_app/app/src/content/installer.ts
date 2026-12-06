@@ -10,7 +10,7 @@ export const installerGuide = {
   en: {
     title: "What the installer adds",
     features: [
-      ["An EFB outside the simulator", "The included VFRNav server offers Open In App for a separate desktop EFB and Open In Browser for the web view. Prepare your flight outside the cockpit; browser/device access remains experimental."],
+      ["An EFB outside the simulator", "The included VFRNav server offers Open In App for a separate desktop EFB and Open In Browser for the web view. Prepare your flight outside the cockpit; browser/device access is now largely functional."],
       ["Your own PDF documents", "In Charts, choose Local to add PDFs from your computer. From the standalone EFB, export documents to the simulator when its EFB is connected."],
       ["Navlogs and aircraft presets", "The standalone Navlog can Import and Export JSON files containing navlogs, compass-deviation curves and fuel-consumption presets. Upload sends the plans and selected data to the connected simulator EFB; it is not a button in the embedded app."],
       ["A movable 3D cockpit EFB", "The server's 3D tablet tab lets you scan aircraft, select them, then Apply and Confirm cockpit patches. The tablet can be positioned, rotated and scaled. Standard scans unpacked Community aircraft; Deep needs MSFS, Developer Mode and VFS projection. Follow restart requests."],
@@ -43,7 +43,7 @@ export const installerGuide = {
   es: {
     title: "Qué añade el instalador",
     features: [
-      ["Un EFB fuera del simulador", "El servidor VFRNav incluido ofrece Open In App para un EFB de escritorio independiente y Open In Browser para la vista web. Prepara el vuelo fuera del cockpit; el acceso por navegador/dispositivo sigue siendo experimental."],
+      ["Un EFB fuera del simulador", "El servidor VFRNav incluido ofrece Open In App para un EFB de escritorio independiente y Open In Browser para la vista web. Prepara el vuelo fuera del cockpit; el acceso por navegador/dispositivo ya es prácticamente funcional."],
       ["Tus propios documentos PDF", "En Charts, elige Local para añadir PDF del ordenador. Desde el EFB independiente puedes exportarlos al simulador cuando su EFB esté conectado."],
       ["Navlogs y perfiles de avión", "El Navlog independiente importa y exporta archivos JSON con navlogs, curvas de desviación de brújula y perfiles de consumo. Upload envía los planes y datos seleccionados al EFB conectado del simulador; este botón no aparece en la aplicación integrada."],
       ["Un EFB 3D móvil en el cockpit", "La pestaña 3D tablet del servidor permite analizar y seleccionar aviones y aplicar parches con Apply y Confirm. Ajusta posición, rotación y escala. Standard analiza aviones Community descomprimidos; Deep requiere MSFS, Developer Mode y proyección VFS. Sigue las solicitudes de reinicio."],
@@ -65,7 +65,7 @@ export const installerGuide = {
   ja: {
     title: "インストーラー版で追加される機能",
     features: [
-      ["シミュレーター外のEFB", "付属のVFRNavサーバーからOpen In Appで別のデスクトップEFB、Open In Browserでウェブ版を開けます。コックピットの外で飛行を準備できますが、ブラウザーや外部端末からの利用は実験段階です。"],
+      ["シミュレーター外のEFB", "付属のVFRNavサーバーからOpen In Appで別のデスクトップEFB、Open In Browserでウェブ版を開けます。コックピットの外で飛行を準備でき、ブラウザーや外部端末からもほぼ問題なく利用できます。"],
       ["自分のPDF文書", "ChartsでLocalを選び、パソコンのPDFを追加します。独立版EFBから、接続中のシミュレーターEFBへ文書を転送できます。"],
       ["Navlogと機体プリセット", "独立版Navlogでは、Navlog、コンパス偏差曲線、燃料消費プリセットを含むJSONファイルをインポート・エクスポートできます。Uploadは計画と選択したデータを接続中のシミュレーターEFBへ送ります。統合版にはこのボタンはありません。"],
       ["移動できる3DコックピットEFB", "サーバーの3D tabletタブで機体をスキャンして選び、ApplyとConfirmでパッチを適用します。位置・回転・大きさを調整できます。Standardは展開済みCommunity機体が対象です。DeepにはMSFS、Developer Mode、VFS projectionが必要です。再起動の指示に従ってください。"],
@@ -76,7 +76,7 @@ export const installerGuide = {
   nl: {
     title: "Wat het installatieprogramma toevoegt",
     features: [
-      ["Een EFB buiten de simulator", "De meegeleverde VFRNav-server biedt Open In App voor een aparte desktop-EFB en Open In Browser voor de webversie. Bereid vluchten buiten de cockpit voor; toegang via browser/apparaat blijft experimenteel."],
+      ["Een EFB buiten de simulator", "De meegeleverde VFRNav-server biedt Open In App voor een aparte desktop-EFB en Open In Browser voor de webversie. Bereid vluchten buiten de cockpit voor; toegang via browser/apparaat is nu grotendeels functioneel."],
       ["Je eigen PDF-documenten", "Kies Local in Charts om PDF's van je computer toe te voegen. Exporteer documenten vanuit de zelfstandige EFB naar de simulator wanneer diens EFB verbonden is."],
       ["Navlogs en vliegtuigprofielen", "De zelfstandige Navlog importeert en exporteert JSON-bestanden met navlogs, kompasafwijkingscurven en verbruiksprofielen. Upload stuurt plannen en geselecteerde gegevens naar de verbonden simulator-EFB; deze knop ontbreekt in de geïntegreerde app."],
       ["Een verplaatsbare 3D-cockpit-EFB", "Scan en selecteer vliegtuigen via het tabblad 3D tablet van de server en pas patches toe met Apply en Confirm. Positie, rotatie en schaal zijn instelbaar. Standard scant uitgepakte Community-vliegtuigen; Deep vereist MSFS, Developer Mode en VFS-projectie. Volg herstartverzoeken."],
@@ -98,7 +98,7 @@ export const installerGuide = {
   pt: {
     title: "O que o instalador acrescenta",
     features: [
-      ["Um EFB fora do simulador", "O servidor VFRNav incluído oferece Open In App para um EFB de ambiente de trabalho separado e Open In Browser para a versão web. Prepare o voo fora do cockpit; o acesso por navegador/dispositivo continua experimental."],
+      ["Um EFB fora do simulador", "O servidor VFRNav incluído oferece Open In App para um EFB de ambiente de trabalho separado e Open In Browser para a versão web. Prepare o voo fora do cockpit; o acesso por navegador/dispositivo é agora praticamente funcional."],
       ["Os seus documentos PDF", "Em Charts, escolha Local para adicionar PDF do computador. A partir do EFB autónomo, exporte documentos para o simulador quando o respetivo EFB estiver ligado."],
       ["Navlogs e perfis de aeronave", "O Navlog autónomo importa e exporta ficheiros JSON com navlogs, curvas de desvio da bússola e perfis de consumo. Upload envia os planos e dados selecionados para o EFB ligado do simulador; este botão não existe na aplicação integrada."],
       ["Um EFB 3D móvel no cockpit", "O separador 3D tablet do servidor permite analisar e selecionar aeronaves e aplicar correções com Apply e Confirm. Ajuste posição, rotação e escala. Standard analisa aeronaves Community descomprimidas; Deep exige MSFS, Developer Mode e projeção VFS. Siga os pedidos de reinício."],
@@ -109,7 +109,7 @@ export const installerGuide = {
   "pt-BR": {
     title: "O que o instalador acrescenta",
     features: [
-      ["Um EFB fora do simulador", "O servidor VFRNav incluído oferece Open In App para um EFB de desktop separado e Open In Browser para a versão web. Prepare o voo fora do cockpit; o acesso por navegador/dispositivo continua experimental."],
+      ["Um EFB fora do simulador", "O servidor VFRNav incluído oferece Open In App para um EFB de desktop separado e Open In Browser para a versão web. Prepare o voo fora do cockpit; o acesso por navegador/dispositivo agora é amplamente funcional."],
       ["Seus próprios documentos PDF", "Em Charts, escolha Local para adicionar PDFs do computador. Pelo EFB independente, exporte documentos para o simulador quando o EFB dele estiver conectado."],
       ["Navlogs e perfis de aeronave", "O Navlog independente importa e exporta arquivos JSON com navlogs, curvas de desvio da bússola e perfis de consumo. Upload envia os planos e dados selecionados para o EFB conectado do simulador; esse botão não existe no aplicativo integrado."],
       ["Um EFB 3D móvel no cockpit", "A aba 3D tablet do servidor permite analisar e selecionar aeronaves e aplicar ajustes com Apply e Confirm. Ajuste posição, rotação e escala. Standard analisa aeronaves Community descompactadas; Deep exige MSFS, Developer Mode e projeção VFS. Siga os pedidos de reinicialização."],

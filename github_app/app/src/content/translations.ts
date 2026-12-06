@@ -30,7 +30,7 @@ export const translations: LocaleMap<Translation> = {
                "Get the package from Flightsim.to and follow the instructions included with that version.",
                "Legacy Community package: place the package in the MSFS 2024 Community folder, then start the simulator and open its EFB.",
                "Installer: run the installer and follow its prompts. It includes the VFRNav server and enables extra file and external-EFB features.",
-               "Important: install only one version at a time. External browser/device access is still in development, and external EFB settings are not yet persistent."
+               "Important: install only one version at a time. External browser/device access is now largely functional, but external EFB settings are not yet saved between sessions."
             ],
             using: [
                "Using the EFB",
@@ -64,7 +64,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Antivirus reports", "Some heuristic antivirus engines may flag the compressed installer as a false positive. Review the per-release VirusTotal results and the public source code before deciding whether to install."],
                   ["Career mode", "The simulator excludes any patched aircraft from Career missions; remove aircraft patches and restart MSFS before playing Career. Patching the Asobo C172sp G1000 or Microsoft A320neo can even make Career mode unavailable entirely. I am looking into making the 3D EFB work in Career mode, if at all possible."],
                   ["3D EFB patch testing", "I have not verified that the 3D EFB patch works correctly with every aircraft. Enable patches only for aircraft you want to use, and please let me know if you encounter an issue."],
-                  ["External EFB", "External browser/device support is still in development. Settings in the external EFB are not yet persistent."]
+                  ["External EFB", "External browser/device support is now largely functional, but external EFB settings are not yet saved between sessions."]
                ]
             ],
             support: [
@@ -103,7 +103,7 @@ export const translations: LocaleMap<Translation> = {
                "Téléchargez le package sur Flightsim.to et suivez les instructions fournies avec cette version.",
                "Package Legacy Community : placez-le dans le dossier Community de MSFS 2024, puis lancez le simulateur et ouvrez son EFB.",
                "Installeur : exécutez-le et suivez les étapes. Il inclut le serveur VFRNav et active des fonctions supplémentaires pour les fichiers et l'EFB externe.",
-               "Important : n'installez qu'une seule version à la fois. L'accès externe via navigateur/appareil est encore en développement et ses paramètres ne sont pas encore conservés."
+               "Important : n'installez qu'une seule version à la fois. L'accès externe via navigateur/appareil est désormais largement fonctionnel, mais les paramètres de l'EFB externe ne sont pas encore enregistrés entre les sessions."
             ],
             using: [
                "Utiliser l'EFB",
@@ -137,7 +137,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Rapports antivirus", "Certains antivirus heuristiques peuvent signaler à tort l'installeur compressé. Consultez les résultats VirusTotal par version et le code source public avant de décider de l'installation."],
                   ["Mode carrière", "Le simulateur exclut des missions carrière tout avion patché ; retirez les patchs d'avions et redémarrez MSFS avant de jouer en carrière. Le patch de l'Asobo C172sp G1000 ou du Microsoft A320neo peut même rendre le mode carrière entièrement indisponible. J'étudie la possibilité, si cela s'avère faisable, de faire fonctionner l'EFB 3D en mode carrière."],
                   ["Compatibilité du patch EFB 3D", "Je n'ai pas vérifié que le patch EFB 3D fonctionne correctement avec tous les avions. Activez les patchs uniquement pour les avions que vous souhaitez utiliser et signalez-moi tout problème rencontré."],
-                  ["EFB externe", "La prise en charge du navigateur et des appareils externes est encore en développement. Les paramètres de l'EFB externe ne sont pas encore persistants."]
+                  ["EFB externe", "La prise en charge du navigateur et des appareils externes est désormais largement fonctionnelle, mais les paramètres de l'EFB externe ne sont pas encore enregistrés entre les sessions."]
                ]
             ],
             support: [
@@ -176,7 +176,7 @@ export const translations: LocaleMap<Translation> = {
                "Laden Sie das Paket von Flightsim.to herunter und befolgen Sie die Hinweise der jeweiligen Version.",
                "Legacy Community: Paket in den Community-Ordner von MSFS 2024 legen, dann den Simulator starten und das EFB öffnen.",
                "Installer: ausführen und den Installationsschritten folgen. Er enthält den VFRNav-Server und zusätzliche Datei- und externe-EFB-Funktionen.",
-               "Wichtig: Installieren Sie immer nur eine Version. Der externe Zugriff per Browser/Gerät befindet sich noch in Entwicklung; externe EFB-Einstellungen werden noch nicht gespeichert."
+               "Wichtig: Installieren Sie immer nur eine Version. Der externe Zugriff per Browser/Gerät ist jetzt weitgehend funktionsfähig; externe EFB-Einstellungen werden zwischen Sitzungen noch nicht gespeichert."
             ],
             using: [
                "Das EFB verwenden",
@@ -210,7 +210,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Antivirus-Berichte", "Heuristische Virenscanner können den komprimierten Installer fälschlich melden. Prüfen Sie vor der Installation die VirusTotal-Ergebnisse der Versionen und den öffentlichen Quellcode."],
                   ["Karrieremodus", "Der Simulator schließt jedes gepatchte Flugzeug von Karrieremissionen aus; entfernen Sie die Flugzeug-Patches und starten Sie MSFS neu, bevor Sie den Karrieremodus spielen. Der Patch für die Asobo C172sp G1000 oder Microsoft A320neo kann den Karrieremodus sogar vollständig unzugänglich machen. Ich prüfe, ob sich der 3D-EFB – falls überhaupt möglich – im Karrieremodus zum Laufen bringen lässt."],
                   ["Tests des 3D-EFB-Patches", "Ich habe nicht überprüft, ob der 3D-EFB-Patch mit allen Flugzeugen korrekt funktioniert. Aktivieren Sie Patches nur für Flugzeuge, die Sie nutzen möchten, und melden Sie mir bitte auftretende Probleme."],
-                  ["Externes EFB", "Die Unterstützung externer Browser und Geräte ist noch in Entwicklung. Einstellungen im externen EFB bleiben derzeit nicht erhalten."]
+                  ["Externes EFB", "Die Unterstützung externer Browser und Geräte ist jetzt weitgehend funktionsfähig; Einstellungen im externen EFB bleiben zwischen Sitzungen noch nicht erhalten."]
                ]
             ],
             support: [
@@ -249,7 +249,7 @@ export const translations: LocaleMap<Translation> = {
                "Descarga el paquete desde Flightsim.to y sigue las instrucciones incluidas con esa versión.",
                "Legacy Community: coloca el paquete en la carpeta Community de MSFS 2024, inicia el simulador y abre su EFB.",
                "Instalador: ejecútalo y sigue los pasos. Incluye el servidor VFRNav y añade funciones para archivos y EFB externo.",
-               "Importante: instala solo una versión a la vez. El acceso desde navegador/dispositivo externo sigue en desarrollo y sus ajustes aún no se guardan."
+               "Importante: instala solo una versión a la vez. El acceso desde navegadores y dispositivos externos ya es prácticamente funcional, pero los ajustes del EFB externo todavía no se guardan entre sesiones."
             ],
             using: [
                "Cómo usar el EFB",
@@ -283,7 +283,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Informes antivirus", "Algunos antivirus heurísticos pueden marcar erróneamente el instalador comprimido. Revisa los resultados de VirusTotal por versión y el código fuente público antes de instalar."],
                   ["Modo Carrera", "El simulador excluye de las misiones de Carrera cualquier avión parcheado; quita los parches de aviones y reinicia MSFS antes de jugar en modo Carrera. El parche del Asobo C172sp G1000 o el Microsoft A320neo puede incluso dejar totalmente inaccesible el modo Carrera. Estoy estudiando, si resulta posible, hacer que el EFB 3D funcione en el modo Carrera."],
                   ["Pruebas del parche EFB 3D", "No he comprobado que el parche EFB 3D funcione correctamente con todos los aviones. Activa los parches solo para los aviones que quieras usar y avísame si encuentras algún problema."],
-                  ["EFB externo", "La compatibilidad con navegadores y dispositivos externos sigue en desarrollo. Los ajustes del EFB externo aún no son persistentes."]
+                  ["EFB externo", "La compatibilidad con navegadores y dispositivos externos ya es prácticamente funcional, pero los ajustes del EFB externo todavía no se guardan entre sesiones."]
                ]
             ],
             support: [
@@ -322,7 +322,7 @@ export const translations: LocaleMap<Translation> = {
                "Scarica il pacchetto da Flightsim.to e segui le istruzioni incluse nella versione scelta.",
                "Legacy Community: inserisci il pacchetto nella cartella Community di MSFS 2024, avvia il simulatore e apri il suo EFB.",
                "Installer: eseguilo e segui le istruzioni. Include il server VFRNav e abilita funzioni aggiuntive per file ed EFB esterno.",
-               "Importante: installa una sola versione per volta. L'accesso esterno via browser/dispositivo è ancora in sviluppo e le relative impostazioni non sono persistenti."
+               "Importante: installa una sola versione per volta. L'accesso esterno via browser/dispositivo è ora ampiamente funzionale, ma le impostazioni dell'EFB esterno non vengono ancora salvate tra le sessioni."
             ],
             using: [
                "Usare l'EFB",
@@ -356,7 +356,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Rapporti antivirus", "Alcuni antivirus euristici possono segnalare erroneamente l'installer compresso. Prima di installare, consulta i risultati VirusTotal per versione e il codice sorgente pubblico."],
                   ["Modalità Carriera", "Il simulatore esclude dalle missioni Carriera qualsiasi aereo con patch; rimuovi le patch degli aerei e riavvia MSFS prima di giocare in Carriera. La patch per Asobo C172sp G1000 o Microsoft A320neo può persino rendere completamente inaccessibile la modalità Carriera. Sto valutando, se possibile, di far funzionare l'EFB 3D in modalità Carriera."],
                   ["Test della patch EFB 3D", "Non ho verificato che la patch EFB 3D funzioni correttamente con tutti gli aerei. Attiva le patch solo per gli aerei che vuoi usare e segnalami eventuali problemi."],
-                  ["EFB esterno", "Il supporto per browser e dispositivi esterni è ancora in sviluppo. Le impostazioni dell'EFB esterno non sono ancora persistenti."]
+                  ["EFB esterno", "Il supporto per browser e dispositivi esterni è ora ampiamente funzionale, ma le impostazioni dell'EFB esterno non vengono ancora salvate tra le sessioni."]
                ]
             ],
             support: [
@@ -395,7 +395,7 @@ export const translations: LocaleMap<Translation> = {
                "Flightsim.to からパッケージをダウンロードし、同梱の手順に従ってください。",
                "Legacy Community: MSFS 2024 の Community フォルダーに配置し、シミュレーターを起動してEFBを開きます。",
                "Installer: 実行して画面の指示に従います。VFRNavサーバーが含まれ、ファイル連携や外部EFB機能を利用できます。",
-               "重要: 同時にインストールするのは1種類だけです。外部ブラウザー/デバイス対応は開発中で、外部EFBの設定はまだ保存されません。"
+               "重要: 同時にインストールするのは1種類だけです。外部ブラウザー/デバイスからほぼ問題なく利用できますが、外部EFBの設定はまだセッション間で保存されません。"
             ],
             using: [
                "EFBの使い方",
@@ -429,7 +429,7 @@ export const translations: LocaleMap<Translation> = {
                   ["ウイルス対策レポート", "一部のヒューリスティック型ウイルス対策ソフトが圧縮インストーラーを誤検知する場合があります。インストール前に各バージョンのVirusTotal結果と公開ソースコードをご確認ください。"],
                   ["キャリアモード", "パッチを適用した機体はシミュレーターによってキャリアミッションから除外されます。キャリアモードをプレイする前に機体パッチを削除し、MSFSを再起動してください。Asobo C172sp G1000またはMicrosoft A320neoにパッチを適用すると、キャリアモード全体にアクセスできなくなる場合もあります。可能であれば、3D EFBをキャリアモードで動作させることを検討しています。"],
                   ["3D EFBパッチのテスト", "すべての機体で3D EFBパッチが正常に動作するかは確認できていません。使用する機体にのみパッチを有効にし、問題が発生した場合はお知らせください。"],
-                  ["外部EFB", "外部ブラウザーやデバイスへの対応は開発中です。外部EFBの設定はまだ保持されません。"]
+                  ["外部EFB", "外部ブラウザーやデバイスからほぼ問題なく利用できますが、外部EFBの設定はまだセッション間で保存されません。"]
                ]
             ],
             support: [
@@ -468,7 +468,7 @@ export const translations: LocaleMap<Translation> = {
                "Download het pakket op Flightsim.to en volg de instructies bij die versie.",
                "Legacy Community: plaats het pakket in de Community-map van MSFS 2024, start daarna de simulator en open de EFB.",
                "Installer: voer deze uit en volg de stappen. De VFRNav-server is inbegrepen voor extra bestands- en externe-EFB-functies.",
-               "Belangrijk: installeer slechts één versie tegelijk. Externe toegang via browser/apparaat is nog in ontwikkeling en externe EFB-instellingen worden nog niet bewaard."
+               "Belangrijk: installeer slechts één versie tegelijk. Externe toegang via browser/apparaat is nu grotendeels functioneel, maar externe EFB-instellingen worden nog niet tussen sessies bewaard."
             ],
             using: [
                "De EFB gebruiken",
@@ -502,7 +502,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Antivirusrapporten", "Sommige heuristische antivirusprogramma's kunnen de gecomprimeerde installer ten onrechte markeren. Bekijk de VirusTotal-resultaten per versie en de openbare broncode voordat je installeert."],
                   ["Carrièremodus", "De simulator sluit elk gepatcht vliegtuig uit van carrièremissies; verwijder de vliegtuigpatches en herstart MSFS voordat je de carrièremodus speelt. De patch voor de Asobo C172sp G1000 of Microsoft A320neo kan zelfs de volledige carrièremodus ontoegankelijk maken. Ik onderzoek of het mogelijk is om de 3D-EFB in de carrièremodus te laten werken."],
                   ["Testen van de 3D-EFB-patch", "Ik heb niet gecontroleerd of de 3D-EFB-patch met elk vliegtuig goed werkt. Schakel alleen patches in voor vliegtuigen die je wilt gebruiken en laat het me weten als je een probleem tegenkomt."],
-                  ["Externe EFB", "Ondersteuning voor externe browsers en apparaten is nog in ontwikkeling. Instellingen in de externe EFB worden nog niet bewaard."]
+                  ["Externe EFB", "Ondersteuning voor externe browsers en apparaten is nu grotendeels functioneel, maar instellingen in de externe EFB worden nog niet tussen sessies bewaard."]
                ]
             ],
             support: [
@@ -541,7 +541,7 @@ export const translations: LocaleMap<Translation> = {
                "Pobierz pakiet z Flightsim.to i postępuj zgodnie z instrukcjami dołączonymi do danej wersji.",
                "Legacy Community: umieść pakiet w folderze Community MSFS 2024, uruchom symulator i otwórz jego EFB.",
                "Instalator: uruchom go i wykonaj podane kroki. Zawiera serwer VFRNav oraz dodatkowe funkcje plików i zewnętrznego EFB.",
-               "Ważne: instaluj tylko jedną wersję naraz. Obsługa zewnętrznej przeglądarki/urządzeń jest w trakcie rozwoju, a ustawienia zewnętrznego EFB nie są jeszcze zapisywane."
+               "Ważne: instaluj tylko jedną wersję naraz. Obsługa zewnętrznej przeglądarki i urządzeń jest już w dużej mierze funkcjonalna, ale ustawienia zewnętrznego EFB nie są jeszcze zapisywane między sesjami."
             ],
             using: [
                "Korzystanie z EFB",
@@ -575,7 +575,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Raporty antywirusowe", "Niektóre heurystyczne programy antywirusowe mogą błędnie oznaczyć skompresowany instalator. Przed instalacją sprawdź raporty VirusTotal dla wersji i publiczny kod źródłowy."],
                   ["Tryb kariery", "Symulator wyklucza z misji kariery każdy samolot z poprawką; usuń poprawki samolotów i uruchom ponownie MSFS przed grą w trybie kariery. Poprawka dla Asobo C172sp G1000 lub Microsoft A320neo może nawet całkowicie zablokować dostęp do trybu kariery. Badam, o ile to wykonalne, możliwość uruchomienia EFB 3D w trybie kariery."],
                   ["Testowanie poprawki tabletu 3D", "Nie sprawdziłem, czy poprawka tabletu 3D działa prawidłowo ze wszystkimi samolotami. Włączaj poprawki tylko dla samolotów, których chcesz używać, i zgłaszaj mi napotkane problemy."],
-                  ["Zewnętrzne EFB", "Obsługa zewnętrznych przeglądarek i urządzeń jest w trakcie rozwoju. Ustawienia zewnętrznego EFB nie są jeszcze trwałe."]
+                  ["Zewnętrzne EFB", "Obsługa zewnętrznych przeglądarek i urządzeń jest już w dużej mierze funkcjonalna, ale ustawienia zewnętrznego EFB nie są jeszcze zapisywane między sesjami."]
                ]
             ],
             support: [
@@ -614,7 +614,7 @@ export const translations: LocaleMap<Translation> = {
                "Transfira o pacote em Flightsim.to e siga as instruções incluídas nessa versão.",
                "Legacy Community: coloque o pacote na pasta Community do MSFS 2024, inicie o simulador e abra o EFB.",
                "Instalador: execute-o e siga os passos. Inclui o servidor VFRNav e funcionalidades adicionais para ficheiros e EFB externo.",
-               "Importante: instale apenas uma versão de cada vez. O acesso externo por browser/dispositivo ainda está em desenvolvimento e as definições do EFB externo ainda não são persistentes."
+               "Importante: instale apenas uma versão de cada vez. O acesso externo por browser/dispositivo é agora praticamente funcional, mas as definições do EFB externo ainda não são guardadas entre sessões."
             ],
             using: [
                "Utilizar o EFB",
@@ -648,7 +648,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Relatórios antivírus", "Alguns antivírus heurísticos podem sinalizar incorretamente o instalador comprimido. Consulte os resultados VirusTotal por versão e o código-fonte público antes de instalar."],
                   ["Modo Carreira", "O simulador exclui das missões de Carreira qualquer aeronave com patch; remova os patches das aeronaves e reinicie o MSFS antes de jogar no modo Carreira. O patch do Asobo C172sp G1000 ou do Microsoft A320neo pode até tornar todo o modo Carreira inacessível. Não aplique o patch a estas aeronaves se utilizar o modo Carreira. Estou a estudar, se possível, uma forma de fazer o EFB 3D funcionar no modo Carreira."],
                   ["Testes do patch da EFB 3D", "Não verifiquei se o patch da EFB 3D funciona corretamente com todas as aeronaves. Ative patches apenas para as aeronaves que pretende usar e avise-me se encontrar algum problema."],
-                  ["EFB externo", "O suporte para browsers e dispositivos externos ainda está em desenvolvimento. As definições do EFB externo ainda não são guardadas."]
+                  ["EFB externo", "O suporte para browsers e dispositivos externos é agora praticamente funcional, mas as definições do EFB externo ainda não são guardadas entre sessões."]
                ]
             ],
             support: [
@@ -687,7 +687,7 @@ export const translations: LocaleMap<Translation> = {
                "Baixe o pacote no Flightsim.to e siga as instruções incluídas na versão escolhida.",
                "Legacy Community: coloque o pacote na pasta Community do MSFS 2024, inicie o simulador e abra o EFB.",
                "Instalador: execute-o e siga as etapas. Ele inclui o servidor VFRNav e libera recursos extras para arquivos e EFB externo.",
-               "Importante: instale apenas uma versão por vez. O acesso externo por navegador/dispositivo ainda está em desenvolvimento e as configurações do EFB externo ainda não são persistentes."
+               "Importante: instale apenas uma versão por vez. O acesso externo por navegador/dispositivo agora é amplamente funcional, mas as configurações do EFB externo ainda não são salvas entre sessões."
             ],
             using: [
                "Como usar o EFB",
@@ -721,7 +721,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Relatórios de antivírus", "Alguns antivírus heurísticos podem sinalizar incorretamente o instalador compactado. Consulte os resultados do VirusTotal por versão e o código-fonte público antes de instalar."],
                   ["Modo Carreira", "O simulador exclui das missões de Carreira qualquer aeronave com patch; remova os patches das aeronaves e reinicie o MSFS antes de jogar no modo Carreira. O patch do Asobo C172sp G1000 ou do Microsoft A320neo pode até tornar todo o modo Carreira inacessível. Não aplique o patch a essas aeronaves se usar o modo Carreira. Estou estudando, se possível, uma forma de fazer o EFB 3D funcionar no modo Carreira."],
                   ["Testes do patch do EFB 3D", "Não verifiquei se o patch do EFB 3D funciona corretamente com todas as aeronaves. Ative patches somente para as aeronaves que deseja usar e me avise se encontrar algum problema."],
-                  ["EFB externo", "O suporte a navegadores e dispositivos externos ainda está em desenvolvimento. As configurações do EFB externo ainda não são salvas."]
+                  ["EFB externo", "O suporte a navegadores e dispositivos externos agora é amplamente funcional, mas as configurações do EFB externo ainda não são salvas entre sessões."]
                ]
             ],
             support: [
@@ -760,7 +760,7 @@ export const translations: LocaleMap<Translation> = {
                "Скачайте пакет на Flightsim.to и следуйте инструкциям для выбранной версии.",
                "Legacy Community: поместите пакет в папку Community MSFS 2024, запустите симулятор и откройте его EFB.",
                "Установщик: запустите и выполните указанные шаги. Он включает сервер VFRNav и дополнительные функции для файлов и внешней EFB.",
-               "Важно: устанавливайте только один вариант. Поддержка внешнего браузера/устройств ещё разрабатывается; настройки внешней EFB пока не сохраняются."
+               "Важно: устанавливайте только один вариант. Внешний доступ через браузер и устройства теперь в значительной степени функционален, но настройки внешней EFB пока не сохраняются между сеансами."
             ],
             using: [
                "Работа с EFB",
@@ -794,7 +794,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Антивирусные отчёты", "Некоторые эвристические антивирусы могут ошибочно помечать сжатый установщик. Перед установкой проверьте результаты VirusTotal для версии и открытый исходный код."],
                   ["Режим карьеры", "Симулятор исключает из карьерных миссий любой самолёт с патчем; удалите патчи самолётов и перезапустите MSFS перед игрой в режиме карьеры. Патч для Asobo C172sp G1000 или Microsoft A320neo может даже полностью закрыть доступ к режиму карьеры. Я изучаю возможность — если это вообще осуществимо — заставить 3D EFB работать в режиме карьеры."],
                   ["Тестирование патча 3D-планшета", "Я не проверил, правильно ли работает патч 3D-планшета со всеми самолётами. Включайте патчи только для самолётов, которыми хотите пользоваться, и сообщайте мне о возникших проблемах."],
-                  ["Внешняя EFB", "Поддержка внешних браузеров и устройств ещё разрабатывается. Настройки внешней EFB пока не сохраняются."]
+                  ["Внешняя EFB", "Поддержка внешних браузеров и устройств теперь в значительной степени функциональна, но настройки внешней EFB пока не сохраняются между сеансами."]
                ]
             ],
             support: [
@@ -833,7 +833,7 @@ export const translations: LocaleMap<Translation> = {
                "Ladda ner paketet från Flightsim.to och följ instruktionerna som medföljer versionen.",
                "Legacy Community: placera paketet i MSFS 2024:s Community-mapp, starta simulatorn och öppna dess EFB.",
                "Installationsprogram: kör det och följ stegen. Det innehåller VFRNav-servern och extra funktioner för filer och extern EFB.",
-               "Viktigt: installera bara en version åt gången. Extern åtkomst via webbläsare/enhet utvecklas fortfarande och inställningar i extern EFB sparas ännu inte."
+               "Viktigt: installera bara en version åt gången. Extern åtkomst via webbläsare/enhet är nu till stor del fullt fungerande, men inställningar i extern EFB sparas ännu inte mellan sessioner."
             ],
             using: [
                "Använda EFB:n",
@@ -867,7 +867,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Antivirusrapporter", "Vissa heuristiska antivirusprogram kan felaktigt flagga det komprimerade installationsprogrammet. Granska VirusTotal-resultat per version och den offentliga källkoden före installation."],
                   ["Karriärläge", "Simulatorn utesluter alla patchade flygplan från karriäruppdrag; ta bort flygplanspatcharna och starta om MSFS innan du spelar karriärläget. Patchen för Asobo C172sp G1000 eller Microsoft A320neo kan till och med göra hela karriärläget otillgängligt. Jag undersöker om det är möjligt att få 3D-EFB:n att fungera i karriärläget."],
                   ["Test av 3D EFB-patchen", "Jag har inte kontrollerat att 3D EFB-patchen fungerar som den ska med alla flygplan. Aktivera bara patchar för flygplan du vill använda och meddela mig om du stöter på problem."],
-                  ["Extern EFB", "Stöd för externa webbläsare och enheter utvecklas fortfarande. Inställningar i den externa EFB:n sparas ännu inte."]
+                  ["Extern EFB", "Stöd för externa webbläsare och enheter är nu till stor del fullt fungerande, men inställningar i den externa EFB:n sparas ännu inte mellan sessioner."]
                ]
             ],
             support: [
@@ -906,7 +906,7 @@ export const translations: LocaleMap<Translation> = {
                "Paketi Flightsim.to'dan indirin ve seçtiğiniz sürümün talimatlarını izleyin.",
                "Legacy Community: paketi MSFS 2024 Community klasörüne yerleştirin, simülatörü başlatın ve EFB'yi açın.",
                "Yükleyici: çalıştırıp adımları izleyin. VFRNav sunucusunu içerir; dosya ve harici EFB özelliklerini ekler.",
-               "Önemli: aynı anda yalnızca bir sürüm kurun. Harici tarayıcı/cihaz desteği geliştirme aşamasındadır ve harici EFB ayarları henüz kaydedilmez."
+               "Önemli: aynı anda yalnızca bir sürüm kurun. Harici tarayıcı/cihaz desteği artık büyük ölçüde işlevseldir, ancak harici EFB ayarları henüz oturumlar arasında kaydedilmez."
             ],
             using: [
                "EFB'yi kullanma",
@@ -940,7 +940,7 @@ export const translations: LocaleMap<Translation> = {
                   ["Antivirüs raporları", "Bazı sezgisel antivirüsler sıkıştırılmış yükleyiciyi yanlışlıkla işaretleyebilir. Kurmadan önce sürüm bazındaki VirusTotal sonuçlarını ve herkese açık kaynak kodunu inceleyin."],
                   ["Kariyer modu", "Simülatör, yama uygulanmış tüm uçakları Kariyer görevlerinin dışında bırakır; Kariyer modunu oynamadan önce uçak yamalarını kaldırın ve MSFS'yi yeniden başlatın. Asobo C172sp G1000 veya Microsoft A320neo yaması Kariyer modunun tamamına erişimi bile engelleyebilir. Mümkünse 3D EFB'nin Kariyer modunda çalışmasını sağlamayı araştırıyorum."],
                   ["3D EFB yaması testleri", "3D EFB yamasının tüm uçaklarda düzgün çalıştığını doğrulamadım. Yamaları yalnızca kullanmak istediğiniz uçaklar için etkinleştirin ve bir sorunla karşılaşırsanız lütfen bana bildirin."],
-                  ["Harici EFB", "Harici tarayıcı ve cihaz desteği geliştirme aşamasındadır. Harici EFB ayarları henüz kalıcı değildir."]
+                  ["Harici EFB", "Harici tarayıcı ve cihaz desteği artık büyük ölçüde işlevseldir, ancak harici EFB ayarları henüz oturumlar arasında kaydedilmez."]
                ]
             ],
             support: [
@@ -979,7 +979,7 @@ export const translations: LocaleMap<Translation> = {
                "从 Flightsim.to 下载软件包，并按照该版本附带的说明操作。",
                "Legacy Community：将软件包放入 MSFS 2024 的 Community 文件夹，启动模拟器并打开 EFB。",
                "安装程序：运行并按照提示操作。安装包包含 VFRNav 服务器，并提供额外的文件及外部 EFB 功能。",
-               "重要：一次只能安装一个版本。外部浏览器/设备支持仍在开发中，外部 EFB 设置目前不会持久保存。"
+               "重要：一次只能安装一个版本。外部浏览器/设备访问现已基本可用，但外部 EFB 设置目前还不会在会话之间保存。"
             ],
             using: [
                "使用 EFB",
@@ -1013,7 +1013,7 @@ export const translations: LocaleMap<Translation> = {
                   ["杀毒报告", "某些启发式杀毒软件可能误报压缩后的安装程序。安装前请查看各版本的 VirusTotal 结果和公开源代码。"],
                   ["生涯模式", "模拟器会将所有已应用补丁的航空器排除在生涯任务之外；请在进入生涯模式前移除航空器补丁并重启MSFS。为Asobo C172sp G1000或Microsoft A320neo应用补丁甚至可能导致整个生涯模式无法访问。如果可行，我正计划让3D EFB在生涯模式下运行。"],
                   ["3D EFB补丁测试", "我尚未确认3D EFB补丁能否在所有航空器上正常工作。请仅为您想使用的航空器启用补丁；如果遇到问题，请告知我。"],
-                  ["外部 EFB", "外部浏览器和设备支持仍在开发中。外部 EFB 设置目前不会保存。"]
+                  ["外部 EFB", "外部浏览器和设备访问现已基本可用，但外部 EFB 设置目前还不会在会话之间保存。"]
                ]
             ],
             support: [

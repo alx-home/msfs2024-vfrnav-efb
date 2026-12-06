@@ -8,7 +8,7 @@ export const releaseManifest: readonly Release[] = [
   { version: "1.5.0", date: "2026-11-12", groups: [
     { component: "all", improvements: ["allAircraftTablet"] },
     { component: "server", improvements: ["donationPage", "simplifiedStop"], fixes: ["reopenSettings", "installerSimConnect", "websocketClose"] },
-    { component: "efb", improvements: ["headingFollow", "disable2dResize", "performance", "scrollbarBehavior"], fixes: ["siaV3", "desktopFontSize", "movable2dPanel"] }
+    { component: "efb", improvements: ["headingFollow", "disable2dResize", "performance", "scrollbarBehavior", "multilangSupport", "touchMobileLayouts"], fixes: ["siaV3", "desktopFontSize", "movable2dPanel", "vrEfbSync"] }
   ] },
   { version: "1.4.0", date: "2026-03-21", groups: [
     { component: "server", fixes: ["reconnectAfterCrash"] },
