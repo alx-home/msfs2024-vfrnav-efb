@@ -20,7 +20,7 @@ message(STATUS "Fetching alx-home::ts-utils")
 FetchContent_Declare(
     ts_utils
     GIT_REPOSITORY https://github.com/alx-home/ts-utils
-    GIT_TAG 1.0.0
+    GIT_TAG 1.1.0
     GIT_PROGRESS TRUE
 )
 
@@ -28,7 +28,7 @@ message(STATUS "Fetching alx-home::build_tools")
 FetchContent_Declare(
     build_tools
     GIT_REPOSITORY https://github.com/alx-home/build_tools
-    GIT_TAG 1.0.0
+    GIT_TAG 1.1.0
     GIT_PROGRESS TRUE
 )
 
@@ -36,7 +36,7 @@ message(STATUS "Fetching alx-home::cpp_utils")
 FetchContent_Declare(
     cpp_utils
     GIT_REPOSITORY https://github.com/alx-home/cpp_utils
-    GIT_TAG 1.0.0
+    GIT_TAG 1.1.1
     GIT_PROGRESS TRUE
 )
 
@@ -52,14 +52,22 @@ message(STATUS "Fetching alx-home::json")
 FetchContent_Declare(
     json
     GIT_REPOSITORY https://github.com/alx-home/json
-    GIT_TAG 1.0.0
+    GIT_TAG 1.1.0
     GIT_PROGRESS TRUE
 )
 
 message(STATUS "Fetching alx-home::jsprocpp")
 FetchContent_Declare(
     promise
-    GIT_REPOSITORY https://github.com/alx-home/promise
+    GIT_REPOSITORY https://github.com/alx-home/JSProCpp
+    GIT_TAG 1.6.4
+    GIT_PROGRESS TRUE
+)
+
+message(STATUS "Fetching alx-home::jspronet")
+FetchContent_Declare(
+    jspronet
+    GIT_REPOSITORY https://github.com/alx-home/JSProNet.git
     GIT_TAG 1.0.0
     GIT_PROGRESS TRUE
 )
@@ -96,7 +104,6 @@ FetchContent_MakeAvailable(zlib)
 set(UPX_CONFIG_CMAKE_DISABLE_TEST ON)
 # UPX prefers its persisted option cache, even on subsequent reconfigurations.
 set(UPX_CACHE_VALUE_UPX_CONFIG_CMAKE_DISABLE_TEST ON)
-FetchContent_MakeAvailable(upx build_tools cpp_utils windows promise json webview ts_utils)
+set(JSPRONET_BUILD_TESTS ${BUILD_TESTING})
+FetchContent_MakeAvailable(upx build_tools cpp_utils windows promise jspronet json webview ts_utils)
 
-set(PROMISE_HTTP_BUILD_TESTS ${BUILD_TESTING})
-add_subdirectory(submodules/promise-http)

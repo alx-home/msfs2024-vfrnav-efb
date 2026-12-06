@@ -20,11 +20,11 @@
 #include "WebSockets/Messages/Fuel.h"
 #include "WebSockets/EFBConnections.h"
 #include "Window/template/Window.h"
-#include <promise-http/AsyncSocket.h>
-#include <promise-http/HttpRequestParser.h>
-#include <promise-http/SocketReadiness.h>
-#include <promise-http/SocketPlatform.h>
-#include <promise-http/WebSocketStream.h>
+#include <jspronet/AsyncSocket.h>
+#include <jspronet/HttpRequestParser.h>
+#include <jspronet/SocketReadiness.h>
+#include <jspronet/SocketPlatform.h>
+#include <jspronet/WebSocketStream.h>
 
 #include <utils/MessageQueue.h>
 #include <utils/Pool.h>
@@ -38,7 +38,6 @@
 #include <utility>
 #include <variant>
 #include <vector>
-#include <deque>
 
 template <class TYPE>
 class Resolvers
@@ -199,9 +198,9 @@ private:
 class Server::EFBWebSocket : public std::enable_shared_from_this<EFBWebSocket> {
 public:
    EFBWebSocket(
-     Server&                                 server,
+     Server&                                     server,
      std::shared_ptr<transport::WebSocketStream> stream,
-     bool                                    web_browser
+     bool                                        web_browser
    );
    ~EFBWebSocket();
 

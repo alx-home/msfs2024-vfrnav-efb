@@ -14,7 +14,7 @@ endif()
 if(BUILD_TESTING)
     add_executable(http_session_test tests/HttpSessionTest.cpp Server/HttpSession.cpp)
     target_compile_features(http_session_test PRIVATE cxx_std_23)
-    target_link_libraries(http_session_test PRIVATE alx-home::promise-http alx-home::windows Catch2::Catch2WithMain)
+    target_link_libraries(http_session_test PRIVATE alx-home::jspronet alx-home::windows Catch2::Catch2WithMain)
     target_include_directories(http_session_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     catch_discover_tests(http_session_test TEST_PREFIX "http_session_test::")
 
@@ -76,7 +76,7 @@ target_link_libraries(server
         msfs_sdk
         Dwmapi
         Bcrypt
-        alx-home::promise-http
+        alx-home::jspronet
         tablet_fleet
         tablet_rig
         tablet_vfs

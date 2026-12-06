@@ -62,6 +62,7 @@ WasmHandler::WasmHandler() {
    fsCommBusRegister(GET_TABLET_SHORTCUT_EVENT, OnEvent, &this->GetTabletShortcutContext());
    fsCommBusRegister(SET_TABLET_SHORTCUT_EVENT, OnEvent, &this->SetTabletShortcutContext());
    fsCommBusRegister(TABLET_JOYSTICK_EVENT, OnEvent, &this->TabletJoystickContext());
+   fsCommBusRegister(GET_PORT_EVENT, OnEvent, &this->GetPortContext());
 }
 
 WasmHandler::~WasmHandler() {
@@ -94,6 +95,20 @@ WasmHandler::SetTabletShortcutContext() {
 Context&
 WasmHandler::TabletJoystickContext() {
    return MakeContext<&WasmHandler::OnTabletJoystickEvent>();
+}
+
+Context&
+WasmHandler::GetPortContext() {
+   return MakeContext<&WasmHandler::OnGetPortEvent>();
+}
+
+std::optional<std::string>
+WasmHandler::OnGetPortEvent(std::string_view, std::string_view) {
+   if (!simulator_->RequestServerPort()) {
+      return "error:Unable to request the server port through SimConnect";
+   }
+
+   return "data:";
 }
 
 std::optional<std::string>

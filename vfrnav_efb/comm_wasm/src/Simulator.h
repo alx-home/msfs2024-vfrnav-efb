@@ -77,6 +77,9 @@ struct WasmHandler::Simulator {
    static constexpr SIMCONNECT_CLIENT_EVENT_ID JOYSTICK_TOGGLE_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10007)
    };
+   static constexpr SIMCONNECT_CLIENT_EVENT_ID GET_PORT_EVENT{
+     static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10009)
+   };
 
    explicit Simulator(WasmHandler& handler);
 
@@ -97,6 +100,9 @@ struct WasmHandler::Simulator {
 
    /** @brief Persist the current pose and close the simulator connection. */
    void Shutdown();
+
+   /** @brief Ask the server to republish its port. */
+   bool RequestServerPort();
 
    /** @brief Request a shortcut change; return an immediate result or defer the response.
     *

@@ -27,6 +27,7 @@ set(FETCHCONTENT_SOURCE_DIR_BUILD_TOOLS ${CMAKE_SOURCE_DIR}/submodules/build_too
 set(FETCHCONTENT_SOURCE_DIR_WEBVIEW ${CMAKE_SOURCE_DIR}/submodules/webview)
 set(FETCHCONTENT_SOURCE_DIR_JSON ${CMAKE_SOURCE_DIR}/submodules/json)
 set(FETCHCONTENT_SOURCE_DIR_PROMISE ${CMAKE_SOURCE_DIR}/submodules/JSProCpp)
+set(FETCHCONTENT_SOURCE_DIR_JSPRONET ${CMAKE_SOURCE_DIR}/submodules/JSProNet)
 set(FETCHCONTENT_SOURCE_DIR_WINDOWS ${CMAKE_SOURCE_DIR}/submodules/windows)
 set(FETCHCONTENT_SOURCE_DIR_CPP_UTILS ${CMAKE_SOURCE_DIR}/submodules/cpp_utils)
 
@@ -49,9 +50,12 @@ if(BUILD_TESTING)
    add_custom_target(vfrnav_tests DEPENDS
       tablet_fleet_test tablet_rig_test tablet_compiled_rig_test
       tablet_templates_test tablet_vfs_test vfrnav_js_integration efb_connections_test
-      socket_readiness_test http_request_parser_test http_request_reader_test http_session_test
+      socket_readiness_test http_request_parser_test http_request_reader_test http_response_test http_session_test
       websocket_protocol_test
       transport_integration_test)
+   if(TARGET socket_fault_test)
+      add_dependencies(vfrnav_tests socket_fault_test)
+   endif()
 endif()
 
 add_custom_target(init_submodules
@@ -86,7 +90,7 @@ endfunction()
 
 get_all_targets(ALL_TARGETS ${CMAKE_CURRENT_LIST_DIR})
 get_directory_property(server_targets DIRECTORY server BUILDSYSTEM_TARGETS)
-get_directory_property(transport_targets DIRECTORY submodules/promise-http BUILDSYSTEM_TARGETS)
+get_directory_property(jspronet_targets DIRECTORY "${jspronet_SOURCE_DIR}" BUILDSYSTEM_TARGETS)
 
 foreach(VARIABLE ${ALL_TARGETS})
    if(VARIABLE MATCHES "^upx.*$")
@@ -111,9 +115,9 @@ foreach(VARIABLE ${ALL_TARGETS})
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Server/tests")
    elseif(VARIABLE MATCHES "^server.*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Server")
-   elseif(VARIABLE IN_LIST transport_targets AND VARIABLE MATCHES "_test$")
+   elseif(VARIABLE IN_LIST jspronet_targets AND VARIABLE MATCHES "_test$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Server/tests")
-   elseif(VARIABLE IN_LIST transport_targets)
+   elseif(VARIABLE IN_LIST jspronet_targets)
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/alx-home")
    elseif(VARIABLE MATCHES "^vfrnav_common.*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/common")

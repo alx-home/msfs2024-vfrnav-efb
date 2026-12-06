@@ -81,7 +81,7 @@ if (scenario === "0") {
 })({ after });
 }
 
-function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = false, unreadablePoses = false } = {}) {
+function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = false, unreadablePoses = false, failPortTransmit = false } = {}) {
    const folder = mkdtempSync(join(process.argv[4], "vfrnav-joystick-"));
    if (saved !== null) writeFileSync(join(folder, "tablet-joystick.txt"), saved);
    if (backup !== undefined) writeFileSync(join(folder, "tablet-joystick.txt.bak"), backup);
@@ -145,7 +145,9 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          `Unexpected unresolved project import: ${entry.name}`);
       env[entry.name] = (...args) => {
          calls.push({ name: entry.name, args, packet: ++packet,
-            definition: entry.name === "SimConnect_MapInputEventToClientEvent_EX1" ? text(args[2]) : undefined });
+            definition: (entry.name === "SimConnect_MapInputEventToClientEvent_EX1"
+               || entry.name === "SimConnect_MapClientEventToSimEvent") && args[2] ? text(args[2]) : undefined });
+         if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) return -2147467259;
          if (entry.name === "SimConnect_MapInputEventToClientEvent_EX1") {
             inputGroups.add(args[1]);
          } else if (entry.name === "SimConnect_ClearInputGroup") {
@@ -820,6 +822,25 @@ if (scenario === "24") {
    const stopped = harness(t, "", { poses: readFileSync(join(h.folder, "tablet-poses.txt"), "utf8") });
    loadAircraft(stopped);
    evidence.deepEqual(readPose(stopped), defaultPose);
+})({ after });
+}
+
+if (scenario === "25") {
+  matched = true;
+  await (t => {
+   const h = harness(t);
+   const mapping = h.calls.find(call => call.name === "SimConnect_MapClientEventToSimEvent"
+      && call.definition === "VFRNAV.GET_PORT");
+   evidence.ok(mapping, "the port request must map to a named SimConnect event");
+   const id = h.send("", "VFRNAV_GET_PORT");
+   evidence.equal(h.reply(id), "data:");
+   const transmit = h.calls.find(call => call.name === "SimConnect_TransmitClientEvent");
+   evidence.ok(transmit);
+   evidence.equal(transmit.args[2], mapping.args[1]);
+
+   const failed = harness(t, "", { failPortTransmit: true });
+   evidence.equal(failed.reply(failed.send("", "VFRNAV_GET_PORT")),
+      "error:Unable to request the server port through SimConnect");
 })({ after });
 }
 

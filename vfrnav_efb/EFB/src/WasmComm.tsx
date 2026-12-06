@@ -14,8 +14,9 @@
  */
 
 const WASM_TIMEOUT_MS = 10000;
-const TABLET_EVENTS = new Set([
+const TIMED_EVENTS = new Set([
    "VFRNAV_GET_TABLET_SHORTCUT",
+   "VFRNAV_GET_PORT",
    "VFRNAV_TABLET_JOYSTICK",
    "VFRNAV_SET_TABLET_SHORTCUT"
 ]);
@@ -109,7 +110,7 @@ export class WasmComm {
     * @throws If initialization, dispatch, or the request fails or times out.
     */
    async callWasm(eventName: string, data: string): Promise<string | undefined> {
-      const hasTimeout = TABLET_EVENTS.has(eventName);
+      const hasTimeout = TIMED_EVENTS.has(eventName);
       let timedOut = false;
       let requestId: number | undefined;
       const request = async () => {

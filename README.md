@@ -50,10 +50,11 @@ https://github.com/alx-home/msfs2024-vfrnav-efb/wiki
 
 ## For building this project / Pour compiler ce projet
 
-The native server links [promise-http](./submodules/promise-http), a separate
-Git submodule. Initialize submodules with `git submodule update --init --recursive`
-before configuring CMake. HTTP routes, embedded resources, and EFB messages stay
-in this repository; the submodule owns the Promise transport and its loopback tests.
+The native server links [JSProNet](https://github.com/alx-home/JSProNet), a Git
+submodule like JSProCpp. Initialize submodules with
+`git submodule update --init --recursive` before configuring CMake. HTTP routes,
+embedded resources, and EFB messages stay in this repository; JSProNet owns the
+Promise transport and its loopback tests.
 
 ### GitHub Pages app
 

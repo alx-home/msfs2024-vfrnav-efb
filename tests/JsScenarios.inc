@@ -52,3 +52,4 @@ TEST_CASE("tablet poses are isolated by aircraft preset, flush on switch, and re
 TEST_CASE("stale aircraft responses cannot restore a previous aircraft pose; identity timeout retries", "[js][joystick]") { checkEvidence("joystick", "22"); }
 TEST_CASE("pose backup recovery and invalid saved data never overwrite a corrupt primary silently", "[js][joystick]") { checkEvidence("joystick", "23"); }
 TEST_CASE("failed pose save retains committed data and retries; shutdown flushes pending movement", "[js][joystick]") { checkEvidence("joystick", "24"); }
+TEST_CASE("EFB port requests send a named SimConnect event and report failures", "[js][joystick]") { checkEvidence("joystick", "25"); }

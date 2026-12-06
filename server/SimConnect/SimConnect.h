@@ -22,6 +22,7 @@
 
 #include <promise/promise.h>
 #include <promise/MessageQueue.h>
+#include <atomic>
 #include <chrono>
 #include <functional>
 #include <type_traits>
@@ -141,6 +142,7 @@ enum class EventId : uint32_t {
 enum class ClientEventId : uint32_t {
    FLAPS_SET = 0x10000,
    PARKING_BRAKES_SET,
+   GET_PORT,
 };
 
 template <class DATA_TYPE>
@@ -259,6 +261,8 @@ public:
 
 private:
    bool           ShouldStop(std::stop_token const& stoken) const noexcept;
+   bool           ReconnectIfPipeBroken(HRESULT result);
+   WPromise<bool> PublishServerPort();
    void           Run(std::stop_token const& stoken);
    WPromise<void> Wait(std::chrono::milliseconds timeout) const;
 
@@ -416,8 +420,8 @@ private:
 
    Main&        main_;
    win32::Event event_{win32::CreateEvent()};
-   int64_t      server_port_{48578};
-   int64_t      sent_port_{-1};
+   std::atomic<uint32_t> server_port_{48578};
+   std::atomic<bool> reconnect_requested_{false};
 
    std::weak_ptr<HANDLE> handle_{};
 

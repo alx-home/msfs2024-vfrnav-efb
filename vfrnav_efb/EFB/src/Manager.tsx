@@ -58,6 +58,9 @@ export class Manager {
       this.loadDeviationPresets();
       this.loadDefaultDeviationPreset();
 
+      this.recordManager.requestServerPort().catch((error: unknown) => {
+         console.error("Failed to request the server port", error);
+      });
       this.connectToServer();
    }
 
