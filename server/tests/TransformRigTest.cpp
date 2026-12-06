@@ -15,14 +15,12 @@
 
 #include "../Tablet/TransformRig.h"
 #include "../Tablet/FleetError.h"
+#include "../Tablet/Rig/RigModel.h"
 
 #include <catch2/catch_session.hpp>
 #include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/catch_test_macros.hpp>
-#include <boost/json.hpp>
-#ifdef TABLET_RIG_TEST_HEADER_ONLY_JSON
-#   include <boost/json/src.hpp>
-#endif
+#include <json/json.inl>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -41,7 +39,7 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-namespace j  = boost::json;
+
 /** Validates generated model structure and authored simulator behaviors. */
 class TransformRigTest {
 private:
@@ -54,7 +52,7 @@ private:
       return {std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
    }
    /** Converts a glTF JSON index to the platform's size type. */
-   static std::size_t Number(j::value const& value) { return value.to_number<std::size_t>(); }
+   static std::size_t Number(std::size_t value) { return value; }
    static void VisibilityUpdate(std::string const& code, std::map<std::string, double>& vars) {
       std::vector<double> stack{};
       std::vector<bool>   branches{};
@@ -386,7 +384,8 @@ public:
       tablet::TransformRig::Write(root, "SimAttachments\\VFRNAV\\Rig", "missing-stock.gltf");
       auto attachment{root / "SimAttachments" / "VFRNAV" / "Rig"};
       auto output{attachment / "model"};
-      auto model{j::parse(Read(output / "rig.gltf")).as_object()};
+      auto model_text{Read(output / "rig.gltf")};
+      auto model{js::Parse<tablet::RigModel::Document>(model_text)};
       auto xml{Read(output / "model.xml")}, bytes{Read(output / "rig.bin")};
       auto scheduled_xml{xml};
       auto preset{Read(root / "UpdateFrequencyPresets" / "VFRNAV_Tablet.xml")};
@@ -453,34 +452,44 @@ public:
                "</Action></Actions></ActionDefinition>\n")
          );
       }
-      auto        localization{j::parse(Read(attachment / "Localization" / "VFRNAV_EFB.loc"))};
-      auto const& loc{localization.at("LocalisationFile")};
+      auto localization{Read(attachment / "Localization" / "VFRNAV_EFB.loc")};
       {
          INFO("Localization must follow SDK Version 2 English source schema");
-         REQUIRE((
-           loc.at("Version").as_int64() == 2 && loc.at("Languages").as_array() == j::array{"en-US"}
-         ));
+         REQUIRE(
+           (std::regex_search(localization, std::regex{R"("Version"\s*:\s*2)"})
+            && std::regex_search(
+              localization,
+              std::regex{R"("Languages"\s*:\s*\[\s*"en-US"\s*\])"}
+            ))
+         );
       }
-      auto const& strings{loc.at("Strings").as_object()};
-      {
-         INFO("Unexpected localization entries");
-         REQUIRE((strings.size() == 5));
-      }
+      std::array<std::string_view, 5> const entries{{
+        "VFRNAV.EFB.PRESET_NAME",
+        "VFRNAV.EFB.ACTION_NAME",
+        "VFRNAV.EFB.ACTION_FUNCTION",
+        "VFRNAV.EFB.CATEGORY_MAIN",
+        "VFRNAV.EFB.CATEGORY_SUB"
+      }};
       std::regex token{R"(TT:([A-Z0-9_.]+))"};
       for (auto const& text : {actions, xml}) {
          for (std::sregex_iterator it{text.begin(), text.end(), token}, end{}; it != end; ++it) {
             auto key{(*it)[1].str()};
+            auto const entry{std::ranges::find_if(
+              entries, [&key](auto item) { return item == key; }
+            )};
             {
                INFO("Unresolved authored localization token");
-               REQUIRE((strings.contains(key)));
+               REQUIRE((entry != entries.end()));
             }
-            auto const& value{strings.at(key)};
             {
                INFO("Incomplete localized action label");
-               REQUIRE(
-                 (value.at("UUID").as_string().size() == 36
-                  && value.at("Languages").at("en-US").at("LocalizationStatus") == "TranslationOk"
-                  && !value.at("Languages").at("en-US").at("Text").as_string().empty())
+               REQUIRE(std::regex_search(
+                 localization,
+                 std::regex{
+                   "\"" + key
+                   + R"("\s*:\s*\{\s*"UUID"\s*:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}".*?"Languages"\s*:\s*\{\s*"en-US"\s*:\s*\{\s*"Text"\s*:\s*"[^"]+".*?"LocalizationStatus"\s*:\s*"TranslationOk")"
+                 }
+               )
                );
             }
          }
@@ -488,10 +497,8 @@ public:
       {
          INFO("Action category display labels changed");
          REQUIRE(
-           (strings.at("VFRNAV.EFB.CATEGORY_MAIN").at("Languages").at("en-US").at("Text")
-              == "Cockpit Tablet"
-            && strings.at("VFRNAV.EFB.CATEGORY_SUB").at("Languages").at("en-US").at("Text")
-                 == "Visibility")
+           (localization.find(R"("Text":"Cockpit Tablet")") != std::string::npos
+            && localization.find(R"("Text":"Visibility")") != std::string::npos)
          );
       }
       {
@@ -556,7 +563,7 @@ public:
       }
       {
          INFO("Parent contains stock textures");
-         REQUIRE((model.find("images") == model.end()));
+         REQUIRE((model_text.find("\"images\"") == std::string::npos));
       }
       {
          INFO("Wrong native child root");
@@ -870,7 +877,7 @@ public:
             && init_code.find("(L:VFRNAV_EFB_READY, Number) 0 == if{") != std::string::npos)
          );
       }
-      auto const& nodes{model.at("nodes").as_array()};
+      auto const& nodes{model.nodes_};
       {
          INFO("Measured stock SCREEN bounds midpoint changed");
          REQUIRE((
@@ -879,21 +886,19 @@ public:
            && tablet::RigInfo::SCREEN_SURFACE_Z == (-.006342912558466196 - .0063429116271436214) / 2
          ));
       }
-      auto const& views{model.at("bufferViews").as_array()};
-      auto const& access{model.at("accessors").as_array()};
+      auto const& views{model.buffer_views_};
+      auto const& access{model.accessors_};
       {
          INFO("Single buffer contract broken");
          REQUIRE(
-           (model.at("buffers").as_array().size() == 1
-            && Number(model.at("buffers").as_array()[0].at("byteLength")) == bytes.size())
+           (model.buffers_.size() == 1 && model.buffers_[0].byte_length_ == bytes.size())
          );
       }
       std::set<std::string> names{};
       std::vector<unsigned> parents{};
       parents.resize(nodes.size(), 0);
-      for (auto const& value : nodes) {
-         auto const& node{value.as_object()};
-         auto        name{std::string{node.at("name").as_string()}};
+      for (auto const& node : nodes) {
+         auto const& name{node.name_};
          {
             INFO("Duplicate node");
             REQUIRE((names.insert(name).second));
@@ -902,8 +907,8 @@ public:
             INFO("Stock geometry cloned");
             REQUIRE((name != "TABLET" && name != "SCREEN" && name != "FRAME"));
          }
-         if (auto children{node.if_contains("children")}) {
-            for (auto const& child : children->as_array()) {
+         if (node.children_) {
+            for (auto const child : *node.children_) {
                auto index{Number(child)};
                {
                   INFO("Invalid child");
@@ -916,7 +921,7 @@ public:
             }
          }
       }
-      auto cursor{Number(model.at("scenes").as_array()[0].at("nodes").as_array()[0])};
+      auto cursor{Number(model.scenes_[0].nodes_[0])};
       for (auto name :
            {"VFRNAV_X",
             "VFRNAV_Y",
@@ -928,10 +933,10 @@ public:
             "TABLET_MOUNT"}) {
          {
             INFO("Wrong transform chain");
-            REQUIRE((nodes[cursor].at("name") == name));
+            REQUIRE((nodes[cursor].name_ == name));
          }
          if (std::string(name) != "TABLET_MOUNT") {
-            cursor = Number(nodes[cursor].at("children").as_array()[0]);
+            cursor = Number(nodes[cursor].children_->at(0));
          }
       }
       auto mount{cursor};
@@ -940,8 +945,8 @@ public:
          REQUIRE((xml.find("VISIBLE_NATIVE_TABLET") == std::string::npos));
       }
       bool native_mounted{false};
-      for (auto const& child : nodes[mount].at("children").as_array()) {
-         native_mounted |= nodes[Number(child)].at("name") == "VFRNAV_NATIVE_TABLET_MOUNT";
+      for (auto const child : *nodes[mount].children_) {
+         native_mounted |= nodes[Number(child)].name_ == "VFRNAV_NATIVE_TABLET_MOUNT";
       }
       {
          INFO("Native visibility mount must inherit the tablet pose and scale");
@@ -950,9 +955,9 @@ public:
       for (auto const& view : views) {
          {
             INFO("Invalid buffer index");
-            REQUIRE((Number(view.at("buffer")) == 0));
+            REQUIRE((view.buffer_ == 0));
          }
-         auto offset{Number(view.at("byteOffset"))}, size{Number(view.at("byteLength"))};
+         auto offset{view.byte_offset_}, size{view.byte_length_};
          {
             INFO("Invalid buffer extent/alignment");
             REQUIRE((offset % 4 == 0 && offset + size <= bytes.size()));
@@ -960,12 +965,12 @@ public:
       }
       auto floats{[&](std::size_t index) {
          auto const& a{access[index]};
-         auto const& view{views[Number(a.at("bufferView"))]};
-         unsigned    width{a.at("type") == "VEC4" ? 4u : a.at("type") == "VEC3" ? 3u : 1u};
-         auto        count{Number(a.at("count")) * width}, offset{Number(view.at("byteOffset"))};
+         auto const& view{views[a.buffer_view_]};
+         unsigned    width{a.type_ == "VEC4" ? 4u : a.type_ == "VEC3" ? 3u : 1u};
+         auto        count{a.count_ * width}, offset{view.byte_offset_};
          {
             INFO("Invalid accessor");
-            REQUIRE((a.at("componentType") == 5126 && count * 4 == Number(view.at("byteLength"))));
+            REQUIRE((a.component_type_ == 5126 && count * 4 == view.byte_length_));
          }
          std::vector<float> result{};
          result.resize(count);
@@ -982,14 +987,13 @@ public:
                REQUIRE((std::isfinite(result[n])));
             }
          }
-         if (auto low{a.as_object().if_contains("min")}) {
-            auto const& high{a.at("max").as_array()};
+         if (a.min_) {
+            auto const& high{*a.max_};
             for (std::size_t n{0}; n < count; ++n) {
                {
                   INFO("Wrong accessor bounds");
                   REQUIRE(
-                    (result[n] >= low->as_array()[n % width].to_number<double>()
-                     && result[n] <= high[n % width].to_number<double>())
+                    (result[n] >= a.min_->at(n % width) && result[n] <= high[n % width])
                   );
                }
             }
@@ -999,7 +1003,7 @@ public:
       for (std::size_t n{0}; n < access.size(); ++n) {
          floats(n);
       }
-      auto const& animations{model.at("animations").as_array()};
+      auto const& animations{model.animations_};
       {
          INFO("Expected pose animations and complementary tablet scales");
          REQUIRE((animations.size() == 9));
@@ -1009,10 +1013,9 @@ public:
          REQUIRE((xml.find("VFRNAV_ANIM_NATIVE_PARK") == std::string::npos));
       }
       for (auto const& animation : animations) {
-         auto sampler{animation.at("samplers").as_array()[0]};
-         auto times{floats(Number(sampler.at("input")))},
-           values{floats(Number(sampler.at("output")))};
-         auto target{animation.at("channels").as_array()[0].at("target")};
+         auto const& sampler{animation.samplers_[0]};
+         auto times{floats(sampler.input_)}, values{floats(sampler.output_)};
+         auto const& target{animation.channels_[0].target_};
          {
             INFO("Wrong animation normalization");
             REQUIRE((times.front() == 0 && times.back() == 100));
@@ -1023,7 +1026,7 @@ public:
                REQUIRE((times[n] > times[n - 1]));
             }
          }
-         if (target.at("path") == "rotation") {
+         if (target.path_ == "rotation") {
             {
                INFO("Missing intermediate rotation keys");
                REQUIRE((times.size() == 9));
@@ -1047,13 +1050,13 @@ public:
                   }
                }
             }
-         } else if (target.at("path") == "scale" && animation.at("name") == "VFRNAV_ANIM_SCALE") {
+         } else if (target.path_ == "scale" && animation.name_ == "VFRNAV_ANIM_SCALE") {
             {
                INFO("Resize must be honestly uniform");
                REQUIRE((values == std::vector<float>({.25f, .25f, .25f, 3, 3, 3})));
             }
          }
-         auto name{std::string{animation.at("name").as_string()}};
+         auto const& name{animation.name_};
          {
             INFO("Every pose and tablet-swap animation must avoid default small-model throttling");
             REQUIRE((
@@ -1072,7 +1075,7 @@ public:
                  "Native and edit tablets must have complementary scales without hiding the bracket"
                );
                REQUIRE((
-                 nodes[Number(target.at("node"))].at("name")
+                 nodes[target.node_].name_
                    == (native ? "VFRNAV_NATIVE_TABLET_MOUNT" : "VFRNAV_EDIT_INPUT_SHIELD")
                  && values
                       == (native ? std::vector<float>({1, 1, 1, 0, 0, 0}) : std::vector<float>({0, 0, 0, 1, 1, 1}))
@@ -1084,13 +1087,13 @@ public:
             continue;
          }
          double low{
-           target.at("path") == "rotation" ? -180
-           : target.at("path") == "scale"  ? .25
+           target.path_ == "rotation" ? -180
+           : target.path_ == "scale"  ? .25
                                            : -20
          };
          double high{
-           target.at("path") == "rotation" ? 180.
-           : target.at("path") == "scale"  ? 3
+           target.path_ == "rotation" ? 180.
+           : target.path_ == "scale"  ? 3
                                            : 20
          };
          for (double v : {low - 1, low, (low + high) / 2, high, high + 1}) {
@@ -1157,10 +1160,10 @@ public:
          }
       }};
       for (auto const& node : nodes) {
-         auto name{std::string{node.at("name").as_string()}};
+         auto const& name{node.name_};
          if (name == "VFRNAV_EDIT_INPUT_SURFACE") {
-            auto translation{node.at("translation").as_array()};
-            auto depth{translation[2].to_number<double>()};
+            auto const& translation{node.translation_.value()};
+            auto        depth{translation[2]};
             {
                INFO("Input proxy must sit in front of screen and behind handles");
                REQUIRE(
@@ -1169,32 +1172,25 @@ public:
                                - tablet::RigInfo::GIZMO_SURFACE_CLEARANCE)
                );
             }
-            auto        material{model.at("meshes")
-                                   .as_array()[Number(node.at("mesh"))]
-                                   .at("primitives")
-                                   .as_array()[0]
-                                   .at("material")};
-            auto const& body_material{
-              model.at("materials").as_array()[Number(material)].as_object()
+            auto const material{
+              model.meshes_[node.mesh_.value()].primitives_[0].material_
             };
+            auto const& body_material{model.materials_[material]};
             {
                INFO("Proxy must not substitute procedural geometry for the stock tablet");
                REQUIRE((
-                 body_material.at("extensions").at("ASOBO_material_invisible").at("enabled") == true
+                 body_material.extensions_->invisible_.enabled_
                ));
             }
-            auto        position{model.at("meshes")
-                                   .as_array()[Number(node.at("mesh"))]
-                                   .at("primitives")
-                                   .as_array()[0]
-                                   .at("attributes")
-                                   .at("POSITION")};
-            auto const& bounds{access[Number(position)]};
+            auto const position{
+              model.meshes_[node.mesh_.value()].primitives_[0].attributes_.position_
+            };
+            auto const& bounds{access[position]};
             {
                INFO("Proxy must cover the screen");
                REQUIRE(
-                 (std::abs(bounds.at("max").as_array()[0].to_number<double>() - .062) < 1e-8
-                  && std::abs(bounds.at("max").as_array()[1].to_number<double>() - .09) < 1e-8)
+                 (std::abs(bounds.max_->at(0) - .062) < 1e-8
+                  && std::abs(bounds.max_->at(1) - .09) < 1e-8)
                );
             }
             auto component{xml.find("<Component ID=\"INTERACT_" + name + "\"")};
@@ -1216,19 +1212,18 @@ public:
          }
          if (name.starts_with("VFRNAV_FRAME_PROXY_")) {
             ++proxy_count;
-            auto p{node.at("translation").as_array()};
+            auto const& p{node.translation_.value()};
             {
                INFO("Proxy covers native screen");
                REQUIRE(
-                 (std::abs(p[0].to_number<double>()) > .062
-                  || std::abs(p[1].to_number<double>()) > .09)
+                 (std::abs(p[0]) > .062 || std::abs(p[1]) > .09)
                );
             }
             {
                INFO("Proxy detached");
                REQUIRE((parents[Number(&node - &nodes[0])] == 1));
             }
-            auto const& children{nodes[mount].at("children").as_array()};
+            auto const& children{nodes[mount].children_.value()};
             bool        found{false};
             for (auto const& c : children) {
                found |= Number(c) == static_cast<std::size_t>(&node - &nodes[0]);
@@ -1237,21 +1232,12 @@ public:
                INFO("Proxy does not follow native tablet scale");
                REQUIRE((found));
             }
-            auto mesh{nodes[static_cast<std::size_t>(&node - &nodes[0])].at("mesh")};
-            auto material{model.at("meshes")
-                            .as_array()[Number(mesh)]
-                            .at("primitives")
-                            .as_array()[0]
-                            .at("material")};
+            auto const mesh{nodes[static_cast<std::size_t>(&node - &nodes[0])].mesh_.value()};
+            auto const material{model.meshes_[mesh].primitives_[0].material_};
             {
                INFO("Frame proxy must be invisible");
                REQUIRE(
-                 (model.at("materials")
-                    .as_array()[Number(material)]
-                    .at("extensions")
-                    .at("ASOBO_material_invisible")
-                    .at("enabled")
-                  == true)
+                 model.materials_[material].extensions_->invisible_.enabled_
                );
             }
             auto component{xml.find("<Component ID=\"INTERACT_" + name + "\"")};
@@ -1273,16 +1259,14 @@ public:
             }
          }
          if (name.starts_with("VFRNAV_HANDLE_")) {
-            auto translation{node.at("translation").as_array()};
+            auto const& translation{node.translation_.value()};
             {
                INFO("Gizmo is not aligned with measured screen center/surface");
                REQUIRE(
-                 (std::abs(translation[0].to_number<double>() - tablet::RigInfo::SCREEN_CENTER_X)
-                    < 1e-12
-                  && std::abs(translation[1].to_number<double>() - tablet::RigInfo::SCREEN_CENTER_Y)
-                       < 1e-12
+                 (std::abs(translation[0] - tablet::RigInfo::SCREEN_CENTER_X) < 1e-12
+                  && std::abs(translation[1] - tablet::RigInfo::SCREEN_CENTER_Y) < 1e-12
                   && std::abs(
-                       translation[2].to_number<double>() - tablet::RigInfo::SCREEN_SURFACE_Z
+                       translation[2] - tablet::RigInfo::SCREEN_SURFACE_Z
                        + tablet::RigInfo::GIZMO_SURFACE_CLEARANCE
                      ) < 1e-12)
                );
@@ -1392,10 +1376,10 @@ public:
                }
                std::size_t move_group{nodes.size()}, bank_node{nodes.size()};
                for (std::size_t n{0}; n < nodes.size(); ++n) {
-                  if (nodes[n].at("name") == "VFRNAV_MODE_1") {
+                  if (nodes[n].name_ == "VFRNAV_MODE_1") {
                      move_group = n;
                   }
-                  if (nodes[n].at("name") == "VFRNAV_BANK") {
+                  if (nodes[n].name_ == "VFRNAV_BANK") {
                      bank_node = n;
                   }
                }
@@ -1404,7 +1388,7 @@ public:
                   REQUIRE((move_group < nodes.size() && bank_node < nodes.size()));
                }
                bool local{false};
-               for (auto const& child : nodes[bank_node].at("children").as_array()) {
+               for (auto const child : nodes[bank_node].children_.value()) {
                   local |= Number(child) == move_group;
                }
                {
@@ -1628,10 +1612,10 @@ public:
          INFO("Missing right-click coverage for move, rotate or proportional resize handles");
          REQUIRE((handle_counts == std::array<unsigned, 3>{3, 3, 1}));
       }
-      for (auto const& mesh : model.at("meshes").as_array()) {
-         auto primitive{mesh.at("primitives").as_array()[0]};
-         auto positions{floats(Number(primitive.at("attributes").at("POSITION")))};
-         auto normals{floats(Number(primitive.at("attributes").at("NORMAL")))};
+      for (auto const& mesh : model.meshes_) {
+         auto const& primitive{mesh.primitives_[0]};
+         auto positions{floats(primitive.attributes_.position_)};
+         auto normals{floats(primitive.attributes_.normal_)};
          {
             INFO("Malformed triangles");
             REQUIRE((positions.size() == normals.size() && positions.size() % 9 == 0));

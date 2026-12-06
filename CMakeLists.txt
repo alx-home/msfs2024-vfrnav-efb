@@ -18,7 +18,7 @@ cmake_minimum_required(VERSION 3.20)
 # CMake Options
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/options.cmake)
 
-project(vfrnav LANGUAGES CXX)
+project(vfrnav LANGUAGES C CXX)
 
 include(CTest)
 
@@ -48,7 +48,10 @@ if(BUILD_TESTING)
    add_subdirectory(tests)
    add_custom_target(vfrnav_tests DEPENDS
       tablet_fleet_test tablet_rig_test tablet_compiled_rig_test
-      tablet_templates_test tablet_vfs_test vfrnav_js_integration efb_connections_test)
+      tablet_templates_test tablet_vfs_test vfrnav_js_integration efb_connections_test
+      socket_readiness_test http_request_parser_test http_request_reader_test http_session_test
+      websocket_protocol_test
+      transport_integration_test)
 endif()
 
 add_custom_target(init_submodules
@@ -68,6 +71,8 @@ add_custom_target(init
 )
 
 # Organize targets directories
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
 function(get_all_targets _result _dir)
    get_property(_subdirs DIRECTORY "${_dir}" PROPERTY SUBDIRECTORIES)
 
@@ -80,16 +85,20 @@ function(get_all_targets _result _dir)
 endfunction()
 
 get_all_targets(ALL_TARGETS ${CMAKE_CURRENT_LIST_DIR})
+get_directory_property(server_targets DIRECTORY server BUILDSYSTEM_TARGETS)
+get_directory_property(transport_targets DIRECTORY submodules/promise-http BUILDSYSTEM_TARGETS)
 
 foreach(VARIABLE ${ALL_TARGETS})
-   if(VARIABLE MATCHES "^boost_.*$")
-      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/Boost")
-   elseif(VARIABLE MATCHES "^upx.*$")
+   if(VARIABLE MATCHES "^upx.*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Tools/upx")
    elseif(VARIABLE MATCHES "^(Continuous|Nightly|Experimental).*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Tools/upx/CTestDashboardTargets/")
    elseif(VARIABLE MATCHES "^zlib.*|example|minigzip$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/zlib")
+   elseif(VARIABLE MATCHES "^Catch2(WithMain)?$")
+      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/Catch2")
+   elseif(VARIABLE MATCHES "^(llhttp|wslay)$")
+      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages")
    elseif(VARIABLE MATCHES "^alx-home_.*|promise_test|jsprocpp$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/alx-home")
    elseif(VARIABLE MATCHES "^init.*$")
@@ -98,8 +107,14 @@ foreach(VARIABLE ${ALL_TARGETS})
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Installer")
    elseif(VARIABLE MATCHES "^packager.*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Build")
+   elseif(VARIABLE IN_LIST server_targets AND VARIABLE MATCHES "_test$")
+      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Server/tests")
    elseif(VARIABLE MATCHES "^server.*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Server")
+   elseif(VARIABLE IN_LIST transport_targets AND VARIABLE MATCHES "_test$")
+      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Server/tests")
+   elseif(VARIABLE IN_LIST transport_targets)
+      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/alx-home")
    elseif(VARIABLE MATCHES "^vfrnav_common.*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/common")
    elseif(VARIABLE MATCHES "^vfrnav_window$")

@@ -18,7 +18,7 @@
 #include "FleetError.h"
 #include "Package.h"
 #include "Planner.h"
-#include <boost/json.hpp>
+#include <json/json.inl>
 #include <algorithm>
 
 namespace tablet {
@@ -210,9 +210,9 @@ Inventory::ReadInstalled(Report& report, fs::path const& output) {
          };
 
          auto manifest{
-           boost::json::parse(FileSystem::Read(package.path() / "manifest.json")).as_object()
+           js::Parse<PackageManifestJson>(FileSystem::Read(package.path() / "manifest.json"))
          };
-         auto                       title{std::string{manifest.at("title").as_string()}};
+         auto                       title{std::move(manifest.title_)};
          constexpr std::string_view TITLE_PREFIX{"Alexhome EFB patch - "};
          if (title.starts_with(TITLE_PREFIX)) {
             aircraft.name_ = title.substr(TITLE_PREFIX.size());

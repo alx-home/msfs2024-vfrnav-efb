@@ -15,8 +15,8 @@
 
 #include "RigModel.h"
 #include "../TransformRig.h"
+#include <json/json.inl>
 
-#include <boost/json.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -28,32 +28,22 @@
 
 namespace tablet {
 namespace {
-namespace j = boost::json;
 
 /**
  * Builds the procedural glTF tree, its binary buffers, and native behaviors.
  */
 class RigModelBuilder {
 private:
-   j::object         model_{};
-   std::vector<char> bytes_{};
-   std::size_t       buffer_{0};
+   RigModel::Document model_{};
+   std::vector<char>  bytes_{};
+   std::size_t        buffer_{0};
 
 public:
-   /** Initializes required glTF collections and takes ownership of binary data. */
-   explicit RigModelBuilder(j::object input, std::vector<char> initialBytes)
-      : model_{std::move(input)}
-      , bytes_{std::move(initialBytes)} {
-      for (auto name :
-           {"accessors", "bufferViews", "buffers", "nodes", "animations", "meshes", "materials"}) {
-         if (!model_.contains(name)) {
-            model_[name] = j::array{};
-         }
-      }
-   }
+   /** Initializes the glTF document and binary buffer. */
+   RigModelBuilder() { model_.scenes_.emplace_back(); }
 
    /** Returns the mutable glTF model under construction. */
-   j::object& Model() { return model_; }
+   RigModel::Document& Model() { return model_; }
 
    /** Returns the procedural binary buffer. */
    std::vector<char>& Bytes() { return bytes_; }
@@ -61,18 +51,13 @@ public:
    /** Appends float values and creates a glTF accessor for them. */
    std::size_t
    Access(std::vector<float> const& values, unsigned width, bool bounds = false, int target = 0) {
-      auto&     views{model_.at("bufferViews").as_array()};
-      j::object view{
-        {"buffer", buffer_},
-        {"byteOffset", bytes_.size()},
-        {"byteLength", values.size() * sizeof(float)}
-      };
-
-      if (target) {
-         view["target"] = target;
-      }
-
-      views.push_back(view);
+      auto& views{model_.buffer_views_};
+      views.push_back(
+        {.buffer_      = buffer_,
+         .byte_offset_ = bytes_.size(),
+         .byte_length_ = values.size() * sizeof(float),
+         .target_      = target ? std::optional<int>{target} : std::nullopt}
+      );
       for (float value : values) {
          static_assert(sizeof(float) == 4);
 
@@ -84,18 +69,17 @@ public:
          }
       }
 
-      j::object accessor{
-        {"bufferView", views.size() - 1},
-        {"componentType", 5126},
-        {"count", values.size() / width},
-        {"type",
-         width == 1   ? "SCALAR"
-         : width == 3 ? "VEC3"
-                      : "VEC4"}
+      RigModel::Accessor accessor{
+        .buffer_view_    = views.size() - 1,
+        .component_type_ = 5126,
+        .count_          = values.size() / width,
+        .type_           = width == 1   ? "SCALAR"
+                           : width == 3 ? "VEC3"
+                                        : "VEC4"
       };
 
       if (bounds) {
-         j::array low{}, high{};
+         std::vector<double> low{}, high{};
 
          for (unsigned c{0}; c < width; ++c) {
             float lo{values.at(c)}, hi{lo};
@@ -109,26 +93,22 @@ public:
             high.push_back(hi);
          }
 
-         accessor["min"] = low;
-         accessor["max"] = high;
+         accessor.min_ = std::move(low);
+         accessor.max_ = std::move(high);
       }
 
-      auto& accessors{model_.at("accessors").as_array()};
-
-      accessors.push_back(accessor);
+      auto& accessors{model_.accessors_};
+      accessors.push_back(std::move(accessor));
       return accessors.size() - 1;
    }
 
    /** Adds a uniquely identified node to the glTF model. */
-   std::size_t Node(std::string const& name, j::array children = {}) {
-      auto& nodes{model_.at("nodes").as_array()};
-
+   std::size_t Node(std::string const& name, std::vector<std::size_t> children = {}) {
+      auto& nodes{model_.nodes_};
       nodes.push_back(
-        j::object{
-          {"name", name},
-          {"children", children},
-          {"extensions", j::object{{"ASOBO_unique_id", j::object{{"id", name}}}}}
-        }
+        {.name_       = name,
+         .children_   = std::move(children),
+         .extensions_ = RigModel::NodeExtensions{.unique_id_ = {.id_ = name}}}
       );
       return nodes.size() - 1;
    }
@@ -151,21 +131,11 @@ public:
       auto input{Access(times, 1, true)};
       auto output{Access(values, width)};
 
-      model_.at("animations")
-        .as_array()
-        .push_back(
-          j::object{
-            {"name", name},
-            {"samplers",
-             j::array{
-               j::object{{"input", input}, {"output", output}, {"interpolation", "LINEAR"}}
-             }},
-            {"channels",
-             j::array{
-               j::object{{"sampler", 0}, {"target", j::object{{"node", node}, {"path", path}}}}
-             }}
-          }
-        );
+      model_.animations_.push_back(
+        {.name_     = name,
+         .samplers_ = {{.input_ = input, .output_ = output, .interpolation_ = "LINEAR"}},
+         .channels_ = {{.sampler_ = 0, .target_ = {.node_ = node, .path_ = path}}}}
+      );
    }
 
    /** Builds an unindexed flat-shaded box mesh beneath the specified parent. */
@@ -216,33 +186,22 @@ public:
       }
 
       auto  pos{Access(positions, 3, true, 34962)}, norm{Access(normals, 3, false, 34962)};
-      auto& meshes{model_.at("meshes").as_array()};
+      auto& meshes{model_.meshes_};
       auto  mesh{meshes.size()};
 
       meshes.push_back(
-        j::object{
-          {"name", name},
-          {"primitives",
-           j::array{j::object{
-             {"attributes", j::object{{"POSITION", pos}, {"NORMAL", norm}}},
-             {"material", color},
-             {"mode", 4}
-           }}}
-        }
+        {.name_       = name,
+         .primitives_ = {
+           {.attributes_ = {.position_ = pos, .normal_ = norm}, .material_ = color, .mode_ = 4}
+         }}
       );
 
       auto  index{Node(name)};
-      auto& node{model_.at("nodes").as_array().at(index).as_object()};
+      auto& node{model_.nodes_.at(index)};
 
-      node["mesh"]        = mesh;
-      node["translation"] = j::array{x, y, z};
-      model_.at("nodes")
-        .as_array()
-        .at(parent)
-        .as_object()
-        .at("children")
-        .as_array()
-        .push_back(index);
+      node.mesh_        = mesh;
+      node.translation_ = std::array<double, 3>{x, y, z};
+      model_.nodes_.at(parent).children_->push_back(index);
       return index;
    }
 
@@ -324,64 +283,41 @@ public:
       }
 
       auto  pos{Access(positions, 3, true, 34962)}, norm{Access(normals, 3, false, 34962)};
-      auto& meshes{model_.at("meshes").as_array()};
+      auto& meshes{model_.meshes_};
       auto  mesh{meshes.size()};
 
       meshes.push_back(
-        j::object{
-          {"name", name},
-          {"primitives",
-           j::array{j::object{
-             {"attributes", j::object{{"POSITION", pos}, {"NORMAL", norm}}},
-             {"material", color},
-             {"mode", 4}
-           }}}
-        }
+        {.name_       = name,
+         .primitives_ = {
+           {.attributes_ = {.position_ = pos, .normal_ = norm}, .material_ = color, .mode_ = 4}
+         }}
       );
 
       auto  index{Node(name)};
-      auto& node{model_.at("nodes").as_array()[index].as_object()};
+      auto& node{model_.nodes_[index]};
 
-      node["mesh"] = mesh;
+      node.mesh_ = mesh;
       // Editing controls are centered in front of the tablet, normal mode hides
       // them so the native screen has no extra left-click interception.
-      node["translation"] = j::array{
+      node.translation_ = std::array<double, 3>{
         RigInfo::SCREEN_CENTER_X,
         RigInfo::SCREEN_CENTER_Y,
         RigInfo::SCREEN_SURFACE_Z - RigInfo::GIZMO_SURFACE_CLEARANCE
       };
-      model_.at("nodes").as_array()[parent].as_object().at("children").as_array().push_back(index);
+      model_.nodes_[parent].children_->push_back(index);
    }
 };
 }  // namespace
 
 RigModel::Data
 RigModel::Build() {
-   RigModelBuilder b{
-     j::object{
-       {"asset",
-        j::object{{"version", "2.0"}, {"generator", "VFRNAV procedural transform parent"}}},
-       {"scene", 0},
-       {"scenes", j::array{j::object{{"nodes", j::array{}}}}}
-     },
-     {}
-   };
-   if (!b.Model().contains("extensionsUsed")) {
-      b.Model()["extensionsUsed"] = j::array{};
-   }
+   RigModelBuilder b{};
+   auto&           model{b.Model()};
+   model.asset_ = {.version_ = "2.0", .generator_ = "VFRNAV procedural transform parent"};
+   model.scene_ = 0;
+   model.extensions_used_.push_back("ASOBO_unique_id");
 
-   auto& extensions{b.Model().at("extensionsUsed").as_array()};
-   bool  has_unique_id{false};
-
-   for (auto const& extension : extensions) {
-      has_unique_id |= extension == "ASOBO_unique_id";
-   }
-
-   if (!has_unique_id) {
-      extensions.push_back("ASOBO_unique_id");
-   }
-
-   auto& scenes{b.Model().at("scenes").as_array()};
+   auto& scenes{model.scenes_};
    if (scenes.size() != 1) {
       throw std::invalid_argument("Prototype requires exactly one glTF scene");
    }
@@ -395,17 +331,17 @@ RigModel::Build() {
    auto native_mount{b.Node("VFRNAV_NATIVE_TABLET_MOUNT")};
    b.Animate(native_mount, "VFRNAV_ANIM_NATIVE_TABLET", "scale", {1, 1, 1, 0, 0, 0}, 3);
 
-   b.Model().at("nodes").as_array()[mount].as_object()["children"] = j::array{native_mount};
+   model.nodes_[mount].children_ = std::vector<std::size_t>{native_mount};
 
    const std::array chain{tx, ty, tz, heading, pitch, bank, scale, mount};
 
    for (std::size_t n{0}; n + 1 < chain.size(); ++n) {
-      b.Model().at("nodes").as_array()[chain[n]].as_object()["children"] = j::array{chain[n + 1]};
+      model.nodes_[chain[n]].children_ = std::vector<std::size_t>{chain[n + 1]};
    }
 
-   scenes[0].as_object()["nodes"]                                  = j::array{tx};
-   b.Model().at("nodes").as_array()[ty].as_object()["translation"] = j::array{0, .35, 0};
-   b.Model().at("nodes").as_array()[tz].as_object()["translation"] = j::array{0, 0, 1.2};
+   scenes[0].nodes_              = {tx};
+   model.nodes_[ty].translation_ = std::array<double, 3>{0, .35, 0};
+   model.nodes_[tz].translation_ = std::array<double, 3>{0, 0, 1.2};
    for (int axis{0}; axis < 3; ++axis) {
       std::vector<float> values{};
 
@@ -442,40 +378,30 @@ RigModel::Build() {
 
    b.Animate(scale, "VFRNAV_ANIM_SCALE", "scale", {.25f, .25f, .25f, 3, 3, 3}, 3);
 
-   auto material{b.Model().at("materials").as_array().size()};
+   auto material{model.materials_.size()};
 
-   for (j::array color :
-        {j::array{1, .12, .08, 1},
-         j::array{.1, 1, .15, 1},
-         j::array{.1, .4, 1, 1},
-         j::array{1, .7, .08, 1}}) {
-      b.Model()
-        .at("materials")
-        .as_array()
-        .push_back(
-          j::object{
-            {"name",
-             "VFRNAV_HANDLE_" + std::to_string(b.Model().at("materials").as_array().size())},
-            {"doubleSided", true},
-            {"pbrMetallicRoughness",
-             j::object{{"baseColorFactor", color}, {"metallicFactor", 0}, {"roughnessFactor", 1}}}
-          }
-        );
+   for (std::vector<double> color :
+        {std::vector<double>{1, .12, .08, 1},
+         std::vector<double>{.1, 1, .15, 1},
+         std::vector<double>{.1, .4, 1, 1},
+         std::vector<double>{1, .7, .08, 1}}) {
+      model.materials_.push_back(
+        {.name_                   = "VFRNAV_HANDLE_" + std::to_string(model.materials_.size()),
+         .double_sided_           = true,
+         .pbr_metallic_roughness_ = RigModel::MetallicRoughness{
+           .base_color_factor_ = std::move(color), .metallic_factor_ = 0, .roughness_factor_ = 1
+         }}
+      );
    }
 
-   auto proxy_material{b.Model().at("materials").as_array().size()};
+   auto proxy_material{model.materials_.size()};
 
-   b.Model()
-     .at("materials")
-     .as_array()
-     .push_back(
-       j::object{
-         {"name", "VFRNAV_RIGHT_CLICK_PROXY"},
-         {"doubleSided", true},
-         {"extensions", j::object{{"ASOBO_material_invisible", j::object{{"enabled", true}}}}}
-       }
-     );
-   b.Model().at("extensionsUsed").as_array().push_back("ASOBO_material_invisible");
+   model.materials_.push_back(
+     {.name_         = "VFRNAV_RIGHT_CLICK_PROXY",
+      .double_sided_ = true,
+      .extensions_   = RigModel::MaterialExtensions{.invisible_ = {.enabled_ = true}}}
+   );
+   model.extensions_used_.push_back("ASOBO_material_invisible");
    // Original narrow frame perimeter, not a screen overlay. Right-only
    // MouseRects are a runtime probe: native left-input arbitration is unverified.
    for (int side{0}; side < 4; ++side) {
@@ -499,8 +425,8 @@ RigModel::Build() {
 
    auto shield{b.Node("VFRNAV_EDIT_INPUT_SHIELD")};
 
-   b.Model().at("nodes").as_array()[mount].as_object().at("children").as_array().push_back(shield);
-   b.Model().at("nodes").as_array()[shield].as_object()["scale"] = j::array{0, 0, 0};
+   model.nodes_[mount].children_->push_back(shield);
+   model.nodes_[shield].scale_ = std::array<double, 3>{0, 0, 0};
    b.Animate(shield, "VFRNAV_ANIM_EDIT_TABLET", "scale", {0, 0, 0, 1, 1, 1}, 3);
    // Invisible input surface only; the installed stock model supplies the body.
    b.Box(
@@ -519,7 +445,7 @@ RigModel::Build() {
       auto group{b.Node(group_name)};
 
       // Keep handle sizes and pick volumes independent of tablet resizing.
-      b.Model().at("nodes").as_array()[bank].as_object().at("children").as_array().push_back(group);
+      model.nodes_[bank].children_->push_back(group);
 
       int count{mode == 3 ? 1 : 3};
 
@@ -533,9 +459,7 @@ RigModel::Build() {
       }
    }
 
-   b.Model().at("buffers").as_array().push_back(
-     j::object{{"uri", "rig.bin"}, {"byteLength", b.Bytes().size()}}
-   );
+   model.buffers_.push_back({.uri_ = "rig.bin", .byte_length_ = b.Bytes().size()});
    return {.model_ = std::move(b.Model()), .bytes_ = std::move(b.Bytes())};
 }
 }  // namespace tablet

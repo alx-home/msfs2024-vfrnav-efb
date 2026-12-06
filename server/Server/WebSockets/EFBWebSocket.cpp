@@ -22,10 +22,7 @@
 #include "Server/WebSockets/Messages/Facilities.h"
 #include "Server/WebSockets/Messages/Fuel.h"
 
-#include <boost/beast/websocket/rfc6455.hpp>
-
 #include <window/FileDialog.h>
-#include <boost/beast/websocket/error.hpp>
 #include <json/json.h>
 
 #include <processthreadsapi.h>
@@ -36,25 +33,21 @@
 #include <ranges>
 #include <variant>
 
-using namespace boost::beast;
-
-Server::EFBWebSocket::EFBWebSocket(WebSocket&& socket, bool web_browser)
-   : server_(socket.server_)
+Server::EFBWebSocket::EFBWebSocket(
+  Server&                                     server,
+  std::shared_ptr<transport::WebSocketStream> stream,
+  bool                                        web_browser
+)
+   : server_(server)
    , web_browser_(web_browser)
-   , buffer_(std::move(socket.buffer_))
-   , peer_(std::move(socket.peer_))
-   , ws_(std::move(socket.ws_)) {
-   socket.moved_ = true;
-}
+   , stream_(std::move(stream)) {}
 
 Server::EFBWebSocket::~EFBWebSocket() {
-   std::cout << "Session " << peer_ << " closed" << std::endl;
+   std::cout << "Session closed" << std::endl;
 
    if (web_browser_) {
       server_.Dispatch([&server = server_, id = my_id_]() { server.UnsetMessageHandler(id); });
    } else {
-      // EFB MSFS App Closed - Notify server state
-
       server_.Dispatch([&server = server_, my_id = my_id_]() {
          server.UnsetMessageHandler(my_id);
          server.efb_connected_ = !server.efb_sockets_.Empty();
@@ -63,24 +56,14 @@ Server::EFBWebSocket::~EFBWebSocket() {
             handler(my_id, ws::msg::EFBState{.state_ = server.efb_connected_});
          }
       });
-
-      // Wait promises to be done
-      std::unique_lock lock{mutex_};
-      cv_.wait(lock, [this]() { return promises_ == 0; });
    }
 
-   boost::beast::error_code ec;
-   ws_.next_layer().cancel(ec);
-   ec = {};
-   if (ws_.is_open()) {
-      ws_.close({}, ec);
-   }
-   if (
-     ec && ec != websocket::error::closed && ec != net::error::operation_aborted
-     && ec != net::error::bad_descriptor
-   ) {
-      std::cerr << "Error closing WebSocket: " << ec.message() << std::endl;
-   }
+   Stop();
+}
+
+void
+Server::EFBWebSocket::Stop() {
+   stream_->Stop();
 }
 
 void
@@ -92,7 +75,7 @@ Server::EFBWebSocket::VDispatchMessage(std::size_t id, ws::Message&& message) {
 
 void
 Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
-   if (ws_.is_open()) {
+   if (!stream_->Stopped()) {
       if (
         std::holds_alternative<ws::msg::GetSettings>(message)
         || std::holds_alternative<ws::msg::Settings>(message)
@@ -119,49 +102,82 @@ Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
             }
          });
       } else {
-         try {
-            auto const message_str = js::Stringify(ws::Proxy{
-              .id_ = !web_browser_ && id == my_id_ ? 0 : id,
-              .content_ = std::move(message)
-            });
+         auto completion{QueueMessage(id, std::move(message))
+                           .Catch([self = shared_from_this()](std::exception_ptr const& error) {
+                              self->HandleSendFailure(error);
+                           })};
 
-            ws_.text(true);
-            ws_.write(net::buffer(message_str));
-         } catch (std::exception const& e) {
-            std::cerr << "Write error: " << e.what() << std::endl;
-         }
+         std::move(completion).Detach();
       }
    }
 }
 
+WPromise<void>
+Server::EFBWebSocket::QueueMessage(std::size_t id, ws::Message&& message) {
+   return WPromise{
+     [self = shared_from_this(), id, message = std::move(message)]() mutable -> Promise<void> {
+        auto const serialized = js::Stringify(
+          ws::Proxy{
+            .id_      = !self->web_browser_ && id == self->my_id_ ? 0 : id,
+            .content_ = std::move(message)
+          }
+        );
+
+        co_await self->stream_->WriteText(serialized);
+     }
+   };
+}
+
 void
-Server::EFBWebSocket::Stop() noexcept(false) {
-   std::mutex mutex{};
+Server::EFBWebSocket::HandleSendFailure(std::exception_ptr error) {
+   if (stream_->Stopped()) {
+      return;
+   }
 
-   std::condition_variable cv{};
-   bool                    closed = false;
+   try {
+      std::rethrow_exception(error);
+   } catch (std::exception const& exception) {
+      std::cerr << "WebSocket write queue error: " << exception.what() << std::endl;
+   } catch (...) {
+      std::cerr << "WebSocket write queue error: unknown failure" << std::endl;
+   }
 
-   server_.Ensure([self = shared_from_this(), &cv, &mutex, &closed]() {
-      boost::beast::error_code ec;
-      self->ws_.next_layer().cancel(ec);
-      ec = {};
+   Stop();
+}
 
-      if (self->ws_.is_open()) {
-         self->ws_.close({}, ec);
-      }
+Promise<void>
+Server::EFBWebSocket::SendFile(
+  std::shared_ptr<EFBWebSocket> self,
+  std::size_t                   requester,
+  std::size_t                   file_id,
+  std::string                   file_data
+) {
+   static constexpr std::size_t CHUNK_SIZE{100 * 1024};
+   auto const                   blob_count{(file_data.size() + CHUNK_SIZE - 1) / CHUNK_SIZE};
 
-      std::scoped_lock lock{mutex};
-      closed = true;
-      cv.notify_all();
-   });
+   co_await self->QueueMessage(
+     requester, ws::msg::GetFileResponse{.id_ = file_id, .num_blobs_ = blob_count}
+   );
 
-   std::unique_lock lock{mutex};
-   cv.wait(lock, [&closed]() { return closed; });
+   for (std::size_t offset = 0; offset < file_data.size(); offset += CHUNK_SIZE) {
+      auto const size  = std::min(file_data.size() - offset, CHUNK_SIZE);
+      auto const chunk = std::span<char const>{file_data}.subspan(offset, size);
+
+      co_await self->QueueMessage(
+        1,
+        ws::msg::FileBlob{
+          .file_id_ = file_id,
+          .id_      = offset / CHUNK_SIZE,
+          .data_    = std::string{chunk.begin(), chunk.end()}
+        }
+      );
+   }
 }
 
 void
 Server::EFBWebSocket::Start() noexcept(false) {
    if (!server_.want_run_) {
+      Stop();
       return;
    }
 
@@ -183,11 +199,7 @@ Server::EFBWebSocket::Start() noexcept(false) {
          self->VSendMessage(1, ws::msg::SetId{.id_ = self->my_id_});
          self->VSendMessage(1, ws::msg::EFBState{.state_ = self->server_.efb_connected_});
       } else {
-         // EFB MSFS App
          self->server_.efb_connected_ = true;
-
-         // The EFB keeps its own copy of the language: push ours so that a reconnection
-         // cannot leave it on a stale value (last-write-wins on its side).
          if (self->server_.main_.HasLang()) {
             self->VSendMessage(
               1,
@@ -198,12 +210,9 @@ Server::EFBWebSocket::Start() noexcept(false) {
               }
             );
          }
-
          self->VSendMessage(1, ws::msg::GetRecords{});
-
          for (auto const& [id, handler] : self->server_.message_handlers_) {
             handler(1, ws::msg::EFBState{.state_ = true});
-
             if (handler.lat_ > -500) {
                self->VSendMessage(
                  id, ws::msg::GetFacilities{.lat_ = handler.lat_, .lon_ = handler.lon_}
@@ -211,56 +220,48 @@ Server::EFBWebSocket::Start() noexcept(false) {
             }
          }
       }
-
       self->VSendMessage(1, ws::msg::fuel::GetPresets{});
       self->VSendMessage(1, ws::msg::dev::GetPresets{});
    });
 
-   Read();
+   WPromise task{[self = shared_from_this()] { return ReadLoop(std::move(self)); }};
+   std::move(task).Detach();
 }
 
-void
-Server::EFBWebSocket::Read() {
-   if (server_.want_run_) {
-      ws_.async_read(buffer_, bind_front_handler(&EFBWebSocket::OnRead, shared_from_this()));
-   }
-}
+Promise<void>
+Server::EFBWebSocket::ReadLoop(std::shared_ptr<EFBWebSocket> self) {
+   try {
+      while (!self->stream_->Stopped() && self->server_.want_run_) {
+         auto message = co_await self->stream_->Read();
+         if (!message) {
+            break;
+         }
 
-void
-Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
-   if (!server_.want_run_) {
-      return;
-   }
-
-   if (ec) {
-      if (ec != websocket::error::closed) {
-         std::cerr << "Read error: " << ec.message() << std::endl;
+         self->OnMessage(std::move(*message));
       }
+   } catch (std::exception const& error) {
+      if (!self->stream_->Stopped()) {
+         std::cerr << "WebSocket read error: " << error.what() << std::endl;
+      }
+   }
 
-      server_.Dispatch([self = shared_from_this()]() {
+   self->Stop();
+   try {
+      self->server_.Dispatch([self] {
          if (self->web_browser_) {
-            for (auto it = self->server_.web_sockets_.begin();
-                 it != self->server_.web_sockets_.end();
-                 ++it) {
-               if (*it == self) {
-                  self->server_.web_sockets_.erase(it);
-                  return;
-               }
-            }
-
-            assert(false);
+            std::erase(self->server_.web_sockets_, self);
          } else {
             self->server_.efb_sockets_.Remove(self->my_id_);
          }
       });
-      return;
+   } catch (QueueStopped const&) {
    }
+}
 
-   auto        it = buffers_begin(buffer_.data());
-   std::string data{it, it + n};
-   buffer_.consume(n);
-
-   poll_.Dispatch([this, data = std::move(data)]() mutable {
+void
+Server::EFBWebSocket::OnMessage(std::string data) {
+   poll_.Dispatch([this, keep_alive = shared_from_this(), data = std::move(data)]() mutable {
+      (void)keep_alive;
       try {
          auto message = js::Parse<ws::Proxy>(data);
 
@@ -289,9 +290,9 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
          } else if (std::holds_alternative<ws::msg::lang::GetLangResponse>(message.content_)) {
             assert(message.id_ == 1);
             auto const& response = std::get<ws::msg::lang::GetLangResponse>(message.content_);
-            server_.HandleSetLang(ws::msg::lang::SetLang{
-              .value_ = response.result_, .date_ = response.date_
-            });
+            server_.HandleSetLang(
+              ws::msg::lang::SetLang{.value_ = response.result_, .date_ = response.date_}
+            );
          } else if (std::holds_alternative<ws::msg::GetEFBState>(message.content_)) {
             assert(message.id_ != 2);
             assert(message.id_ != 1);
@@ -315,71 +316,52 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
             assert(message.id_ == 1);
             auto const& msg = std::get<ws::msg::OpenFile>(message.content_);
 
-            ++promises_;
             dialog::OpenFile(msg.path_, {{.name_ = "Pdf File", .value_ = {"*.pdf"}}})
               .Then([self   = shared_from_this(),
                      id     = message.id_,
                      req_id = msg.id_](std::string const& path) {
                  self->server_.Dispatch([self = std::move(self), id, req_id, path]() {
                     self->VSendMessage(id, ws::msg::OpenFileResponse{.id_ = req_id, .path_ = path});
-                    std::shared_lock lock{self->mutex_};
-                    --self->promises_;
-                    self->cv_.notify_all();
                  });
               })
-              .Catch([self = shared_from_this()](std::exception_ptr const& exc) {
-                 std::shared_lock lock{self->mutex_};
-                 --self->promises_;
-                 self->cv_.notify_all();
-                 std::rethrow_exception(exc);
-              })
+              .Catch([](std::exception_ptr const& exc) { std::rethrow_exception(exc); })
               .Detach();
          } else if (std::holds_alternative<ws::msg::GetFile>(message.content_)) {
             assert(message.id_ == 1);
             auto const& msg = std::get<ws::msg::GetFile>(message.content_);
 
-            if (auto const file_data = Base64Open(msg.path_); file_data.empty()) {
-               VDispatchMessage(
-                 message.id_, ws::msg::GetFileResponse{.id_ = msg.id_, .num_blobs_ = 0}
-               );
-            } else {
-               static constexpr std::size_t CHUNK_SIZE = 100 * 1024;  // 100KB
-               std::size_t num_blobs{(file_data.size() + CHUNK_SIZE - 1) / CHUNK_SIZE};
-
-               VDispatchMessage(
-                 message.id_, ws::msg::GetFileResponse{.id_ = msg.id_, .num_blobs_ = num_blobs}
-               );
-
-               for (std::size_t i = 0; i < file_data.size(); i += CHUNK_SIZE) {
-                  auto const chunk = std::string_view{
-                    file_data.data() + i, std::min(file_data.size() - i, CHUNK_SIZE)
-                  };
-                  auto const id = i / CHUNK_SIZE;
-
-                  VDispatchMessage(
-                    1,
-                    ws::msg::FileBlob{.file_id_ = msg.id_, .id_ = id, .data_ = std::string{chunk}}
-                  );
-               }
-            }
+            auto transfer   = WPromise{[self      = shared_from_this(),
+                                        requester = message.id_,
+                                        file_id   = msg.id_,
+                                        file_data = Base64Open(msg.path_)]() mutable {
+               return SendFile(std::move(self), requester, file_id, std::move(file_data));
+            }};
+            auto completion = std::move(transfer).Catch([self = shared_from_this()](
+                                                          std::exception_ptr const& error
+                                                        ) { self->HandleSendFailure(error); });
+            std::move(completion).Detach();
          } else {
             assert(message.id_ != 2);
 
             if (!web_browser_ && std::holds_alternative<ws::msg::PdfProcessed>(message.content_)) {
-               server_.Dispatch([&server = server_, my_id = my_id_,
+               server_.Dispatch([&server = server_,
+                                 my_id   = my_id_,
                                  token = std::get<ws::msg::PdfProcessed>(message.content_).id_]() {
                   if (auto const requester = server.efb_sockets_.Processed(my_id, token)) {
-                     if (auto const handler = server.message_handlers_.find(*requester);
-                         handler != server.message_handlers_.end()) {
+                     if (
+                       auto const handler = server.message_handlers_.find(*requester);
+                       handler != server.message_handlers_.end()
+                     ) {
                         handler->second(my_id, ws::msg::PdfProcessed{.id_ = *requester});
                      }
                   }
                });
             } else if (message.id_ == 0) {
-               server_.Dispatch([&server = server_, my_id = my_id_,
-                                 message = std::move(message)]() mutable {
-                  server.efb_sockets_.Send(my_id, std::move(message.content_));
-               });
+               server_.Dispatch(
+                 [&server = server_, my_id = my_id_, message = std::move(message)]() mutable {
+                    server.efb_sockets_.Send(my_id, std::move(message.content_));
+                 }
+               );
             } else if (message.id_ == 1) {
                // Broadcast
                server_.Dispatch(
@@ -408,13 +390,4 @@ Server::EFBWebSocket::OnRead(error_code ec, size_t n) {
          std::cerr << "Message parsing error: " << e.what() << std::endl;
       }
    });
-
-   Read();
-}
-
-void
-Server::EFBWebSocket::OnWrite(error_code ec, size_t) {
-   if (!ec) {
-      Read();
-   }
 }

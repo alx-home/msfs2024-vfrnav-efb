@@ -17,7 +17,7 @@
 #include "FileSystem.h"
 #include "FleetError.h"
 #include "../Templates.h"
-#include <boost/json.hpp>
+#include <json/json.inl>
 #include <windows.h>
 #include <algorithm>
 #include <map>
@@ -43,46 +43,34 @@ ReplaceAll(std::string& text, std::string const& from, std::string const& to) {
 
 Ownership
 Package::ReadOwner(fs::path const& directory) {
-   auto      value{boost::json::parse(FileSystem::Read(directory / Package::MARKER)).as_object()};
+   auto      metadata{js::Parse<PackageOwnerJson>(FileSystem::Read(directory / Package::MARKER))};
    Ownership result{};
+   result.owner_     = std::move(metadata.owner_);
+   result.package_   = std::move(metadata.package_);
+   result.container_ = metadata.container_.value_or("");
+   result.efb_       = metadata.efb_.value_or("");
+   result.schema_    = metadata.schema_;
 
-   result.owner_   = std::string{value.at("owner").as_string()};
-   result.package_ = std::string{value.at("package").as_string()};
-   result.schema_  = value.at("schema").to_number<unsigned>();
-
-   for (auto const& item : value.at("files").as_array()) {
-      auto const& file{item.as_object()};
-
-      result.files_.push_back(
-        {.path_ = std::string{file.at("path").as_string()},
-         .hash_ = std::string{file.at("hash").as_string()}}
-      );
+   for (auto& file : metadata.files_) {
+      result.files_.push_back({.path_ = std::move(file.path_), .hash_ = std::move(file.hash_)});
    }
 
-   if (result.schema_ == 3) {
-      result.container_ = std::string{value.at("container").as_string()};
-      result.efb_       = std::string{value.at("efb").as_string()};
-
-      for (auto const& item : value.at("sourceFiles").as_array()) {
-         auto const& source{item.as_object()};
-
+   if (metadata.source_files_) {
+      for (auto& source : *metadata.source_files_) {
          result.stock_.push_back(
-           {.path_   = std::string{source.at("path").as_string()},
-            .origin_ = std::string{source.at("origin").as_string()},
-            .hash_   = std::string{source.at("hash").as_string()},
-            .text_   = std::string{source.at("text").as_string()}}
+           {.path_   = std::move(source.path_),
+            .origin_ = std::move(source.origin_),
+            .hash_   = std::move(source.hash_),
+            .text_   = std::move(source.text_)}
          );
       }
+   }
 
-      if (auto sources{value.if_contains("generatorFiles")}) {
-         for (auto const& item : sources->as_array()) {
-            auto const& file{item.as_object()};
-
-            result.generator_.push_back(
-              {.path_ = std::string{file.at("path").as_string()},
-               .hash_ = std::string{file.at("hash").as_string()}}
-            );
-         }
+   if (metadata.generator_files_) {
+      for (auto& file : *metadata.generator_files_) {
+         result.generator_.push_back(
+           {.path_ = std::move(file.path_), .hash_ = std::move(file.hash_)}
+         );
       }
    }
 
@@ -141,7 +129,8 @@ Package::WritePackageFiles(
   Ownership const&   owner,
   std::string const& title
 ) {
-   std::string content{};
+   std::string       content{};
+   PackageLayoutJson layout{};
 
    for (auto const& file : FileSystem::Files(packageDir)) {
       if (
@@ -159,18 +148,18 @@ Package::WritePackageFiles(
 
       ft.LowPart  = data.ftLastWriteTime.dwLowDateTime;
       ft.HighPart = data.ftLastWriteTime.dwHighDateTime;
+      layout.content_.push_back(
+        {.path_ = FileSystem::Lower(fs::relative(file, packageDir).generic_string()),
+         .size_ = fs::file_size(file),
+         .date_ = ft.QuadPart}
+      );
+   }
+
+   for (auto const& item : layout.content_) {
       if (!content.empty()) {
          content += ',';
       }
-
-      content += "\n    "
-                 + boost::json::serialize(
-                   boost::json::object{
-                     {"path", FileSystem::Lower(fs::relative(file, packageDir).generic_string())},
-                     {"size", fs::file_size(file)},
-                     {"date", ft.QuadPart}
-                   }
-                 );
+      content += "\n    " + js::Stringify(item);
    }
 
    FileSystem::Write(
@@ -178,8 +167,8 @@ Package::WritePackageFiles(
    );
 
    auto manifest_text{[&](std::uint64_t total) {
-      auto encoded_title{boost::json::serialize(boost::json::string{title})};
-      auto encoded_total{boost::json::serialize(boost::json::string{std::to_string(total)})};
+      auto encoded_title{js::Stringify(title)};
+      auto encoded_total{js::Stringify(std::to_string(total))};
 
       return Templates::Render(
         "fleet/manifest.json", {{"TITLE", encoded_title}, {"TOTAL_PACKAGE_SIZE", encoded_total}}
@@ -198,47 +187,43 @@ Package::WritePackageFiles(
 
    FileSystem::Write(packageDir / "manifest.json", manifest_text(total));
 
-   boost::json::array inventory{};
-   boost::json::array stock{};
-   boost::json::array generator{};
+   std::vector<PackageFileJson>   inventory{};
+   std::vector<PackageSourceJson> stock{};
+   std::vector<PackageFileJson>   generator{};
 
    for (auto const& file : FileSystem::Files(packageDir)) {
       if (file.filename() == Package::MARKER) {
          continue;
       }
 
-      inventory.emplace_back(
-        boost::json::object{
-          {"path", fs::relative(file, packageDir).generic_string()},
-          {"hash", FileSystem::Hash(FileSystem::ReadBytes(file))}
-        }
+      inventory.push_back(
+        {.path_ = fs::relative(file, packageDir).generic_string(),
+         .hash_ = FileSystem::Hash(FileSystem::ReadBytes(file))}
       );
    }
 
    for (auto const& file : owner.stock_) {
-      stock.emplace_back(
-        boost::json::object{
-          {"path", file.path_}, {"origin", file.origin_}, {"hash", file.hash_}, {"text", file.text_}
-        }
+      stock.push_back(
+        {.path_ = file.path_, .origin_ = file.origin_, .hash_ = file.hash_, .text_ = file.text_}
       );
    }
 
    for (auto const& file : owner.generator_) {
-      generator.emplace_back(boost::json::object{{"path", file.path_}, {"hash", file.hash_}});
+      generator.push_back({.path_ = file.path_, .hash_ = file.hash_});
    }
 
    FileSystem::Write(
      packageDir / Package::MARKER,
-     boost::json::serialize(
-       boost::json::object{
-         {"owner", Package::OWNER},
-         {"schema", 3},
-         {"package", packageDir.filename().string()},
-         {"container", owner.container_},
-         {"efb", owner.efb_},
-         {"files", std::move(inventory)},
-         {"sourceFiles", std::move(stock)},
-         {"generatorFiles", std::move(generator)}
+     js::Stringify(
+       PackageOwnerJson{
+         .owner_           = Package::OWNER,
+         .schema_          = 3,
+         .package_         = packageDir.filename().string(),
+         .container_       = owner.container_,
+         .efb_             = owner.efb_,
+         .files_           = std::move(inventory),
+         .source_files_    = std::move(stock),
+         .generator_files_ = std::move(generator)
        }
      )
    );

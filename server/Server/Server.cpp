@@ -14,10 +14,11 @@
  */
 
 #include "Server.h"
+#include "HttpConnection.h"
+#include <promise-http/HttpRequestReader.h>
 
 #include "main.h"
 
-#include "AppResources.h"
 #include "main.h"
 #include "Registry/Registry.h"
 #include "Server/WebSockets/Messages/Messages.h"
@@ -49,6 +50,7 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -58,8 +60,7 @@
 #include <unordered_map>
 #include <utility>
 #include <variant>
-
-#include <boost/url.hpp>
+#include <array>
 
 ServerState
 Server::GetState(Server::Lock) const {
@@ -129,10 +130,22 @@ Server::Stop() {
 
 void
 Server::CloseSockets() {
+   tcp_->StopAccepting();
+   tcp_->Wait();
+
    std::mutex              mutex{};
    std::condition_variable cv{};
    bool                    done  = false;
    auto const              clear = [this, &mutex, &cv, &done]() {
+      {
+         std::scoped_lock lock{tcp_->connections_mutex_};
+         for (auto const& weak : tcp_->connections_) {
+            if (auto connection = weak.lock()) {
+               connection->Stop();
+            }
+         }
+      }
+
       auto const efb_sockets = efb_sockets_.Sockets();
       for (auto const& connection : efb_sockets) {
          connection.socket_->Stop();
@@ -143,8 +156,6 @@ Server::CloseSockets() {
          socket->Stop();
       }
       web_sockets_.clear();
-
-      tcp_->ioc_.stop();
 
       std::lock_guard lock{mutex};
       done = true;
@@ -157,8 +168,23 @@ Server::CloseSockets() {
       clear();
    }
 
-   std::unique_lock lock{mutex};
-   cv.wait(lock, [&done]() { return done; });
+   {
+      std::unique_lock lock{mutex};
+      cv.wait(lock, [&done]() { return done; });
+   }
+
+   for (;;) {
+      if ([this] {
+             std::scoped_lock connection_lock{tcp_->connections_mutex_};
+             std::erase_if(tcp_->connections_, [](auto const& socket) { return socket.expired(); });
+
+             return tcp_->connections_.empty();
+          }()) {
+         break;
+      }
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
 }
 
 void
@@ -170,8 +196,116 @@ Server::Start() {
    }
 }
 
-Server::Tcp::Tcp(tcp::endpoint endpoint)
-   : acceptor_(ioc_, std::move(endpoint)) {}
+Server::Tcp::Tcp(std::uint16_t port)
+   : listener_{transport::SocketPlatform::Listen(port)} {}
+
+Server::Tcp::~Tcp() {
+   StopAccepting();
+   Wait();
+
+   if (transport::SocketPlatform::Valid(listener_)) {
+      transport::SocketPlatform::Close(listener_);
+   }
+}
+
+void
+Server::Tcp::StartAccepting(Server& server) {
+   if (accept_thread_.joinable()) {
+      throw std::logic_error("TCP accept loop is already running");
+   }
+
+   accept_thread_ = std::jthread([this, &server] {
+      std::array<transport::SocketPlatform::PollDescriptor, 2> descriptors{};
+      descriptors[0].fd     = accept_platform_.WakeSocket();
+      descriptors[0].events = POLLIN;
+      descriptors[1].fd     = listener_;
+      descriptors[1].events = POLLIN;
+
+      try {
+         while (!stopping_) {
+            descriptors[0].revents = 0;
+            descriptors[1].revents = 0;
+
+            auto const result = accept_platform_.Poll(descriptors);
+            if (result < 0) {
+               auto const error = transport::SocketPlatform::LastError();
+
+               if (transport::SocketPlatform::Interrupted(error)) {
+                  continue;
+               }
+
+               throw std::system_error(error, std::system_category(), "TCP listener poll");
+            }
+
+            if (descriptors[0].revents) {
+               accept_platform_.DrainWake();
+            }
+
+            if (stopping_) {
+               break;
+            }
+
+            if (!descriptors[1].revents) {
+               continue;
+            }
+
+            for (;;) {
+               auto const client = transport::SocketPlatform::Accept(listener_);
+               if (!transport::SocketPlatform::Valid(client)) {
+                  break;
+               }
+
+               server.Accept(client);
+            }
+         }
+      } catch (std::exception const& error) {
+         if (!stopping_) {
+            std::cerr << "TCP accept loop error: " << error.what() << std::endl;
+         }
+      }
+   });
+}
+
+void
+Server::Tcp::StopAccepting() {
+   stopping_ = true;
+   accept_platform_.Wake();
+}
+
+void
+Server::Tcp::Wait() {
+   std::scoped_lock lock{accept_thread_mutex_};
+   if (accept_thread_.joinable()) {
+      accept_thread_.join();
+   }
+
+   if (transport::SocketPlatform::Valid(listener_)) {
+      transport::SocketPlatform::Close(listener_);
+      listener_ = transport::SocketPlatform::INVALID;
+   }
+}
+
+std::shared_ptr<transport::AsyncSocket>
+Server::AdoptSocket(transport::NativeSocket socket) {
+   if (!tcp_) {
+      transport::SocketPlatform::Close(socket);
+      throw std::logic_error("Cannot adopt a socket while the server is stopped");
+   }
+
+   std::shared_ptr<transport::AsyncSocket> connection{};
+   try {
+      connection = transport::AsyncSocket::Adopt(tcp_->readiness_, socket);
+   } catch (...) {
+      transport::SocketPlatform::Close(socket);
+      throw;
+   }
+
+   {
+      std::scoped_lock lock{tcp_->connections_mutex_};
+      tcp_->connections_.push_back(connection);
+   }
+   return connection;
+}
 
 Server::Server(Main& main)
    : MessageQueue("Server Message queue")
@@ -203,7 +337,7 @@ Server::Server(Main& main)
             }
 
             try {
-               tcp_ = std::make_unique<Tcp>(tcp::endpoint{tcp::v4(), port});
+               tcp_ = std::make_unique<Tcp>(port);
 
                ScopeExit verify_shutdown{[this] {
                   (void)this;
@@ -212,24 +346,17 @@ Server::Server(Main& main)
                }};
 
                ScopeExit clear_tcp{[this]() { tcp_ = nullptr; }};
-               if (!tcp_->acceptor_.is_open()) {
-                  throw std::runtime_error("Failed to open TCP acceptor");
-               } else {
-                  tcp_->acceptor_.async_accept(
-                    boost::beast::bind_front_handler(&Server::Accept, this)
-                  );
+               tcp_->StartAccepting(*this);
+               running_ = true;
+               Notify("running", lock);
 
-                  running_ = true;
-                  Notify("running", lock);
-
-                  lock.unlock();
-                  {
-                     main_.SendServerPortToEFB(port);
-                     tcp_->ioc_.run();
-                     main_.SendServerPortToEFB(0);
-                  }
-                  lock.lock();
+               lock.unlock();
+               {
+                  main_.SendServerPortToEFB(port);
+                  tcp_->Wait();
+                  main_.SendServerPortToEFB(0);
                }
+               lock.lock();
             } catch (std::exception const& e) {
                std::cerr << "Error starting server: " << e.what() << std::endl;
                if (!lock.owns_lock()) {
@@ -299,107 +426,33 @@ Server::Server(Main& main)
 
 Server::~Server() {
    assert(thread_.joinable());
+   Stop();
    thread_.request_stop();
    cv_.notify_all();
 
    assert(resolvers_.empty());
 }
 
-using namespace boost::beast;
-using namespace boost::urls;
-
 void
-Server::Accept(const boost_error& error, tcp::socket socket) {
+Server::Accept(transport::NativeSocket socket) {
    try {
-      if (error) {
-         std::cerr << "Accept error: " << error.message() << std::endl;
-      } else {
-         flat_buffer buffer;
-
-         // Read an HTTP request
-         http::request<http::string_body> req;
-         http::read(socket, buffer, req);
-
-         if (websocket::is_upgrade(req)) {
-            std::make_shared<WebSocket>(*this, std::move(req), std::move(socket))->Start();
-         } else {
-            // Prepare the response
-            http::response<http::string_body> res;
-
-            // For this example, only GET request
-            if (req.method() == http::verb::get) {
-               url_view   parsed_url(req.target());
-               auto const params = parsed_url.params();
-
-               auto const path = parsed_url.path();
-
-               if (path.starts_with('/')) {
-
-                  if (path == "/" && params.contains("alive")) {
-                     res.result(http::status::ok);
-                     res.set(http::field::access_control_allow_origin, "*");
-                     res.prepare_payload();
-                  }
-#ifndef WATCH_MODE
-                  else {
-                     auto const& resources = EFB_RESOURCES;
-
-                     auto const resource_name = [&]() -> std::string {
-                        if (path == "/") {
-                           return "index.html";
-                        }
-
-                        return path.substr(1);
-                     }();
-                     auto const resource = resources.find(resource_name);
-                     if (resource != resources.end()) {
-                        std::string data{};
-                        data.resize(resource->second.size());
-                        std::ranges::copy(
-                          resource->second, reinterpret_cast<std::byte*>(data.data())
-                        );
-
-                        auto const ext = path.substr(path.find_last_of('.') + 1);
-
-                        res.result(http::status::ok);
-                        res.set(http::field::access_control_allow_origin, "*");
-                        res.set(
-                          http::field::content_type, ext == "js" ? "text/javascript" : "text/html"
-                        );
-                        res.body() = std::move(data);
-                        res.prepare_payload();
-
-                     } else {
-                        res.result(http::status::not_found);
-                        res.set(http::field::content_type, "text/plain");
-                        res.body() = "Not Found";
-                        res.prepare_payload();
+      auto client = AdoptSocket(socket);
+      auto task{transport::HttpRequestReader::Read(client)
+                  .Then([this, client](transport::HttpRequest request) {
+                     std::make_shared<HttpConnection>(*this, client, std::move(request))->Start();
+                  })
+                  .Catch([client](std::exception_ptr const& error) {
+                     client->Stop();
+                     try {
+                        std::rethrow_exception(error);
+                     } catch (std::exception const& ex) {
+                        std::cerr << "HTTP request error: " << ex.what() << std::endl;
                      }
-                  }
-#endif
-               } else {
-                  res.result(http::status::not_found);
-                  res.set(http::field::content_type, "text/plain");
-                  res.body() = "Not Found";
-                  res.prepare_payload();
-               }
-            } else {
-               res.result(http::status::method_not_allowed);
-               res.set(http::field::content_type, "text/plain");
-               res.body() = "Method Not Allowed";
-               res.prepare_payload();
-            }
+                  })};
 
-            // Write the response
-            http::write(socket, res);
-         }
-      }
-   } catch (std::exception const& e) {
-      std::cerr << "Error in accept handler: " << e.what() << '\n';
-   }
-
-   if (want_run_) {
-      tcp_->acceptor_.async_accept(bind_front_handler(&Server::Accept, this));
+      std::move(task).Detach();
+   } catch (std::exception const& error) {
+      std::cerr << "Error in accept handler: " << error.what() << std::endl;
    }
 }
 
@@ -902,8 +955,8 @@ Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
                if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
                   // Replay the requested area when an EFB connects.
                   auto const& facilities = std::get<ws::msg::GetFacilities>(message);
-                  it->second.lat_ = facilities.lat_;
-                  it->second.lon_ = facilities.lon_;
+                  it->second.lat_        = facilities.lat_;
+                  it->second.lon_        = facilities.lon_;
                }
             }
          });

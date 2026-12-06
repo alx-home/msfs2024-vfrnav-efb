@@ -22,7 +22,9 @@
 
 #include "main.h"
 #include "Tablet/Fleet.h"
-#include <boost/json.hpp>
+#include "Tablet/FleetError.h"
+
+#include <json/json.inl>
 
 /** @brief Long-poll VFS availability from the companion settings window.
  *
@@ -54,23 +56,21 @@ Window<WINDOW>::WatchVfsProjection(
 
    tablet::VfsStatus last;
    if (!previous.empty()) {
-      auto value = boost::json::parse(previous).as_object();
-      last       = {
-        .available_ = value.at("available").as_bool(),
-        .state_     = static_cast<tablet::VfsState>(value.at("status").as_int64()),
-        .detail_    = std::string{value.at("detail").as_string()}
-      };
+      auto value      = js::Parse<tablet::VfsStatusJson>(previous);
+      last.available_ = value.available_;
+      last.state_     = static_cast<tablet::VfsState>(value.state_);
+      last.detail_    = std::move(value.detail_);
    }
 
    vfs_watcher_->Watch(
      last, [callback = resolve.shared_from_this()](tablet::VfsStatus const& status) {
-        (*callback)(boost::json::serialize(
-          boost::json::object{
-            {"available", status.available_},
-            {"status", static_cast<int64_t>(status.state_)},
-            {"detail", status.detail_}
-          }
-        ));
+        tablet::VfsStatusJson value{
+          .available_ = status.available_,
+          .state_     = static_cast<int>(status.state_),
+          .detail_    = status.detail_
+        };
+
+        (*callback)(js::Stringify(value));
      }
    );
 

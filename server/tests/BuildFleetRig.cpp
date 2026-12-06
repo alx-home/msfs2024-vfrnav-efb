@@ -16,17 +16,33 @@
 #include "../Tablet/TransformRig.h"
 #include "../Tablet/Rig/RigText.h"
 
+#include <json/json.inl>
 #include <filesystem>
 #include <array>
 #include <iomanip>
 #include <sstream>
-#include <boost/json.hpp>
 #include <windows.h>
 #include <bcrypt.h>
 #include <fstream>
 #include <iostream>
+#include <map>
 
 namespace fs = std::filesystem;
+
+struct FleetRigHashes {
+   std::string sdk_{};
+   std::string provenance_{};
+   std::map<std::string, std::string> sources_{};
+   std::map<std::string, std::string> compiled_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"sdk", &FleetRigHashes::sdk_},
+     js::_{"provenance", &FleetRigHashes::provenance_},
+     js::_{"sources", &FleetRigHashes::sources_},
+     js::_{"compiled", &FleetRigHashes::compiled_}
+   };
+};
+
 /** Stages hash-verified SDK runtime assets from generated rig sources. */
 class FleetRigSources {
 private:
@@ -121,11 +137,10 @@ public:
             return 0;
          }
          auto resources{fs::absolute(argv[2])};
-         auto manifest{boost::json::parse(Read(resources / "source-hashes.json")).as_object()};
-         for (auto const& source : manifest.at("sources").as_object()) {
+         auto manifest{js::Parse<FleetRigHashes>(Read(resources / "source-hashes.json"))};
+         for (auto const& [path, hash] : manifest.sources_) {
             if (
-              Hash(Read(output / fs::path{std::string{source.key()}}))
-              != std::string{source.value().as_string()}
+              Hash(Read(output / fs::path{path})) != hash
             ) {
                throw std::runtime_error(
                  "Rig source changed; recompile with the SDK and refresh compiled resources and "
@@ -134,9 +149,9 @@ public:
             }
          }
          fs::remove_all(output / "runtime");
-         for (auto const& asset : manifest.at("compiled").as_object()) {
-            auto relative{fs::path{std::string{asset.key()}}};
-            if (Hash(Read(resources / relative)) != std::string{asset.value().as_string()}) {
+         for (auto const& [path, hash] : manifest.compiled_) {
+            auto relative{fs::path{path}};
+            if (Hash(Read(resources / relative)) != hash) {
                throw std::runtime_error("Compiled rig resource hash mismatch.");
             }
             fs::create_directories((output / "runtime" / relative).parent_path());

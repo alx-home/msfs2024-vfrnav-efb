@@ -15,7 +15,12 @@
 
 #pragma once
 
-#include <boost/json.hpp>
+#include <json/json.h>
+#include <array>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <vector>
 #include <vector>
 
 namespace tablet {
@@ -23,9 +28,231 @@ namespace tablet {
 /** Builds procedural geometry independently of authored behavior templates. */
 class RigModel {
 public:
+   struct Asset {
+      std::string version_{};
+      std::string generator_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"version", &Asset::version_},
+        js::_{"generator", &Asset::generator_}
+      };
+   };
+
+   struct Scene {
+      std::vector<std::size_t> nodes_{};
+
+      static constexpr js::Proto PROTOTYPE{js::_{"nodes", &Scene::nodes_}};
+   };
+
+   struct BufferView {
+      std::size_t buffer_{};
+      std::size_t byte_offset_{};
+      std::size_t byte_length_{};
+      std::optional<int> target_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"buffer", &BufferView::buffer_},
+        js::_{"byteOffset", &BufferView::byte_offset_},
+        js::_{"byteLength", &BufferView::byte_length_},
+        js::_{"target", &BufferView::target_}
+      };
+   };
+
+   struct Accessor {
+      std::size_t buffer_view_{};
+      unsigned component_type_{};
+      std::size_t count_{};
+      std::string type_{};
+      std::optional<std::vector<double>> min_{};
+      std::optional<std::vector<double>> max_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"bufferView", &Accessor::buffer_view_},
+        js::_{"componentType", &Accessor::component_type_},
+        js::_{"count", &Accessor::count_},
+        js::_{"type", &Accessor::type_},
+        js::_{"min", &Accessor::min_},
+        js::_{"max", &Accessor::max_}
+      };
+   };
+
+   struct Buffer {
+      std::string uri_{};
+      std::size_t byte_length_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"uri", &Buffer::uri_},
+        js::_{"byteLength", &Buffer::byte_length_}
+      };
+   };
+
+   struct UniqueId {
+      std::string id_{};
+
+      static constexpr js::Proto PROTOTYPE{js::_{"id", &UniqueId::id_}};
+   };
+   struct NodeExtensions {
+      UniqueId unique_id_{};
+
+      static constexpr js::Proto PROTOTYPE{js::_{"ASOBO_unique_id", &NodeExtensions::unique_id_}};
+   };
+   struct Node {
+      std::string name_{};
+      std::optional<std::vector<std::size_t>> children_{};
+      std::optional<NodeExtensions> extensions_{};
+      std::optional<std::size_t> mesh_{};
+      std::optional<std::array<double, 3>> translation_{};
+      std::optional<std::array<double, 3>> scale_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"name", &Node::name_},
+        js::_{"children", &Node::children_},
+        js::_{"extensions", &Node::extensions_},
+        js::_{"mesh", &Node::mesh_},
+        js::_{"translation", &Node::translation_},
+        js::_{"scale", &Node::scale_}
+      };
+   };
+
+   struct AnimationSampler {
+      std::size_t input_{};
+      std::size_t output_{};
+      std::string interpolation_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"input", &AnimationSampler::input_},
+        js::_{"output", &AnimationSampler::output_},
+        js::_{"interpolation", &AnimationSampler::interpolation_}
+      };
+   };
+   struct AnimationTarget {
+      std::size_t node_{};
+      std::string path_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"node", &AnimationTarget::node_},
+        js::_{"path", &AnimationTarget::path_}
+      };
+   };
+   struct AnimationChannel {
+      std::size_t sampler_{};
+      AnimationTarget target_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"sampler", &AnimationChannel::sampler_},
+        js::_{"target", &AnimationChannel::target_}
+      };
+   };
+   struct Animation {
+      std::string name_{};
+      std::vector<AnimationSampler> samplers_{};
+      std::vector<AnimationChannel> channels_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"name", &Animation::name_},
+        js::_{"samplers", &Animation::samplers_},
+        js::_{"channels", &Animation::channels_}
+      };
+   };
+
+   struct MeshAttributes {
+      std::size_t position_{};
+      std::size_t normal_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"POSITION", &MeshAttributes::position_},
+        js::_{"NORMAL", &MeshAttributes::normal_}
+      };
+   };
+   struct MeshPrimitive {
+      MeshAttributes attributes_{};
+      std::size_t material_{};
+      int mode_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"attributes", &MeshPrimitive::attributes_},
+        js::_{"material", &MeshPrimitive::material_},
+        js::_{"mode", &MeshPrimitive::mode_}
+      };
+   };
+   struct Mesh {
+      std::string name_{};
+      std::vector<MeshPrimitive> primitives_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"name", &Mesh::name_},
+        js::_{"primitives", &Mesh::primitives_}
+      };
+   };
+
+   struct MetallicRoughness {
+      std::vector<double> base_color_factor_{};
+      float metallic_factor_{};
+      float roughness_factor_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"baseColorFactor", &MetallicRoughness::base_color_factor_},
+        js::_{"metallicFactor", &MetallicRoughness::metallic_factor_},
+        js::_{"roughnessFactor", &MetallicRoughness::roughness_factor_}
+      };
+   };
+   struct InvisibleMaterial {
+      bool enabled_{};
+
+      static constexpr js::Proto PROTOTYPE{js::_{"enabled", &InvisibleMaterial::enabled_}};
+   };
+   struct MaterialExtensions {
+      InvisibleMaterial invisible_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"ASOBO_material_invisible", &MaterialExtensions::invisible_}
+      };
+   };
+   struct Material {
+      std::string name_{};
+      bool double_sided_{};
+      std::optional<MetallicRoughness> pbr_metallic_roughness_{};
+      std::optional<MaterialExtensions> extensions_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"name", &Material::name_},
+        js::_{"doubleSided", &Material::double_sided_},
+        js::_{"pbrMetallicRoughness", &Material::pbr_metallic_roughness_},
+        js::_{"extensions", &Material::extensions_}
+      };
+   };
+
+   struct Document {
+      Asset asset_{};
+      std::size_t scene_{};
+      std::vector<Scene> scenes_{};
+      std::vector<Accessor> accessors_{};
+      std::vector<BufferView> buffer_views_{};
+      std::vector<Buffer> buffers_{};
+      std::vector<Node> nodes_{};
+      std::vector<Animation> animations_{};
+      std::vector<Mesh> meshes_{};
+      std::vector<Material> materials_{};
+      std::vector<std::string> extensions_used_{};
+
+      static constexpr js::Proto PROTOTYPE{
+        js::_{"asset", &Document::asset_},
+        js::_{"scene", &Document::scene_},
+        js::_{"scenes", &Document::scenes_},
+        js::_{"accessors", &Document::accessors_},
+        js::_{"bufferViews", &Document::buffer_views_},
+        js::_{"buffers", &Document::buffers_},
+        js::_{"nodes", &Document::nodes_},
+        js::_{"animations", &Document::animations_},
+        js::_{"meshes", &Document::meshes_},
+        js::_{"materials", &Document::materials_},
+        js::_{"extensionsUsed", &Document::extensions_used_}
+      };
+   };
+
    /** Generated glTF document and its little-endian binary buffer. */
    struct Data {
-      boost::json::object model_{};
+      Document          model_{};
       std::vector<char>   bytes_{};
    };
 

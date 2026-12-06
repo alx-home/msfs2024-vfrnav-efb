@@ -49,7 +49,7 @@ win32_library(TARGET_NAME tablet_templates
         Templates.cpp
         "${CMAKE_CURRENT_BINARY_DIR}/TemplateResources.cpp"
 )
-target_link_libraries(tablet_templates PRIVATE tablet_template_resources Boost::json)
+target_link_libraries(tablet_templates PUBLIC alx-home::json PRIVATE tablet_template_resources)
 
 win32_library(TARGET_NAME tablet_vfs
     STATIC
@@ -57,7 +57,7 @@ win32_library(TARGET_NAME tablet_vfs
     FILES VfsWatcher.cpp
 )
 target_compile_definitions(tablet_vfs PRIVATE WIN32_LEAN_AND_MEAN)
-target_link_libraries(tablet_vfs PRIVATE Boost::json)
+target_link_libraries(tablet_vfs PUBLIC alx-home::json)
 
 win32_library(TARGET_NAME tablet_rig
     STATIC
@@ -68,7 +68,7 @@ win32_library(TARGET_NAME tablet_rig
         Rig/RigText.cpp
         Rig/RigAssets.cpp
 )
-target_link_libraries(tablet_rig PRIVATE Boost::json tablet_templates)
+target_link_libraries(tablet_rig PUBLIC alx-home::json PRIVATE tablet_templates)
 target_compile_definitions(tablet_rig PRIVATE WIN32_LEAN_AND_MEAN)
 
 win32_library(TARGET_NAME tablet_fleet
@@ -84,6 +84,6 @@ win32_library(TARGET_NAME tablet_fleet
 )
 target_link_libraries(tablet_fleet
     PUBLIC alx-home::json alx-home::jsprocpp
-    PRIVATE Bcrypt Boost::json tablet_templates tablet_vfs vfrnav::common
+    PRIVATE Bcrypt tablet_templates tablet_vfs vfrnav::common
 )
 target_compile_definitions(tablet_fleet PRIVATE WIN32_LEAN_AND_MEAN)
