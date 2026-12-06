@@ -245,6 +245,16 @@ TEST_CASE("Touch button activation clears pointer focus but preserves keyboard a
   CHECK((button == std::vector<std::string>{"true", "true", "2"}));
 }
 
+TEST_CASE("Desktop donation links reach the approved destinations and report errors", "[js][donation]") {
+  const auto values = observations("donation", VFRNAV_UI_ADAPTER, VFRNAV_DONATION_TS);
+  REQUIRE((values == std::vector<std::string>{
+    R"({"url":"https://liberapay.com/alex-home/donate","prevented":true,"error":""})",
+    R"({"url":"https://www.paypal.com/donate/?hosted_button_id=UFLZE3KQB78Z4","prevented":true,"error":""})",
+    R"({"url":"https://buymeacoffee.com/alex.home","prevented":true,"error":""})",
+    R"({"error":"Browser unavailable","alert":"Browser unavailable"})",
+    R"({"error":"","alert":false})"}));
+}
+
 TEST_CASE("Touch reduced navigation menu retains navigation actions as compact icons", "[js][touch]") {
   const auto values = observations("menu", VFRNAV_UI_ADAPTER, VFRNAV_NAV_MENU_TS);
   REQUIRE((values == std::vector<std::string>{

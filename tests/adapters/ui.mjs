@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
@@ -97,6 +98,45 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
 }
 
 switch (process.argv[2]) {
+  case "donation": {
+    const bridge = readFileSync(resolve(dirname(process.argv[3]), "../../../Window/template/Bindings/Taskbar.inl"), "utf8");
+    const allowed = new Set([...bridge.matchAll(/url != "(https:\/\/[^"]+)"/g)].map(match => match[1]));
+    let error = "", fail = false, opened = "";
+    const React = {
+      createElement: (type, props, ...children) => ({ type, props: props ?? {}, children })
+    };
+    const globals = {
+      React, Error, useState: () => [error, value => { error = value; }],
+      useTranslation: () => ({ t: key => key }),
+      donationImg: "", paypalImg: "", buymeaCoffeeImg: "", liberpayImg: "",
+      window: { openDonationLink: async url => {
+        if (!allowed.has(url)) throw new Error("Invalid donation link.");
+        if (fail) throw new Error("Browser unavailable");
+        opened = url;
+      } }
+    };
+    const Donation = loadCallback("Donation", globals);
+    const elements = (node, type) => {
+      if (!node || typeof node !== "object") return [];
+      return [...(node.type === type ? [node] : []), ...node.children.flatMap(child => elements(child, type))];
+    };
+    const anchors = elements(Donation(), "a");
+    for (const anchor of anchors) {
+      let prevented = false;
+      await anchor.props.onClick({
+        preventDefault: () => { prevented = true; },
+        currentTarget: { href: new URL(anchor.props.href).href }
+      });
+      observe({ url: opened, prevented, error });
+    }
+    fail = true;
+    await anchors[0].props.onClick({ preventDefault() {}, currentTarget: { href: anchors[0].props.href } });
+    observe({ error, alert: elements(Donation(), "p").find(node => node.props.role === "alert")?.children[0] });
+    fail = false;
+    await anchors[0].props.onClick({ preventDefault() {}, currentTarget: { href: anchors[0].props.href } });
+    observe({ error, alert: elements(Donation(), "p").some(node => node.props.role === "alert") });
+    break;
+  }
   case "dpi":
     for (const ratio of [1, 2, 3]) await renderFrame(ratio);
     break;
