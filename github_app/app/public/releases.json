@@ -6,20 +6,20 @@
          {
             "type": "installer",
             "filename": "msfs2024-vfrnav_installer.exe",
-            "sha256": "c385a77f5fc1bb508f996806552526b6c3d323a83199e47412be4257eeda953c",
-            "vt": "https://virustotal.com/gui/file/c385a77f5fc1bb508f996806552526b6c3d323a83199e47412be4257eeda953c"
+            "sha256": "b01203571591f15fdc88eb57f87c05c55be8921d85799b8abe344acf11ba3093",
+            "vt": "https://virustotal.com/gui/file/b01203571591f15fdc88eb57f87c05c55be8921d85799b8abe344acf11ba3093"
          },
          {
             "type": "server",
             "filename": "msfs2024-vfrnav_server.exe",
-            "sha256": "7eea438e4dc8d4c37b4f747257a8321657743e862bb121bb1c4516e66f219dfe",
-            "vt": "https://virustotal.com/gui/file/7eea438e4dc8d4c37b4f747257a8321657743e862bb121bb1c4516e66f219dfe"
+            "sha256": "2ccb783534edfa1b1677bcadda1fb09f0ec98cade4d591d2b01067488c3a688c",
+            "vt": "https://virustotal.com/gui/file/2ccb783534edfa1b1677bcadda1fb09f0ec98cade4d591d2b01067488c3a688c"
          },
          {
             "type": "community",
             "filename": "alexhome-msfs2024-vfrnav.zip",
-            "sha256": "bcf920b836c48be86f046cb5b27268668fd5840d195baa8a8063e8e7be53d6f1",
-            "vt": "https://virustotal.com/gui/file/bcf920b836c48be86f046cb5b27268668fd5840d195baa8a8063e8e7be53d6f1"
+            "sha256": "f5cab5c1de1fad249419a1bc3f3c27c4e72be5d8b9d8f4515c84ede6a806025c",
+            "vt": "https://virustotal.com/gui/file/f5cab5c1de1fad249419a1bc3f3c27c4e72be5d8b9d8f4515c84ede6a806025c"
          }
       ]
    },
