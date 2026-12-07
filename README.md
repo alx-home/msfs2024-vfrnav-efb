@@ -144,6 +144,45 @@ Node's test runner. The MSFS SDK and built WASM module are needed for the
 WASM integration cases; actual simulator and hardware behavior still require
 in-simulator validation.
 
+<br>
+<br>
+
+## Code Signing Policy / Politique de signature de code
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Committers and Reviewers:** [alx-home](https://github.com/alx-home)
+- **Approvers:** [alx-home](https://github.com/alx-home)
+
+Official Windows release binaries (`msfs2024-vfrnav_installer.exe`) are built exclusively via automated GitHub Actions workflows from this public repository and require explicit maintainer approval before signing.
+
+---
+
+Signature de code gratuite fournie par [SignPath.io](https://about.signpath.io/), certificat délivré par la [SignPath Foundation](https://signpath.org/).
+
+- **Contributeurs et réviseurs :** [alx-home](https://github.com/alx-home)
+- **Approbateurs :** [alx-home](https://github.com/alx-home)
+
+Les exécutables officiels Windows (`msfs2024-vfrnav_installer.exe`) sont compilés uniquement via les workflows automatisés GitHub Actions à partir de ce dépôt public et nécessitent l'approbation explicite du mainteneur avant signature.
+
+<br>
+<br>
+
+## Privacy Policy / Politique de confidentialité
+
+This application does not collect, store, transmit, or sell any personal user data, telemetry, or analytics.
+
+To provide VFR navigation features inside Microsoft Flight Simulator 2024, the local plugin connects directly from your machine to third-party map and chart providers (such as OpenStreetMap, Bing Maps, OACI/IGN, and aviation chart repositories) solely to download requested map tiles and PDF charts. These requests are subject to the respective privacy policies of those external tile and chart providers.
+
+---
+
+Cette application ne collecte, ne stocke, ne transmet ni ne vend aucune donnée personnelle, télémétrie ou statistique d'utilisation.
+
+Pour fournir les fonctionnalités de navigation VFR dans Microsoft Flight Simulator 2024, le plugin local se connecte directement depuis votre ordinateur à des fournisseurs de cartes et de documents aéronautiques tiers (tels que OpenStreetMap, Bing Maps, OACI/IGN et les serveurs de cartes VAC) uniquement afin de télécharger les tuiles cartographiques et fichiers PDF demandés. Ces requêtes sont soumises aux politiques de confidentialité respectives de ces fournisseurs externes.
+
+<br>
+<br>
+
 ## Credits / Crédits
 
 ### OpenLayers
