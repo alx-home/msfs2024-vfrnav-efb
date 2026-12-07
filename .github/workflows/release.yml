@@ -21,7 +21,10 @@
 # first and the installer is rebuilt from the signed server.
 #
 # The uncompressed installer is then run with `--extract-community` to generate the community
-# package, which is archived as alexhome-msfs2024-vfrnav.zip and attached to the release.
+# package. Both are bundled with the user documentation into alexhome-msfs2024-vfrnav.zip:
+#   README_*.txt
+#   installer-all-features/msfs2024-vfrnav_installer.exe
+#   community-reduced-features/alexhome-msfs2024-vfrnav/...
 #
 # Triggering the workflow manually builds and uploads the artifacts but never creates a release.
 # Tagged pushes publish the release body generated from vfrnav_efb/EFB/release_notes.json and
@@ -380,17 +383,38 @@ jobs:
               if (Test-Path artifacts/alexhome-msfs2024-vfrnav.zip) {
                  Remove-Item artifacts/alexhome-msfs2024-vfrnav.zip -Force
               }
-              # Entries are relative to the package folder and use forward slashes, matching
-              # the layout MSFS expects when the archive is unpacked into Community.
+
+              # Assemble the distribution bundle:
+              #   README_*.txt at the root
+              #   installer-all-features/msfs2024-vfrnav_installer.exe
+              #   community-reduced-features/alexhome-msfs2024-vfrnav/...
+              $bundleRoot = Join-Path $env:GITHUB_WORKSPACE "release/bundle"
+              Remove-Item $bundleRoot -Recurse -Force -ErrorAction SilentlyContinue
+              New-Item -ItemType Directory -Path $bundleRoot -Force | Out-Null
+
+              Copy-Item (Join-Path $env:GITHUB_WORKSPACE "installer/readme/README_*.txt") $bundleRoot -Force
+              $readmeCount = (Get-ChildItem $bundleRoot -Filter "README_*.txt" -File).Count
+              if ($readmeCount -eq 0) {
+                 throw "No README files found in installer/readme to include in the archive."
+              }
+
+              $installerBundle = Join-Path $bundleRoot "installer-all-features"
+              New-Item -ItemType Directory -Path $installerBundle -Force | Out-Null
+              Copy-Item $uncompressed.FullName (Join-Path $installerBundle "msfs2024-vfrnav_installer.exe") -Force
+
+              $communityBundle = Join-Path $bundleRoot "community-reduced-features"
+              New-Item -ItemType Directory -Path $communityBundle -Force | Out-Null
+              Copy-Item $communityPath (Join-Path $communityBundle "alexhome-msfs2024-vfrnav") -Recurse -Force
+
+              # Entries are relative to the bundle root and use forward slashes so the
+              # archive extracts to the documented layout on any platform.
               Add-Type -AssemblyName System.IO.Compression
               Add-Type -AssemblyName System.IO.Compression.FileSystem
               $zipPath = Join-Path (Resolve-Path artifacts).Path "alexhome-msfs2024-vfrnav.zip"
-              $packageRoot = (Resolve-Path $communityPath).Path
-              $baseRoot = Split-Path $packageRoot -Parent
               $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
               try {
-                 foreach ($file in Get-ChildItem $packageRoot -Recurse -File) {
-                    $entryName = $file.FullName.Substring($baseRoot.Length + 1).Replace('\', '/')
+                 foreach ($file in Get-ChildItem $bundleRoot -Recurse -File) {
+                    $entryName = $file.FullName.Substring($bundleRoot.Length + 1).Replace('\', '/')
                     [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
                        $zip, $file.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal
                     ) | Out-Null
