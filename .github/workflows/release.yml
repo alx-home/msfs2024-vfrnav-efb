@@ -1,0 +1,463 @@
+# Release build for tagged commits.
+#
+# The MSFS 2024 SDK is not redistributed in this repository. The build downloads it from the
+# private alx-home/msfs2024-sdk repository using the SDK_REPO_TOKEN secret.
+#
+# SignPath signing is disabled unless the repository variable SIGNPATH_ENABLED is "true".
+# While disabled, the workflow builds and uploads unsigned binaries and creates a draft release
+# for manual review.
+#
+# Signing configuration (only required when SIGNPATH_ENABLED is "true"):
+#   Secrets: SIGNPATH_API_TOKEN, SDK_REPO_TOKEN,
+#            NPM_TOKEN (optional when the @alx-home packages are readable with GITHUB_TOKEN)
+#   Variables: SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG,
+#              SIGNPATH_SERVER_ARTIFACT_CONFIGURATION (default server),
+#              SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION (default installer)
+#   Artifact configurations: root <zip-file> containing the matching <pe-file> with
+#   <authenticode-sign/>. The installer configuration is used twice: once for the compressed
+#   build and once for the uncompressed build, which is uploaded under the same file name.
+#
+# Both installer variants are signed. The server is embedded in the installer, so it is signed
+# first and the installer is rebuilt from the signed server.
+#
+# The uncompressed installer is then run with `--extract-community` to generate the community
+# package, which is archived as alexhome-msfs2024-vfrnav.zip and attached to the release.
+#
+# Triggering the workflow manually builds and uploads the artifacts but never creates a release.
+# Tagged pushes publish the release body generated from vfrnav_efb/EFB/release_notes.json and
+# vfrnav_efb/EFB/brief.md.
+
+name: Release
+
+on:
+   push:
+      tags:
+         - "**"
+   workflow_dispatch:
+
+# The build job only reads; the publish job elevates contents: write for the release alone.
+permissions:
+   actions: read
+   contents: read
+   packages: read
+
+concurrency:
+   group: release-${{ github.ref }}
+   cancel-in-progress: false
+
+jobs:
+   build:
+      name: Build and sign
+      runs-on: windows-latest
+      timeout-minutes: 180
+
+      env:
+         SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
+
+      steps:
+         - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+           with:
+              fetch-depth: 1
+              lfs: true
+              persist-credentials: false
+
+         - name: Check out submodules over HTTPS
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              git config --global url."https://github.com/".insteadOf "git@github.com:"
+              git submodule sync --recursive
+              git submodule update --init --recursive
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+           with:
+              node-version: "22"
+
+         - name: Configure npm authentication
+           shell: pwsh
+           env:
+              NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
+           run: |
+              $ErrorActionPreference = "Stop"
+              if ($env:NODE_AUTH_TOKEN) {
+                 npm config set "//npm.pkg.github.com/:_authToken=$env:NODE_AUTH_TOKEN"
+                 npm config set "@alx-home:registry=https://npm.pkg.github.com"
+                 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              }
+
+         - name: Install NASM
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              choco install nasm --no-progress -y
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+              $env:Path = "C:\Program Files\NASM;$env:Path"
+              nasm -v
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+         - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+           with:
+              arch: x64
+
+         - name: Download MSFS 2024 SDK
+           shell: pwsh
+           env:
+              SDK_REPO_TOKEN: ${{ secrets.SDK_REPO_TOKEN }}
+           run: |
+              $ErrorActionPreference = "Stop"
+              $ProgressPreference = "SilentlyContinue"
+
+              if (-not $env:SDK_REPO_TOKEN) {
+                 throw "Set the SDK_REPO_TOKEN secret to a token with read access to the private MSFS SDK repository."
+              }
+
+              $headers = @{
+                 Authorization          = "Bearer $env:SDK_REPO_TOKEN"
+                 Accept                 = "application/vnd.github+json"
+                 "X-GitHub-Api-Version" = "2022-11-28"
+              }
+
+              $api = "https://api.github.com/repos/alx-home/msfs2024-sdk"
+              $release = Invoke-RestMethod "$api/releases/latest" -Headers $headers
+              $asset = $release.assets |
+                 Where-Object { $_.name -like "msfs2024-sdk-*.zip" } |
+                 Select-Object -First 1
+              if (-not $asset) {
+                 throw "No msfs2024-sdk-*.zip asset found in release $($release.tag_name)."
+              }
+
+              $archive = Join-Path $env:RUNNER_TEMP "msfs2024-sdk.zip"
+              Invoke-WebRequest -Uri $asset.url -OutFile $archive -Headers @{
+                 Authorization = "Bearer $env:SDK_REPO_TOKEN"
+                 Accept        = "application/octet-stream"
+              }
+
+              $root = Join-Path $env:RUNNER_TEMP "msfs-sdk"
+              Expand-Archive -LiteralPath $archive -DestinationPath $root -Force
+              $sdk = Join-Path $root "MSFS SDK"
+
+              foreach ($required in @(
+                 "SimConnect SDK\include\SimConnect.h",
+                 "SimConnect SDK\lib\static\SimConnect.lib",
+                 "Tools\bin\fspackagetool.exe",
+                 "WASM\llvm\bin\clang-cl.exe",
+                 "WASM\llvm\bin\wasm-ld.exe",
+                 "WASM\lib\SimUtils.a",
+                 "WASM\WasmVersions\MSFS_WasmVersions.a"
+              )) {
+                 if (-not (Test-Path (Join-Path $sdk $required))) {
+                    throw "The MSFS SDK archive is missing '$required'."
+                 }
+              }
+
+              "MSFS_SDK_LOCATION=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+         - name: Install npm dependencies
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              # No lockfiles are committed, and @vitejs/plugin-react 6 pulls @babel/core 8 while
+              # @rollup/plugin-babel 7 requires @babel/core 7. Submodules carry their own .npmrc,
+              # so the root setting does not reach them: pass the flag explicitly.
+              foreach ($app in @(".", "submodules/ts-utils", "server/ts", "vfrnav_efb/app")) {
+                 Write-Host "::group::npm install $app"
+                 npm install --no-audit --no-fund --legacy-peer-deps --prefix $app
+                 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+                 Write-Host "::endgroup::"
+              }
+
+         - name: Configure CMake
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              cmake -S . -B build -G Ninja `
+                 -DCMAKE_BUILD_TYPE=Release `
+                 -DBUILD_TESTING=OFF `
+                 -DWATCH_MODE=OFF `
+                 "-DMSFS_SDK_LOCATION=$env:MSFS_SDK_LOCATION"
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+         - name: Build shared TypeScript library
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              cmake --build build --target alx-home_ts_utils
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+         - name: Install installer npm dependencies
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              npm install --no-audit --no-fund --legacy-peer-deps --prefix installer/ts
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+         - name: Build server
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              cmake --build build --target server
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+         - name: Upload unsigned server
+           if: vars.SIGNPATH_ENABLED == 'true'
+           id: upload-server
+           uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+           with:
+              name: server-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+              path: build/server/msfs2024-vfrnav_server.exe
+              if-no-files-found: error
+              retention-days: 1
+
+         - name: Sign server
+           if: vars.SIGNPATH_ENABLED == 'true'
+           uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+           with:
+              api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+              organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+              project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+              signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+              artifact-configuration-slug: ${{ vars.SIGNPATH_SERVER_ARTIFACT_CONFIGURATION || 'server' }}
+              github-artifact-id: ${{ steps.upload-server.outputs.artifact-id }}
+              wait-for-completion: true
+              wait-for-completion-timeout-in-seconds: 1800
+              output-artifact-directory: signed/server
+
+         - name: Use signed server
+           if: vars.SIGNPATH_ENABLED == 'true'
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              $signed = Get-ChildItem signed/server -Recurse -Filter msfs2024-vfrnav_server.exe |
+                 Select-Object -First 1
+              if (-not $signed) {
+                 throw "SignPath did not return msfs2024-vfrnav_server.exe."
+              }
+
+              $destination = "build/server/msfs2024-vfrnav_server.exe"
+              Copy-Item $signed.FullName $destination -Force
+              (Get-Item $destination).LastWriteTime = Get-Date
+
+         - name: Build installer
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              cmake --build build --target installer
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+              if ($env:SIGNPATH_ENABLED -eq "true") {
+                 $signature = Get-AuthenticodeSignature build/server/msfs2024-vfrnav_server.exe
+                 if ($signature.Status -ne "Valid") {
+                    throw "The server was rebuilt without a signature while building the installer."
+                 }
+              }
+
+         - name: Stage unsigned installers
+           if: vars.SIGNPATH_ENABLED == 'true'
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              New-Item -ItemType Directory -Path unsigned/installer, unsigned/installer-uncompressed -Force | Out-Null
+              Copy-Item build/installer/msfs2024-vfrnav_installer.exe unsigned/installer/msfs2024-vfrnav_installer.exe -Force
+              # SignPath artifact configurations match on the file name, so both builds are staged
+              # as msfs2024-vfrnav_installer.exe and renamed back to their release names afterwards.
+              Copy-Item build/installer/msfs2024-vfrnav_installer_uncompressed.exe unsigned/installer-uncompressed/msfs2024-vfrnav_installer.exe -Force
+
+         - name: Upload unsigned installer
+           if: vars.SIGNPATH_ENABLED == 'true'
+           id: upload-installer
+           uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+           with:
+              name: installer-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+              path: unsigned/installer/msfs2024-vfrnav_installer.exe
+              if-no-files-found: error
+              retention-days: 1
+
+         - name: Upload unsigned uncompressed installer
+           if: vars.SIGNPATH_ENABLED == 'true'
+           id: upload-installer-uncompressed
+           uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+           with:
+              name: installer-uncompressed-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+              path: unsigned/installer-uncompressed/msfs2024-vfrnav_installer.exe
+              if-no-files-found: error
+              retention-days: 1
+
+         - name: Sign installer
+           if: vars.SIGNPATH_ENABLED == 'true'
+           uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+           with:
+              api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+              organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+              project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+              signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+              artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION || 'installer' }}
+              github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+              wait-for-completion: true
+              wait-for-completion-timeout-in-seconds: 1800
+              output-artifact-directory: signed/installer
+
+         - name: Sign uncompressed installer
+           if: vars.SIGNPATH_ENABLED == 'true'
+           uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+           with:
+              api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+              organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+              project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+              signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+              artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION || 'installer' }}
+              github-artifact-id: ${{ steps.upload-installer-uncompressed.outputs.artifact-id }}
+              wait-for-completion: true
+              wait-for-completion-timeout-in-seconds: 1800
+              output-artifact-directory: signed/installer-uncompressed
+
+         - name: Collect release assets
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              $signing = $env:SIGNPATH_ENABLED -eq "true"
+
+              if ($signing) {
+                 $server = Get-ChildItem signed/server -Recurse -Filter msfs2024-vfrnav_server.exe |
+                    Select-Object -First 1
+                 $installer = Get-ChildItem signed/installer -Recurse -Filter msfs2024-vfrnav_installer.exe |
+                    Select-Object -First 1
+                 $uncompressed = Get-ChildItem signed/installer-uncompressed -Recurse -Filter msfs2024-vfrnav_installer.exe |
+                    Select-Object -First 1
+                 if (-not $server -or -not $installer -or -not $uncompressed) {
+                    throw "SignPath did not return all signed binaries."
+                 }
+              } else {
+                 Write-Host "::warning::SignPath signing is disabled because SIGNPATH_ENABLED is not 'true'. The release is created as a draft with unsigned binaries."
+                 $server = Get-Item build/server/msfs2024-vfrnav_server.exe
+                 $installer = Get-Item build/installer/msfs2024-vfrnav_installer.exe
+                 $uncompressed = Get-Item build/installer/msfs2024-vfrnav_installer_uncompressed.exe
+              }
+
+              if ($signing) {
+                 foreach ($file in @($server.FullName, $installer.FullName, $uncompressed.FullName)) {
+                    $signature = Get-AuthenticodeSignature $file
+                    if ($signature.Status -ne "Valid") {
+                       throw "$file is not validly signed: $($signature.StatusMessage)"
+                    }
+                 }
+              }
+
+              # Run the installer to generate the community package exactly as it is deployed.
+              $communityRoot = Join-Path $env:GITHUB_WORKSPACE "release/community"
+              $communityPath = Join-Path $communityRoot "alexhome-msfs2024-vfrnav"
+              New-Item -ItemType Directory -Path $communityRoot -Force | Out-Null
+
+              $process = Start-Process -FilePath $uncompressed.FullName `
+                 -ArgumentList ('--extract-community "{0}"' -f $communityPath) `
+                 -NoNewWindow -Wait -PassThru
+              if ($process.ExitCode -ne 0) {
+                 throw "The installer failed to extract the community package (exit code $($process.ExitCode))."
+              }
+              if (-not (Test-Path (Join-Path $communityPath "manifest.json"))) {
+                 throw "The installer did not generate the community package manifest."
+              }
+
+              New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+              Copy-Item $server.FullName artifacts/msfs2024-vfrnav_server.exe -Force
+              Copy-Item $installer.FullName artifacts/msfs2024-vfrnav_installer.exe -Force
+              Copy-Item $uncompressed.FullName artifacts/msfs2024-vfrnav_installer_uncompressed.exe -Force
+
+              if (Test-Path artifacts/alexhome-msfs2024-vfrnav.zip) {
+                 Remove-Item artifacts/alexhome-msfs2024-vfrnav.zip -Force
+              }
+              # Entries are relative to the package folder and use forward slashes, matching
+              # the layout MSFS expects when the archive is unpacked into Community.
+              Add-Type -AssemblyName System.IO.Compression
+              Add-Type -AssemblyName System.IO.Compression.FileSystem
+              $zipPath = Join-Path (Resolve-Path artifacts).Path "alexhome-msfs2024-vfrnav.zip"
+              $packageRoot = (Resolve-Path $communityPath).Path
+              $baseRoot = Split-Path $packageRoot -Parent
+              $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+              try {
+                 foreach ($file in Get-ChildItem $packageRoot -Recurse -File) {
+                    $entryName = $file.FullName.Substring($baseRoot.Length + 1).Replace('\', '/')
+                    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                       $zip, $file.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal
+                    ) | Out-Null
+                 }
+              } finally {
+                 $zip.Dispose()
+              }
+
+              $hashes = foreach ($name in @(
+                 "msfs2024-vfrnav_server.exe",
+                 "msfs2024-vfrnav_installer.exe",
+                 "msfs2024-vfrnav_installer_uncompressed.exe",
+                 "alexhome-msfs2024-vfrnav.zip"
+              )) {
+                 Get-FileHash "artifacts/$name" -Algorithm SHA256 |
+                    ForEach-Object { "$($_.Hash.ToLower())  $name" }
+              }
+              $hashes | Set-Content artifacts/SHA256SUMS.txt -Encoding utf8
+
+         - name: Upload build artifacts
+           uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+           with:
+              name: release-${{ github.run_id }}-${{ github.run_attempt }}
+              path: artifacts/
+              if-no-files-found: error
+
+   publish:
+      name: Publish release
+      if: github.event_name == 'push'
+      needs: build
+      runs-on: windows-latest
+      permissions:
+         actions: read
+         contents: write
+
+      steps:
+         - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+           with:
+              fetch-depth: 1
+              persist-credentials: false
+
+         - name: Download release assets
+           uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+           with:
+              name: release-${{ github.run_id }}-${{ github.run_attempt }}
+              path: artifacts
+
+         - name: Generate release notes
+           id: release-notes
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              node --test .github/scripts/release-notes.test.mjs
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+              $title = node .github/scripts/release-notes.mjs `
+                 vfrnav_efb/EFB/release_notes.json `
+                 vfrnav_efb/EFB/brief.md `
+                 release-body.md `
+                 "${{ github.ref_name }}"
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+              # Write UTF-8 without BOM so the release title keeps its punctuation.
+              [IO.File]::AppendAllText(
+                 $env:GITHUB_OUTPUT,
+                 "title=$title`n",
+                 (New-Object System.Text.UTF8Encoding($false))
+              )
+
+         - name: Publish release
+           uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+           with:
+              name: ${{ steps.release-notes.outputs.title }}
+              body_path: release-body.md
+              files: |
+                 artifacts/alexhome-msfs2024-vfrnav.zip
+                 artifacts/msfs2024-vfrnav_installer.exe
+                 artifacts/msfs2024-vfrnav_installer_uncompressed.exe
+                 artifacts/msfs2024-vfrnav_server.exe
+                 artifacts/SHA256SUMS.txt
+              generate_release_notes: true
+              draft: ${{ vars.SIGNPATH_ENABLED != 'true' }}
+              prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}

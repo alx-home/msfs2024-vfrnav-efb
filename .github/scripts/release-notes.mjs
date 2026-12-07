@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+/**
+ * Build the GitHub release body from the newest release_notes.json entry and brief.md.
+ *
+ * Usage: node release-notes.mjs <release-notes.json> <brief.md> <output.md> <version>
+ *
+ * The generated body contains the title, the brief, and the detailed changes. GitHub appends
+ * the "What's Changed" and "Full Changelog" sections when the release is created with
+ * `generate_release_notes`, so they are not produced here.
+ */
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const AREA = /^###\s+(?<area>.+?)\s*###$/;
+const SECTION = /^\*\*\*(?<section>.+?)\*\*\*$/;
+const ENGLISH = /^\s*-\s+(?<text>\S.*)$/;
+const FRENCH = /^\s{2,}(?<text>[^-\s].*)$/;
+
+/** Convert the flat note lines of a release entry into areas and sections. */
+export function parseNotes(notes) {
+  const areas = [];
+  let area;
+  let section;
+
+  for (let index = 0; index < notes.length; index += 1) {
+    const line = (notes[index] ?? "").trimEnd();
+    if (!line.trim()) {
+      continue;
+    }
+
+    const areaMatch = AREA.exec(line.trim());
+    if (areaMatch) {
+      area = { title: areaMatch.groups.area.trim(), sections: [] };
+      areas.push(area);
+      section = undefined;
+      continue;
+    }
+
+    const sectionMatch = SECTION.exec(line.trim());
+    if (sectionMatch) {
+      if (!area) {
+        throw new Error(`Section "${sectionMatch.groups.section}" has no enclosing area.`);
+      }
+      section = { title: sectionMatch.groups.section.trim(), items: [] };
+      area.sections.push(section);
+      continue;
+    }
+
+    const englishMatch = ENGLISH.exec(line);
+    if (englishMatch) {
+      if (!section) {
+        throw new Error(`Note "${englishMatch.groups.text}" has no enclosing section.`);
+      }
+
+      const item = { en: englishMatch.groups.text.trim(), fr: undefined };
+      const next = notes[index + 1]?.trimEnd() ?? "";
+      const frenchMatch = FRENCH.exec(next);
+      if (frenchMatch) {
+        item.fr = frenchMatch.groups.text.trim();
+        index += 1;
+      }
+      section.items.push(item);
+    }
+  }
+
+  return areas;
+}
+
+/** Render parsed notes as the "Detailed changes" markdown body. */
+export function renderDetails(areas) {
+  const blocks = [];
+
+  for (const area of areas) {
+    const lines = [`### ${area.title}`];
+    for (const section of area.sections) {
+      lines.push("", `**${section.title}**`, "");
+      for (const item of section.items) {
+        lines.push(item.fr ? `- ${item.en}\\` : `- ${item.en}`);
+        if (item.fr) {
+          lines.push(`  ${item.fr}`);
+        }
+      }
+    }
+    blocks.push(lines.join("\n"));
+  }
+
+  return blocks.join("\n\n");
+}
+
+/** Split brief.md into its title and the brief text. */
+export function parseBrief(content) {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const titleIndex = lines.findIndex((line) => line.trim());
+  if (titleIndex === -1 || !lines[titleIndex].startsWith("# ")) {
+    throw new Error("brief.md must start with a level-1 heading holding the release title.");
+  }
+
+  return {
+    title: lines[titleIndex].slice(2).trim(),
+    brief: lines
+      .slice(titleIndex + 1)
+      .join("\n")
+      .trim()
+  };
+}
+
+/** Assemble the complete release body. */
+export function buildReleaseBody({ version, title, brief, details }) {
+  const heading = title ? `VFRNav ${version} — ${title}` : `VFRNav ${version}`;
+  const sections = [`# ${heading}`];
+
+  if (brief) {
+    sections.push("## Brief", brief);
+  }
+  if (details) {
+    sections.push("## Detailed changes", details);
+  }
+
+  return { heading, body: `${sections.join("\n\n")}\n` };
+}
+
+/** Find the release entry matching a tag, accepting the `v` prefix. */
+export function findRelease(entries, version) {
+  const wanted = version.replace(/^v/, "");
+  const release = entries.find((entry) => entry.version === wanted);
+  if (!release) {
+    const available = entries.map((entry) => entry.version).join(", ") || "none";
+    throw new Error(`No release_notes entry for version "${version}". Known versions: ${available}.`);
+  }
+  return release;
+}
+
+export function generate({ releaseNotes, brief, version }) {
+  const release = findRelease(releaseNotes.release_notes ?? [], version);
+  const { title, brief: briefText } = parseBrief(brief);
+  const details = renderDetails(parseNotes(release.notes ?? []));
+
+  return buildReleaseBody({ version: release.version, title, brief: briefText, details });
+}
+
+function main([notesPath, briefPath, outputPath, version] = []) {
+  if (!notesPath || !briefPath || !outputPath || !version) {
+    console.error(
+      "Usage: node release-notes.mjs <release-notes.json> <brief.md> <output.md> <version>"
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const releaseNotes = JSON.parse(readFileSync(notesPath, "utf8"));
+  const { heading, body } = generate({
+    releaseNotes,
+    brief: readFileSync(briefPath, "utf8"),
+    version
+  });
+
+  writeFileSync(outputPath, body, "utf8");
+  process.stdout.write(heading);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main(process.argv.slice(2));
+}
