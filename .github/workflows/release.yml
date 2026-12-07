@@ -158,19 +158,28 @@ jobs:
            shell: pwsh
            run: |
               $ErrorActionPreference = "Stop"
-              # No lockfiles are committed, and @vitejs/plugin-react 6 pulls @babel/core 8 while
-              # @rollup/plugin-babel 7 needs @babel/core 7, so clean installs require
-              # --legacy-peer-deps. Submodules ship their own .npmrc, so the root setting does not
-              # reach them and the flag is passed explicitly. vfrnav_efb holds the EFB build
-              # tooling (vite, @vitejs/plugin-legacy, tailwind, eslint) while vfrnav_efb/app holds
-              # the runtime dependencies and the build script, which resolves tooling from its
-              # parent directory.
-              foreach ($app in @(".", "submodules/ts-utils", "vfrnav_efb", "vfrnav_efb/app", "server/ts")) {
+              # No lockfiles are committed, so every package must install from scratch.
+              # The packages built by vite need --legacy-peer-deps: @vitejs/plugin-react 6 pulls
+              # @babel/core 8 while @rollup/plugin-babel 7 needs @babel/core 7. Submodules ship their
+              # own .npmrc, so the root setting does not reach them and the flag is passed
+              # explicitly. Layout:
+              #   vfrnav_efb         EFB build tooling (vite, plugin-legacy, tailwind, eslint)
+              #   vfrnav_efb/app     EFB runtime dependencies + build script (resolves tooling upwards)
+              #   vfrnav_efb/EFB     in-sim EFB bundle, needs @microsoft/msfs-sdk + @alx-home/efb-api
+              # The EFB package resolves cleanly on its own, and --legacy-peer-deps would skip its
+              # peer dependencies (including @microsoft/msfs-types), so it installs without the flag.
+              $legacyPackages = @(".", "submodules/ts-utils", "vfrnav_efb", "vfrnav_efb/app", "server/ts")
+              foreach ($app in $legacyPackages) {
                  Write-Host "::group::npm install $app"
                  npm install --no-audit --no-fund --legacy-peer-deps --prefix $app
                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
                  Write-Host "::endgroup::"
               }
+
+              Write-Host "::group::npm install vfrnav_efb/EFB"
+              npm install --no-audit --no-fund --prefix vfrnav_efb/EFB
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              Write-Host "::endgroup::"
 
          - name: Configure CMake
            shell: pwsh
