@@ -159,9 +159,13 @@ jobs:
            run: |
               $ErrorActionPreference = "Stop"
               # No lockfiles are committed, and @vitejs/plugin-react 6 pulls @babel/core 8 while
-              # @rollup/plugin-babel 7 requires @babel/core 7. Submodules carry their own .npmrc,
-              # so the root setting does not reach them: pass the flag explicitly.
-              foreach ($app in @(".", "submodules/ts-utils", "server/ts", "vfrnav_efb/app")) {
+              # @rollup/plugin-babel 7 needs @babel/core 7, so clean installs require
+              # --legacy-peer-deps. Submodules ship their own .npmrc, so the root setting does not
+              # reach them and the flag is passed explicitly. vfrnav_efb holds the EFB build
+              # tooling (vite, @vitejs/plugin-legacy, tailwind, eslint) while vfrnav_efb/app holds
+              # the runtime dependencies and the build script, which resolves tooling from its
+              # parent directory.
+              foreach ($app in @(".", "submodules/ts-utils", "vfrnav_efb", "vfrnav_efb/app", "server/ts")) {
                  Write-Host "::group::npm install $app"
                  npm install --no-audit --no-fund --legacy-peer-deps --prefix $app
                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
