@@ -42,3 +42,6 @@ _PackageInt/
 **/node_modules/
 **/package-lock.json
 **/msfs2024-vfrnavProject.xml.user
+
+# Private MSFS SDK build inputs (fetched in CI from the private SDK repository)
+.github/install/

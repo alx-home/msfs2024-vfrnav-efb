@@ -84,6 +84,25 @@ to the Pages checkout.
 - Select `msfs2024-vfrnavProject.xml` project
 - Click on `Build All In Project`
 
+The MSFS 2024 SDK is not redistributed with this repository. CI downloads it from
+the private `alx-home/msfs2024-sdk` repository using the `SDK_REPO_TOKEN` secret;
+locally, CMake expects it at `C:/MSFS 2024 SDK` (override with
+`-DMSFS_SDK_LOCATION=<path>`).
+
+The installer can also write the community package without its UI, which is how
+release archives are produced:
+
+```powershell
+msfs2024-vfrnav_installer.exe --extract-community "<Community>\alexhome-msfs2024-vfrnav"
+```
+
+Pushing a tag builds and signs the release. The release description is generated
+from [`vfrnav_efb/EFB/release_notes.json`](./vfrnav_efb/EFB/release_notes.json)
+and the new [`vfrnav_efb/EFB/brief.md`](./vfrnav_efb/EFB/brief.md) by
+`node .github/scripts/release-notes.mjs`; update `brief.md` (title plus the
+English/French summary) for every release. Running the workflow manually builds
+the artifacts without creating a release.
+
 <br>
 <br>
 

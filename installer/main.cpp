@@ -14,6 +14,7 @@
  */
 
 #include "main.h"
+#include "Community/InstallCommunity.h"
 #include "Resources.h"
 #include "webview/detail/backends/win32_edge.h"
 #include "windows/Process.h"
@@ -28,6 +29,7 @@
 #include <errhandlingapi.h>
 #include <intsafe.h>
 #include <minwindef.h>
+#include <shellapi.h>
 #include <windef.h>
 #include <winnt.h>
 #include <winreg.h>
@@ -36,8 +38,63 @@
 #include <filesystem>
 #include <functional>
 #include <iostream>
+#include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
+
+namespace {
+
+/**
+ * @brief Read the headless community extraction destination from the command line.
+ * Supports `--extract-community <path>` and `--extract-community=<path>`.
+ */
+std::optional<std::filesystem::path>
+GetCommunityExtractionPath() {
+   int           argc = 0;
+   LPWSTR* const argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+   if (!argv) {
+      return std::nullopt;
+   }
+
+   ScopeExit local_free_guard{[&]() { LocalFree(argv); }};
+
+   constexpr std::wstring_view FLAG{L"--extract-community"};
+   for (int index = 1; index < argc; ++index) {
+      std::wstring_view const argument{argv[index]};
+      if (argument == FLAG && index + 1 < argc) {
+         return std::filesystem::path{argv[index + 1]};
+      }
+
+      if (
+        argument.starts_with(FLAG) && argument.size() > FLAG.size() && argument[FLAG.size()] == L'='
+      ) {
+         return std::filesystem::path{argument.substr(FLAG.size() + 1)};
+      }
+   }
+
+   return std::nullopt;
+}
+
+int
+RunCommunityExtraction(std::filesystem::path const& destination) {
+   if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+      FILE* old = nullptr;
+      freopen_s(&old, "CONOUT$", "w", stdout);
+      freopen_s(&old, "CONOUT$", "w", stderr);
+   }
+
+   try {
+      vfrnav::installer::InstallCommunity(destination);
+      std::cout << "Community package written to \"" << destination.string() << "\"\n";
+      return 0;
+   } catch (std::exception const& e) {
+      std::cerr << e.what() << '\n';
+      return 1;
+   }
+}
+
+}  // namespace
 
 #ifdef _WIN32
 int WINAPI
@@ -52,6 +109,10 @@ main() {
 #endif
 
    try {
+      if (auto const communityPath = GetCommunityExtractionPath(); communityPath) {
+         return RunCommunityExtraction(*communityPath);
+      }
+
 #ifndef NDEBUG
       if (AttachConsole(ATTACH_PARENT_PROCESS) || AllocConsole()) {
          FILE* old = nullptr;

@@ -23,6 +23,7 @@ win32_executable(TARGET_NAME installer
         Bindings/parentExists.cpp
         Bindings/validate.cpp
         Bindings/Lang.cpp
+        Community/InstallCommunity.cpp
 
     COMPILE_OPTIONS
         "${COMPILE_OPTIONS}"
@@ -36,6 +37,7 @@ target_link_libraries(installer PRIVATE
         vfrnav::common
         vfrnav::window
         Dwmapi
+        Shell32
 )
 
 set(MAJOR_VERSION 1)
