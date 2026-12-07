@@ -89,6 +89,14 @@ the private `alx-home/msfs2024-sdk` repository using the `SDK_REPO_TOKEN` secret
 locally, CMake expects it at `C:/MSFS 2024 SDK` (override with
 `-DMSFS_SDK_LOCATION=<path>`).
 
+The EFB tablet panel (`efb_tablet_panel/cockpit_tablet.xml`) is compiled with the
+SDK packager, which needs Microsoft Flight Simulator 2024 installed. When the
+packager cannot run, the build reuses
+`PackageSources/efb-tablet-panel-compiled/cockpit_tablet.spb`. After editing the
+panel definition, rebuild on a machine with the simulator installed and update
+both that `.spb` and its `cockpit_tablet.xml.sha256` signature — otherwise the
+build fails instead of shipping a stale panel.
+
 The installer can also write the community package without its UI, which is how
 release archives are produced:
 

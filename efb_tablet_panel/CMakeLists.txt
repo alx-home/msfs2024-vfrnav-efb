@@ -3,31 +3,36 @@ set(TABLET_PANEL_SDK_PROJECT "${TABLET_PANEL_OUTPUT}/sdk-project")
 set(TABLET_PANEL_SDK_SPB
    "${TABLET_PANEL_SDK_PROJECT}/output/Packages/sdk-package/InGamePanels/cockpit_tablet.spb")
 set(TABLET_PANEL_SPB "${TABLET_PANEL_OUTPUT}/compiled/cockpit_tablet.spb")
+set(TABLET_PANEL_FALLBACK_SPB
+   "${CMAKE_SOURCE_DIR}/PackageSources/efb-tablet-panel-compiled/cockpit_tablet.spb")
+set(TABLET_PANEL_FALLBACK_HASH
+   "${CMAKE_SOURCE_DIR}/PackageSources/efb-tablet-panel-compiled/cockpit_tablet.xml.sha256")
 
 file(MAKE_DIRECTORY "${TABLET_PANEL_SDK_PROJECT}")
 configure_file(sdk-project.xml "${TABLET_PANEL_SDK_PROJECT}/sdk-project.xml" COPYONLY)
 configure_file(sdk-package.xml "${TABLET_PANEL_SDK_PROJECT}/sdk-package.xml" COPYONLY)
 
+# fspackagetool.exe needs an installed simulator (it resolves the MSFS path from
+# the registry), which CI runners do not have. The script compiles when possible
+# and otherwise reuses the committed artifact, guarded by the XML hash.
 add_custom_command(
    OUTPUT "${TABLET_PANEL_SPB}"
-   COMMAND ${CMAKE_COMMAND} -E make_directory
-      "${TABLET_PANEL_SDK_PROJECT}/input" "${TABLET_PANEL_OUTPUT}/compiled"
-   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "${CMAKE_CURRENT_SOURCE_DIR}/cockpit_tablet.xml"
-      "${TABLET_PANEL_SDK_PROJECT}/input/cockpit_tablet.xml"
-   COMMAND ${CMAKE_COMMAND} -E rm -f "${TABLET_PANEL_SDK_SPB}" "${TABLET_PANEL_SPB}"
-   COMMAND "${MSFS_SDK_LOCATION}/Tools/bin/fspackagetool.exe"
-      "${TABLET_PANEL_SDK_PROJECT}/sdk-project.xml"
-      -outputdir "${TABLET_PANEL_SDK_PROJECT}/output"
-      -tempdir "${TABLET_PANEL_SDK_PROJECT}/temp"
-      -rebuild -nopause
-   COMMAND ${CMAKE_COMMAND} -E copy "${TABLET_PANEL_SDK_SPB}" "${TABLET_PANEL_SPB}"
+   COMMAND ${CMAKE_COMMAND}
+      "-DSOURCE_XML=${CMAKE_CURRENT_SOURCE_DIR}/cockpit_tablet.xml"
+      "-DOUTPUT_SPB=${TABLET_PANEL_SPB}"
+      "-DSDK_PROJECT_DIR=${TABLET_PANEL_SDK_PROJECT}"
+      "-DSDK_SPB=${TABLET_PANEL_SDK_SPB}"
+      "-DPACKAGER=${MSFS_SDK_LOCATION}/Tools/bin/fspackagetool.exe"
+      "-DFALLBACK_SPB=${TABLET_PANEL_FALLBACK_SPB}"
+      "-DFALLBACK_HASH=${TABLET_PANEL_FALLBACK_HASH}"
+      -P "${CMAKE_SOURCE_DIR}/cmake/CompileTabletSpb.cmake"
    DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/cockpit_tablet.xml"
       "${TABLET_PANEL_SDK_PROJECT}/sdk-project.xml"
       "${TABLET_PANEL_SDK_PROJECT}/sdk-package.xml"
-      "${MSFS_SDK_LOCATION}/Tools/bin/fspackagetool.exe"
-   WORKING_DIRECTORY "${TABLET_PANEL_SDK_PROJECT}"
+      "${TABLET_PANEL_FALLBACK_SPB}"
+      "${TABLET_PANEL_FALLBACK_HASH}"
+      "${CMAKE_SOURCE_DIR}/cmake/CompileTabletSpb.cmake"
    COMMENT "Compiling the EFB tablet panel SPB with the MSFS SDK"
    VERBATIM
 )
