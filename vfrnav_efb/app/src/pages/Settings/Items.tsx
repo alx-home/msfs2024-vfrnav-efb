@@ -13,9 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Children, isValidElement, PropsWithChildren, ReactElement, useEffect, useMemo, useState } from "react";
+import { Children, isValidElement, PropsWithChildren, ReactElement, useMemo, useState } from "react";
 import { isLegend } from "./Legend";
 import { Item } from "./Item";
+import { useEvent } from 'react-use-event-hook';
 
 export const isItem = <T,>(child: unknown): child is ReactElement<PropsWithChildren<T>> => {
    if (!isValidElement(child)) {
@@ -27,28 +28,30 @@ export const isItem = <T,>(child: unknown): child is ReactElement<PropsWithChild
 
 type Props = PropsWithChildren<{
    name: string,
-   category?: string
+   category?: string,
+   // Called with the reset signal for children that own their reset logic themselves,
+   // such as a group of raw widgets instead of *Item wrappers.
+   onReset?: () => void
 }>;
-export const Items = ({ children, name, category }: Props) => {
-   const [reset, setReset] = useState(false);
-   const resetCallback = useMemo(() => () => setReset(true), [setReset]);
+export const Items = ({ children, name, category, onReset }: Props) => {
+   // An incrementing token rather than a boolean: children apply their defaults when
+   // it changes, so the signal never has to be cleared in an effect afterwards.
+   const [resetToken, setResetToken] = useState(0);
+   const resetCallback = useEvent(() => {
+      setResetToken(token => token + 1);
+      onReset?.();
+   });
    const childs = useMemo(() =>
       Children.toArray(children).filter(child => isItem(child)).map((child) => {
          if (isLegend(child)) {
             return child
          } else {
-            return <child.type key={child.key} reset={reset} className="flex flex-row my-auto" {...child.props}>
+            return <child.type key={child.key} resetToken={resetToken} className="flex flex-row my-auto" {...child.props}>
                {child.props.children}
             </child.type>
          }
       }
-      ), [children, reset]);
-
-   useEffect(() => {
-      if (reset) {
-         setReset(false);
-      }
-   }, [reset, setReset]);
+      ), [children, resetToken]);
 
    return <Item name={name} category={category} onReset={resetCallback}>
       {childs}

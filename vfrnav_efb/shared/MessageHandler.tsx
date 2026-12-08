@@ -107,7 +107,12 @@ const MessageIdValues = Object.keys(Messages) as [MessageId];
 export const isMessage = <Id extends MessageId,>(id: Id, message: MessageType): message is typeof Messages[Id]["defaultValues"] =>
    id in message;
 
+/** Messages that carry state rather than events: their latest value is replayed to
+ *  subscribers that arrive after the message, so a panel opened late is not left stale. */
+const REPLAYED_MESSAGES: MessageId[] = ['__DEFAULT_FUEL_PRESET__', '__DEFAULT_DEVIATION_PRESET__'];
+
 export class MessageHandler {
+   private readonly lastMessages: Partial<Record<MessageId, unknown>> = {};
    private readonly callbacks: Record<MessageId, ((_message: unknown) => void)[]> = (() => {
       const recordStr = MessageIdValues.map(value => `"${value}":[]`).join();
       return JSON.parse(`{${recordStr}}`)
@@ -123,6 +128,10 @@ export class MessageHandler {
 
                MessageIdValues.find(value => {
                   if (obj[value]) {
+                     if (REPLAYED_MESSAGES.includes(value)) {
+                        this.lastMessages[value] = obj;
+                     }
+
                      for (const callback of this.callbacks[value]) {
                         callback(obj);
                      }
@@ -140,6 +149,10 @@ export class MessageHandler {
             MessageIdValues.find(value => {
                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                if ((obj as any)[value]) {
+                  if (REPLAYED_MESSAGES.includes(value)) {
+                     this.lastMessages[value] = obj;
+                  }
+
                   this.callbacks[value].forEach(callback => callback(obj));
                   return true
                }
@@ -164,6 +177,11 @@ export class MessageHandler {
 
    subscribe<T extends MessageId>(uuid: T, callback: Callback<T>) {
       this.callbacks[uuid].push(callback as (_: unknown) => void);
+
+      const last = this.lastMessages[uuid];
+      if (last !== undefined) {
+         callback(last as typeof Messages[T]["defaultValues"]);
+      }
    }
 
    unsubscribe<T extends MessageId>(uuid: T, callback: Callback<T>) {

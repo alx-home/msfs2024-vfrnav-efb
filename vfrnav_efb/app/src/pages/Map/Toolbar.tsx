@@ -13,7 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { useEffect, useMemo, useState, memo } from 'react';
+import { MouseEvent, useMemo, useState, memo } from 'react';
+import { useEvent } from 'react-use-event-hook';
 
 import Arrow from '@alx-home/images/arrow.svg?react';
 import { Menu } from "./MapMenu/MapMenu";
@@ -22,7 +23,10 @@ import { RecordsToolbar } from "./MapMenu/Menus/Records";
 export const ToolBar = memo(function ToolBar({ menu }: {
    menu: Menu
 }) {
-   const [open, setOpen] = useState(false);
+   // Open state is tied to the menu it belongs to: switching menus collapses the
+   // panel during render instead of resetting it from an effect.
+   const [state, setState] = useState({ menu, open: false });
+   const open = state.menu === menu ? state.open : false;
    const content = useMemo(() => {
       switch (menu) {
          case Menu.records:
@@ -33,16 +37,14 @@ export const ToolBar = memo(function ToolBar({ menu }: {
       }
    }, [menu]);
 
-   useEffect(() => {
-      setOpen(false)
-   }, [content])
+   const toggle = useEvent((event: MouseEvent<HTMLButtonElement>) => {
+      setState(current => ({ menu, open: current.menu === menu ? !current.open : true }))
+      event.currentTarget.blur()
+   });
 
    return <div className={"flex flex-col pointer-events-auto transition-all min-h-max overflow-hidden" + (content ? '' : ' hidden')}>
       <button className="flex bg-slate-900 h-4 hocus:bg-msfs shadow-smd select-none transition-all cursor-pointer justify-center text-center"
-         onClick={(e) => {
-            setOpen(open => !open)
-            e.currentTarget.blur()
-         }}
+         onClick={toggle}
       >
          <Arrow width={20} height={15} className={'transition-all m-auto' + (open ? ' -rotate-90' : ' rotate-90')} />
       </button>

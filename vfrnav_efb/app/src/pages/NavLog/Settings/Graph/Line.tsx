@@ -13,7 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Dispatch, RefObject, SetStateAction, useCallback, useMemo, useRef, memo } from 'react';
+import { Dispatch, PointerEvent, RefObject, SetStateAction, useMemo, useRef, memo } from 'react';
+import { useEvent } from 'react-use-event-hook';
 import { Point } from "./Point";
 
 const LineComp = ({
@@ -56,14 +57,44 @@ const LineComp = ({
       (from[0] - bounds[0][0]) * 100 / span[0]
    ]), [height, from, to, bounds, span])
 
-   const getOffsetFromPixel = useCallback((coords: [number, number]) => {
+   const getOffsetFromPixel = useEvent((coords: [number, number]) => {
       const svg = divRef.current!.getBoundingClientRect();
 
       const vec = [coords[0] - svg.left, coords[1] - (height > 0 ? svg.bottom : svg.top)]
       const nrm = Math.sqrt(Math.pow(svg.width, 2) + Math.pow(svg.height, 2))
 
       return Math.max(0, Math.min(1, (vec[0] * svg.width + (Math.abs(vec[1] * svg.height))) / Math.pow(nrm, 2)))
-   }, [height])
+   })
+
+   const onPointerMove = useEvent((event: PointerEvent<HTMLDivElement>) => {
+      const bounds = parentRef.current!.getBoundingClientRect();
+      const svg = divRef.current!.getBoundingClientRect();
+
+      const t = getOffsetFromPixel([event.clientX, event.clientY])
+
+      const coords = [
+         vertical
+            ? svg.left
+            : svg.left + t * svg.width,
+         horizontal
+            ? svg.bottom
+            : height > 0
+               ? svg.bottom - t * svg.height
+               : svg.top + t * svg.height
+      ];
+
+      setSelector({ dataset: dataset_index, pos: [coords[0] - bounds.left, coords[1] - bounds.top] });
+   });
+
+   const onPointerLeave = useEvent(() => setSelectorCount(0));
+   const onPointerEnter = useEvent(() => setSelectorCount(1));
+   const onPointerDown = useEvent((event: PointerEvent<HTMLDivElement>) => {
+      if (!event.isPrimary || event.button !== 0) {
+         return;
+      }
+
+      addPoint(dataset_index, index + 1, [event.clientX, event.clientY]);
+   });
 
    return <>
       <Point pos={[left, bottom - (height > 0 ? 0 : height)]} dataset_index={dataset_index} interpolated={from[2]}
@@ -98,38 +129,10 @@ const LineComp = ({
             <div className={"absolute flex rounded-lg w-full h-full cursor-pointer pointer-events-auto"
                + (Math.abs(width) > Math.abs(height) ? ' -ml-[0.5rem] w-[calc(100%+1rem)]' : ' -mt-[0.5rem] h-[calc(100%+1rem)]')
             }
-               onPointerMove={e => {
-                  const bounds = parentRef.current!.getBoundingClientRect();
-                  const svg = divRef.current!.getBoundingClientRect();
-
-                  const t = getOffsetFromPixel([e.clientX, e.clientY])
-
-                  const coords = [
-                     vertical
-                        ? svg.left
-                        : svg.left + t * svg.width,
-                     horizontal
-                        ? svg.bottom
-                        : height > 0
-                           ? svg.bottom - t * svg.height
-                           : svg.top + t * svg.height
-                  ]
-
-                  setSelector({ dataset: dataset_index, pos: [coords[0] - bounds.left, coords[1] - bounds.top] })
-               }}
-               onPointerLeave={() => {
-                  setSelectorCount(0)
-               }}
-               onPointerEnter={() => {
-                  setSelectorCount(1)
-               }}
-               onPointerDown={(e) => {
-                  if (!e.isPrimary || e.button !== 0) {
-                     return;
-                  }
-
-                  addPoint(dataset_index, index + 1, [e.clientX, e.clientY])
-               }}
+               onPointerMove={onPointerMove}
+               onPointerLeave={onPointerLeave}
+               onPointerEnter={onPointerEnter}
+               onPointerDown={onPointerDown}
                style={{ touchAction: 'none' }}
             />
             <div className="relative flex w-full h-full">

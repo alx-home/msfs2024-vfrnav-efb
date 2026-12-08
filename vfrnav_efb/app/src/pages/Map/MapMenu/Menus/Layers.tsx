@@ -21,6 +21,7 @@ import { LayerSetting } from "@shared/Settings";
 import { TranslationKey, useTranslation } from "@shared/i18n/I18nContext";
 
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEvent } from "react-use-event-hook";
 
 export interface Layer {
   src: string;
@@ -37,38 +38,25 @@ const LayerComp = ({ src, labelKey, getSettings, reduced }:
 
   const [transition, setTransition] = useState(false);
   const ref = useRef<HTMLButtonElement | null>(null);
-  const [currentActive, setCurrentActive] = useState<boolean>(layerSettings.active);
-  const [currentEnabled, setCurrentEnabled] = useState<boolean>(layerSettings.enabled);
 
+  // Transition is enabled one tick after mount so the initial width is not animated.
   useEffect(() => {
-    if (currentActive !== layerSettings.active) {
-      layerSettings.setActive(currentActive);
-    }
-  }, [currentActive, layerSettings.active, layerSettings]);
-  useEffect(() => {
-    setTransition(false);
-    setTimeout(() => setTransition(true), 10);
+    const id = setTimeout(() => setTransition(true), 10);
+    return () => clearTimeout(id);
   }, []);
 
-  useEffect(() => {
-    if (layerSettings.enabled !== currentEnabled) {
-      setCurrentEnabled(layerSettings.enabled)
-      setCurrentActive(layerSettings.enabled);
-    }
-  }, [currentEnabled, layerSettings.enabled]);
+  const toggle = useEvent(() => layerSettings.setActive(!layerSettings.active));
+  const blur = useEvent(() => ref.current?.blur());
 
-  return <button className={'group transition-[filter] shadow-md transition-std border-l-4 cursor-pointer'
-    + (layerSettings.active ? ' border-l-msfs' : ' border-l-gray-600')
-    + (layerSettings.enabled ? '' : ' hidden h-0')}
+  return <button className={`group transition-[filter] shadow-md transition-std border-l-4 cursor-pointer${layerSettings.active ? ' border-l-msfs' : ' border-l-gray-600'
+    }${layerSettings.enabled ? '' : ' hidden h-0'}`}
     ref={ref}
-    onClick={() => setCurrentActive(active => !active)}
-    onMouseUp={() => ref.current?.blur()}>
+    onClick={toggle}
+    onMouseUp={blur}>
     <img width={200} height={200} src={src} alt={t(labelKey)}
-      className={'block ml-auto mr-auto group-hocus:brightness-75 group-hocus:contrast-150 '
-        + (transition ? ' transition-[width]' : '')
-        + (reduced ? ' w-20' :
-          ' w-full @lg:border-l-2'
-        )
+      className={`block ml-auto mr-auto group-hocus:brightness-75 group-hocus:contrast-150 ${transition ? ' transition-[width]' : ''
+        }${reduced ? ' w-20' :
+          ' w-full @lg:border-l-2'}`
       } />
   </button>;
 };

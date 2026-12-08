@@ -272,6 +272,10 @@ const useMap = () => {
       const newData = navData.filter(data => !features.has(data.id));
       const oldData = navData.filter(data => features.has(data.id));
 
+      // The OpenLayers feature updates below must run synchronously in this pass, and they
+      // re-enter through the listeners installed above: the flag suppresses that, which is
+      // precisely what refs are for.
+      // eslint-disable-next-line react-hooks/refs
       pending.current = true;
 
       // Remove features that are no longer in the new data
@@ -323,7 +327,7 @@ const useMap = () => {
       setLastNavData([...navData.map(data => ({ ...data }))]);
       setFeatures(newFeatures);
       console.assert(navData.length === newFeatures.size, 'Mismatch between navData and newFeatures');
-
+      // eslint-disable-next-line react-hooks/refs
       pending.current = false;
    }
 

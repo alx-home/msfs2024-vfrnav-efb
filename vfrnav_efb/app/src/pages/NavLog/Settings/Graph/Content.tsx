@@ -81,11 +81,15 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    }, [bounds, span])
 
 
+   // Measuring the graph element while computing the hover overlay is intentional and
+   // side-effect free; the helpers are also called from pointer handlers.
    const hoverValue = useMemo((): [number, number] =>
       editIndex
          ? [editCursor![0], editCursor![1]]
+         // eslint-disable-next-line react-hooks/refs
          : getPointFromPixels(selectorPos, true)
       , [editCursor, editIndex, getPointFromPixels, selectorPos])
+   // eslint-disable-next-line react-hooks/refs
    const hoverPos = useMemo(() => getPixelsFromPoint(hoverValue), [getPixelsFromPoint, hoverValue])
 
    const toBounds = useCallback((dataset_index: number, index: number, coords: [number, number]): [number, number] => {

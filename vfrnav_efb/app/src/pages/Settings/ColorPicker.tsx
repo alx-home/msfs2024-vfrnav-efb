@@ -15,10 +15,12 @@
 
 import { Color } from "@shared/Settings";
 import { useTranslation } from "@shared/i18n/I18nContext";
-import { PropsWithChildren, useCallback } from "react";
+import { PropsWithChildren } from "react";
+import { useEvent } from "react-use-event-hook";
 import { Legend } from "./Legend";
 import { Items } from "./Items";
 import { Slider } from "@alx-home/Utils";
+
 
 export const ColorPicker = ({ defaultColor, value, setColor, name, category, children }: PropsWithChildren<{
    defaultColor: Color,
@@ -28,20 +30,26 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
    setColor: (_setter: (_old: Color) => Color) => void
 }>) => {
    const { t } = useTranslation();
-   const setRed = useCallback((value: number) => {
+   const setRed = useEvent((value: number) => {
       setColor((old) => ({ ...old, red: value }))
-   }, [setColor]);
-   const setGreen = useCallback((value: number) => {
+   });
+   const setGreen = useEvent((value: number) => {
       setColor((old) => ({ ...old, green: value }))
-   }, [setColor]);
-   const setBlue = useCallback((value: number) => {
+   });
+   const setBlue = useEvent((value: number) => {
       setColor((old) => ({ ...old, blue: value }))
-   }, [setColor]);
-   const setAlpha = useCallback((value: number) => {
+   });
+   const setAlpha = useEvent((value: number) => {
       setColor((old) => ({ ...old, alpha: value }))
-   }, [setColor]);
+   });
 
-   return <Items name={name} category={category}>
+   // The sliders below are raw widgets, so the group reset is applied here instead of
+   // being propagated as a signal.
+   const resetColor = useEvent(() => {
+      setColor(() => ({ ...defaultColor }));
+   });
+
+   return <Items name={name} category={category} onReset={resetColor}>
       <Legend>
          {children}
       </Legend>

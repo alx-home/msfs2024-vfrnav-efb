@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { PropsWithChildren, useEffect, useMemo, useState, ReactElement, useCallback, useRef } from 'react';
+import { PropsWithChildren, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useSettings } from "@Settings/SettingsStore";
 
 import { Tabs, Button, Scroll } from '@alx-home/Utils';
@@ -387,14 +387,14 @@ export const AirportPopup = ({ data }: {
       'Charts': t('layers.airport.tabCharts'),
    }), [t]);
 
-   const [tabs, tabElems] = useMemo(() => {
-      const elems: ReactElement[] = [];
+   // The available tabs are computed once; the elements are then built for the
+   // effective tab, which falls back to the first one when the selected tab is gone.
+   const [tabs, buildTabElems] = useMemo(() => {
+      const entries: [React.JSXElementConstructor<{ data: AirportFacility }>, Tab][] = [];
       const tabs: Tab[] = [];
 
       const addTab = (Elem: React.JSXElementConstructor<{ data: AirportFacility }>, name: Tab) => {
-         elems.push(<TabElem key={name} tab={name} currentTab={tab}>
-            <Elem data={data} />
-         </TabElem>)
+         entries.push([Elem, name])
          tabs.push(name)
       }
 
@@ -420,14 +420,15 @@ export const AirportPopup = ({ data }: {
          addTab(Charts, 'Charts')
       }
 
-      return [tabs, elems]
-   }, [data, tab]);
+      return [tabs, (currentTab: Tab) => entries.map(([Elem, name]) =>
+         <TabElem key={name} tab={name} currentTab={currentTab}>
+            <Elem data={data} />
+         </TabElem>
+      )] as const
+   }, [data]);
 
-   useEffect(() => {
-      if (!tabs.find(value => value === tab)) {
-         setTab(tabs.at(0)!)
-      }
-   }, [tab, tabs]);
+   const activeTab = tabs.find(value => value === tab) ?? tabs.at(0)!;
+   const tabElems = useMemo(() => buildTabElems(activeTab), [activeTab, buildTabElems]);
 
    const close = useEvent(() => {
       setPopup(emptyPopup);
@@ -440,7 +441,7 @@ export const AirportPopup = ({ data }: {
       </div>
       <div className='flex flex-col grow min-w-0 min-h-0 overflow-hidden'>
          <div className='shrink-0 overflow-x-auto'>
-            <Tabs tabs={Array.from(tabs)} names={tabNames} activeTab={tab} switchTab={setTab}
+            <Tabs tabs={Array.from(tabs)} names={tabNames} activeTab={activeTab} switchTab={setTab}
                className='[@media(max-height:600px)]:hidden' />
          </div>
          <div className='flex flex-col shrink min-h-0 overflow-hidden h-[60vh] [@media(max-height:600px)]:mt-1'>

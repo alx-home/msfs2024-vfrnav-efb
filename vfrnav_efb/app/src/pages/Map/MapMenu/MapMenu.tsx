@@ -15,7 +15,7 @@
 
 import { listenPointerGesture, MouseContext } from '@alx-home/Events';
 
-import { Dispatch, KeyboardEvent, PointerEvent, SetStateAction, useContext, useEffect, useMemo, useRef, useState, memo } from 'react';
+import { Dispatch, KeyboardEvent, PointerEvent, SetStateAction, useContext, useMemo, useRef, useState, memo } from 'react';
 
 import { Layer, Layers, OnLayerChange } from './Menus/Layers';
 import { Nav } from './Menus/Nav';
@@ -38,7 +38,10 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
   const maxWidth = 250;
 
   const [defaultWidth, setDefaultWidth] = useState(reduceWidth);
-  const [width, setWidth] = useState(reduceWidth);
+  // Width chosen by the user; the effective width follows the open state so it never
+  // has to be synchronised in an effect.
+  const [userWidth, setUserWidth] = useState(reduceWidth);
+  const width = open ? (userWidth || defaultWidth) : 0;
   const reduced = useMemo(() => width === reduceWidth, [width]);
 
   const handleRef = useRef<HTMLDivElement>(null);
@@ -73,8 +76,9 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
     }
 
     setOpen(width > 0);
+    // Kept in sync immediately so pointer handlers never read a stale width.
     widthRef.current = width;
-    setWidth(width);
+    setUserWidth(width);
   });
 
   const onPointerMove = useEvent((event: globalThis.PointerEvent) => {
@@ -107,23 +111,11 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
 
   const handleKey = useEvent((e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowLeft") {
-      updateWidth(widthRef.current + 10);
+      updateWidth(width + 10);
     } else if (e.key === "ArrowRight") {
-      updateWidth(widthRef.current - 10);
+      updateWidth(width - 10);
     }
   });
-
-  useEffect(() => {
-    if (open) {
-      if (!width) {
-        widthRef.current = defaultWidth;
-        setWidth(defaultWidth);
-      }
-    } else if (width) {
-      widthRef.current = 0;
-      setWidth(0);
-    }
-  }, [open, defaultWidth, width]);
 
   const closeMenu = useEvent(() => {
     setOpen(false);
@@ -136,7 +128,7 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
 
     event.preventDefault();
 
-    resize.current = { pointerId: event.pointerId, initialDelta: widthRef.current + event.clientX };
+    resize.current = { pointerId: event.pointerId, initialDelta: width + event.clientX };
     cursorChangeHandler("ew-resize");
 
     unsubscribe.current = listenPointerGesture(onPointerMove, onPointerEnd);

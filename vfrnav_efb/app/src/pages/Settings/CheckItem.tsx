@@ -13,9 +13,11 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { PropsWithChildren, useEffect, useMemo, useState } from "react";
+import { PropsWithChildren } from "react";
 import { Item } from "./Item";
 import { CheckBox } from "@alx-home/Utils";
+
+import { useEvent } from 'react-use-event-hook';
 
 export const CheckItem = ({ children, name, category, value, defaultValue, onChange, disabled }: PropsWithChildren<{
    name: string,
@@ -25,17 +27,12 @@ export const CheckItem = ({ children, name, category, value, defaultValue, onCha
    onChange: (_checked: boolean) => void,
    disabled?: boolean
 }>) => {
-   const [reset, setReset] = useState(false);
-   const resetCallback = useMemo(() => () => setReset(true), [setReset]);
+   // The checkbox is fully controlled by `value`, so applying the default through
+   // `onChange` is enough: no reset signal has to travel down to the widget.
+   const reset = useEvent(() => onChange(defaultValue ?? false));
 
-   useEffect(() => {
-      if (reset) {
-         setReset(false);
-      }
-   }, [reset, setReset]);
-
-   return <Item name={name} category={category} onReset={resetCallback}>
-      <CheckBox reset={reset} active={!(disabled ?? false)} className="flex flex-row my-auto" value={value} defaultValue={defaultValue} onChange={onChange}>
+   return <Item name={name} category={category} onReset={reset}>
+      <CheckBox active={!(disabled ?? false)} className="flex flex-row my-auto" value={value} defaultValue={defaultValue} onChange={onChange}>
          <div className="flex grow my-auto">
             {children}
          </div>

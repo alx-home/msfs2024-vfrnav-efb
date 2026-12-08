@@ -14,7 +14,8 @@
  */
 
 import { Slider } from "@alx-home/Utils";
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useEvent } from 'react-use-event-hook';
 import { SettingsTabs } from "../../Settings";
 import { Datasets, Graph } from "../Graph/Graph";
 import { useDataset } from "./Dataset";
@@ -34,49 +35,40 @@ export const Fuel = ({ curentPage, active: parentActive }: {
       setFuelSettingsOat: settings.setFuelSettingsOat
    }));
    const fuelUnitStr = useMemo(() => fuelUnit === 'gal' ? 'gph' : 'l/h', [fuelUnit])
+   // Formatters below are invoked by the graph while it renders (axes and legend), so they
+   // cannot be useEvent handlers: useEvent is not callable before mount.
    const xUnit = useCallback((val: number) => val < 10000 ? 'ft' : '', [])
    const toUnit = useCallback((value: number) =>
       fuelUnit === 'gal' ? value * 3.785411784 : value
       , [fuelUnit])
 
    const [datasets, updateDataset, speeds] = useDataset({ oat: oat });
-   const updateOat = useCallback((oat: number) => setOat(Math.round(oat)), [setOat])
+   const updateOat = useEvent((oat: number) => setOat(Math.round(oat)))
 
    const bounds = useMemo((): [[number, number], [number, number]] => ([[0, 25000], [0, 500]]), [])
    const step = useMemo((): [number, number] => [1000, 10], [])
    const active = useMemo(() => (curentPage === 'Fuel') && parentActive, [parentActive, curentPage])
-   const [reload, setReload] = useState(false);
 
    const xValuesStr = useCallback((elem: number) => elem < 10000 ? elem.toFixed(0) : 'FL' + (elem / 100).toFixed(0), [])
    const yValuesStr = useCallback((elem: number) => toUnit(elem).toFixed(0), [toUnit])
    const datasetStr = useCallback((elem: number) => speeds[elem].toFixed(0), [speeds])
 
-   const setDatasetsWeak = useCallback((value: (Datasets | ((_value: Datasets) => Datasets))) => {
+   const setDatasetsWeak = useEvent((value: (Datasets | ((_value: Datasets) => Datasets))) => {
       const newDataset = ((typeof value === 'function')
          ? value(datasets)
          : value);
 
       updatePreset('custom')
       updateDataset(newDataset, true);
-   }, [datasets, updatePreset, updateDataset])
-   const setDataset = useCallback((value: (Datasets | ((_value: Datasets) => Datasets))) => {
+   })
+   const setDataset = useEvent((value: (Datasets | ((_value: Datasets) => Datasets))) => {
       const newDataset = ((typeof value === 'function')
          ? value(datasets)
          : value);
 
       updatePreset('custom')
       updateDataset(newDataset, false);
-   }, [datasets, updatePreset, updateDataset]);
-
-   useEffect(() => {
-      setReload(true)
-   }, [fuelUnit])
-
-   useEffect(() => {
-      if (reload) {
-         setReload(false)
-      }
-   }, [reload])
+   });
 
    return <div className={'absolute flex flex-col text-sm overflow-hidden h-full w-full'
       + (('Fuel' === curentPage) ? '' : ' opacity-0 select-none pointer-events-none max-h-0')

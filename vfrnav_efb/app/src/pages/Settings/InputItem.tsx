@@ -13,9 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Children, HTMLInputTypeAttribute, isValidElement, PropsWithChildren, useEffect, useMemo, useState } from "react";
+import { Children, HTMLInputTypeAttribute, isValidElement, PropsWithChildren, useMemo, useRef } from "react";
 import { Item } from "./Item";
 import { Input } from "@alx-home/Utils";
+import { useEvent } from 'react-use-event-hook';
 
 export const InputItem = ({ children, name, category, placeholder, pattern, className, type, inputMode, validate, onChange, defaultValue, value }: PropsWithChildren<{
    name: string,
@@ -31,18 +32,20 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
    onChange?: (_value: string) => void
 }>) => {
    const childs = useMemo(() => Children.toArray(children), [children]);
-   const [reset, setReset] = useState(false);
-   const resetCallback = useMemo(() => () => setReset(true), [setReset]);
+   const inputRef = useRef<HTMLInputElement | null>(null);
 
-   useEffect(() => {
-      if (reset) {
-         setReset(false);
+   // The widget tolerates an uncontrolled DOM value, so the field is cleared here
+   // and the default is pushed to the store; the value prop then flows back down.
+   const reset = useEvent(() => {
+      if (inputRef.current) {
+         inputRef.current.value = "";
       }
-   }, [reset, setReset]);
+      onChange?.(defaultValue ?? "");
+   });
 
-   return <Item name={name} category={category} onReset={resetCallback}>
+   return <Item name={name} category={category} onReset={reset}>
       {childs.filter(child => isValidElement<{ type: string }>(child) ? child.props.type !== 'Error' : true)}
-      <Input reset={reset} defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')} validate={validate}
+      <Input ref={inputRef} defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')} validate={validate}
          onChange={onChange} inputMode={inputMode} type={type} active={true} placeholder={placeholder} pattern={pattern} />
       <div className="no-margin hidden h-0 peer-[.invalid]:flex">
          <p className="pl-8 pt-1 text-red-500 text-sm">

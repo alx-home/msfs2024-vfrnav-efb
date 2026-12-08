@@ -52,6 +52,9 @@ export const OpenAip = ({
   const tower = useRef<HTMLImageElement | null>(null);
   const textSettings = useSettings(settings => settings.map.text);
 
+  // The style callback is invoked by OpenLayers while rendering the map, never during a
+  // React render, so reading the icon refs inside it is safe.
+  // eslint-disable-next-line react-hooks/refs
   const source = useMemo(() => new VectorTileLayer({
     declutter: true,
     style: feature => {

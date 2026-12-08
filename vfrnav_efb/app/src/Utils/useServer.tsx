@@ -30,7 +30,7 @@ export const useServer = () => {
          try {
             messageHandler.send({ "__GET_SERVER_STATE__": true }, false);
          } catch {
-            setConnected(false);
+            // Not connected yet: the initial state already reports that.
          }
 
          return () => messageHandler.unsubscribe("__SERVER_STATE__", onStateChanged);
@@ -47,7 +47,7 @@ export const useServer = () => {
 
          return () => { stop = true; }
       }
-   }, [connected]);
+   }, []);
 
    return connected;
 }
@@ -65,12 +65,13 @@ export const useEFBServer = () => {
          try {
             messageHandler.send({ "__GET_EFB_STATE__": true }, false);
          } catch {
-            setConnected(false);
+            // Not connected yet: the initial state already reports that.
          }
 
          return () => messageHandler.unsubscribe("__EFB_STATE__", onStateChanged);
       }
-   }, [connected]);
+      // Lifetime subscription: see useServer above.
+   }, []);
 
    return connected;
 }

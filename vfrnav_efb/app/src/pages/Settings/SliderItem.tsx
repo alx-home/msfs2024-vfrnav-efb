@@ -13,9 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Children, isValidElement, PropsWithChildren, useEffect, useMemo, useState } from "react";
+import { Children, isValidElement, PropsWithChildren, useMemo } from "react";
 import { Item } from "./Item";
 import { Slider } from "@alx-home/Utils";
+import { useEvent } from 'react-use-event-hook';
 
 export const SliderItem = ({ name, category, className, onChange, defaultValue, value, range, bounds, children, oneShot }: PropsWithChildren<{
    name: string,
@@ -31,19 +32,12 @@ export const SliderItem = ({ name, category, className, onChange, defaultValue, 
    range: { min: number, max: number },
    onChange: (_value: number) => void
 }>) => {
-   const [reset, setReset] = useState(false);
-   const resetCallback = useMemo(() => () => setReset(true), [setReset]);
    const childs = useMemo(() => Children.toArray(children), [children]);
+   const reset = useEvent(() => onChange(defaultValue ?? range.min));
 
-   useEffect(() => {
-      if (reset) {
-         setReset(false);
-      }
-   }, [reset, setReset]);
-
-   return <Item name={name} category={category} onReset={resetCallback}>
+   return <Item name={name} category={category} onReset={reset}>
       {childs.filter(child => isValidElement<{ type: string }>(child) ? child.props.type !== 'Error' : true)}
-      <Slider reset={reset} defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')}
+      <Slider defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')}
          onChange={onChange} oneShot={oneShot} bounds={bounds} active={true} range={range} />
    </Item>;
 }
