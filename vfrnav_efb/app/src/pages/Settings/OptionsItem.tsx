@@ -13,9 +13,11 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { PropsWithChildren, useMemo, useState, Children, isValidElement, ReactElement, useEffect } from 'react';
+import { PropsWithChildren, useMemo, Children, isValidElement, ReactElement } from 'react';
 import { Item } from "./Item";
 import { Select, SelectOption, SelectOptionProps } from "@alx-home/Utils";
+
+import { useEvent } from 'react-use-event-hook';
 
 export type OptionsItemProps<Id> = PropsWithChildren<{
    name: string,
@@ -32,17 +34,11 @@ export const OptionsItem = <Id,>({ children, name, category, value, defaultValue
          .filter(child => isValidElement(child))
          .filter(child => child.type === SelectOption<Id>) as ReactElement<SelectOptionProps<Id>>[], [children]);
 
-   const [reset, setReset] = useState(false);
-   const resetCallback = useMemo(() => () => setReset(true), [setReset]);
+   const reset = useEvent(
+      () => onChange(defaultValue ?? (childs[0].props.id))
+   );
 
-   useEffect(() => {
-      if (reset) {
-         setReset(false);
-         onChange(defaultValue ?? (childs[0].props.id));
-      }
-   }, [childs, reset, setReset, onChange, defaultValue]);
-
-   return <Item name={name} category={category} onReset={resetCallback}>
+   return <Item name={name} category={category} onReset={reset}>
       <Select active={!(disabled ?? false)} value={value} onChange={onChange}>
          {childs}
       </Select>

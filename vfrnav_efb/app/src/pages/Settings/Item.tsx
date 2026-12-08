@@ -13,7 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { PropsWithChildren, useEffect, useState } from "react";
+import { PropsWithChildren } from "react";
+import { useEvent } from "react-use-event-hook";
 
 import undoImg from '@alx-home/images/undo.svg';
 import { useTranslation } from "@shared/i18n/I18nContext";
@@ -25,14 +26,7 @@ export const Item = ({ children, name, category, className, onReset }: PropsWith
    onReset?: () => void
 }>) => {
    const { t } = useTranslation();
-   const [reset, setReset] = useState(false);
-
-   useEffect(() => {
-      if (reset) {
-         onReset?.();
-         setReset(false);
-      }
-   }, [onReset, reset, setReset]);
+   const requestReset = useEvent(() => onReset?.());
 
    return <div className="group flex flex-row py-4 pl-6 hover:bg-menu [&>*:not(:first-child)]:ml-[22px] pr-4">
       <div className="flex flex-col grow basis-0 min-w-0">
@@ -48,7 +42,7 @@ export const Item = ({ children, name, category, className, onReset }: PropsWith
       </div>
       <div className="w-8">
          <button className="p-1 bg-transparent" tabIndex={-1}
-            onClick={() => { setReset(true) }} >
+            onClick={requestReset} >
             <img className="invert hover:filter-msfs cursor-pointer" src={undoImg} alt={t('settings.item.undo')} />
          </button>
       </div>

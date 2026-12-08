@@ -573,54 +573,74 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     if (nextDeviationPreset) {
       const { value, user } = nextDeviationPreset;
-      setNextDeviationPreset(undefined);
 
       if (value === 'custom') {
+        setNextDeviationPreset(undefined);
         setDeviationPreset('custom')
-      } else {
-        if (value === 'none') {
-          setDeviationCurve([[0, 0], [360, 0]])
-          setDeviationPreset('none')
-        } else {
-          const curve = savedDeviationCurves.find(e => e[0] === value);
-
-          if (curve?.[2].length) {
-            setDeviationCurve(curve[2])
-            setDeviationPreset(value)
-          } else {
-            return;
-          }
-        }
+      } else if (value === 'none') {
+        setNextDeviationPreset(undefined);
+        setDeviationCurve([[0, 0], [360, 0]])
+        setDeviationPreset('none')
 
         if ((user ?? true)) {
           window.setDefaultDeviationPreset(value, (new Date()).getTime())
+        }
+      } else {
+        const curve = savedDeviationCurves.find(e => e[0] === value);
+
+        // See the fuel preset: the list may arrive after the selected preset.
+        if (!curve) {
+          return;
+        }
+
+        setNextDeviationPreset(undefined);
+
+        if (curve[2].length) {
+          setDeviationCurve(curve[2])
+          setDeviationPreset(value)
+
+          if ((user ?? true)) {
+            window.setDefaultDeviationPreset(value, (new Date()).getTime())
+          }
         }
       }
     }
   }, [nextDeviationPreset, savedDeviationCurves])
 
+  // Stable handler for the "simple" fuel preset popup.
+  const createFuelPreset = useEvent((fuel: number) => {
+    setFuelCurve([
+      [100, [
+        [0, [[20, fuel]]],
+        [25000, [[20, fuel]]]
+      ]],
+    ])
+    setFuelSettingsOat(20)
+    setFuelPreset('custom')
+  });
+
   useEffect(() => {
     if (nextFuelPreset) {
       const { value, user } = nextFuelPreset
-      setNextFuelPreset(undefined);
 
       if (value === 'custom') {
+        setNextFuelPreset(undefined);
         setFuelPreset('custom')
       } else if (value === 'simple') {
-        setPopup(<PresetPopup validate={(fuel) => {
-          setFuelCurve([
-            [100, [
-              [0, [[20, fuel]]],
-              [25000, [[20, fuel]]]
-            ]],
-          ])
-          setFuelSettingsOat(20)
-          setFuelPreset('custom')
-        }} />)
+        setNextFuelPreset(undefined);
+        setPopup(<PresetPopup validate={createFuelPreset} />)
       } else {
         const curve = savedFuelCurves.find(e => e[0] === value);
 
-        if (curve?.[2].length) {
+        // The preset list may arrive after the selected preset: wait for it instead of
+        // dropping the selection, the effect re-runs when the list changes.
+        if (!curve) {
+          return;
+        }
+
+        setNextFuelPreset(undefined);
+
+        if (curve[2].length) {
           setFuelCurve(curve[2])
           setFuelPreset(value)
 
@@ -630,18 +650,14 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         }
       }
     }
-  }, [nextFuelPreset, savedFuelCurves, setPopup])
+  }, [createFuelPreset, nextFuelPreset, savedFuelCurves, setPopup])
 
   useEffect(() => {
-    setNavData(navData => navData.map(elem => {
-      const result = {
-        ...elem,
-        properties: elem.properties.map((props, index) =>
-          updateNavProps(deviationCurve, props, elem.coords[index], elem.coords[index + 1], fuelCurve))
-      };
-
-      return result;
-    }))
+    setNavData(navData => navData.map(elem => ({
+      ...elem,
+      properties: elem.properties.map((props, index) =>
+        updateNavProps(deviationCurve, props, elem.coords[index], elem.coords[index + 1], fuelCurve))
+    })))
   }, [deviationCurve, fuelCurve])
 
   useEffect(() => {

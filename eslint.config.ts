@@ -97,9 +97,9 @@ export default [...fixupConfigRules(compat.extends(
         },
     },
     rules: {
-        'react-hooks/set-state-in-render': 'warn', // @todo error
-        'react-hooks/set-state-in-effect': 'warn', // @todo error
-        "react-hooks/refs": 'warn', // @todo error
+        'react-hooks/set-state-in-render': 'error',
+        'react-hooks/set-state-in-effect': 'error',
+        "react-hooks/refs": 'error',
         "react-hooks/exhaustive-deps": "error",
         "no-unused-vars": "off",
         "@typescript-eslint/no-unused-vars": ["error", {

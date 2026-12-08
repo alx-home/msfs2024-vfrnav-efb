@@ -19,7 +19,7 @@ import { useKeyUp } from "@alx-home/Events";
 import { useSettings } from "@Settings/SettingsStore";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
-import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from "react";
 import { Src } from "./ChartsPage";
 
 import loadingImg from '@alx-home/images/loading.svg';
@@ -68,7 +68,7 @@ const useFileDialog = () => {
     }
   }, []);
 
-  const openDialog = useCallback(async () => {
+  const openDialog = useEvent(async () => {
     file = undefined;
     const promise = new Promise<string>((resolve, reject) => {
       resolver.current = {
@@ -79,7 +79,7 @@ const useFileDialog = () => {
     input!.click();
 
     return await promise;
-  }, [input]);
+  });
 
   return openDialog
 }
@@ -99,7 +99,6 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
 
   const [path, setPath] = useState('');
   const [partialValid, setPartialValid] = useState(true);
-  const [reload, setReload] = useState(true);
   const active = useMemo(() => !loading && (sourceType === 'SIA' || sourceType === 'Local'), [sourceType, loading]);
   const errorMessage = useMemo(() => {
     switch (sourceType) {
@@ -126,7 +125,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
     }
   }, [sourceType, t]);
 
-  const openFile = useCallback(async () => {
+  const openFile = useEvent(async () => {
     const result = await (async () => {
       if (window.__WEB_SERVER__) {
         return await openDialog();
@@ -145,7 +144,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
 
       inputRef.current?.focus();
     }
-  }, [path, setValid, openDialog, t]);
+  });
 
   const validator = useMemo(() => {
     switch (sourceType) {
@@ -212,26 +211,13 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
     }
   }, [setValid, sourceType]);
 
+  // Capture the field and validate it whenever the tab is (re)activated or the path
+  // changes; validating twice is idempotent, so no flag has to be stored.
   useEffect(() => {
-    if (enable) {
-      setReload(true);
-    }
-  }, [enable]);
-
-  useEffect(() => {
-    if (reload) {
-      globalRef.current = inputRef.current;
-      validator(path);
-      setResult(path);
-
-      setReload(false);
-    }
-  }, [globalRef, path, reload, setResult, validator]);
-
-  useEffect(() => {
+    globalRef.current = inputRef.current;
     validator(path);
     setResult(path);
-  }, [path, setResult, validator])
+  }, [enable, globalRef, path, setResult, validator])
 
   const fileBrowser = useMemo(() => {
     return sourceType == "Local" ? <EndSlot>
@@ -277,8 +263,13 @@ export const ChartsPopup = ({ setSrcs }: {
   const [error, setError] = useState<string | undefined>();
   const [pdf, setPdf] = useState<Uint8Array | undefined>();
   const serverConnected = useServer();
-  const disabled = useMemo(() => error, [error]);
-  const ready = useMemo(() => valid && !error && !loading, [error, loading, valid]);
+  // A missing server is reported during render, so no effect has to mirror it.
+  const serverError = ((sourceType === 'Local') && !window.__WEB_SERVER__ && !serverConnected)
+    ? t('charts.popup.serverNotConnected')
+    : undefined;
+  const displayError = serverError ?? error;
+  const disabled = useMemo(() => displayError, [displayError]);
+  const ready = useMemo(() => valid && !displayError && !loading, [displayError, loading, valid]);
 
   const key = useKeyUp();
 
@@ -294,22 +285,22 @@ export const ChartsPopup = ({ setSrcs }: {
     }
   }, [sourceType, t]);
 
-  const setSource = useCallback((sourceType: Source) => {
+  const setSource = useEvent((sourceType: Source) => {
     inputRef.current!.value = ''
     inputRef.current!.focus()
     setSourceType(sourceType)
-  }, []);
+  });
 
-  const switchSource = useCallback((source: Source) => {
+  const switchSource = useEvent((source: Source) => {
     setSource(source);
     if (source !== 'SIA' && source !== "Local") {
       setError(t('charts.popup.notImplemented'));
     } else {
       setError(undefined);
     }
-  }, [setSource, t]);
+  });
 
-  const download = useCallback(() => {
+  const download = useEvent(() => {
     if (valid) {
       setError(undefined);
       setLoading(true);
@@ -335,6 +326,7 @@ export const ChartsPopup = ({ setSrcs }: {
             if (reader) {
               reader.onload = e => {
                 if (e.target) {
+                  setLoading(false);
                   setPdf(new Uint8Array(e.target.result as ArrayBuffer));
                 }
               }
@@ -350,7 +342,10 @@ export const ChartsPopup = ({ setSrcs }: {
               }
 
               // setTimeout is needed to avoid blocking the UI thread with the pdf parsing in case of big files
-              setTimeout(() => setPdf(bytes), 0);
+              setTimeout(() => {
+                setLoading(false);
+                setPdf(bytes);
+              }, 0);
             }).catch((e: Error) => {
               setLoading(false);
               setError(e.message);
@@ -364,7 +359,7 @@ export const ChartsPopup = ({ setSrcs }: {
           setError(t('charts.popup.unknownSource'));
       }
     }
-  }, [sourceType, getSIAPDF, result, valid, t]);
+  });
 
   const tabs = useMemo(() =>
     sources.map(source => <Tab enable={source === sourceType} key={source} sourceType={source} loading={loading || !!disabled} download={download} inputRef={inputRef} setResult={setResult} setValid={setValid} />)
@@ -385,7 +380,6 @@ export const ChartsPopup = ({ setSrcs }: {
 
       const icao_or_name = sourceType == "Local" ? file_name : result.toUpperCase();
 
-      setLoading(false);
       setPopup(emptyPopup);
       setSrcs(srcs => {
         const newSrcs = new Map<string, Src>(srcs);
@@ -394,18 +388,6 @@ export const ChartsPopup = ({ setSrcs }: {
       });
     }
   }, [sourceType, emptyPopup, name, pdf, result, setPopup, setSrcs]);
-
-  useEffect(() => {
-    if (sourceType === 'Local' && !window.__WEB_SERVER__) {
-      if (serverConnected) {
-        if (error === t('charts.popup.serverNotConnected')) {
-          setError(undefined);
-        }
-      } else {
-        setError(t('charts.popup.serverNotConnected'));
-      }
-    }
-  }, [error, serverConnected, sourceType, t]);
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -451,11 +433,11 @@ export const ChartsPopup = ({ setSrcs }: {
       <Button active={ready} disabled={!ready} className='px-2'
         onClick={download}>{t('charts.popup.download')}</Button>
     </div>
-    <div className={"px-8 absolute -top-4 flex h-full w-full pointer-events-none" + ((error || (sourceType !== 'SIA' && sourceType != 'Local')) ? '' : ' hidden')}>
+    <div className={"px-8 absolute -top-4 flex h-full w-full pointer-events-none" + ((displayError || (sourceType !== 'SIA' && sourceType != 'Local')) ? '' : ' hidden')}>
       <div className="w-full flex flex-row m-auto justify-center">
         <div className={`flex flex-row grow text-sm justify-center shrink p-2`
-          + ` text-rose-600 border-slate-900 border-1 shadow-smd bg-slate-800${error ? '' : ' hidden'}`}>
-          {error}
+          + ` text-rose-600 border-slate-900 border-1 shadow-smd bg-slate-800${displayError ? '' : ' hidden'}`}>
+          {displayError}
         </div>
       </div>
     </div>

@@ -14,6 +14,7 @@
  */
 
 import { PropsWithChildren, useCallback, useEffect, useMemo, memo } from 'react';
+import { useEvent } from 'react-use-event-hook';
 
 import { Azba } from '@Settings/SIAAZBA';
 import { Button, Scroll } from '@alx-home/Utils';
@@ -52,11 +53,13 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
   const emptyPopup = useSettings(settings => settings.emptyPopup);
   const key = useKeyUp();
 
+  const close = useEvent(() => setPopup(emptyPopup));
+
   useEffect(() => {
-    if (key == 'Escape') {
-      setPopup(emptyPopup);
+    if (key === 'Escape') {
+      close();
     }
-  }, [emptyPopup, key, setPopup])
+  }, [close, key])
 
   const slots = useMemo(() => {
     const slots = data.timeslots.filter(slot => slot.endTime > new Date());
@@ -112,6 +115,8 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
     :
     <></>, [slots, t]);
 
+  // Pure formatter, used while rendering the titles below: it must not be a
+  // useEvent, which cannot be invoked before the component has mounted.
   const parseAlt = useCallback((value: number) => Math.floor(value / 100) * 100 === value ? (value >= 10000 ? 'FL' + value / 1000 : value) : 'FL' + value, []);
 
   return <div className='relative flex flex-col p-2 w-full max-h-full overflow-hidden'>
@@ -141,9 +146,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
     </div>
     <div className='flex flex-row grow shrink-0 w-full min-h-0 pt-4 justify-end' >
       <Button active={true} className='px-2'
-        onClick={() => {
-          setPopup(emptyPopup);
-        }}>{t('layers.azba.close')}</Button>
+        onClick={close}>{t('layers.azba.close')}</Button>
     </div>
   </div >;
 });

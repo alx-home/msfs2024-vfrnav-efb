@@ -36,7 +36,7 @@ export const useSettings = <T,>(selector: (_settings: GlobalSettings) => T): T =
 
 const useLayer = (layer: keyof SharedSettings, sharedSettings: SharedSettings, setSharedSettings: Dispatch<SetStateAction<SharedSettings>>) => {
   const setActive = useCallback((value: boolean) => setSharedSettings(settings => ({ ...settings, [layer]: { ...(settings[layer] as object), active: value } })), [layer, setSharedSettings]);
-  const setEnabled = useCallback((value: boolean) => setSharedSettings(settings => ({ ...settings, [layer]: { ...(settings[layer] as object), enabled: value } })), [layer, setSharedSettings]);
+  const setEnabled = useCallback((value: boolean) => setSharedSettings(settings => ({ ...settings, [layer]: { ...(settings[layer] as object), enabled: value, active: value } })), [layer, setSharedSettings]);
   const setMaxZoom = useCallback((value: number) => setSharedSettings(settings => ({ ...settings, [layer]: { ...(settings[layer] as object), maxZoom: value } })), [layer, setSharedSettings]);
   const setMinZoom = useCallback((value: number) => setSharedSettings(settings => ({ ...settings, [layer]: { ...(settings[layer] as object), minZoom: value } })), [layer, setSharedSettings]);
 

@@ -25,7 +25,51 @@ import EditImg from '@alx-home/images/edit.svg?react';
 import DeleteImg from '@alx-home/images/delete.svg?react';
 import { DefaultFuelPreset, DeleteFuelPreset, GetFuelCurve, SetFuelCurve } from '@shared/Fuel';
 import { useTranslation } from "@shared/i18n/I18nContext";
+import { useEvent } from 'react-use-event-hook';
 
+
+/** One entry of the preset dropdown, with its own stable edit/delete handlers. */
+const PresetOptionBody = function PresetOptionBody({
+   name, editable, deletable, onEdit, onDelete, label
+}: {
+   name: string,
+   editable: boolean,
+   deletable: boolean,
+   onEdit: (_name: string) => void,
+   onDelete: (_name: string) => void,
+   label: string
+}) {
+   const edit = useEvent((event: React.MouseEvent<SVGSVGElement>) => {
+      event.stopPropagation();
+      onEdit(name);
+   });
+   const remove = useEvent((event: React.MouseEvent<SVGSVGElement>) => {
+      event.stopPropagation();
+      onDelete(name);
+   });
+
+   return <div className='relative flex flex-row px-2 grow'>
+      <div className="flex flex-row grow justify-center min-w-0 py-1 px-1">
+         {label}
+      </div>
+      {
+         editable
+            ? <div className="absolute flex flex-row w-full h-full justify-end pr-2">
+               <div className='edit transition-all justify-end flex flex-row w-0 max-h-full'>
+                  <EditImg className="bg-msfs mr-1 hover:brightness-125 focus:border-2 focus:border-with w-6 h-6 mt-auto mb-auto justify-center cursor-pointer"
+                     onClick={edit} />
+                  {
+                     deletable
+                        ? <DeleteImg className="bg-red-600 hover:brightness-125 focus:border-2 focus:border-with w-6 h-6 mt-auto mb-auto justify-center cursor-pointer"
+                           onClick={remove} />
+                        : <></>
+                  }
+               </div>
+            </div>
+            : <></>
+      }
+   </div>;
+};
 
 export const Settings = ({ active }:
    {
@@ -48,7 +92,57 @@ export const Settings = ({ active }:
    const [defaultPreset, setDefaultPreset] = useState<string | undefined>(undefined)
    const notifyPresets = useRef<() => void>(null);
 
-   const [closePreset, setClosePreset] = useState(false);
+   // Remounting the select is how it is closed: the widget owns its open state.
+   const [presetSelectKey, setPresetSelectKey] = useState(0);
+   const closePreset = useEvent(() => setPresetSelectKey(key => key + 1));
+
+   // Stable handler handed to the rename popup: it receives the preset being edited, so
+   // no per-row closure is needed.
+   const renamePreset = useEvent((name: string, newName: string) => {
+      setSavedFuelCurves(saved => {
+         const oldIndex = saved.findIndex(value => value[0] === name)
+         const newCurves = (oldIndex === -1 ? saved : saved.toSpliced(oldIndex, 1, [name, (new Date()).getTime(), []]))
+         const index = newCurves.findIndex(value => value[0] === newName)
+
+         const values = name === preset ? fuelCurve : savedFuelCurves[oldIndex][2];
+
+         if (index === -1) {
+            return newCurves.toSpliced(saved.length, 0, [
+               newName, Date.now(), values
+            ])
+         }
+
+         return newCurves.toSpliced(index, 1, [
+            newName, Date.now(), values
+         ])
+      })
+
+      if (name === preset) {
+         updatePreset(newName)
+      }
+   });
+
+   const editPreset = useEvent((name: string) => {
+      closePreset();
+      setPopup(<EditPresetPopup current={name} hardPresets={hardPresets} validate={renamePreset} />)
+   });
+
+   const deletePreset = useEvent((name: string) => {
+      closePreset();
+      if (preset === name) {
+         updatePreset('custom')
+      }
+      setSavedFuelCurves(saved => {
+         const index = saved.findIndex(value => value[0] === name)
+
+         if (index !== -1) {
+            // Mark curve to be removed
+            return saved.toSpliced(index, 1, [saved[index][0], (new Date()).getTime(), []])
+         }
+
+         return saved
+      })
+   });
 
    useEffect(() => {
       const callback = ({ name }: GetFuelCurve) => {
@@ -166,14 +260,10 @@ export const Settings = ({ active }:
             setDefaultPreset(name);
          }
       }
-      messageHandler.subscribe('__DEFAULT_FUEL_PRESET__', callback.current!)
+      // No timeout: the preset may arrive at any time (sim start, EFB reload), and the
+   // handler is idempotent.
+   messageHandler.subscribe('__DEFAULT_FUEL_PRESET__', callback.current!)
 
-      setTimeout(() => {
-         if (callback.current) {
-            messageHandler.unsubscribe('__DEFAULT_FUEL_PRESET__', callback.current)
-            callback.current = undefined;
-         }
-      }, 5000);
       return () => {
          if (callback.current) {
             messageHandler.unsubscribe('__DEFAULT_FUEL_PRESET__', callback.current)
@@ -188,93 +278,29 @@ export const Settings = ({ active }:
       }
    }, [defaultPreset, updatePreset])
 
-   useEffect(() => {
-      if (closePreset) {
-         setClosePreset(false);
-      }
-   }, [closePreset])
-
    return active
       ? < div className="flex flex-row shrink text-sm justify-center m-auto mb-4 pt-2" >
          <div className="flex flex-col pr-2 text-sm justify-center w-[17.4rem]">
             <div className="flex flex-row">
-               <Select active={true} value={preset} close={closePreset} className="[&_.option:hover_.edit]:w-full [&_.option:focus-within_.edit]:w-full [&_.option]:p-0"
+               <Select key={presetSelectKey} active={true} value={preset} className="[&_.option:hover_.edit]:w-full [&_.option:focus-within_.edit]:w-full [&_.option]:p-0"
                   onChange={updatePreset}>
                   {[...savedFuelCurves
                      .filter(curve => curve[2].length).map(elem => elem[0]), ...hardPresets, ...(preset === 'custom' ? ['custom'] : [])]
                      .map(name => <SelectOption<string> key={name} id={name}>
-                        <div className='relative flex flex-row px-2 grow'>
-                           <div className="flex flex-row grow justify-center min-w-0 py-1 px-1">
-                              {name === 'custom' ? t('navlog.preset.unsaved') : (name === 'simple' ? t('navlog.preset.simple') : name)}
-                           </div>
-                           {
-                              (hardPresets.find(value => name === value) === undefined)
-                                 ? <div className="absolute flex flex-row w-full h-full justify-end pr-2">
-                                    <div className='edit transition-all justify-end flex flex-row w-0 max-h-full'>
-                                       <EditImg className="bg-msfs mr-1 hover:brightness-125 focus:border-2 focus:border-with w-6 h-6 mt-auto mb-auto justify-center cursor-pointer"
-                                          onClick={e => {
-                                             setClosePreset(true);
-                                             e.stopPropagation()
-                                             setPopup(<EditPresetPopup current={name} hardPresets={hardPresets} validate={(newName) => {
-                                                setSavedFuelCurves(saved => {
-                                                   const oldIndex = saved.findIndex(value => value[0] === name)
-                                                   const newCurves = (oldIndex === -1 ? saved : saved.toSpliced(oldIndex, 1, [name, (new Date()).getTime(), []]))
-                                                   const index = newCurves.findIndex(value => value[0] === newName)
-
-                                                   const values = name === preset ? fuelCurve : savedFuelCurves[oldIndex][2];
-
-                                                   if (index === -1) {
-                                                      return newCurves.toSpliced(saved.length, 0, [
-                                                         newName, (new Date()).getTime(), values
-                                                      ])
-                                                   }
-
-                                                   return newCurves.toSpliced(index, 1, [
-                                                      newName, (new Date()).getTime(), values
-                                                   ])
-                                                })
-
-                                                if (name === preset) {
-                                                   updatePreset(newName)
-                                                }
-                                             }} />)
-                                          }} />
-                                       {
-                                          (name !== 'custom')
-                                             ? <DeleteImg className="bg-red-600 hover:brightness-125 focus:border-2 focus:border-with w-6 h-6 mt-auto mb-auto justify-center cursor-pointer"
-                                                onClick={e => {
-                                                   setClosePreset(true);
-                                                   if (preset === name) {
-                                                      updatePreset('custom')
-                                                   }
-                                                   setSavedFuelCurves(saved => {
-                                                      const index = saved.findIndex(value => value[0] === name)
-
-                                                      if (index !== -1) {
-                                                         // Mark curve to be removed
-                                                         return saved.toSpliced(index, 1, [saved[index][0], (new Date()).getTime(), []])
-                                                      }
-
-                                                      return saved
-                                                   })
-                                                   e.stopPropagation()
-                                                }} />
-                                             : <></>
-                                       }
-                                    </div>
-                                 </div>
-                                 : <></>
-                           }
-                        </div>
-                     </SelectOption>)}
+                     <PresetOptionBody name={name}
+                        editable={!hardPresets.includes(name)}
+                        deletable={name !== 'custom'}
+                        onEdit={editPreset}
+                        onDelete={deletePreset}
+                        label={name === 'custom' ? t('navlog.preset.unsaved') : (name === 'simple' ? t('navlog.preset.simple') : name)}
+                     />
+                  </SelectOption>)}
                </Select>
             </div>
          </div>
          <div className="flex flex-col text-sm justify-center w-24">
             <div className="flex flex-row">
-               <Select active={true} value={fuelUnit} onChange={(value) => {
-                  setFuelUnit(value)
-               }}>
+               <Select active={true} value={fuelUnit} onChange={setFuelUnit}>
                   <SelectOption<FuelUnit> id={'gal'}>{t('navlog.fuel.unit.gallon')}</SelectOption>
                   <SelectOption<FuelUnit> id={'liter'}>{t('navlog.fuel.unit.liter')}</SelectOption>
                </Select>

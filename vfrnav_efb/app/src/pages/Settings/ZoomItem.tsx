@@ -17,13 +17,15 @@ import { DualSlider } from "@alx-home/Utils";
 import { LayerKey } from "@Settings/Settings";
 import { useSettings } from "@Settings/SettingsStore";
 import { SharedSettingsRecord } from "@shared/Settings";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
+import { useEvent } from "react-use-event-hook";
 import { useShallow } from "zustand/react/shallow";
+import { useResetToken } from "./useResetToken";
 
-export const ZoomItem = ({ name, settingKey, reset }: {
+export const ZoomItem = ({ name, settingKey, resetToken }: {
    name: string,
    settingKey: LayerKey,
-   reset?: boolean
+   resetToken?: number
 }) => {
    const setting = useSettings(useShallow(settings => ({
       minZoom: settings[settingKey].minZoom,
@@ -33,14 +35,17 @@ export const ZoomItem = ({ name, settingKey, reset }: {
    })));
    const defaultSetting = SharedSettingsRecord.defaultValues[settingKey];
    const range = useMemo(() => ({ min: 0, max: 30 }), []);
-   const onChange = useCallback((min: number, max: number) => {
+   const onChange = useEvent((min: number, max: number) => {
       setting.setMaxZoom(range.max - min);
       setting.setMinZoom(range.max - max);
-   }, [range.max, setting]);
+   });
    const defaultValue = useMemo(() => ({ max: range.max - (defaultSetting.minZoom ?? 0), min: range.max - (defaultSetting.maxZoom ?? range.max) }), [defaultSetting.maxZoom, defaultSetting.minZoom, range.max]);
    const value = useMemo(() => ({ max: range.max - (setting.minZoom ?? 0), min: range.max - (setting.maxZoom ?? range.max) }), [range.max, setting.maxZoom, setting.minZoom]);
 
-   return <DualSlider onChange={onChange} range={range} reset={reset}
+   const applyDefault = useEvent(() => onChange(defaultValue.min, defaultValue.max));
+   useResetToken(resetToken, applyDefault);
+
+   return <DualSlider onChange={onChange} range={range}
       value={value}
       defaultValue={defaultValue}
       className={"max-w-3xl"}>

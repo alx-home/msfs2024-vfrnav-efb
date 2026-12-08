@@ -14,7 +14,7 @@
  */
 
 import { Button, CheckBox, Input, Scroll, Tabs } from "@alx-home/Utils";
-import { ReactElement, useEffect, useMemo, useState, useRef, memo } from 'react';
+import { Dispatch, ReactElement, SetStateAction, useEffect, useMemo, useState, useRef, memo } from 'react';
 
 import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
 
@@ -31,6 +31,26 @@ import { useSimDate } from "@Utils/SimDate";
 import { useEvent } from 'react-use-event-hook';
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { useTranslation } from "@shared/i18n/I18nContext";
+
+const ExportNavRow = memo(function ExportNavRow({ index, selected, name, setExportNav, setExportNavName, validate }: {
+  index: number,
+  selected: boolean,
+  name: string,
+  setExportNav: Dispatch<SetStateAction<boolean[]>>,
+  setExportNavName: Dispatch<SetStateAction<string[]>>,
+  validate: () => void
+}) {
+  const onSelect = useEvent((value: boolean) =>
+    setExportNav(data => data.toSpliced(index, 1, value)));
+  const onName = useEvent((value: string) =>
+    setExportNavName(names => names.toSpliced(index, 1, value)));
+
+  return <div className="flex flex-row">
+    <CheckBox value={selected} onChange={onSelect} />
+    <div className="flex ml-2 m-auto mr-4 w-36">{name}</div>
+    <Input active={selected} placeholder={name} onValidate={validate} onChange={onName} />
+  </div>;
+});
 
 const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   navData: NavData[],
@@ -56,6 +76,19 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
     && (!exportFuel || fuelValid)
     && (exportDev || exportFuel || (exportNav.find(elem => elem) !== undefined))
     , [devValid, exportDev, exportFuel, exportNav, fuelValid])
+
+  // Stable validators for the two name fields: they only report validity.
+  const validateDevName = useEvent(async (value: string) => {
+    const result = (value !== 'none') && (value !== 'custom');
+    setDevValid(result && value.length !== 0);
+    return result;
+  });
+
+  const validateFuelName = useEvent(async (value: string) => {
+    const result = (value !== 'simple') && (value !== 'custom');
+    setFuelValid(result && value.length !== 0);
+    return result;
+  });
 
   const validate = useEvent(() => {
     if (ok) {
@@ -141,14 +174,10 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
     setPopup(emptyPopup);
   });
 
-  const exportNavElems = useMemo(() => navData.map((elem, index) => <div key={elem.id} className="flex flex-row">
-    <CheckBox value={exportNav[index]} onChange={(value) => {
-      setExportNav(data => data.toSpliced(index, 1, value))
-    }} />
-    <div className="flex ml-2 m-auto mr-4 w-36">{elem.name}</div>
-    <Input active={exportNav[index]} placeholder={elem.name} onValidate={validate}
-      onChange={(value) => setExportNavName(names => names.toSpliced(index, 1, value))} />
-  </div>), [exportNav, navData, validate])
+  const exportNavElems = useMemo(() => navData.map((elem, index) =>
+    <ExportNavRow key={elem.id} index={index} selected={exportNav[index]} name={elem.name}
+      setExportNav={setExportNav} setExportNavName={setExportNavName} validate={validate} />
+  ), [exportNav, navData, validate])
 
 
   useEffect(() => {
@@ -171,22 +200,14 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
             <div className="flex ml-2 m-auto mr-4 w-36">{t('navlog.export.deviation')}</div>
             <Input active={exportDev} onChange={setExportDevName}
               onValidate={validate}
-              validate={async (value) => {
-                const result = (value !== 'none') && (value !== 'custom')
-                setDevValid(result && value.length !== 0)
-                return result
-              }}
+              validate={validateDevName}
               placeholder={t('navlog.export.namePlaceholder')} />
           </div>
           <div className="flex flex-row">
             <CheckBox value={exportFuel} onChange={setExportFuel} />
             <div className="flex ml-2 m-auto mr-4 w-36">{t('navlog.export.fuelConsumption')}</div>
             <Input active={exportFuel} onChange={setExportFuelName}
-              validate={async (value) => {
-                const result = (value !== 'simple') && (value !== 'custom')
-                setFuelValid(result && value.length !== 0)
-                return result
-              }}
+              validate={validateFuelName}
               onValidate={validate}
               placeholder={t('navlog.export.namePlaceholder')} />
           </div>
@@ -223,6 +244,7 @@ export const NavLogPage = memo(function NavLogPage() {
   }));
   const setPopup = useSettings(settings => settings.setPopup);
   const emptyPopup = useSettings(settings => settings.emptyPopup);
+  const closePopup = useEvent(() => setPopup(emptyPopup));
 
   const [uploading, setUploading] = useState(false);
 
@@ -234,7 +256,11 @@ export const NavLogPage = memo(function NavLogPage() {
 
   const [tab, setTab] = useState<string>('Settings');
   const [edit, setEdit] = useState<boolean>(false);
-  const [empty, setEmpty] = useState(true);
+  // Whether the log is empty follows from the data, and editing is only possible
+  // while there is something to edit: both are derived instead of synchronised
+  // from inside the render pass.
+  const empty = navData.length === 0;
+  const editMode = !empty && edit;
   const settingPage = useRef<string>(undefined)
   const exportCb = useEvent(() => {
     setPopup(<ExportPopup navData={navData} deviationCurve={deviationCurve} fuelCurve={fuelCurve} settingPage={settingPage.current} />)
@@ -259,9 +285,7 @@ export const NavLogPage = memo(function NavLogPage() {
         </div>
         <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
           <Button active={true} className='px-2'
-            onClick={() => {
-              setPopup(emptyPopup);
-            }}>{t('navlog.actions.ok')}</Button>
+            onClick={closePopup}>{t('navlog.actions.ok')}</Button>
         </div>
       </div>)
 
@@ -362,51 +386,60 @@ export const NavLogPage = memo(function NavLogPage() {
     input.click();
   })
 
-  const [tabs, tabElems, tabNames] = useMemo(() => {
-    const elems: ReactElement[] = [];
+  // The tab list is computed first; the elements are then built for the effective tab,
+  // which falls back to the first one when the selected tab no longer exists.
+  const [tabs, buildTabElems, tabNames] = useMemo(() => {
     const tabs: string[] = [];
+    const entries: NavData[] = [];
     const tabNames = {} as Record<string, string>;
 
     const addTab = (data: NavData) => {
       const id = data.id.toFixed(0)
 
-      elems.push(<Navlog edit={edit} key={id} tab={id} currentTab={tab} coords={data.coords} navData={data} />)
+      entries.push(data)
       tabs.push(id)
       tabNames[id] = data.name
     }
 
     navData.toSorted((a, b) => a.order - b.order).forEach(data => addTab(data))
 
-    if (navData.length === 0) {
-      setEmpty(true);
-      setEdit(false);
-
-      elems.push(<div key="empty" className="flex text-sm overflow-hidden h-full">
-        <div className="flex w-full">
-          <div className="flex flex-col justify-center m-auto text-center">
-            <div className="flex m-auto">
-              {t('navlog.empty.title')}
-            </div>
-            <div className="flex m-auto">
-              {t('navlog.empty.description')}
-            </div>
-          </div>
-        </div>
-      </div>)
-    } else {
-      setEmpty(false);
-
-      elems.push(<div key="aircraft" className={"flex flex-col text-sm overflow-hidden h-full"
-        + (tab === 'Settings' ? "" : " opacity-0 select-none pointer-events-none max-h-0")}>
-        <Settings currentTab={tab} pageRef={settingPage} />
-      </div>)
+    if (navData.length) {
       tabs.push('Settings')
       tabNames['Settings'] = t('navlog.tabs.settings')
     }
 
-    return [tabs, elems, tabNames]
-  }, [edit, navData, t, tab]);
+    return [tabs, (currentTab: string) => {
+      const elems: ReactElement[] = entries.map(data => {
+        const id = data.id.toFixed(0)
+        return <Navlog edit={editMode} key={id} tab={id} currentTab={currentTab} coords={data.coords} navData={data} />
+      })
 
+      if (navData.length === 0) {
+        elems.push(<div key="empty" className="flex text-sm overflow-hidden h-full">
+          <div className="flex w-full">
+            <div className="flex flex-col justify-center m-auto text-center">
+              <div className="flex m-auto">
+                {t('navlog.empty.title')}
+              </div>
+              <div className="flex m-auto">
+                {t('navlog.empty.description')}
+              </div>
+            </div>
+          </div>
+        </div>)
+      } else {
+        elems.push(<div key="aircraft" className={"flex flex-col text-sm overflow-hidden h-full"
+          + (currentTab === 'Settings' ? "" : " opacity-0 select-none pointer-events-none max-h-0")}>
+          <Settings currentTab={currentTab} pageRef={settingPage} />
+        </div>)
+      }
+
+      return elems
+    }, tabNames] as const
+  }, [editMode, navData, t]);
+
+  const activeTab = tabs.find(value => value === tab) ?? tabs.at(0)!;
+  const tabElems = useMemo(() => buildTabElems(activeTab), [activeTab, buildTabElems]);
   const tabsArray = useMemo(() => Array.from(tabs), [tabs]);
 
   const switchEdit = useEvent(() => {
@@ -450,12 +483,6 @@ export const NavLogPage = memo(function NavLogPage() {
     setTimeout(() => setUploading(false), 1000);
   });
 
-  useEffect(() => {
-    if (!tabs.find(value => value === tab)) {
-      setTab(tabs.at(0)!)
-    }
-  }, [tab, tabs]);
-
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -495,7 +522,7 @@ export const NavLogPage = memo(function NavLogPage() {
           <div className='flex flex-col overflow-hidden grow m-4 mt-5 mb-0 h-full'>
             <div className="pl-4 min-w-0 shrink-0">
               <Scroll className="[&>div]:shrink-0 [&_button]:shrink-0 [&_button]:whitespace-nowrap">
-                <Tabs tabs={tabsArray} activeTab={tab} names={tabNames} switchTab={setTab} className="hidden" />
+                <Tabs tabs={tabsArray} activeTab={activeTab} names={tabNames} switchTab={setTab} className="hidden" />
               </Scroll>
             </div>
             <div className='relative grow overflow-hidden h-full hi'>
@@ -521,11 +548,11 @@ export const NavLogPage = memo(function NavLogPage() {
               </div>
           }
           {
-            tab === 'Settings'
+            activeTab === 'Settings'
               ? <></>
               : <Button active={!empty} disabled={empty}
                 onClick={switchEdit}>
-                {edit ? t('navlog.actions.done') : t('navlog.actions.edit')}
+                {editMode ? t('navlog.actions.done') : t('navlog.actions.edit')}
               </Button>
           }
         </div>

@@ -203,20 +203,13 @@ const Reset = ({ onReset, children, className }: PropsWithChildren<{
   onReset?: () => void
 }>) => {
   const { t } = useTranslation();
-  const [reset, setReset] = useState(false);
-
-  useEffect(() => {
-    if (reset) {
-      onReset?.();
-      setReset(false);
-    }
-  }, [onReset, reset, setReset]);
+  const reset = useEvent(() => { onReset?.() });
 
   return <div className={'relative flex flex-row grow mr-6 ' + className}>
     {children}
     <div className="absolute right-0 top-0 -mt-3 -mr-6 w-7">
       <button className="p-1 bg-transparent" tabIndex={-1}
-        onClick={() => { setReset(true) }} >
+        onClick={reset} >
         <img className="invert hover:filter-msfs cursor-pointer" src={undoImg} alt={t('map.records.reset')} />
       </button>
     </div>
@@ -266,6 +259,10 @@ export const RecordsToolbar = () => {
     setProfileScale(1);
   });
 
+  const resetProfileRange = useEvent(() => {
+    setProfileRanges(0, 1);
+  });
+
   const resetProfileRule1 = useEvent(() => {
     setProfileRule1(1000);
   });
@@ -296,7 +293,7 @@ export const RecordsToolbar = () => {
         min: (profileRange.min * 100).toFixed(0),
         max: (profileRange.max * 100).toFixed(0)
       })}>
-        <Reset onReset={() => setProfileRanges(0, 1)}>
+        <Reset onReset={resetProfileRange}>
           <DualSlider className="flex flex-row grow justify-end" value={profileRange} range={{ min: 0, max: 1 }} onChange={setProfileRanges} />
         </Reset>
       </SliderItem>

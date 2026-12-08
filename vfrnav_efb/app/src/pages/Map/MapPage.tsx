@@ -125,12 +125,13 @@ const Overlay = memo(function Overlay({ menu, setMenu, setOpen }: {
 const SpinAnimation = memo(function SpinAnimation() {
   const { t } = useTranslation();
   const { triggerFlash, flash, flashKey } = useMapSubSettings(settings => ({ triggerFlash: settings.triggerFlash, flash: settings.flash, flashKey: settings.flashKey }));
+  const onAnimationEnd = useEvent(() => triggerFlash(false));
 
   return <div className="absolute top-0 left-0 right-0 bottom-0 flex justify-center" >
     <span key={flashKey}
       className={"animate-ping-1 m-auto inline-flex aspect-square w-2/4 rounded-full bg-sky-400 opacity-75 justify-center"
         + (flash ? '' : ' hidden')}
-      onAnimationEnd={() => triggerFlash(false)}
+      onAnimationEnd={onAnimationEnd}
     >
       <h1 className="flex justify-center text-[2vw] m-auto">
         {t('map.flash.startDrawing')}
@@ -350,6 +351,10 @@ export const MapPage = memo(function MapPage() {
   const filteredIcaos = useMemo(() => icaos.filter(value => value !== icao.toUpperCase()), [icao, icaos]);
   const icaoValid = useMemo(() => filteredIcaos.length !== icaos.length, [filteredIcaos, icaos]);
 
+  const onSuggestHover = useEvent((event: MouseEvent<HTMLButtonElement>) => {
+    setSuggestIndex(Number(event.currentTarget.dataset.index));
+  });
+
   const onIcaoSearchKeyDown = useEvent((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       setSuggestIndex(index => (index + 1) % filteredIcaos.length)
@@ -366,8 +371,9 @@ export const MapPage = memo(function MapPage() {
     }
   });
 
-  const setSuggestIcao = useEvent(() => {
-    updateIcao(icao);
+  const setSuggestIcao = useEvent(event => {
+    setSuggestIndex(Number(event.currentTarget.dataset.index));
+    updateIcao(filteredIcaos[suggestIndex]);
   });
 
   useEffect(() => {
@@ -422,8 +428,9 @@ export const MapPage = memo(function MapPage() {
                             "flex flex-row border-2 border-transparent hover:border-msfs p-2 cursor-pointer h-max"
                             + (suggestIndex === index ? ' border-msfs' : '')
                           }
+                            data-index={index}
                             // eslint-disable-next-line jsx-a11y/mouse-events-have-key-events
-                            onMouseOver={() => { setSuggestIndex(index) }}
+                            onMouseOver={onSuggestHover}
                             onClick={setSuggestIcao}
                           >{icao}</button>)}
                       </div>

@@ -16,7 +16,8 @@
 import { useKeyUp } from "@alx-home/Events";
 import { Button, Input } from "@alx-home/Utils";
 import { useSettings } from "@Settings/SettingsStore";
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
+import { useEvent } from 'react-use-event-hook';
 import { useTranslation } from "@shared/i18n/I18nContext";
 
 export const PresetPopup = ({ validate }: {
@@ -25,19 +26,26 @@ export const PresetPopup = ({ validate }: {
    const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
-   const [fuel, setFuel] = useState(145)
+   const [fuel, setFuel] = useState(145);
    const key = useKeyUp();
 
-   const done = useCallback(() => {
+   // Stable handlers: passed to memoized widgets and to the key listener.
+   const done = useEvent(() => {
       validate(fuel)
       setPopup(emptyPopup);
-   }, [emptyPopup, fuel, setPopup, validate])
+   });
+
+   const cancel = useEvent(() => setPopup(emptyPopup));
+   const onFuelChange = useEvent((value: string) => setFuel(+value));
+   const ValidateFuel = useEvent(async value =>
+      /^\d+(\.\d*)?$/.test(value)
+   );
 
    useEffect(() => {
-      if (key == 'Escape') {
-         setPopup(emptyPopup);
+      if (key === 'Escape') {
+         cancel();
       }
-   }, [emptyPopup, key, setPopup])
+   }, [cancel, key])
 
 
    return <div className='flex flex-col p-2 w-full max-h-full'>
@@ -47,17 +55,13 @@ export const PresetPopup = ({ validate }: {
       <div className="flex flex-row justify-center [&_.invalid]:text-red-500">
          <div className="flex shrink text-base my-auto">{t('navlog.fuel.preset.baseConsumption')}</div>
          <Input className="ml-4 max-w-28" active={true} defaultValue={fuel.toFixed(0)} placeholder="145" inputMode="numeric"
-            validate={async (value) => {
-               return /^\d+(\.\d*)?$/.test(value);
-            }}
-            onChange={value => setFuel(+value)}
+            validate={ValidateFuel}
+            onChange={onFuelChange}
             onValidate={done} />
       </div>
       <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
          <Button active={true} className='px-2'
-            onClick={() => {
-               setPopup(emptyPopup);
-            }}>{t('navlog.actions.cancel')}</Button>
+            onClick={cancel}>{t('navlog.actions.cancel')}</Button>
          <Button active={true} className='px-2'
             onClick={done}>{t('navlog.actions.validate')}</Button>
       </div>
@@ -65,7 +69,9 @@ export const PresetPopup = ({ validate }: {
 };
 
 export const EditPresetPopup = ({ validate, hardPresets, current }: {
-   validate: (_name: string) => void,
+   // Receives the preset being edited and the new name, so the caller does not have to
+   // capture the preset in a per-row closure.
+   validate: (_current: string, _name: string) => void,
    hardPresets: string[],
    current: string
 }) => {
@@ -73,18 +79,28 @@ export const EditPresetPopup = ({ validate, hardPresets, current }: {
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const [name, setName] = useState('')
+   const [valid, setValid] = useState(false);
    const key = useKeyUp();
 
-   const done = useCallback(() => {
-      validate(name)
+   const ValidatePresetName = useEvent(async value => {
+      const isValid = (value.length !== 0) && ([...hardPresets, 'custom'].find(elem => elem === value) === undefined);
+      setValid(isValid);
+      return isValid;
+   });
+
+   const done = useEvent(() => {
+      validate(current, name)
       setPopup(emptyPopup);
-   }, [emptyPopup, name, setPopup, validate])
+   });
+
+   const cancel = useEvent(() => setPopup(emptyPopup));
+
 
    useEffect(() => {
       if (key == 'Escape') {
-         setPopup(emptyPopup);
+         cancel();
       }
-   }, [emptyPopup, key, setPopup])
+   }, [cancel, key])
 
 
    return <div className='flex flex-col p-2 w-full max-h-full'>
@@ -94,18 +110,14 @@ export const EditPresetPopup = ({ validate, hardPresets, current }: {
       <div className="flex flex-row justify-center [&_.invalid]:text-red-500">
          <div className="flex shrink text-base my-auto">{t('navlog.preset.name')}</div>
          <Input className="ml-4 max-w-64" active={true} placeholder={current} inputMode="text"
-            validate={async (value) => {
-               return (value.length !== 0) && ([...hardPresets, 'custom'].find(elem => elem === value) === undefined);
-            }}
-            onChange={value => setName(value)}
+            validate={ValidatePresetName}
+            onChange={setName}
             onValidate={done} />
       </div>
       <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
          <Button active={true} className='px-2'
-            onClick={() => {
-               setPopup(emptyPopup);
-            }}>{t('navlog.actions.cancel')}</Button>
-         <Button active={true} className='px-2'
+            onClick={cancel}>{t('navlog.actions.cancel')}</Button>
+         <Button active={true} disabled={!valid} className='px-2'
             onClick={done}>{t('navlog.actions.validate')}</Button>
       </div>
    </div >;

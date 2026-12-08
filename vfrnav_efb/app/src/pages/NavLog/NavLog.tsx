@@ -86,18 +86,14 @@ const Reset = ({ onReset, children, className }: PropsWithChildren<{
    className?: string,
    onReset?: () => void
 }>) => {
-   const [reset, setReset] = useState(false);
-
-   if (reset) {
-      onReset?.();
-      setReset(false);
-   }
+   // Reset applied straight from the event: no state flag, no render-time side effect.
+   const requestReset = useEvent(() => onReset?.());
 
    return <div className={'relative flex flex-row grow ' + className}>
       {children}
       <div className="absolute right-0 top-0 -mt-2 -mr-3">
          <button className="p-1 bg-transparent" tabIndex={-1}
-            onClick={() => { setReset(true) }} >
+            onClick={requestReset} >
             <UndoImg className="w-5 h-5 invert hover:filter-msfs cursor-pointer" />
          </button>
       </div>
@@ -119,7 +115,7 @@ const useFuel = () => {
 }
 
 const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypoints, actives,
-   properties, edit, mode, collapseWaypoints, id, delayedRef, fromUnit, toUnit, setDelayed
+   properties, edit, mode, collapseWaypoints, id, delayedRef, fromUnit, toUnit, requestDelayedFlush
 }: {
    departureTime: number,
    taxiTime: number,
@@ -136,7 +132,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
    delayedRef: React.MutableRefObject<(() => void)[]>,
    fromUnit: (_value: number) => number,
    toUnit: (_value: number) => number,
-   setDelayed: React.Dispatch<React.SetStateAction<boolean>>,
+   requestDelayedFlush: () => void,
 }) => {
    const [editNavProperties, updateWaypoints, navDatas, activeNav] = useMapSubSettings(settings => ([
       settings.editNavProperties,
@@ -185,7 +181,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                   });
                })
 
-               setDelayed(true)
+               requestDelayedFlush()
             }).catch(() => { });
 
             editNavProperties(id, newProperties);
@@ -622,7 +618,10 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    const [mode, setMode] = useState<Modes>('Enroute');
    const [collapseWaypoints, setCollapseWaypoints] = useState(true);
    const delayedRef = useRef<(() => void)[]>([])
-   const [delayed, setDelayed] = useState(false)
+   // Each request increments the counter, so the queued callbacks flush exactly once
+   // without a flag that would have to be cleared afterwards.
+   const [delayedFlush, setDelayedFlush] = useState(0)
+   const requestDelayedFlush = useEvent(() => setDelayedFlush(count => count + 1))
 
    const linkOptions = useMemo(() => {
       const links = new Set<number>()
@@ -682,19 +681,17 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    const legs = useLegs({
       departureTime, taxiTime, loadedFuel, taxiConso,
       coords, waypoints, actives, properties, edit, mode, collapseWaypoints, id,
-      delayedRef, fromUnit, toUnit, setDelayed
+      delayedRef, fromUnit, toUnit, requestDelayedFlush
    });
 
    const tabs = useMemo(() => Array.from(modes), []);
 
    useEffect(() => {
-      if (delayed) {
+      if (delayedFlush) {
          delayedRef.current.forEach(callback => callback())
          delayedRef.current = []
-
-         setDelayed(false)
       }
-   }, [delayed])
+   }, [delayedFlush])
 
    return (tab === currentTab)
       ? <div className={'flex flex-col text-sm h-full overflow-hidden [&>:last-child]:h-full'
@@ -761,7 +758,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                           delayedRef.current.push(() => {
                                              setLoadedFuel(id, fuel)
                                           })
-                                          setDelayed(true)
+                                          requestDelayedFlush()
                                        }).catch()
                                     }}>
                                        <div className="flex flex-row shrink [&_.invalid]:text-red-500 w-16">

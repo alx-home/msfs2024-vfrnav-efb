@@ -13,9 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Children, isValidElement, PropsWithChildren, useEffect, useMemo, useState } from "react";
+import { Children, isValidElement, PropsWithChildren, useMemo } from "react";
 import { Item } from "./Item";
 import { DualSlider } from "@alx-home/Utils";
+import { useEvent } from 'react-use-event-hook';
 
 export const DualSliderItem = ({ name, category, className, onChange, defaultValue, value, range, children }: PropsWithChildren<{
    name: string,
@@ -32,19 +33,14 @@ export const DualSliderItem = ({ name, category, className, onChange, defaultVal
    range: { min: number, max: number },
    onChange: (_min: number, _max: number) => void
 }>) => {
-   const [reset, setReset] = useState(false);
-   const resetCallback = useMemo(() => () => setReset(true), [setReset]);
    const childs = useMemo(() => Children.toArray(children), [children]);
+   const reset = useEvent(
+      () => onChange(defaultValue?.min ?? range.min, defaultValue?.max ?? range.max)
+   );
 
-   useEffect(() => {
-      if (reset) {
-         setReset(false);
-      }
-   }, [reset, setReset]);
-
-   return <Item name={name} category={category} onReset={resetCallback}>
+   return <Item name={name} category={category} onReset={reset}>
       {childs.filter(child => isValidElement<{ type: string }>(child) ? child.props.type !== 'Error' : true)}
-      <DualSlider reset={reset} defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')}
+      <DualSlider defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')}
          onChange={onChange} active={true} range={range} />
    </Item>;
 }
