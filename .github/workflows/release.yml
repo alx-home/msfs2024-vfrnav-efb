@@ -29,6 +29,12 @@
 # Triggering the workflow manually builds and uploads the artifacts but never creates a release.
 # Tagged pushes publish the release body generated from vfrnav_efb/EFB/release_notes.json and
 # vfrnav_efb/EFB/brief.md.
+#
+# The build job also runs locally with act (see the "Run act release build" VS Code task). Act sets
+# ACT=true, which skips npm authentication, the NASM installation, the MSFS SDK download and the
+# artifact upload: the run then uses the developer's npm credentials, the NASM found on PATH and the
+# locally installed SDK, and leaves the release assets in its workspace. Act needs PowerShell 7
+# (pwsh) on PATH because every step below uses shell: pwsh.
 
 name: Release
 
@@ -68,7 +74,11 @@ jobs:
            shell: pwsh
            run: |
               $ErrorActionPreference = "Stop"
-              git config --global url."https://github.com/".insteadOf "git@github.com:"
+              # CI has no SSH key. Under act the checkout already exists and the global git
+              # configuration belongs to the developer, so it must not be rewritten.
+              if (-not $env:ACT) {
+                 git config --global url."https://github.com/".insteadOf "git@github.com:"
+              }
               git submodule sync --recursive
               git submodule update --init --recursive
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -78,6 +88,7 @@ jobs:
               node-version: "22"
 
          - name: Configure npm authentication
+           if: ${{ !env.ACT }}
            shell: pwsh
            env:
               NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
@@ -90,6 +101,7 @@ jobs:
               }
 
          - name: Install NASM
+           if: ${{ !env.ACT }}
            shell: pwsh
            run: |
               $ErrorActionPreference = "Stop"
@@ -105,6 +117,7 @@ jobs:
               arch: x64
 
          - name: Download MSFS 2024 SDK
+           if: ${{ !env.ACT }}
            shell: pwsh
            env:
               SDK_REPO_TOKEN: ${{ secrets.SDK_REPO_TOKEN }}
@@ -153,6 +166,24 @@ jobs:
                  if (-not (Test-Path (Join-Path $sdk $required))) {
                     throw "The MSFS SDK archive is missing '$required'."
                  }
+              }
+
+              "MSFS_SDK_LOCATION=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+         - name: Use local MSFS 2024 SDK
+           if: ${{ env.ACT }}
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+
+              $sdk = $env:MSFS_SDK_LOCATION
+              if (-not $sdk) { $sdk = $env:MSFS2024_SDK }
+              if (-not $sdk) { $sdk = "C:/MSFS 2024 SDK" }
+              # CMake receives the path through -DMSFS_SDK_LOCATION; a trailing separator would be
+              # kept literally by the command line.
+              $sdk = $sdk.TrimEnd('\', '/')
+              if (-not (Test-Path (Join-Path $sdk "SimConnect SDK/include/SimConnect.h"))) {
+                 throw "Set MSFS2024_SDK or MSFS_SDK_LOCATION to the MSFS 2024 SDK root (checked '$sdk')."
               }
 
               "MSFS_SDK_LOCATION=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -435,11 +466,30 @@ jobs:
               $hashes | Set-Content artifacts/SHA256SUMS.txt -Encoding utf8
 
          - name: Upload build artifacts
+           # act's artifact server does not understand the protocol used by
+           # actions/upload-artifact v7, and the files are already on disk locally.
+           if: ${{ !env.ACT }}
            uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
            with:
               name: release-${{ github.run_id }}-${{ github.run_attempt }}
               path: artifacts/
               if-no-files-found: error
+
+         - name: Copy release assets out of the act workspace
+           # act builds in a temporary directory that it deletes when the job succeeds, so the
+           # assets are copied to ACT_RELEASE_OUTPUT before the job ends.
+           if: ${{ env.ACT }}
+           shell: pwsh
+           run: |
+              $ErrorActionPreference = "Stop"
+              if (-not $env:ACT_RELEASE_OUTPUT) {
+                 Write-Host "ACT_RELEASE_OUTPUT is not set, the release assets stay in act's temporary workspace."
+                 return
+              }
+
+              New-Item -ItemType Directory -Path $env:ACT_RELEASE_OUTPUT -Force | Out-Null
+              Copy-Item artifacts/* $env:ACT_RELEASE_OUTPUT -Force
+              Write-Host "Release assets copied to $env:ACT_RELEASE_OUTPUT"
 
    publish:
       name: Publish release

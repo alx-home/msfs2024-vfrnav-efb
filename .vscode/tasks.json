@@ -72,6 +72,27 @@
             "npm: watch server efb",
             "npm: watch server main"
          ]
+      },
+      {
+         "label": "Run act release build",
+         "type": "shell",
+         "command": "act",
+         "args": [
+            "workflow_dispatch",
+            "-W",
+            ".github/workflows/release.yml",
+            "-j",
+            "build",
+            "-P",
+            "windows-latest=-self-hosted",
+            "--var",
+            "SIGNPATH_ENABLED=false",
+            "--env",
+            "ACT_RELEASE_OUTPUT=${workspaceFolder}\\build\\act-release"
+         ],
+         "problemMatcher": [],
+         "group": "build",
+         "detail": "Release build job on this Windows host; needs act and pwsh on PATH, signing and publishing are skipped"
       }
    ]
 }

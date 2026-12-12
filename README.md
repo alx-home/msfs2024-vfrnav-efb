@@ -111,6 +111,23 @@ and the new [`vfrnav_efb/EFB/brief.md`](./vfrnav_efb/EFB/brief.md) by
 English/French summary) for every release. Running the workflow manually builds
 the artifacts without creating a release.
 
+The Release workflow's `build` job also runs locally with
+[act](https://github.com/nektos/act) through the **`Run act release build`** VS Code
+task. It runs the job directly on the Windows host
+(`-P windows-latest=-self-hosted`), so it needs `act` (`winget install nektos.act`),
+PowerShell 7 (`winget install Microsoft.PowerShell`; every step uses `shell: pwsh`
+and act resolves it from `PATH`), NASM on `PATH`, the MSFS 2024 SDK and the MSVC
+build tools; no container is started, so Docker is not required. Signing and
+publishing are skipped: the task sets `SIGNPATH_ENABLED=false` and only starts the
+`build` job. Act skips the npm authentication, NASM installation, SDK download and
+artifact upload steps, so the run uses the credentials, NASM and SDK already
+installed on the machine, and it does not rewrite your global git configuration to
+fetch submodules over HTTPS. Act copies the repository to a temporary workspace
+(`%USERPROFILE%\.cache\act\<id>\hostexecutor`) and deletes it when the job
+succeeds, so your `build/` directory and sources are left untouched and the release
+assets are copied to `build/act-release` instead of being uploaded. Restart VS Code
+after installing `pwsh` so the task terminal picks up the new `PATH`.
+
 <br>
 <br>
 
