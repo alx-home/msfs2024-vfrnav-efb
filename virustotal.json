@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-11T15:27:08.043Z",
+  "checkedAt": "2026-12-12T09:48:27.438Z",
   "files": {
     "b01203571591f15fdc88eb57f87c05c55be8921d85799b8abe344acf11ba3093": {
       "analyzedAt": "2026-12-06T20:03:18.000Z",
@@ -104,13 +104,18 @@
       ]
     },
     "2d7a8be78ba9791f02daf4b9b5373a6601332e0e4449c0f2b5f4809fe5bd0c5f": {
-      "analyzedAt": "2026-11-27T04:37:52.000Z",
-      "score": "1 / 66",
+      "analyzedAt": "2026-12-12T01:15:16.000Z",
+      "score": "2 / 65",
       "vendors": [
         {
           "name": "APEX",
           "category": "malicious",
           "label": "Malicious"
+        },
+        {
+          "name": "Trapmine",
+          "category": "malicious",
+          "label": "suspicious.low.ml.score"
         }
       ]
     },
