@@ -1,9 +1,31 @@
 [<img src="https://liberapay.com/assets/widgets/donate.svg">](https://liberapay.com/alex-home/donate) \
 [<img src="https://img.shields.io/liberapay/goal/alex-home.svg?logo=liberapay">](https://liberapay.com/alex-home/donate) \
-[<img src="https://github.com/user-attachments/assets/2e494c0c-6085-4e2f-a728-77a1d3bafc71">](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UFLZE3KQB78Z4) \
-[![Build](https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml)
-[![Quality Gate Status](https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=alert_status)](https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83) \
+[<img src="https://github.com/user-attachments/assets/2e494c0c-6085-4e2f-a728-77a1d3bafc71">](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UFLZE3KQB78Z4) 
+
 <a href="https://discord.gg/BAJpKMEJk" title="Join the chat at Discord"><img src="https://assets-global.website-files.com/6257adef93867e50d84d30e2/636e0b5061df29d55a92d945_full_logo_blurple_RGB.svg" alt="Discord" height="20" /></a>
+
+<p align="center">
+    <a style="text-decoration: none; display: inline-block;" href="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml">
+        <img alt="Build" src="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml/badge.svg">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_JSProCpp_e0c87539-310c-4199-b3fc-07405ec32e17">
+        <img alt="Quality Gate Status" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_JSProCpp_e0c87539-310c-4199-b3fc-07405ec32e17&metric=alert_status">
+    </a>
+</p>
+<p align="center">
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
+        <img alt="Duplicated Lines (%)" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=duplicated_lines_density">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
+        <img alt="Security Hotspots" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=security_hotspots">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
+        <img alt="Security Issues" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=software_quality_security_issues">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
+        <img alt="Reliability Rating" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=software_quality_reliability_rating">
+    </a>
+</p>
 
 # <p align="center">VFR tools for Flight Simulator 2024 EFB / Outils de VFR pour Microsoft Flight Simulator 2024</p>
 
