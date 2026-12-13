@@ -1,0 +1,31 @@
+name: CI guard
+
+# Lints the workflows themselves against the rules in .github/SECURITY.md.
+# No secrets and a read-only token, so this job is safe to run on fork pull requests.
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflows:
+    name: Workflow safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check workflow invariants
+        run: node scripts/check-workflows.mjs

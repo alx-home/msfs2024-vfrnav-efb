@@ -1,0 +1,126 @@
+name: Sync submodule pins
+
+# Keeps cmake/dependencies.cmake GIT_TAG pins aligned with the submodule checkouts.
+#
+# Trust model:
+#   - check: runs on pull_request. Fork PRs get a read-only token and no secrets, and the job only
+#     reads git metadata, so untrusted code cannot escalate. It never pushes.
+#   - fix: runs only on pushes to master / manual dispatch (write access required) and is the only
+#     job with contents: write. It never runs in the context of an unmerged PR, so an external
+#     contributor cannot make CI write to the repository.
+# Do not add pull_request_target or workflow_run to this workflow.
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'submodules/**'
+      - 'cmake/dependencies.cmake'
+      - 'scripts/sync-submodule-pins.mjs'
+      - '.github/workflows/sync-submodule-pins.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'submodules/**'
+      - 'cmake/dependencies.cmake'
+      - 'scripts/sync-submodule-pins.mjs'
+  workflow_dispatch:
+    inputs:
+      fix:
+        description: 'Open or refresh the pin-sync pull request'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-submodule-pins-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check submodule pins
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.fix)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # read-only on purpose: this job runs untrusted PR code
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch submodule tags
+        run: git submodule foreach --recursive 'git fetch --tags --force --quiet || true'
+
+      - name: Verify pins
+        run: node scripts/sync-submodule-pins.mjs --check
+
+  fix:
+    name: Update submodule pins
+    if: >-
+      github.repository == 'alx-home/msfs2024-vfrnav-efb'
+      && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        # This job pushes the pin branch with the workflow token, so credentials are kept on
+        # purpose. ci:allow-persist-credentials
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Fetch submodule tags
+        run: git submodule foreach --recursive 'git fetch --tags --force --quiet || true'
+
+      - name: Update pins
+        id: update
+        run: |
+          set -euo pipefail
+          node scripts/sync-submodule-pins.mjs
+          if git diff --quiet; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo "changed=true" >> "${GITHUB_OUTPUT}"
+          git --no-pager diff --stat
+
+      - name: Open or refresh pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: chore/sync-submodule-pins
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          git switch -C "${BRANCH}"
+          git add -- cmake/dependencies.cmake
+          git commit -m 'chore(deps): sync FetchContent pins with submodules'
+          git push --force origin "${BRANCH}"
+
+          existing="$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[].number')"
+          if [ -n "${existing}" ]; then
+            echo "Updated pull request #${existing}"
+            exit 0
+          fi
+
+          gh pr create \
+            --base master \
+            --head "${BRANCH}" \
+            --title 'chore(deps): sync FetchContent pins with submodules' \
+            --body 'Automated change: `cmake/dependencies.cmake` `GIT_TAG` pins now match the `submodules/` checkouts. Each pin is the tag pointing at the submodule commit, or the full commit hash when the commit has no tag. Review the version bumps before merging.'
