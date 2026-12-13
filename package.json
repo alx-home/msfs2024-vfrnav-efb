@@ -4,7 +4,13 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "author": "alex-home",
-  "scripts": {},
+  "scripts": {
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "sync-submodule-pins": "node scripts/sync-submodule-pins.mjs",
+    "check-submodule-pins": "node scripts/sync-submodule-pins.mjs --check",
+    "check-workflows": "node scripts/check-workflows.mjs"
+  },
   "dependencies": {
     "react": "19.2.4",
     "react-dom": "19.2.4"
