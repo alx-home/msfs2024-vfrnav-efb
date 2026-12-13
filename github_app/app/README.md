@@ -18,7 +18,15 @@ other React apps, then run `npm install` in `github_app/app`. The help app keeps
 Tailwind 4 local and disables the shared builder's Tailwind 3 integration to
 preserve its existing utility-based design without changing other apps.
 
-Publishing is explicit: from this directory run
+Publishing to `github-pages` is automated on `master`:
+`.github/workflows/github-app-pages.yml` rebuilds the site whenever `github_app`,
+`submodules/ts-utils` or the workflow itself changes, then commits the result to
+`github-pages`, which GitHub Pages publishes automatically. The commit goes through
+`.github/scripts/publish-site.mjs`, which uses the GitHub App `createCommitOnBranch`
+mutation so GitHub signs it and so a concurrent branch change is rejected instead of
+overwritten. Its change batching and `git diff --name-status` parsing are covered by
+`node --test .github/scripts/publish-site.test.mjs`.
+Local publishing stays explicit: from this directory run
 `npm run publish -- <absolute-path-to-pages-checkout>` after building. This
 copies the site to the Pages checkout root, including `releases.json` and a
 legacy `help/index.html` redirect that preserves topic hashes. Ordinary builds
@@ -204,7 +212,8 @@ Before enabling it:
    **Deploy from a branch**, select **github-pages** and **/ (root)**, then save.
    Install a dedicated GitHub App on this repository with **Contents: Read and
    write**. Add Actions secrets `VT_APP_ID` (App ID) and `VT_APP_PRIVATE_KEY`
-   (the complete generated PEM private key). Grant that App **Always allow**
+   (the complete generated PEM private key). The site build workflow reuses both,
+   so publishing the site needs no separate credentials. Grant that App **Always allow**
    bypass for the PR requirement on `github-pages` (or its classic branch
    protection equivalent); overlapping branch protections still apply.
    The signed-commit requirement can remain enabled: the workflow uses GitHub's
