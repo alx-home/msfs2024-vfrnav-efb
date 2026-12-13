@@ -24,6 +24,10 @@
  * Matching between a submodule and a `FetchContent_Declare` block is done on the repository URL, so
  * adding a submodule or a dependency only requires the URL to be the same.
  *
+ * Parsing is done character by character rather than with regular expressions: a `.gitmodules` or
+ * CMake line is trivial to split on a delimiter, and a hand-written scan cannot backtrack, so a
+ * crafted line cannot turn this job into a denial of service.
+ *
  * Usage:
  *   node scripts/sync-submodule-pins.mjs           # rewrite pin files in place
  *   node scripts/sync-submodule-pins.mjs --check   # report drift, exit 1 when a rewrite is needed
@@ -43,42 +47,24 @@ const COLUMN_WIDTH = 28;
 const EXIT_FAILURE = 1;
 const BLOCK_JOIN = '\n';
 
-/*
- * Parsing patterns.
- *
- * Every one of them is written so the engine cannot backtrack: runs are matched with a negated
- * character class (`[^"]`, `[^\n]`, `[ \t]`) and never with `.` or `\s` repeated next to another
- * quantifier. A line of a `.gitmodules` file or of a CMake file is short, but the same file is
- * parsed from a pull request, so a pattern whose cost could grow faster than the input is a way
- * to make the job hang. `trimTrailingSlashes` below avoids the one case a regex cannot express
- * without `\/+$`.
- */
-const DECLARATION = /FetchContent_Declare\b[^(\n]*\([ \t]*(\S*)/;
-const SECTION = /^\[submodule[ \t]+"([^"]+)"\]$/;
-const ASSIGNMENT = /^(?<key>\w+)[ \t]*=[ \t]*(?<value>[^\n]+)$/;
-const REPOSITORY_LINE = /GIT_REPOSITORY[ \t]+(\S+)/;
-const TAG_LINE = /GIT_TAG[ \t]+(\S+)/;
-const TAG_REPLACEMENT = /(GIT_TAG[ \t]+)\S+/;
-const SSH_URL = /^git@([^:]+):/i;
-const HTTP_URL = /^https?:\/\//i;
-const GIT_SUFFIX = /\.git$/i;
-const URL_PATH = /^[^/]+\/(?<owner>[^/]+)\/(?<name>[^\n]+)$/;
-
-/**
- * Strip the trailing slashes of a URL.
- *
- * @param {string} text URL to trim.
- * @returns {string} The URL without its trailing slashes.
- */
-function trimTrailingSlashes(text) {
-   let end = text.length;
-
-   while (end > 0 && text[end - 1] === '/') {
-      end -= 1;
-   }
-
-   return text.slice(0, end);
-}
+const DECLARATION_KEY = 'FetchContent_Declare';
+const SECTION_KEY = '[submodule';
+const REPOSITORY_KEY = 'GIT_REPOSITORY';
+const TAG_KEY = 'GIT_TAG';
+const SSH_PREFIX = 'git@';
+const HTTP_PREFIX = 'http://';
+const HTTPS_PREFIX = 'https://';
+const GIT_SUFFIX = '.git';
+const COLON = ':';
+const MINIMUM_URL_SEGMENTS = 3;
+const SPACE = ' ';
+const TAB = "\t";
+const SLASH = '/';
+const EQUALS = '=';
+const QUOTE = '"';
+const OPEN_PARENTHESIS = '(';
+const CLOSE_PARENTHESIS = ')';
+const SECTION_END = ']';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -87,6 +73,248 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  */
 function writeLine(text) {
    process.stdout.write(`${text}${BLOCK_JOIN}`);
+}
+
+/**
+ * @param {string} text Text to test.
+ * @param {string} prefix Prefix to test for.
+ * @returns {boolean} Whether `text` starts with `prefix`, ignoring case.
+ */
+function startsWithIgnoreCase(text, prefix) {
+   if (text.length < prefix.length) {
+      return false;
+   }
+
+   return text.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase();
+}
+
+/**
+ * @param {string} text Text to test.
+ * @param {string} suffix Suffix to test for.
+ * @returns {boolean} Whether `text` ends with `suffix`, ignoring case.
+ */
+function endsWithIgnoreCase(text, suffix) {
+   if (text.length < suffix.length) {
+      return false;
+   }
+
+   return text.slice(text.length - suffix.length).toLowerCase() === suffix.toLowerCase();
+}
+
+/**
+ * @param {string} text Text to consume.
+ * @returns {number} Number of leading spaces and tabs.
+ */
+function indentation(text) {
+   let count = 0;
+
+   for (const character of text) {
+      if (character !== SPACE && character !== TAB) {
+         return count;
+      }
+
+      count += 1;
+   }
+
+   return count;
+}
+
+/**
+ * Reads the first whitespace-delimited token of `text`.
+ *
+ * @param {string} text Text to read.
+ * @returns {string} The token, or an empty string when there is none.
+ */
+function firstToken(text) {
+   for (const [index, character] of [...text].entries()) {
+      if (character === SPACE || character === TAB) {
+         return text.slice(0, index);
+      }
+   }
+
+   return text;
+}
+
+/**
+ * Reads the value of a `KEY value` line.
+ *
+ * @param {string} line Trimmed line.
+ * @param {string} key Key to look for.
+ * @returns {string|null} The remaining text without its leading blanks, or null when the line does
+ *          not start with `key` followed by a blank.
+ */
+function keyedValue(line, key) {
+   if (!line.startsWith(key)) {
+      return null;
+   }
+
+   const rest = line.slice(key.length);
+
+   if (rest === '') {
+      return '';
+   }
+
+   if (!rest.startsWith(SPACE) && !rest.startsWith(TAB)) {
+      return null;
+   }
+
+   return rest.trimStart();
+}
+
+/**
+ * Parses a `FetchContent_Declare(name` line.
+ *
+ * @param {string} line Trimmed line.
+ * @returns {string|null} The declared name, or null when the line is not a declaration.
+ */
+function declaredName(line) {
+   if (!line.startsWith(DECLARATION_KEY)) {
+      return null;
+   }
+
+   const declaration = line.slice(DECLARATION_KEY.length);
+
+   const open = declaration.indexOf(OPEN_PARENTHESIS);
+   if (open === -1) {
+      return null;
+   }
+
+   return firstToken(declaration.slice(open + 1).trimStart());
+}
+
+/**
+ * Parses a `[submodule "name"]` line.
+ *
+ * @param {string} line Trimmed line.
+ * @returns {string|null} The submodule name, or null when the line is not a section header.
+ */
+function sectionName(line) {
+   if (!line.startsWith(SECTION_KEY) || !line.endsWith(SECTION_END)) {
+      return null;
+   }
+
+   const open = line.indexOf(QUOTE);
+   const close = line.lastIndexOf(QUOTE);
+
+   if (open === -1 || close <= open) {
+      return null;
+   }
+
+   return line.slice(open + 1, close);
+}
+
+/**
+ * Splits a `key = value` line.
+ *
+ * @param {string} line Trimmed line.
+ * @returns {{key: string, value: string}|null} The pair, or null when the line is not an assignment.
+ */
+function assignment(line) {
+   const separator = line.indexOf(EQUALS);
+
+   if (separator === -1) {
+      return null;
+   }
+
+   const key = line.slice(0, separator).trim();
+   const value = line.slice(separator + 1).trim();
+
+   if (key === '' || value === '') {
+      return null;
+   }
+
+   return { key, value };
+}
+
+/**
+ * Replaces the value of a `GIT_TAG` line, keeping its key and indentation.
+ *
+ * @param {string} line Line to rewrite.
+ * @param {string} value New value.
+ * @returns {string} Rewritten line.
+ */
+function replaceTag(line, value) {
+   const start = line.indexOf(TAG_KEY);
+
+   if (start === -1) {
+      return line;
+   }
+
+   const valueStart = start + TAG_KEY.length + indentation(line.slice(start + TAG_KEY.length));
+   let valueEnd = valueStart;
+
+   while (valueEnd < line.length && line[valueEnd] !== ' ' && line[valueEnd] !== '\t') {
+      valueEnd += 1;
+   }
+
+   return `${line.slice(0, valueStart)}${value}${line.slice(valueEnd)}`;
+}
+
+/**
+ * Strips the trailing slashes of a URL.
+ *
+ * @param {string} text URL to trim.
+ * @returns {string} The URL without its trailing slashes.
+ */
+function trimTrailingSlashes(text) {
+   let end = text.length;
+
+   while (end > 0 && text[end - 1] === SLASH) {
+      end -= 1;
+   }
+
+   return text.slice(0, end);
+}
+
+/**
+ * Removes the `git@host:`, `https://` or `http://` prefix of a URL.
+ *
+ * @param {string} text URL to strip.
+ * @returns {string} The URL without its transport prefix.
+ */
+function stripProtocol(text) {
+   if (startsWithIgnoreCase(text, SSH_PREFIX)) {
+      const colon = text.indexOf(COLON, SSH_PREFIX.length);
+
+      if (colon === -1) {
+         return text;
+      }
+
+      return `${text.slice(SSH_PREFIX.length, colon)}${SLASH}${text.slice(colon + 1)}`;
+   }
+
+   if (startsWithIgnoreCase(text, HTTPS_PREFIX)) {
+      return text.slice(HTTPS_PREFIX.length);
+   }
+
+   if (startsWithIgnoreCase(text, HTTP_PREFIX)) {
+      return text.slice(HTTP_PREFIX.length);
+   }
+
+   return text;
+}
+
+/**
+ * Normalises ssh/https GitHub URLs so submodules and FetchContent entries compare equal.
+ *
+ * @param {string} url Repository URL.
+ * @returns {string|null} `owner/name` key, or null when the URL is not a repository URL.
+ */
+function normalizeRepo(url) {
+   let cleaned = stripProtocol(trimTrailingSlashes(url.trim()));
+
+   if (endsWithIgnoreCase(cleaned, GIT_SUFFIX)) {
+      cleaned = cleaned.slice(0, cleaned.length - GIT_SUFFIX.length);
+   }
+
+   const segments = trimTrailingSlashes(cleaned).split(SLASH).filter(segment => segment !== '');
+
+   // `<host> / <owner> / <name...>`: the name may itself contain slashes.
+   if (segments.length < MINIMUM_URL_SEGMENTS) {
+      return null;
+   }
+
+   return `${segments[1]}/${segments.slice(2).join(SLASH)}`.toLowerCase();
 }
 
 /**
@@ -150,10 +378,10 @@ function git(directory, args) {
  * @returns {object|null} Entry that should stay current.
  */
 function applyLine(entries, current, line) {
-   const section = SECTION.exec(line);
+   const name = sectionName(line);
 
-   if (section) {
-      const created = { name: section[1], path: '', url: '' };
+   if (name !== null) {
+      const created = { name, path: '', url: '' };
       entries.push(created);
       return created;
    }
@@ -167,10 +395,10 @@ function applyLine(entries, current, line) {
  * @param {string} line Line to parse.
  */
 function applyAssignment(entry, line) {
-   const assignment = ASSIGNMENT.exec(line);
+   const pair = assignment(line);
 
-   if (entry && assignment) {
-      entry[assignment.groups.key.toLowerCase()] = assignment.groups.value.trim();
+   if (entry && pair) {
+      entry[pair.key.toLowerCase()] = pair.value;
    }
 }
 
@@ -189,29 +417,6 @@ function readSubmodules() {
    }
 
    return entries.filter(entry => entry.path !== '' && entry.url !== '');
-}
-
-/**
- * Normalises ssh/https GitHub URLs so submodules and FetchContent entries compare equal.
- *
- * @param {string} url Repository URL.
- * @returns {string|null} `owner/name` key, or null when the URL is not a repository URL.
- */
-function normalizeRepo(url) {
-   const cleaned = trimTrailingSlashes(
-      url
-         .trim()
-         .replace(SSH_URL, '$1/')
-         .replace(HTTP_URL, '')
-         .replace(GIT_SUFFIX, '')
-   );
-   const match = URL_PATH.exec(cleaned);
-
-   if (!match) {
-      return null;
-   }
-
-   return `${match.groups.owner}/${match.groups.name}`.toLowerCase();
 }
 
 /**
@@ -280,30 +485,34 @@ function detectEol(text) {
  *          New pin accumulator, or null when the line does not open a declaration.
  */
 function openPin(line, index) {
-   const declaration = DECLARATION.exec(line);
+   const name = declaredName(line.trim());
 
-   if (!declaration) {
+   if (name === null) {
       return null;
    }
 
-   return { name: declaration[1], line: index, repository: null, tagLine: null, tag: null };
+   return { name, line: index, repository: null, tagLine: null, tag: null };
 }
 
 /**
  * @param {object} pin Pin accumulator to update.
- * @param {string} line Line to parse.
+ * @param {string} rawLine Line to parse.
  * @param {number} index Zero-based line index.
  */
-function updatePin(pin, line, index) {
-   const repository = REPOSITORY_LINE.exec(line);
-   if (repository) {
-      pin.repository = repository[1];
+function updatePin(pin, rawLine, index) {
+   const line = rawLine.trim();
+   const repository = keyedValue(line, REPOSITORY_KEY);
+
+   if (repository !== null) {
+      pin.repository = firstToken(repository);
+      return;
    }
 
-   const tag = TAG_LINE.exec(line);
-   if (tag) {
+   const tag = keyedValue(line, TAG_KEY);
+
+   if (tag !== null) {
       pin.tagLine = index;
-      pin.tag = tag[1];
+      pin.tag = firstToken(tag);
    }
 }
 
@@ -325,7 +534,7 @@ function readPinFile(relativePath) {
       if (current) {
          updatePin(current, line, index);
 
-         if (line.trimEnd().endsWith(')')) {
+         if (line.trimEnd().endsWith(CLOSE_PARENTHESIS)) {
             pins.push(current);
             current = null;
          }
@@ -398,8 +607,7 @@ function applyResolvedPin(file, pin, submodule) {
       return { needsUpdate: false, unresolved: false };
    }
 
-   // `$1` keeps the `GIT_TAG ` key that the pattern matched; only the value is replaced.
-   file.lines[pin.tagLine] = file.lines[pin.tagLine].replace(TAG_REPLACEMENT, `$1${resolved.ref}`);
+   file.lines[pin.tagLine] = replaceTag(file.lines[pin.tagLine], resolved.ref);
    writeLine(`${row(submodule.path)}${pin.tag} -> ${resolved.ref} (${source})`);
    return { needsUpdate: true, unresolved: false };
 }
@@ -444,7 +652,7 @@ function synchronizeSubmodule(file, pins, submodule) {
 /**
  * @param {string} relativePath Pin file path relative to the repository root.
  * @param {object[]} entries Submodule entries.
- * @param {boolean} onlyReport Whether to report instead of writing.
+ * @param {boolean} dryRun Whether to report instead of writing.
  * @returns {{needsUpdate: boolean, unresolved: number}} Outcome.
  */
 function synchronizeFile(relativePath, entries, dryRun) {
