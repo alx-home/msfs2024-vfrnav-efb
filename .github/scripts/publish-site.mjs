@@ -45,7 +45,14 @@ const CREATE_COMMIT = `
 /** @returns {string} GraphQL endpoint, honouring the runner's API URL. */
 function graphqlEndpoint() {
   const base = process.env.GITHUB_API_URL ?? "https://api.github.com";
-  return `${base.replace(/\/+$/, "")}/graphql`;
+  let end = base.length;
+
+  // Trimmed by index: `/\/+$/` reads well but costs quadratically on a long input.
+  while (end > 0 && base.charAt(end - 1) === "/") {
+    end -= 1;
+  }
+
+  return `${base.slice(0, end)}/graphql`;
 }
 
 /**

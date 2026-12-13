@@ -14,54 +14,49 @@
  */
 
 import { UserConfig, build, createServer, searchForWorkspaceRoot } from "vite";
-import path from "path";
-import { fileURLToPath } from "url";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { lint, AppConfig, VitePlugin } from '@alx-home/build';
 import { config } from "dotenv";
 
 import legacy from '@vitejs/plugin-legacy';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+/** Port the development server listens on. */
+const DEV_SERVER_PORT = 4003;
+/** Minimum Chrome version the legacy chunks are transpiled for. */
+const LEGACY_CHROME_TARGET = "49";
 
-let dev = false;
-process.argv.forEach(function (val) {
-  if (val == "--dev") {
-    dev = true;
-  }
+/** Current module file, replacing the CommonJS globals a bundler does not provide. */
+const currentFile = fileURLToPath(import.meta.url);
+/** Directory of the current module. */
+const currentDirectory = path.dirname(currentFile);
+
+const dev = process.argv.includes("--dev");
+const watch = process.argv.includes("--watch");
+const msfsEmbedded = process.argv.includes("--embedded");
+
+config({
+  path: dev ? "../.env.development" : "../.env.production"
 });
 
-if (dev) {
-  config({
-    path: "../.env.development"
-  });
-} else {
-  config({
-    path: "../.env.production"
-  });
-}
+const { __SIA_AUTH__, __SIA_ADDR__, __SIA_AZBA_ADDR__, __SIA_AZBA_DATE_ADDR__ } = process.env;
 
-const __SIA_AUTH__ = process.env.__SIA_AUTH__;
-const __SIA_ADDR__ = process.env.__SIA_ADDR__;
-const __SIA_AZBA_ADDR__ = process.env.__SIA_AZBA_ADDR__;
-const __SIA_AZBA_DATE_ADDR__ = process.env.__SIA_AZBA_DATE_ADDR__;
+const outputDir = msfsEmbedded ? "../../build/vfrnav_efb/dist/efb/" : "../../build/vfrnav_efb/efb";
 
-let msfsEmbedded = false;
-let watch = false;
-process.argv.forEach(function (val) {
-  if (val == "--watch") {
-    watch = true;
-  } else if (val == "--embedded") {
-    msfsEmbedded = true;
-  }
-});
-
-const output_dir = msfsEmbedded ? "../../build/vfrnav_efb/dist/efb/" : "../../build/vfrnav_efb/efb";
+/**
+ * The parts of `@babel/core` this build uses, declared locally because the package ships no types
+ * and importing them would require a `@types/babel__core` dependency.
+ */
+type BabelModule = {
+  transformAsync: (code: string, options: unknown) => Promise<{ code?: string } | null>;
+};
+/** Shape of `@babel/preset-env`, whose default export is the preset itself. */
+type PresetEnvModule = { default: unknown };
 
 const getLegacyBabelTools = (() => {
   let promise: Promise<{
-    babel: typeof import("@babel/core");
+    babel: BabelModule;
     presetEnv: unknown;
   }> | undefined;
 
@@ -70,8 +65,8 @@ const getLegacyBabelTools = (() => {
     const presetEnvModuleName = "@babel/preset-env";
 
     promise ??= Promise.all([
-      import(babelModuleName),
-      import(presetEnvModuleName),
+      import(babelModuleName) as Promise<BabelModule>,
+      import(presetEnvModuleName) as Promise<PresetEnvModule>,
     ]).then(([babel, presetEnv]) => ({
       babel,
       presetEnv: presetEnv.default,
@@ -97,7 +92,7 @@ const transpileLegacyChunk = async (content: string) => {
       modules: false,
       shippedProposals: true,
       targets: {
-        chrome: "49",
+        chrome: LEGACY_CHROME_TARGET,
       },
       useBuiltIns: false,
     }]],
@@ -106,53 +101,115 @@ const transpileLegacyChunk = async (content: string) => {
   return result?.code ?? content;
 };
 
-const msfs_postprocess = (): VitePlugin => {
-  return {
-    name: "msfsPostProcess",
-    enforce: "post",
-    async generateBundle(_options, bundle): Promise<void> {
-      console.assert(msfsEmbedded);
+/**
+ * Minimal shape of the Rollup output entries this plugin rewrites, so the helpers below do not
+ * need Rollup's own types.
+ */
+type ChunkEntry = { type: "chunk"; code: string };
+type AssetEntry = { type: "asset"; source: string | Uint8Array; fileName: string };
+type BundleEntry = ChunkEntry | AssetEntry;
 
-      const promises: Promise<void>[] = [];
+/**
+ * Rewrites the asset references and the CSS colour syntax MSFS cannot parse.
+ *
+ * @param content File source.
+ * @returns Rewritten source.
+ */
+const rewriteAssets = (content: string): string => content
+  .replace(/\/assets\/([^"<>\n]+\.(?!css))/g, "coui://html_ui/efb_ui/efb_apps/msfs2024-vfrnav/efb/assets/$1")
+  .replace(/rgb\(([^ ]+) ([^ ]+) ([^ ]+) \/ ([^)]+)\)/g, "rgba($1,$2,$3,$4)");
 
-      for (const key in bundle) {
-        promises.push((async () => {
-          const elem = bundle[key];
+/**
+ * Replaces the iterator helpers Chrome 49 lacks by their `Array.from` equivalent.
+ *
+ * An identifier and an index expression are matched with a bounded repetition: an unbounded run of
+ * word characters before `.values()` makes the engine restart at every position of a long line,
+ * which costs more and more as the bundle grows.
+ *
+ * @param content Script source.
+ * @returns Rewritten script.
+ */
+const transpileIteratorHelpers = (content: string): string => content
+  .replace(/([A-Za-z_$][\w$]{0,100}(?:\.[A-Za-z_$][\w$]{0,100}|\[[^\]\n]{1,100}\]){0,100})\.values\(\)\.map\(/g, 'Array.from($1.values()).map(')
+  .replace(/([A-Za-z_$][\w$]{0,100}(?:\.[A-Za-z_$][\w$]{0,100}|\[[^\]\n]{1,100}\]){0,100})\.keys\(\)\.map\(/g, 'Array.from($1.keys()).map(')
+  .replace(/([A-Za-z_$][\w$]{0,100}(?:\.[A-Za-z_$][\w$]{0,100}|\[[^\]\n]{1,100}\]){0,100})\.entries\(\)\.find\(/g, 'Array.from($1.entries()).find(');
 
-          if ((elem.type === 'chunk' && key.endsWith('.js')) ||
-            key.endsWith('.html') ||
-            (elem.type === 'asset' && elem.fileName.endsWith('.css'))) {
-            const process = (content: string) => content
-              .replace(/\/assets\/([^"]+\.(?!css))/g, "coui://html_ui/efb_ui/efb_apps/msfs2024-vfrnav/efb/assets/$1")
-              .replace(/rgb\(([^ ]+) ([^ ]+) ([^ ]+) \/ ([^)]+)\)/g, `rgba($1,$2,$3,$4)`);
-            const transpileIteratorHelpers = (content: string) => content
-              .replace(/([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])*)\.values\(\)\.map\(/g, 'Array.from($1.values()).map(')
-              .replace(/([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])*)\.keys\(\)\.map\(/g, 'Array.from($1.keys()).map(')
-              .replace(/([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])*)\.entries\(\)\.find\(/g, 'Array.from($1.entries()).find(');
-
-            if (elem.type === 'chunk' && key.endsWith('.js')) {
-              let code = transpileIteratorHelpers(process(elem.code));
-
-              if (!key.includes('polyfills-legacy')) {
-                code = '(function () {\nif (typeof System === "undefined") {\n   return;\n}\nvar __msfsGlobal = typeof self !== "undefined" ? self : (typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : {}));\nif (typeof global === "undefined") {\n   __msfsGlobal.global = __msfsGlobal;\n}\n' + code + '\n})();';
-              }
-
-              if (key.includes('-legacy')) {
-                code = await transpileLegacyChunk(code);
-              }
-
-              elem.code = code;
-            } else if (elem.type === 'asset') {
-              elem.source = process(elem.source as string);
-            }
-          }
-        })());
-      }
-
-      await Promise.all(promises);
-    }
-  }
+/** Wrapper installed around scripts that may run without the SystemJS runtime. */
+const SYSTEM_GUARD_HEAD = `(function () {
+if (typeof System === "undefined") {
+   return;
 }
+var __msfsGlobal = typeof self !== "undefined" ? self : (typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : {}));
+if (typeof global === "undefined") {
+   __msfsGlobal.global = __msfsGlobal;
+}
+`;
+/** Closes the wrapper opened by {@link SYSTEM_GUARD_HEAD}. */
+const SYSTEM_GUARD_TAIL = `
+})();`;
+
+/**
+ * Applies every script transform the embedded EFB needs.
+ *
+ * @param key Entry file name in the bundle.
+ * @param code Script source.
+ * @returns Transformed script.
+ */
+const transformScript = async (key: string, code: string): Promise<string> => {
+  let result = transpileIteratorHelpers(rewriteAssets(code));
+
+  if (!key.includes("polyfills-legacy")) {
+    result = `${SYSTEM_GUARD_HEAD}${result}${SYSTEM_GUARD_TAIL}`;
+  }
+
+  if (key.includes("-legacy")) {
+    result = await transpileLegacyChunk(result);
+  }
+
+  return result;
+};
+
+/**
+ * @param key Entry file name in the bundle.
+ * @param entry Rollup output entry.
+ * @returns Whether this plugin rewrites the entry.
+ */
+const isRewrittenEntry = (key: string, entry: BundleEntry): boolean =>
+  entry.type === "asset" ? key.endsWith(".html") || entry.fileName.endsWith(".css") : key.endsWith(".js");
+
+/**
+ * Rewrites one output entry in place.
+ *
+ * @param key Entry file name in the bundle.
+ * @param entry Rollup output entry.
+ */
+const processBundleEntry = async (key: string, entry: BundleEntry): Promise<void> => {
+  if (!isRewrittenEntry(key, entry)) {
+    return;
+  }
+
+  if (entry.type === "chunk") {
+    entry.code = await transformScript(key, entry.code);
+    return;
+  }
+
+  entry.source = rewriteAssets(entry.source as string);
+};
+
+const msfsPostprocess = (): VitePlugin => ({
+  name: "msfsPostProcess",
+  enforce: "post",
+  async generateBundle(_options, bundle): Promise<void> {
+    console.assert(msfsEmbedded);
+
+    const promises: Promise<void>[] = [];
+    for (const key of Object.keys(bundle)) {
+      promises.push(processBundleEntry(key, bundle[key]));
+    }
+
+    await Promise.all(promises);
+  }
+});
 
 const GetConfig = (): UserConfig => ({
   ...AppConfig({
@@ -167,59 +224,60 @@ const GetConfig = (): UserConfig => ({
     },
     rollup_options: {
       output: {
-        manualChunks: (_id: string) => {
-          // Let Vite handle chunk splitting automatically based on dynamic imports
-          // The lazy() components will naturally create separate chunks
-          return undefined;
-        },
+        // Let Vite handle chunk splitting automatically based on dynamic imports: the lazy()
+        // components naturally create separate chunks.
+        manualChunks: () => undefined,
       }
     },
     plugins: [
       ...(msfsEmbedded ?
         [
           legacy({
-            targets: ['chrome >= 49'],
+            targets: [`chrome >= ${LEGACY_CHROME_TARGET}`],
             renderModernChunks: false,
           }),
-          msfs_postprocess(),
+          msfsPostprocess(),
         ]
         : []
       ),
     ] as VitePlugin[],
-    output_dir: output_dir,
-  }), ...{
-    root: "."
-  },
+    output_dir: outputDir,
+  }),
+  root: ".",
 } as UserConfig);
 
-const buildProject = async () => {
+const buildProject = async (): Promise<void> => {
   if (watch) {
-    await createServer({
+    const server = await createServer({
       ...GetConfig(),
       server: {
-        port: 4003,
+        port: DEV_SERVER_PORT,
         host: 'localhost',
         fs: {
           allow: [
-            searchForWorkspaceRoot(__dirname),
-            path.resolve(__dirname, "../../build/_deps/ts_utils-build/dist/fonts")
+            searchForWorkspaceRoot(currentDirectory),
+            path.resolve(currentDirectory, "../../build/_deps/ts_utils-build/dist/fonts")
           ]
         }
       }
-    }).then((server) => server.listen(4003));
-  } else {
-    await build(GetConfig());
+    });
+    await server.listen(DEV_SERVER_PORT);
+    return;
   }
-}
+
+  await build(GetConfig());
+};
 
 if (msfsEmbedded) {
-  console.log("Building Embedded EFB App...")
+  console.info("Building Embedded EFB App...");
 } else {
-  console.log("Building EFB App...")
+  console.info("Building EFB App...");
 }
+
 try {
-  await lint(".")
+  await lint(".");
 } catch (error) {
-  console.warn("Lint failed, continuing build:", error);
+  console.info("Lint failed, continuing build:", error);
 }
-await buildProject()
+
+await buildProject();

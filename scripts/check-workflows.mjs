@@ -50,24 +50,32 @@ const CHECKOUT_LOOKAHEAD = 12;
 
 const WORKFLOW_FILE = /\.ya?ml$/i;
 const ACTION_PIN = /^[0-9a-f]{40}$/i;
-const ACTION_USE = /^\s*-?\s*uses:\s*(\S+)/;
-const CHECKOUT_USE = /^\s*-?\s*uses:\s*actions\/checkout@/;
-const PERSIST_CREDENTIALS_DISABLED = /persist-credentials:\s*false/;
+/*
+ * Parsing patterns.
+ *
+ * A YAML line is short and trusted, but these run on every line of every workflow, and a pattern
+ * with two quantifiers racing over the same characters costs more and more as the line grows.
+ * Runs are therefore matched with a negated class (`[ \t]` instead of `\s`, which a line can only
+ * hold spaces and tabs of) so a character can be consumed by one alternative only.
+ */
+const ACTION_USE = /^[ \t]*(?:-[ \t]*)?uses:[ \t]*(\S+)/;
+const CHECKOUT_USE = /^[ \t]*(?:-[ \t]*)?uses:[ \t]*actions\/checkout@/;
+const PERSIST_CREDENTIALS_DISABLED = /persist-credentials:[ \t]*false/;
 const ALLOW_PERSIST_MARKER = /ci:allow-persist-credentials/;
 const SECRET_REFERENCE = /secrets\.\w+/;
 const FORBIDDEN_TRIGGER = /pull_request_target|\bworkflow_run\b/;
-const COMMENT_LINE = /^\s*#/;
+const COMMENT_LINE = /^[ \t]*#/;
 const ON_BLOCK = /^on:[ \t]*$/;
 const ON_INLINE = /^on:[ \t]*\[([^\]]*)\]/;
-const PULL_REQUEST_TRIGGER = /^\s*pull_request\s*:/;
+const PULL_REQUEST_TRIGGER = /^[ \t]*pull_request[ \t]*:/;
 const PULL_REQUEST_NAME = 'pull_request';
-const IF_LINE = /^\s*if:\s*(.*)$/;
+const IF_LINE = /^[ \t]*if:[ \t]*(.*)$/;
 const FOLDED_SCALAR = /^[>|][-+]?$/;
-const STATEMENT_END = /:\s*$/;
-const FORK_GUARD = /fork\s*==\s*false/;
-const REPOSITORY_GUARD = /github\.repository\s*==/;
-const TOP_LEVEL_PERMISSIONS = /^permissions:\s*$/m;
-const JOB_HEADER = /^ {2}[A-Za-z0-9_-]+:\s*$/;
+const STATEMENT_END = /:[ \t]*$/;
+const FORK_GUARD = /fork[ \t]*==[ \t]*false/;
+const REPOSITORY_GUARD = /github\.repository[ \t]*==/;
+const TOP_LEVEL_PERMISSIONS = /^permissions:[ \t]*$/m;
+const JOB_HEADER = /^ {2}[A-Za-z0-9_-]+:[ \t]*$/;
 const STEP_HEADER = /^ {6}- /;
 
 /**

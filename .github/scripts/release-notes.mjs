@@ -27,10 +27,21 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const AREA = /^###\s+(?<area>.+?)\s*###$/;
-const SECTION = /^\*\*\*(?<section>.+?)\*\*\*$/;
-const ENGLISH = /^\s*-\s+(?<text>\S.*)$/;
-const FRENCH = /^\s{2,}(?<text>[^-\s].*)$/;
+/*
+ * Parsing patterns.
+ *
+ * The lines of a release entry are short, but they come from a file a pull request can edit, so
+ * each pattern is written so the engine cannot backtrack between two quantifiers: runs are
+ * matched with a negated class and a repetition is never followed by something it can also
+ * consume. The area and section delimiters are therefore found with `[^\n]*` closed by a single
+ * non-space character, rather than with a lazy `.+?` followed by `\s*`.
+ */
+const AREA = /^###[ \t]+(?<area>[^\n]*[^ \t\n])[ \t]*###$/;
+// The status line of an entry has no space after its delimiter (`***🐞 Fixes:***`), while an area
+// does (`### ALL ###`): the section delimiter therefore accepts none.
+const SECTION = /^\*\*\*[ \t]*(?<section>[^\n]*[^ \t\n])[ \t]*\*\*\*$/;
+const ENGLISH = /^[ \t]*-[ \t]+(?<text>[^ \t\n][^\n]*)$/;
+const FRENCH = /^ {2,}(?<text>[^-\s][^\n]*)$/;
 
 /** Convert the flat note lines of a release entry into areas and sections. */
 export function parseNotes(notes) {
