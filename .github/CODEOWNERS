@@ -1,0 +1,8 @@
+# Files that decide what CI runs, with which secrets and which permissions.
+#
+# Protect this repository's master branch with a rule that requires review from code owners:
+# otherwise a merged pull request could rewrite the workflows and run arbitrary code with the
+# repository secrets.
+/.github/                  @alx-home
+/scripts/                  @alx-home
+/cmake/dependencies.cmake  @alx-home
