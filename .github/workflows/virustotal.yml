@@ -1,5 +1,11 @@
 name: Update VirusTotal reports
 
+# Runs on a schedule, on pushes to the github-pages branch, or manually.
+#
+# Security: never add pull_request / pull_request_target here. This job holds app credentials
+# (VT_APP_ID / VT_APP_PRIVATE_KEY), a VirusTotal API key and the right to write to github-pages, so
+# it must only run on refs that require write access to the repository.
+
 on:
   workflow_dispatch:
   schedule:
@@ -9,9 +15,12 @@ on:
     paths:
       - .github/workflows/virustotal.yml
       - .github/scripts/update-virustotal.mjs
-      - .github/scripts/virustotal.test.mjs
+      - .github/scripts/virustotal.adapter.mjs
+      - tests/CMakeLists.txt
+      - tests/JsIntegration.cpp
       - releases.json
 
+# The ambient token stays read-only; privilege comes from the updater App token below.
 permissions:
   contents: read
 
@@ -21,31 +30,45 @@ concurrency:
 
 jobs:
   update:
+    # Secrets live on the canonical repository only.
+    if: github.repository == 'alx-home/msfs2024-vfrnav-efb'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Create updater App token
         id: app-token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
           app-id: ${{ secrets.VT_APP_ID }}
           private-key: ${{ secrets.VT_APP_PRIVATE_KEY }}
           permission-contents: write
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: github-pages
+          # Explicit, narrowly scoped token; commits are made through the API below, so git never
+          # needs to keep credentials.
           token: ${{ steps.app-token.outputs.token }}
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       - name: Test updater
-        run: node --test .github/scripts/virustotal.test.mjs
+        # The standalone test file this step used to run no longer exists: the updater is covered
+        # by the integration harness the publish step copies next to it (`tests/CMakeLists.txt`
+        # and `tests/JsIntegration.cpp`). Built outside the checkout so the workspace stays clean
+        # for the commit below, and filtered to `[virustotal]` so no simulator-only scenario is
+        # discovered on a runner without them.
+        run: |
+          cmake -S tests -B "${RUNNER_TEMP}/virustotal-tests" -DCMAKE_BUILD_TYPE=Release \
+            -DVFRNAV_JS_TEST_SPEC='[virustotal]'
+          cmake --build "${RUNNER_TEMP}/virustotal-tests" --parallel
+          ctest --test-dir "${RUNNER_TEMP}/virustotal-tests" --output-on-failure --no-tests=error
       - name: Fetch current VirusTotal analyses
         env:
           VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: node .github/scripts/update-virustotal.mjs releases.json virustotal.json
       - name: Persist refreshed reports
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |

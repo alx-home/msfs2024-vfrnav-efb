@@ -57,6 +57,8 @@ concurrency:
 jobs:
    build:
       name: Build and sign
+      # Secrets (SDK_REPO_TOKEN, SIGNPATH_*, NPM_TOKEN) exist on the canonical repository only.
+      if: github.repository == 'alx-home/msfs2024-vfrnav-efb'
       runs-on: windows-latest
       timeout-minutes: 180
 
@@ -493,7 +495,7 @@ jobs:
 
    publish:
       name: Publish release
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && github.repository == 'alx-home/msfs2024-vfrnav-efb'
       needs: build
       runs-on: windows-latest
       permissions:
@@ -515,6 +517,10 @@ jobs:
          - name: Generate release notes
            id: release-notes
            shell: pwsh
+           env:
+              # Tag names are repository-controlled strings; pass them through the environment so
+              # they can never be spliced into the PowerShell source.
+              TAG_NAME: ${{ github.ref_name }}
            run: |
               $ErrorActionPreference = "Stop"
               node --test .github/scripts/release-notes.test.mjs
@@ -524,7 +530,7 @@ jobs:
                  vfrnav_efb/EFB/release_notes.json `
                  vfrnav_efb/EFB/brief.md `
                  release-body.md `
-                 "${{ github.ref_name }}"
+                 "$env:TAG_NAME"
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
               # Write UTF-8 without BOM so the release title keeps its punctuation.
