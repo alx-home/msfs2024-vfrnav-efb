@@ -43,17 +43,42 @@ const COLUMN_WIDTH = 28;
 const EXIT_FAILURE = 1;
 const BLOCK_JOIN = '\n';
 
-const DECLARATION = /FetchContent_Declare\s*\(\s*(\S*)/;
-const SECTION = /^\[submodule\s+"(.+)"\]$/;
-const ASSIGNMENT = /^(?<key>\w+)\s*=\s*(?<value>.+)$/;
-const REPOSITORY_LINE = /GIT_REPOSITORY\s+(\S+)/;
-const TAG_LINE = /GIT_TAG\s+(\S+)/;
-const TAG_REPLACEMENT = /(GIT_TAG\s+)\S+/;
+/*
+ * Parsing patterns.
+ *
+ * Every one of them is written so the engine cannot backtrack: runs are matched with a negated
+ * character class (`[^"]`, `[^\n]`, `[ \t]`) and never with `.` or `\s` repeated next to another
+ * quantifier. A line of a `.gitmodules` file or of a CMake file is short, but the same file is
+ * parsed from a pull request, so a pattern whose cost could grow faster than the input is a way
+ * to make the job hang. `trimTrailingSlashes` below avoids the one case a regex cannot express
+ * without `\/+$`.
+ */
+const DECLARATION = /FetchContent_Declare\b[^(\n]*\([ \t]*(\S*)/;
+const SECTION = /^\[submodule[ \t]+"([^"]+)"\]$/;
+const ASSIGNMENT = /^(?<key>\w+)[ \t]*=[ \t]*(?<value>[^\n]+)$/;
+const REPOSITORY_LINE = /GIT_REPOSITORY[ \t]+(\S+)/;
+const TAG_LINE = /GIT_TAG[ \t]+(\S+)/;
+const TAG_REPLACEMENT = /(GIT_TAG[ \t]+)\S+/;
 const SSH_URL = /^git@([^:]+):/i;
 const HTTP_URL = /^https?:\/\//i;
 const GIT_SUFFIX = /\.git$/i;
-const TRAILING_SLASHES = /\/+$/;
-const URL_PATH = /^[^/]+\/(?<owner>[^/]+)\/(?<name>.+)$/;
+const URL_PATH = /^[^/]+\/(?<owner>[^/]+)\/(?<name>[^\n]+)$/;
+
+/**
+ * Strip the trailing slashes of a URL.
+ *
+ * @param {string} text URL to trim.
+ * @returns {string} The URL without its trailing slashes.
+ */
+function trimTrailingSlashes(text) {
+   let end = text.length;
+
+   while (end > 0 && text[end - 1] === '/') {
+      end -= 1;
+   }
+
+   return text.slice(0, end);
+}
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -173,12 +198,13 @@ function readSubmodules() {
  * @returns {string|null} `owner/name` key, or null when the URL is not a repository URL.
  */
 function normalizeRepo(url) {
-   const cleaned = url
-      .trim()
-      .replace(SSH_URL, '$1/')
-      .replace(HTTP_URL, '')
-      .replace(GIT_SUFFIX, '')
-      .replace(TRAILING_SLASHES, '');
+   const cleaned = trimTrailingSlashes(
+      url
+         .trim()
+         .replace(SSH_URL, '$1/')
+         .replace(HTTP_URL, '')
+         .replace(GIT_SUFFIX, '')
+   );
    const match = URL_PATH.exec(cleaned);
 
    if (!match) {
