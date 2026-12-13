@@ -1,0 +1,90 @@
+name: Publish help site
+
+# Rebuilds the GitHub Pages app on master and commits the result to github-pages, which GitHub
+# Pages then publishes automatically (Settings > Pages > Build and deployment > Deploy from a
+# branch, branch github-pages, folder /).
+#
+# Security: this job holds the App credentials allowed to write to github-pages, so it must only run
+# on refs that require write access to the repository. Do not add pull_request /
+# pull_request_target / workflow_run triggers here.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/github-app-pages.yml
+      - .github/scripts/publish-site.mjs
+      - .github/scripts/publish-site.test.mjs
+      - github_app/**
+      - package.json
+      - submodules/ts-utils
+      - submodules/ts-utils/**
+  workflow_dispatch:
+
+# The ambient token stays read-only; privilege comes from the App token below.
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-help-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Secrets live on the canonical repository only.
+    if: github.repository == 'alx-home/msfs2024-vfrnav-efb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Create pages App token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.VT_APP_ID }}
+          private-key: ${{ secrets.VT_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - name: Check out the build tooling submodule over HTTPS
+        run: |
+          # CI has no SSH key and .gitmodules uses git@github.com: URLs.
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule sync submodules/ts-utils
+          git submodule update --init --recursive submodules/ts-utils
+      - name: Check out github-pages
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: github-pages
+          path: pages
+          # Reading the branch and its history is all git needs: the commit below goes through the
+          # API so GitHub signs it.
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Test the publisher
+        run: node --test .github/scripts/publish-site.test.mjs
+      - name: Install build dependencies
+        run: |
+          # No lockfiles are committed, so every directory installs from scratch. The repository
+          # root supplies the Node types used by the build scripts, submodules/ts-utils supplies
+          # the shared build template and its Vite/PostCSS tooling. @vitejs/plugin-react 6 pulls
+          # @babel/core 8 while @rollup/plugin-babel 7 needs @babel/core 7, so the peer conflict
+          # needs the flag.
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm install --no-audit --no-fund --legacy-peer-deps --prefix submodules/ts-utils
+          npm install --no-audit --no-fund --legacy-peer-deps --prefix github_app/app
+      - name: Build help site
+        run: npm --prefix github_app/app run build
+      - name: Publish into the pages checkout
+        run: npm --prefix github_app/app run publish -- "$GITHUB_WORKSPACE/pages"
+      - name: Commit the published site
+        env:
+          # App token: commits made with GITHUB_TOKEN would not trigger the Pages build.
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: node .github/scripts/publish-site.mjs pages

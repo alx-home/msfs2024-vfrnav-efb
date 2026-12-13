@@ -1,33 +1,95 @@
 import { cpSync, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Standalone VirusTotal updater copied to the published branch, next to its workflow. */
+const UPDATER_SCRIPTS = ["update-virustotal.mjs", "virustotal.adapter.mjs"];
+/** Portable test harness copied to the published branch for the updater workflow. */
+const TEST_FILES = ["CMakeLists.txt", "JsIntegration.cpp"];
+/** Report refreshed on the published branch by the scheduled updater. */
+const VIRUSTOTAL_REPORT = "virustotal.json";
+
 const appRoot = fileURLToPath(new URL("../", import.meta.url));
-if (!process.argv[2]) throw new Error("Specify the GitHub Pages checkout: npm run publish -- <pages-repository>");
-const siteRoot = resolve(process.argv[2]);
-const buildRoot = resolve(appRoot, "../../build/github_app/dist");
-const publishedAssets = resolve(siteRoot, "assets");
+const repositoryRoot = resolve(appRoot, "../..");
+const buildRoot = resolve(repositoryRoot, "build/github_app/dist");
+const siteRoot = resolve(pagesCheckout());
 
-mkdirSync(resolve(siteRoot, "help"), { recursive: true });
-copyFileSync(resolve(buildRoot, "index.html"), resolve(siteRoot, "index.html"));
-rmSync(publishedAssets, { recursive: true, force: true });
-cpSync(resolve(buildRoot, "assets"), publishedAssets, { recursive: true });
-copyFileSync(resolve(buildRoot, "releases.json"), resolve(siteRoot, "releases.json"));
-// Scheduled reports belong to the published site; a rebuild must not reset them.
-if (!existsSync(resolve(siteRoot, "virustotal.json"))) {
-  copyFileSync(resolve(buildRoot, "virustotal.json"), resolve(siteRoot, "virustotal.json"));
-}
-copyFileSync(resolve(buildRoot, "help/index.html"), resolve(siteRoot, "help/index.html"));
-rmSync(resolve(siteRoot, "help/assets"), { recursive: true, force: true });
+/** Path inside this app. */
+const app = (...segments) => resolve(appRoot, ...segments);
+/** Path inside the build output. */
+const build = (...segments) => resolve(buildRoot, ...segments);
+/** Path inside the Pages checkout being published. */
+const site = (...segments) => resolve(siteRoot, ...segments);
+/** Path inside the add-on repository. */
+const repository = (...segments) => resolve(repositoryRoot, ...segments);
 
-mkdirSync(resolve(siteRoot, ".github/workflows"), { recursive: true });
-mkdirSync(resolve(siteRoot, ".github/scripts"), { recursive: true });
-mkdirSync(resolve(siteRoot, "tests"), { recursive: true });
-copyFileSync(resolve(appRoot, "../../.github/workflows/virustotal.yml"), resolve(siteRoot, ".github/workflows/virustotal.yml"));
-for (const script of ["update-virustotal.mjs", "virustotal.adapter.mjs"]) {
-  copyFileSync(resolve(appRoot, "scripts", script), resolve(siteRoot, ".github/scripts", script));
+publishWebsite();
+publishUpdater();
+
+/** @returns {string} Pages checkout passed on the command line. */
+function pagesCheckout() {
+  const argument = process.argv[2];
+  if (!argument) {
+    throw new Error("Specify the GitHub Pages checkout: npm run publish -- <pages-repository>");
+  }
+
+  return argument;
 }
-rmSync(resolve(siteRoot, ".github/scripts/virustotal.test.mjs"), { force: true });
-for (const source of ["CMakeLists.txt", "JsIntegration.cpp"]) {
-  copyFileSync(resolve(appRoot, "../../tests", source), resolve(siteRoot, "tests", source));
+
+/** Create a directory and every missing parent. */
+function ensureDirectory(path) {
+  mkdirSync(path, { recursive: true });
+}
+
+/** Remove a file or directory tree when it exists. */
+function remove(path) {
+  rmSync(path, { recursive: true, force: true });
+}
+
+/** Copy one file, creating its destination directory. */
+function copyFile(source, destination) {
+  ensureDirectory(dirname(destination));
+  copyFileSync(source, destination);
+}
+
+/** Replace a published directory with the freshly built one. */
+function replaceDirectory(source, destination) {
+  remove(destination);
+  cpSync(source, destination, { recursive: true });
+}
+
+/** Copy the site itself: the page, its hashed assets and the legacy help redirect. */
+function publishWebsite() {
+  copyFile(build("index.html"), site("index.html"));
+  copyFile(build("releases.json"), site("releases.json"));
+
+  // Hashed filenames change on every build, so the previous asset tree must not survive.
+  replaceDirectory(build("assets"), site("assets"));
+
+  // Scheduled reports belong to the published site; a rebuild must not reset them.
+  if (!existsSync(site(VIRUSTOTAL_REPORT))) {
+    copyFile(build(VIRUSTOTAL_REPORT), site(VIRUSTOTAL_REPORT));
+  }
+
+  // The legacy help page keeps its topic hashes and has no assets of its own.
+  copyFile(build("help/index.html"), site("help/index.html"));
+  remove(site("help/assets"));
+}
+
+/** Copy the scheduled VirusTotal updater and its tests to the published branch. */
+function publishUpdater() {
+  copyFile(
+    repository(".github/workflows/virustotal.yml"),
+    site(".github/workflows/virustotal.yml")
+  );
+
+  for (const script of UPDATER_SCRIPTS) {
+    copyFile(app("scripts", script), site(".github/scripts", script));
+  }
+  // Earlier versions of this script copied their own test; it must not stay behind.
+  remove(site(".github/scripts/virustotal.test.mjs"));
+
+  for (const source of TEST_FILES) {
+    copyFile(repository("tests", source), site("tests", source));
+  }
 }
