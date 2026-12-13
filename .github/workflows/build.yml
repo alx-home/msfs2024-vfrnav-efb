@@ -1,19 +1,35 @@
 name: Build
 
+# Push to master only.
+#
+# Security: this job consumes SONAR_* secrets, so it must never be reachable from an untrusted ref.
+# Do not add pull_request / pull_request_target / workflow_run triggers here: a fork PR runs the
+# workflow file from the PR itself, and pull_request_target/workflow_run run it with repository
+# secrets. Fork pull requests are validated by dedicated, secret-free workflows instead.
+
 on:
    push:
       branches:
          - master
 
+# Least privilege: the scan only needs to read the repository. Without this block the ambient
+# GITHUB_TOKEN inherits the repository default, which may be read/write.
+permissions:
+   contents: read
+
 jobs:
    build:
       name: Build and analyze
+      # Secrets only exist on the canonical repository; skip mirrored forks instead of failing.
+      if: github.repository == 'alx-home/msfs2024-vfrnav-efb'
       runs-on: ubuntu-latest
+      timeout-minutes: 15
 
       steps:
-         - uses: actions/checkout@v4
+         - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
            with:
               fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
+              persist-credentials: false # never leave the token in .git/config
 
          - name: Decode certificate
            run: |
@@ -22,7 +38,7 @@ jobs:
               SONAR_CERT: ${{ secrets.SONAR_CERT }}
 
          - name: SonarQube Scan
-           uses: SonarSource/sonarqube-scan-action@v6
+           uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
            env:
               SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
               SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
