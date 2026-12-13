@@ -2,7 +2,7 @@
 [<img src="https://img.shields.io/liberapay/goal/alex-home.svg?logo=liberapay">](https://liberapay.com/alex-home/donate) \
 [<img src="https://github.com/user-attachments/assets/2e494c0c-6085-4e2f-a728-77a1d3bafc71">](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UFLZE3KQB78Z4) \
 [![Build](https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml)
-[![Quality Gate Status](https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=alert_status&token=sqb_5951198d7fb73ef737343ef9fd87c2a30096a3a6)](https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83) \
+[![Quality Gate Status](https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=alert_status)](https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83) \
 <a href="https://discord.gg/BAJpKMEJk" title="Join the chat at Discord"><img src="https://assets-global.website-files.com/6257adef93867e50d84d30e2/636e0b5061df29d55a92d945_full_logo_blurple_RGB.svg" alt="Discord" height="20" /></a>
 
 # <p align="center">VFR tools for Flight Simulator 2024 EFB / Outils de VFR pour Microsoft Flight Simulator 2024</p>
