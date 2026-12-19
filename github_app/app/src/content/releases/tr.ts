@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Kaydırma çubuğu davranışı iyileştirildi.",
   siaV3: "SIA harita entegrasyonu v3 API'sini destekliyor. (#321)",
   desktopFontSize: "Masaüstü modunda yazı tipi boyutları düzeltildi.",
-  movable2dPanel: "2D yeniden boyutlandırma ayarı etkinleştirildiğinde EFB paneli taşınabilir. (#317)"
+  movable2dPanel: "2D yeniden boyutlandırma ayarı etkinleştirildiğinde EFB paneli taşınabilir. (#317)",
+  settingsSync: "Ayarlar artık yerleşik EFB, web EFB ve masaüstü uygulaması arasında paylaşılıyor: her ayar cihazlar arasında veya yalnızca aynı cihazın pencereleri arasında taşınabilir. (#75)",
+  perSettingSharing: "Her ayarın bir paylaşım düğmesi var, paylaşım seçimleri sıfırlanabilir ve tüm ayarlar başlıktan varsayılan değerine döndürülebilir. (#75)",
+  settingsSearch: "Ayarlar sayfasına arama kutusu ve sabit bölüm başlıkları eklendi. (#75)",
+  chartsAsSettings: "Yakıt tüketimi ve pusula sapması eğrileri artık birer ayar: ön ayarları ve kullanılan eğri paylaşılıyor, seçilen ön ayar başlangıçta geri yükleniyor. (#334)",
+  storageNamespace: "Ayarlar kendi ad alanında saklanıyor ve önceki anahtarlardan taşınıyor, böylece diğer eklentilerle çakışmıyor. (#75)",
+  syncConvergence: "Paylaşım kapalıyken aynı ayar iki istemcide düzenlendiğinde ayarların eşitlenmemesi düzeltildi. (#75)",
+  syncBandwidth: "Eşitleme yalnızca son eşitlemeden bu yana değişenleri aktarır. (#75)",
+  donationLinks: "Bağış sayfası bağlantıları düzeltildi.",
+  navlogCruiseSpeed: "Navigasyon günlüğü artık uçağın varsayılan seyir hızını izliyor.",
+  navlogFixes: "Hız veya eğri eksik olduğunda navigasyon günlüğünde ve haritada görünen geçersiz değerler (NaN) düzeltildi; silinen seyir hızı varsayılanı kullanır ve sapma eğrisi ölçülen yönlerin dışında da kullanılır."
 } satisfies ChangeTranslations;

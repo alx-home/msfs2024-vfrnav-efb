@@ -112,7 +112,7 @@ struct Paths {
 class Fleet {
 public:
    /** @brief Awaitable hop moving the current coroutine onto a pool worker thread. */
-   using Dispatch = std::function<WPromise<void>()>;
+   using Dispatch = std::function<Promise<void>()>;
 
    /** @brief Locate Community and VFS projection using FindMSFS and simulator configuration.
     *
@@ -132,7 +132,7 @@ public:
     *
     * @return Awaitable fleet report. */
    template <std::size_t SIZE>
-   static WPromise<Report> Manage(
+   static Promise<Report> Manage(
      promise::Pool<SIZE> const&      pool,
      Paths const&                    paths,
      std::string const&              mode,
@@ -140,7 +140,13 @@ public:
      std::vector<std::string> const& selection = {}
    ) {
       return Manage(
-        Dispatch{[&pool]() { return pool.Dispatch(); }}, paths, mode, action, selection
+        Dispatch{[&pool]() {
+           return pool.Dispatch();
+        }},
+        paths,
+        mode,
+        action,
+        selection
       );
    }
 
@@ -156,13 +162,20 @@ public:
     *
     * @return Awaitable serialized fleet report. */
    template <std::size_t SIZE>
-   static WPromise<std::string> Manage(
+   static Promise<std::string> Manage(
      promise::Pool<SIZE> const& pool,
      std::string const&         mode,
      std::string const&         action,
      std::string const&         selectionJson = "[]"
    ) {
-      return Manage(Dispatch{[&pool]() { return pool.Dispatch(); }}, mode, action, selectionJson);
+      return Manage(
+        Dispatch{[&pool]() {
+           return pool.Dispatch();
+        }},
+        mode,
+        action,
+        selectionJson
+      );
    }
 
    /** @brief Scan, install, inventory, or remove verified aircraft packages, dispatching each
@@ -175,7 +188,7 @@ public:
     * @param selection Aircraft IDs selected for the operation.
     *
     * @return Awaitable fleet report. */
-   static WPromise<Report> Manage(
+   static Promise<Report> Manage(
      Dispatch                        dispatch,
      Paths const&                    paths,
      std::string const&              mode,
@@ -191,7 +204,7 @@ public:
     * @param selectionJson JSON array of selected aircraft IDs.
     *
     * @return Awaitable serialized fleet report. */
-   static WPromise<std::string> Manage(
+   static Promise<std::string> Manage(
      Dispatch           dispatch,
      std::string const& mode,
      std::string const& action,

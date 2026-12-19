@@ -96,11 +96,6 @@ export class RecordManager {
       };
    }
 
-   private async GetLastSavedBlobID() {
-      const result = await this.wasm_comm.callWasm("VFRNAV_GET_LAST_SAVED_BLOB_ID", "")
-      return result ? parseInt(result) : 0;
-   }
-
    private async StoreLastSavedBlobID(id: number) {
       await this.wasm_comm.callWasm("VFRNAV_STORE_LAST_SAVED_BLOB_ID", id.toString())
    }

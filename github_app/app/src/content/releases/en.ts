@@ -173,5 +173,15 @@ export default {
   scrollbarBehavior: "Scrollbar behavior has been improved.",
   siaV3: "SIA chart integration supports the v3 API. (#321)",
   desktopFontSize: "Font sizes have been corrected in desktop mode.",
-  movable2dPanel: "The EFB panel can be moved when the 2D resizing adjustment is enabled. (#317)"
+  movable2dPanel: "The EFB panel can be moved when the 2D resizing adjustment is enabled. (#317)",
+  settingsSync: "Settings are now shared between the in-sim EFB, the web EFB and the desktop app: each setting can travel between your devices or only between the windows of the same device. (#75)",
+  perSettingSharing: "Every setting has a sharing toggle, the sharing choices can be reset, and every setting can be reset to its default value from the settings header. (#75)",
+  settingsSearch: "The settings page has a search box and pinned section titles. (#75)",
+  chartsAsSettings: "Fuel consumption and compass deviation charts are now settings: their presets and the chart in use are shared, and the selected preset is restored on start-up. (#334)",
+  storageNamespace: "Settings are stored under their own namespace and migrated from the previous keys, so they no longer collide with other add-ons. (#75)",
+  syncConvergence: "Fixed settings not converging when the same setting was edited on two clients while its sharing was off. (#75)",
+  syncBandwidth: "The settings synchronisation only transfers what changed since the last sync. (#75)",
+  donationLinks: "Fixed the donation page links.",
+  navlogCruiseSpeed: "The navigation log follows the default cruise speed of the aircraft.",
+  navlogFixes: "Fixed invalid values (NaN) in the navigation log and on the map when the speed or a chart was missing; a cleared cruise speed now uses the default, and a deviation chart is used outside the headings it was measured on."
 };

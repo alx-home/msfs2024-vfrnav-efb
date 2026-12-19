@@ -56,7 +56,9 @@ struct Waypoint {
      std::vector<Coords<N>> const&                       points,
      double                                              distance,
      std::function<VALUE(Coords<N> const&, std::size_t)> transform =
-       [](Coords<N> const& c, std::size_t) constexpr { return VALUE{c}; }
+       [](Coords<N> const& c, std::size_t) constexpr {
+          return VALUE{c};
+       }
    );
 
    SIMCONNECT_DATA_WAYPOINT Raw() const { return static_cast<SIMCONNECT_DATA_WAYPOINT>(*this); }

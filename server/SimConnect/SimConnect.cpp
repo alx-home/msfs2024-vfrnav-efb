@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -98,7 +98,9 @@ SimConnect::SimConnect(Main& main)
 
       ScopeExit _{[this]() {
          std::cout << "SimConnect: Main loop ended" << std::endl;
-         auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Done(); });
+         auto const _ = MessageQueue::Dispatch([this]() {
+            connection_promise_.Done();
+         });
       }};
 
       while (!stoken.stop_requested()) {
@@ -121,11 +123,13 @@ SimConnect::SimConnect(Main& main)
          // Wait 1 second before retrying
          std::mutex       mutex{};
          std::unique_lock lock{mutex};
-         std::condition_variable_any{}.wait_for(lock, stoken, 1s, []() { return false; });
+         std::condition_variable_any{}.wait_for(lock, stoken, 1s, []() {
+            return false;
+         });
       }
    }} {}
 
-SimConnect::~SimConnect() { Stop(); }
+SimConnect::~SimConnect() noexcept { Stop(); }
 
 void
 SimConnect::Stop() {
@@ -224,7 +228,7 @@ SimConnect::FindRejectForSendId(DWORD send_id) const {
    return reject->second;
 }
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateSimulatedObject(
   std::string_view             title,
   SIMCONNECT_DATA_INITPOSITION pos,
@@ -234,10 +238,10 @@ SimConnect::AICreateSimulatedObject(
 
    auto const request_id = ++request_id_;
 
-   return WPromise{
+   return Promise{
      [this, handle, title = std::string{title}, pos, request_id](
        Resolve<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> const& resolve, Reject const& reject
-     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID, true> {
+     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
         if (!handle) {
@@ -279,7 +283,7 @@ SimConnect::AICreateSimulatedObject(
    });
 }
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateNonATCAircraft(
   std::string_view             title,
   std::string_view             livery,
@@ -290,7 +294,7 @@ SimConnect::AICreateNonATCAircraft(
    assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
    auto const request_id = ++request_id_;
-   return WPromise{
+   return Promise{
      [this,
       handle,
       title       = std::string{title},
@@ -299,7 +303,7 @@ SimConnect::AICreateNonATCAircraft(
       pos,
       request_id](
        Resolve<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> const& resolve, Reject const& reject
-     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID, true> {
+     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
         if (!handle) {
@@ -349,15 +353,22 @@ SimConnect::Run(std::stop_token const& stoken) {
    using enum DataId;
 
    {
-      auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Reset(); });
+      auto const promise{MessageQueue::Dispatch([this]() {
+         connection_promise_.Reset();
+      })};
+      promise.WaitDone();
    }
 
    ScopeExit cleanup_pending{[this] {
       std::condition_variable  cv{};
       std::mutex               mutex{};
       std::atomic<std::size_t> pending_count = 0;
-
-      auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Done(); });
+      {
+         auto const promise = MessageQueue::Dispatch([this]() {
+            connection_promise_.Done();
+         });
+         promise.WaitDone();
+      }
 
       auto const clearPending =
         [this, &cv, &mutex, &pending_count](std::function<void()>&& invoke) {
@@ -396,7 +407,9 @@ SimConnect::Run(std::stop_token const& stoken) {
 
       // Wait until all pending requests have been cleared.
       std::unique_lock lock{mutex};
-      cv.wait(lock, [&pending_count]() { return pending_count == 0; });
+      cv.wait(lock, [&pending_count]() {
+         return pending_count == 0;
+      });
    }};
 
    auto handle = handle_.lock();
@@ -692,7 +705,9 @@ SimConnect::Run(std::stop_token const& stoken) {
 
    PublishServerPort().Detach();
 
-   ScopeExit connection_done{[this] { connection_promise_.Done(); }};
+   ScopeExit connection_done{[this] {
+      connection_promise_.Done();
+   }};
 
    uint32_t result;
    while ((result = ::WaitForSingleObject(event_, INFINITE)),
@@ -727,17 +742,17 @@ SimConnect::Run(std::stop_token const& stoken) {
    std::cout << "SimConnect: Stopping SimConnect thread, result " << result << std::endl;
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::Wait(std::chrono::milliseconds timeout) const {
    return promise::Race(MessageQueue::Dispatch(timeout), Done());
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::Connected() const {
    return promise::Race(connection_promise_.WaitWithReject(), main_.WaitTerminate());
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::Done() const {
    return promise::Race(connection_promise_.WaitDoneWithReject(), main_.WaitTerminate());
 }

@@ -114,6 +114,14 @@ WinMain(HINSTANCE /*hInst*/, HINSTANCE /*hPrevInst*/, LPSTR lpCmdLine, int /*nCm
 int
 main() {
 #endif
+   // Opt-in library services: without these two objects the executors stay silent and promises are
+   // not tracked. Declared first so they outlive everything they observe.
+   promise::Logger logger{};
+
+#ifdef JSPROCPP_MEMCHECK
+   auto const memcheck_guard{promise::Memcheck()};
+#endif
+
    if (
      auto const hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
      !SUCCEEDED(hr)
@@ -294,10 +302,6 @@ main() {
          return EXIT_FAILURE;
       }
    }
-
-#ifdef PROMISE_MEMCHECK
-   auto const _{promise::Memcheck()};
-#endif
 
    try {
 #ifndef NDEBUG

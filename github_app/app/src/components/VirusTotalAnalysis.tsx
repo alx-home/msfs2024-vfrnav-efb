@@ -16,17 +16,20 @@
 import type { Language } from "../content";
 import { antivirusText } from "../content/antivirus";
 import { antivirusUpdates } from "../content/antivirusUpdates";
-import { scoreTone, type FileAnalysis } from "../reports";
+import { scoreTone, type FileAnalysis, type Tone } from "../reports";
 
-const tones = {
+/** Badge classes per traffic-light tone. */
+const tones: Record<Tone, string> = {
   green: "border-green-400/30 bg-green-400/10 text-green-300",
   yellow: "border-amber-400/30 bg-amber-400/10 text-amber-300",
   red: "border-red-400/30 bg-red-400/10 text-red-300"
 };
 
-export default function VirusTotalAnalysis({ analysis, language }: { analysis: FileAnalysis | undefined; language: Language }) {
+export default function VirusTotalAnalysis({ analysis, language }: Readonly<{ analysis: FileAnalysis | undefined; language: Language }>) {
   const text = antivirusUpdates[language];
-  if (!analysis) return <p className="text-sm text-muted">{text.pending}</p>;
+  if (!analysis) {
+    return <p className="text-sm text-muted">{text.pending}</p>;
+  }
   const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="space-y-4">
@@ -38,7 +41,7 @@ export default function VirusTotalAnalysis({ analysis, language }: { analysis: F
       {analysis.vendors.length > 0 ? <div className="rounded-xl border border-amber-400/25 p-4">
         <h5 className="mb-3 text-sm font-semibold text-ink">{text.vendors}</h5>
         <ul className="space-y-3">
-          {analysis.vendors.map((vendor) => <li key={`${vendor.name}-${vendor.category}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+          {analysis.vendors.map(vendor => <li key={`${vendor.name}-${vendor.category}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
             <span className="font-semibold text-ink">{vendor.name}</span>
             <span className="rounded border border-amber-400/30 px-2 py-0.5 text-xs text-amber-300">{vendor.category}</span>
             <span className="min-w-0 break-all text-muted">{vendor.label || text.noLabel}</span>

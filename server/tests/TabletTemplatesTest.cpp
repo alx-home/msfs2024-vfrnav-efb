@@ -78,7 +78,7 @@ TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
       auto const error = tablet::FleetError{tablet::VfsStatus{
         .available_ = false, .state_ = tablet::VfsState::ACCESS_ERROR, .detail_ = name
       }};
-      auto const text = std::string{error.what()};
+      auto const text  = std::string{error.what()};
       REQUIRE(text.starts_with("VFS_STATUS:"));
       auto const status = js::Parse<tablet::VfsStatusJson>(text.substr(11));
       CHECK_FALSE(status.available_);

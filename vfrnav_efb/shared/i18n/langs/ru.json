@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "Карта",
          "mapDisplay": "Отображение карты",
-         "data": "Данные"
+         "data": "Данные",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "Общие",
@@ -16,7 +17,8 @@
          "marker": "Маркер",
          "tablet": "Планшет",
          "layers": "Слои",
-         "record": "Запись"
+         "record": "Запись",
+         "sync": "Sync"
       },
       "warnings": {
          "title": "Внимание !",
@@ -29,7 +31,12 @@
          "cancel": "Отмена"
       },
       "general": {
-         "language": "Язык"
+         "language": "Язык",
+         "syncReset": "Reset sync settings",
+         "syncResetDescription": "Hand every row of this page back the default way of sharing its setting.",
+         "syncResetButton": "Reset",
+         "resetAll": "Сбросить все настройки",
+         "resetAllDescription": "Возвращает каждую настройку этой страницы к значению по умолчанию. Способ обмена настройками сохраняется."
       },
       "navigation": {
          "margin": "Запас",
@@ -167,6 +174,20 @@
          "cleanup": "Очистка",
          "cleanupDescription": "Очистка сохранённых данных. Используйте этот параметр, чтобы удалить все записи полётов, сохранённые в симуляторе. Используйте его при любых проблемах с данными записей полётов (например, повреждённая запись или «Cloud save error» из-за того, что предыдущая версия не удалила данные должным образом).",
          "cleanupButton": "Удалить записи полётов"
+      },
+      "search": {
+         "placeholder": "Search a setting...",
+         "noResults": "No setting found"
+      },
+      "sync": {
+         "global": "Sync with the other EFB clients (global)",
+         "local": "Sync with this EFB's other instances (local)",
+         "on": "on",
+         "off": "off",
+         "same": "Sync between this EFB's windows or tabs (same kind of device)",
+         "between": "Sync between the different EFB clients (tablet, web, desktop)",
+         "allSame": "Sync every option between this EFB's windows or tabs (same kind of device)",
+         "allBetween": "Sync every option between the different EFB clients (tablet, web, desktop)"
       }
    },
    "app": {

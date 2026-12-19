@@ -18,7 +18,7 @@ import { Item } from "./Item";
 import { Slider } from "@alx-home/Utils";
 import { useEvent } from 'react-use-event-hook';
 
-export const SliderItem = ({ name, category, className, onChange, defaultValue, value, range, bounds, children, oneShot }: PropsWithChildren<{
+export const SliderItem = ({ name, category, className, onChange, defaultValue, value, range, bounds, children, oneShot, sync = [] }: PropsWithChildren<{
    name: string,
    category?: string,
    className?: string,
@@ -30,12 +30,14 @@ export const SliderItem = ({ name, category, className, onChange, defaultValue, 
       max: number
    },
    range: { min: number, max: number },
-   onChange: (_value: number) => void
+   onChange: (_value: number) => void,
+   /** @brief Settings edited, as leaf paths: the toggles of the row control them. */
+   sync?: readonly string[]
 }>) => {
    const childs = useMemo(() => Children.toArray(children), [children]);
    const reset = useEvent(() => onChange(defaultValue ?? range.min));
 
-   return <Item name={name} category={category} onReset={reset}>
+   return <Item name={name} category={category} onReset={reset} sync={sync}>
       {childs.filter(child => isValidElement<{ type: string }>(child) ? child.props.type !== 'Error' : true)}
       <Slider defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')}
          onChange={onChange} oneShot={oneShot} bounds={bounds} active={true} range={range} />

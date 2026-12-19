@@ -205,11 +205,11 @@ Main::Validate(
    if (co_await webview_.Call<bool>("start_program")) {
       webview_.Dispatch([this, installPath]() {
          win32::NewProcess(installPath + "\\msfs2024-vfrnav_server.exe", "--configure");
-         WPromise _{std::function<Promise<void>()>{std::bind(&Main::Abort, this)}};
+         Promise _{std::function<Promise<void>()>{std::bind(&Main::Abort, this)}};
       });
    } else {
       webview_.Dispatch([this]() {
-         WPromise _{std::function<Promise<void>()>{std::bind(&Main::Abort, this)}};
+         Promise _{std::function<Promise<void>()>{std::bind(&Main::Abort, this)}};
       });
    }
 

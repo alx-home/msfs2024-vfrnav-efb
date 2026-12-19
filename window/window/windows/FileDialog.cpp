@@ -69,7 +69,9 @@ public:
 #ifdef __clang__
 #   pragma clang diagnostic pop
 #endif
-         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) { fdialog->Release(); }};
+         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) {
+                           fdialog->Release();
+                        }};
       }()} {
    }
 
@@ -114,7 +116,9 @@ public:
 #   pragma clang diagnostic pop
 #endif
 
-         item = {cur_folder, [](IShellItem* pCurFolder) { pCurFolder->Release(); }};
+         item = {cur_folder, [](IShellItem* pCurFolder) {
+                    pCurFolder->Release();
+                 }};
       };
 
       if (HRESULT result = fdialog_->SetFolder(item.get()); FAILED(result)) {
@@ -143,7 +147,9 @@ public:
             throw Exception{"FileDialog::GetResult error: " + std::to_string(result)};
          }
 
-         files = {files_ptr, [](IShellItem* files) { files->Release(); }};
+         files = {files_ptr, [](IShellItem* files) {
+                     files->Release();
+                  }};
       };
 
       LPWSTR result_ptr;
@@ -172,7 +178,7 @@ Open(std::string_view path, std::vector<Filter> filters) {
 
    co_return co_await [path, filters = std::move(filters)](
                         Resolve<std::string> const& resolve, Reject const& reject
-                      ) -> Promise<std::string, true> {
+                      ) -> Promise<std::string> {
       std::lock_guard lock{s__thread_mutex};
       std::jthread    thread{[resolve = resolve.shared_from_this(),
                               reject  = reject.shared_from_this(),
@@ -237,12 +243,12 @@ Open(std::string_view path, std::vector<Filter> filters) {
 }
 }  // namespace
 
-WPromise<std::string>
+Promise<std::string>
 OpenFile(std::string_view path, std::vector<Filter> filters) {
    return MakePromise(Open<Type::FILE>, path, std::move(filters));
 }
 
-WPromise<std::string>
+Promise<std::string>
 OpenFolder(std::string_view path) {
    return MakePromise(Open<Type::FOLDER>, path, std::vector<dialog::Filter>{});
 }

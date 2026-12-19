@@ -299,7 +299,9 @@ Planner::PilotOffset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
 
       if (
         !(input >> position[0] >> position[1] >> position[2]) || !(input >> std::ws).eof()
-        || !std::ranges::all_of(position, [](double value) { return std::isfinite(value); })
+        || !std::ranges::all_of(position, [](double value) {
+              return std::isfinite(value);
+           })
       ) {
          throw FleetError::WithName(FleetError::Code::INVALID_CAMERA_COORDINATES, text);
       }

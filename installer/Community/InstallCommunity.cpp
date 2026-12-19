@@ -209,7 +209,9 @@ TransformNote(
             input.begin(),
             input.end(),
             std::string{},
-            [](std::string const& left, std::string const& right) { return left + "\n" + right; }
+            [](std::string const& left, std::string const& right) {
+               return left + "\n" + right;
+            }
           )
           + "\n";
 }

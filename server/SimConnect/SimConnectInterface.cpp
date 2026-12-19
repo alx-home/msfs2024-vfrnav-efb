@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -39,10 +39,10 @@
 
 namespace smc {
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INITPOSITION pos) {
    return Proxy(
-     [this, title = std::string{title}, pos] -> WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
+     [this, title = std::string{title}, pos] -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         auto handle = handle_.lock();
 
         if (!handle) {
@@ -54,7 +54,7 @@ SimConnect::AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INIT
    );
 }
 
-[[nodiscard]] WPromise<void>
+[[nodiscard]] Promise<void>
 SimConnect::TransmitClientEvent(
   SIMCONNECT_OBJECT_ID objectId,
   smc::EventId         eventId,
@@ -92,7 +92,7 @@ SimConnect::TransmitClientEvent(
    );
 }
 
-[[nodiscard]] WPromise<void>
+[[nodiscard]] Promise<void>
 SimConnect::AIReleaseControl(SIMCONNECT_OBJECT_ID objectId) {
    return Proxy([this, object_id = std::move(objectId)]() mutable -> Promise<void> {
       co_await Connected();
@@ -112,22 +112,22 @@ SimConnect::AIReleaseControl(SIMCONNECT_OBJECT_ID objectId) {
    });
 }
 
-WPromise<bool>
+Promise<bool>
 SimConnect::SetServerPort(uint32_t port) {
    server_port_ = port;
    return PublishServerPort();
 }
 
-WPromise<bool>
+Promise<bool>
 SimConnect::PublishServerPort() {
    auto const set_port_send_id{std::make_shared<std::optional<DWORD>>(std::nullopt)};
    return Proxy([this, set_port_send_id] {
       auto const port = server_port_.load();
 
-      return WPromise{
+      return Promise{
         [this, port, set_port_send_id](
           Resolve<bool> const& resolve, Reject const& reject
-        ) mutable -> Promise<bool, true> {
+        ) mutable -> Promise<bool> {
            while (true) {
               co_await Connected();
 
@@ -236,7 +236,7 @@ SimConnect::PublishServerPort() {
    });
 }
 
-WPromise<double>
+Promise<double>
 SimConnect::GetGroundInfo(double lat, double lon) {
    using enum DataId;
 
@@ -289,7 +289,7 @@ SimConnect::GetGroundInfo(double lat, double lon) {
    });
 }
 
-WPromise<TrafficInfo>
+Promise<TrafficInfo>
 SimConnect::GetUserAircraftInfo() noexcept(true) {
    using enum DataId;
 
@@ -308,7 +308,7 @@ SimConnect::GetUserAircraftInfo() noexcept(true) {
    });
 }
 
-WPromise<TrafficInfo>
+Promise<TrafficInfo>
 SimConnect::GetAircraftInfo(ObjectId id) noexcept(true) {
    using enum DataId;
 
@@ -326,7 +326,7 @@ SimConnect::GetAircraftInfo(ObjectId id) noexcept(true) {
    });
 }
 
-WPromise<TrafficStaticInfo>
+Promise<TrafficStaticInfo>
 SimConnect::GetAircraftStaticInfo(ObjectId id) noexcept(true) {
    using enum DataId;
 
@@ -345,7 +345,7 @@ SimConnect::GetAircraftStaticInfo(ObjectId id) noexcept(true) {
    });
 }
 
-WPromise<facility::AirportData>
+Promise<facility::AirportData>
 SimConnect::GetAirportFacility(std::string_view icao, std::string_view region) noexcept(true) {
    using enum DataId;
 
@@ -363,7 +363,7 @@ SimConnect::GetAirportFacility(std::string_view icao, std::string_view region) n
    });
 }
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateNonATCAircraft(
   std::string_view             title,
   std::string_view             livery,
@@ -375,7 +375,7 @@ SimConnect::AICreateNonATCAircraft(
       title       = std::string{title},
       livery      = std::string{livery},
       tail_number = std::string{tail_number},
-      pos] -> WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
+      pos] -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
         auto handle = handle_.lock();
@@ -388,15 +388,15 @@ SimConnect::AICreateNonATCAircraft(
    );
 }
 
-WPromise<Liveries>
+Promise<Liveries>
 SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType) {
    auto const request_id = ++request_id_;
 
    return Proxy([this, objectType, request_id] {
-      return WPromise{
+      return Promise{
         [this, objectType, request_id](
           Resolve<Liveries> const& resolve, Reject const& reject
-        ) -> Promise<Liveries, true> {
+        ) -> Promise<Liveries> {
            assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
            auto const handle = handle_.lock();
@@ -407,7 +407,7 @@ SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType)
            auto const remaining =
              std::make_shared<std::size_t>(std::numeric_limits<std::size_t>::max());
 
-           WPromise handler{
+           Promise handler{
              [this, reject = reject.shared_from_this(), remaining]() -> Promise<void> {
                 assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
@@ -476,7 +476,7 @@ SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType)
    });
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::SetDataOnSimObjectImpl(
   DataId                   id,
   SIMCONNECT_OBJECT_ID     objectId,

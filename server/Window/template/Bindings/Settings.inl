@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -35,7 +35,7 @@
  *
  * @return Promise for the serialized updated state. */
 template <WIN WINDOW>
-Promise<std::string, true>
+Promise<std::string>
 Window<WINDOW>::WatchVfsProjection(
   promise::Resolve<std::string> const& resolve,
   promise::Reject const&,
@@ -195,7 +195,7 @@ Window<WINDOW>::StartupOption(std::optional<js::Enum<"Startup", "Login", "Never"
 }
 
 template <WIN WINDOW>
-Promise<ServerState, true>
+Promise<ServerState>
 Window<WINDOW>::WatchServerState(
   promise::Resolve<ServerState> const& resolve,
   promise::Reject const&               reject

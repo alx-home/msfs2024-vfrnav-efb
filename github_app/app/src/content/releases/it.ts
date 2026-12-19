@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Il comportamento delle barre di scorrimento è stato migliorato.",
   siaV3: "L'integrazione delle carte SIA supporta l'API v3. (#321)",
   desktopFontSize: "Le dimensioni dei caratteri in modalità desktop sono state corrette.",
-  movable2dPanel: "Il pannello EFB può essere spostato quando è attiva la regolazione delle dimensioni 2D. (#317)"
+  movable2dPanel: "Il pannello EFB può essere spostato quando è attiva la regolazione delle dimensioni 2D. (#317)",
+  settingsSync: "Le impostazioni sono ora condivise tra l'EFB integrato, l'EFB web e l'app desktop: ogni impostazione può viaggiare tra i tuoi dispositivi o solo tra le finestre dello stesso dispositivo. (#75)",
+  perSettingSharing: "Ogni impostazione ha un pulsante di condivisione, le scelte di condivisione possono essere ripristinate e tutte le impostazioni possono tornare al valore predefinito dall'intestazione. (#75)",
+  settingsSearch: "La pagina delle impostazioni ha una ricerca e titoli di sezione fissi. (#75)",
+  chartsAsSettings: "Le curve di consumo e di deviazione della bussola sono ora impostazioni: i loro preset e la curva in uso vengono condivisi, e il preset selezionato viene ripristinato all'avvio. (#334)",
+  storageNamespace: "Le impostazioni sono memorizzate in uno spazio dei nomi dedicato e migrate dalle chiavi precedenti, quindi non entrano più in conflitto con altri componenti aggiuntivi. (#75)",
+  syncConvergence: "Corretto: le impostazioni non convergevano quando la stessa impostazione veniva modificata su due client con la condivisione disattivata. (#75)",
+  syncBandwidth: "La sincronizzazione delle impostazioni trasferisce solo ciò che è cambiato dall'ultima sincronizzazione. (#75)",
+  donationLinks: "Corretti i link della pagina delle donazioni.",
+  navlogCruiseSpeed: "Il registro di navigazione segue la velocità di crociera predefinita dell'aeromobile.",
+  navlogFixes: "Corretti i valori non validi (NaN) nel registro di navigazione e sulla mappa quando mancava la velocità o una curva; una velocità cancellata usa il valore predefinito e la curva di deviazione viene usata oltre le rotte misurate."
 } satisfies ChangeTranslations;

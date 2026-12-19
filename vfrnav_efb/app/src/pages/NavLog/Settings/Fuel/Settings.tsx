@@ -13,17 +13,15 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { messageHandler } from '@shared/MessageHandler';
 import { useSettings } from '@Settings/SettingsStore';
 import { useMapSubSettings } from '@pages/Map/MapSettings';
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState } from 'react';
 import { EditPresetPopup } from './PresetPopup';
 import { Select, SelectOption } from '@alx-home/Utils';
 import { FuelUnit } from '@shared/NavData';
 
 import EditImg from '@alx-home/images/edit.svg?react';
 import DeleteImg from '@alx-home/images/delete.svg?react';
-import { DefaultFuelPreset, DeleteFuelPreset, GetFuelCurve, SetFuelCurve } from '@shared/Fuel';
 import { useTranslation } from "@shared/i18n/I18nContext";
 import { useEvent } from 'react-use-event-hook';
 
@@ -89,8 +87,6 @@ export const Settings = ({ active }:
    const setPopup = useSettings(settings => settings.setPopup);
 
    const hardPresets = useMemo(() => (['simple']), [])
-   const [defaultPreset, setDefaultPreset] = useState<string | undefined>(undefined)
-   const notifyPresets = useRef<() => void>(null);
 
    // Remounting the select is how it is closed: the widget owns its open state.
    const [presetSelectKey, setPresetSelectKey] = useState(0);
@@ -99,22 +95,30 @@ export const Settings = ({ active }:
    // Stable handler handed to the rename popup: it receives the preset being edited, so
    // no per-row closure is needed.
    const renamePreset = useEvent((name: string, newName: string) => {
+      // The preset being edited is the curve on screen, which may not be saved yet.
+      const curve = (name === preset)
+         ? fuelCurve
+         : savedFuelCurves.find(saved => saved.name === name)?.curve
+
+      if (!curve) {
+         return;
+      }
+
+      const renamed = { name: newName, curve };
+      const target = savedFuelCurves.findIndex(saved => saved.name === newName)
+
       setSavedFuelCurves(saved => {
-         const oldIndex = saved.findIndex(value => value[0] === name)
-         const newCurves = (oldIndex === -1 ? saved : saved.toSpliced(oldIndex, 1, [name, (new Date()).getTime(), []]))
-         const index = newCurves.findIndex(value => value[0] === newName)
-
-         const values = name === preset ? fuelCurve : savedFuelCurves[oldIndex][2];
-
-         if (index === -1) {
-            return newCurves.toSpliced(saved.length, 0, [
-               newName, Date.now(), values
-            ])
+         if (target !== -1) {
+            // Renaming onto a preset that exists replaces it, the old entry disappears.
+            return saved
+               .filter(elem => elem.name !== name)
+               .map(elem => ((elem.name === newName) ? renamed : elem))
          }
 
-         return newCurves.toSpliced(index, 1, [
-            newName, Date.now(), values
-         ])
+         return saved.some(elem => elem.name === name)
+            ? saved.map(elem => ((elem.name === name) ? renamed : elem))
+            // A curve that had no name yet is appended to the list.
+            : [...saved, renamed]
       })
 
       if (name === preset) {
@@ -132,151 +136,8 @@ export const Settings = ({ active }:
       if (preset === name) {
          updatePreset('custom')
       }
-      setSavedFuelCurves(saved => {
-         const index = saved.findIndex(value => value[0] === name)
-
-         if (index !== -1) {
-            // Mark curve to be removed
-            return saved.toSpliced(index, 1, [saved[index][0], (new Date()).getTime(), []])
-         }
-
-         return saved
-      })
+      setSavedFuelCurves(saved => saved.filter(elem => elem.name !== name))
    });
-
-   useEffect(() => {
-      const callback = ({ name }: GetFuelCurve) => {
-         window.setFuelCurve(name, savedFuelCurves.find(curve => curve[0] === name)![1],
-            savedFuelCurves.find(curve => curve[0] === name)![2].map(curve => ({
-               thrust: curve[0],
-               points: curve[1].map(elem => ({
-                  alt: elem[0],
-                  values: elem[1]
-               }))
-            })))
-      }
-
-      messageHandler.subscribe('__GET_FUEL_CURVE__', callback)
-      return () => { messageHandler.unsubscribe('__GET_FUEL_CURVE__', callback) }
-   }, [savedFuelCurves])
-
-   useEffect(() => {
-      notifyPresets.current = () => {
-         window.setFuelPresets(savedFuelCurves
-            .filter(elem => (elem[0] !== 'custom') && (!hardPresets.find(name => name === elem[0])))
-            .map(elem => ({
-               name: elem[0],
-               date: elem[1],
-               remove: elem[2].length === 0
-            })))
-      }
-
-      messageHandler.subscribe('__GET_FUEL_PRESETS__', notifyPresets.current)
-      return () => messageHandler.unsubscribe('__GET_FUEL_PRESETS__', notifyPresets.current!)
-   }, [hardPresets, preset, savedFuelCurves])
-
-
-   useEffect(() => {
-      notifyPresets.current?.()
-   }, [savedFuelCurves])
-
-   useEffect(() => {
-      const callback = ({ name, curve, date }: SetFuelCurve) => {
-         const curentDate = savedFuelCurves.find(elem => elem[0] === name)?.[1] ?? 0
-
-         if (date > curentDate) {
-            setSavedFuelCurves(curves => {
-               const index = curves.findIndex(curve => curve[0] === name);
-
-               if (index === -1) {
-                  if (curve.length) {
-                     return curves.toSpliced(curves.length, 0,
-                        [name, date, curve.map(elem => ([
-                           elem.thrust,
-                           elem.points.map(elem => ([
-                              elem.alt,
-                              elem.values
-                           ]))
-                        ]))]);
-                  } else {
-                     return curves
-                  }
-               }
-
-               if (curve.length) {
-                  return curves.toSpliced(index, 1,
-                     [name, date, curve.map(elem => ([
-                        elem.thrust,
-                        elem.points.map(elem => ([
-                           elem.alt,
-                           elem.values
-                        ]))
-                     ]))]);
-               } else {
-                  return curves.toSpliced(index, 1)
-               }
-            })
-
-            if (name === preset) {
-               updatePreset('custom')
-            }
-         } else if (date < curentDate) {
-            notifyPresets.current?.()
-         }
-      }
-
-      messageHandler.subscribe('__FUEL_CURVE__', callback)
-      return () => messageHandler.unsubscribe('__FUEL_CURVE__', callback)
-   }, [preset, savedFuelCurves, setSavedFuelCurves, updatePreset])
-
-
-   useEffect(() => {
-      const callback = ({ name, date }: DeleteFuelPreset) => {
-         const savedCurve = savedFuelCurves.find(curve => curve[0] === name);
-
-         if (savedCurve) {
-            if (date > savedCurve[1]) {
-               if (preset === name) {
-                  updatePreset('custom')
-               }
-               setSavedFuelCurves(curves => curves.filter(elem => elem[0] !== name))
-            } else if (date < savedCurve[1]) {
-               notifyPresets.current?.()
-            }
-         }
-      }
-
-      messageHandler.subscribe('__DELETE_FUEL_PRESET__', callback)
-      return () => messageHandler.unsubscribe('__DELETE_FUEL_PRESET__', callback)
-   }, [preset, savedFuelCurves, setSavedFuelCurves, updatePreset])
-
-   useEffect(() => {
-      const callback: { current: (((_msg: DefaultFuelPreset) => void) | undefined) } = {
-         current: ({ name }: DefaultFuelPreset) => {
-            if (callback.current) {
-               messageHandler.unsubscribe('__DEFAULT_FUEL_PRESET__', callback.current)
-               callback.current = undefined;
-            }
-            setDefaultPreset(name);
-         }
-      }
-      // No timeout: the preset may arrive at any time (sim start, EFB reload), and the
-   // handler is idempotent.
-   messageHandler.subscribe('__DEFAULT_FUEL_PRESET__', callback.current!)
-
-      return () => {
-         if (callback.current) {
-            messageHandler.unsubscribe('__DEFAULT_FUEL_PRESET__', callback.current)
-            callback.current = undefined;
-         }
-      }
-   }, [updatePreset])
-
-   useEffect(() => {
-      if (defaultPreset) {
-         updatePreset(defaultPreset, false)
-      }
-   }, [defaultPreset, updatePreset])
 
    return active
       ? < div className="flex flex-row shrink text-sm justify-center m-auto mb-4 pt-2" >
@@ -285,7 +146,9 @@ export const Settings = ({ active }:
                <Select key={presetSelectKey} active={true} value={preset} className="[&_.option:hover_.edit]:w-full [&_.option:focus-within_.edit]:w-full [&_.option]:p-0"
                   onChange={updatePreset}>
                   {[...savedFuelCurves
-                     .filter(curve => curve[2].length).map(elem => elem[0]), ...hardPresets, ...(preset === 'custom' ? ['custom'] : [])]
+                     .map(elem => elem.name)
+                     .filter(name => !hardPresets.includes(name)), ...hardPresets,
+                  ...(preset === 'custom' ? ['custom'] : [])]
                      .map(name => <SelectOption<string> key={name} id={name}>
                      <PresetOptionBody name={name}
                         editable={!hardPresets.includes(name)}

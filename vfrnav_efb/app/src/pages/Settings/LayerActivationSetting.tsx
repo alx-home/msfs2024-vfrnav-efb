@@ -12,7 +12,7 @@ import { useEvent } from "react-use-event-hook";
 import { useResetToken } from "./useResetToken";
 import { useShallow } from "zustand/react/shallow";
 
-export const LayerActivationSetting = ({ settingKey, children, disable, resetToken }: PropsWithChildren<{
+export const LayerActivationSetting = Object.assign(({ settingKey, children, disable, resetToken }: PropsWithChildren<{
    settingKey: LayerKey,
    disable?: boolean,
    resetToken?: number
@@ -26,8 +26,17 @@ export const LayerActivationSetting = ({ settingKey, children, disable, resetTok
    const applyDefault = useEvent(() => setting.setEnabled(defaultValue));
    useResetToken(resetToken, applyDefault);
 
-   return <CheckBox onChange={setting.setEnabled} active={!(disable ?? false)}
-      value={setting.enabled} defaultValue={defaultValue}>
-      {children}
-   </CheckBox>;
-};
+   // The row has no toggles of its own: the section above it carries them, from the paths
+   // the row declares below. This one edits the activation of its layer, and a layer that
+   // cannot be used is greyed out as a whole.
+   return <div className={'flex flex-row items-center w-full py-0.5 '
+      + ((disable ?? false) ? 'opacity-30 pointer-events-none' : '')}>
+      <CheckBox onChange={setting.setEnabled} active={!(disable ?? false)}
+         value={setting.enabled} defaultValue={defaultValue}>
+         {children}
+      </CheckBox>
+   </div>;
+}, {
+   /** @brief Path this row edits, read by the section grouping it. */
+   syncPaths: ({ settingKey }: { settingKey: LayerKey }) => [`${settingKey}.enabled`]
+});

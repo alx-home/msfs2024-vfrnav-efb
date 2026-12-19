@@ -105,7 +105,7 @@ TestPool() {
 /** @brief Synchronously await a fleet operation, rethrowing any rejection. */
 template <class VALUE>
 VALUE
-Await(WPromise<VALUE> promise) {
+Await(Promise<VALUE> promise) {
    promise.WaitDone();
 
    if (promise.Rejected()) {
@@ -654,11 +654,12 @@ TEST_CASE(
    REQUIRE(
      (inventory.patched_ == 3 && inventory.aircraft_.size() == 3 && inventory.entries_.empty())
    );
-   auto first_inventory = std::async(std::launch::async, [&] {
+   auto first_inventory  = std::async(std::launch::async, [&] {
       return Manage(inventory_paths, "standard", "installed");
    });
-   auto second_inventory =
-     std::async(std::launch::async, [&] { return Manage(inventory_paths, "deep", "installed"); });
+   auto second_inventory = std::async(std::launch::async, [&] {
+      return Manage(inventory_paths, "deep", "installed");
+   });
    REQUIRE((first_inventory.get().patched_ == 3 && second_inventory.get().patched_ == 3));
    for (auto const& aircraft : inventory.aircraft_) {
       REQUIRE(
@@ -812,9 +813,8 @@ TEST_CASE(
             "model/rig.bin"}) {
          REQUIRE((assets.contains(name) && !assets.at(name).empty()));
       }
-      auto manifest = js::Parse<tablet::PackageManifestJson>(
-        Read(package.path() / "manifest.json")
-      );
+      auto manifest =
+        js::Parse<tablet::PackageManifestJson>(Read(package.path() / "manifest.json"));
       REQUIRE(manifest.dependencies_.empty());
       auto layout = js::Parse<tablet::PackageLayoutJson>(Read(package.path() / "layout.json"));
       std::map<std::string, std::size_t> listed;
@@ -851,9 +851,8 @@ TEST_CASE(
       auto files = Snapshot(package.path());
       REQUIRE(files.size() == layout.content_.size() + 3);
       REQUIRE(files.contains("en-US.locPak"));
-      auto owner = js::Parse<tablet::PackageOwnerJson>(
-        Read(package.path() / "alexhome-efb-owner.json")
-      );
+      auto owner =
+        js::Parse<tablet::PackageOwnerJson>(Read(package.path() / "alexhome-efb-owner.json"));
       REQUIRE((owner.schema_ == 3 && owner.source_files_ && !owner.source_files_->empty()));
       REQUIRE(owner.files_.size() == files.size() - 1);
       auto preset_path = "UpdateFrequencyPresets/VFRNAV_Tablet.xml";
@@ -875,16 +874,13 @@ TEST_CASE(
             return static_cast<char>(std::tolower(ch));
          });
          REQUIRE(listed.contains(lower));
-         auto generator =
-           std::ranges::find_if(*owner.generator_files_, [&](auto const& entry) {
-              return entry.path_ == path;
-           });
-         auto owned = std::ranges::find_if(owner.files_, [&](auto const& entry) {
+         auto generator = std::ranges::find_if(*owner.generator_files_, [&](auto const& entry) {
             return entry.path_ == path;
          });
-         REQUIRE(
-           (generator != owner.generator_files_->end() && owned != owner.files_.end())
-         );
+         auto owned     = std::ranges::find_if(owner.files_, [&](auto const& entry) {
+            return entry.path_ == path;
+         });
+         REQUIRE((generator != owner.generator_files_->end() && owned != owner.files_.end()));
          REQUIRE(generator->hash_ == owned->hash_);
          REQUIRE(!generator->hash_.empty());
       }
@@ -899,32 +895,26 @@ TEST_CASE(
    REQUIRE(refresh.generated_ == 1);
    auto no_op = Manage(paths, "standard", "apply", selected);
    REQUIRE((no_op.generated_ == 0 && !no_op.restart_required_));
-   auto old_generator = js::Parse<tablet::PackageOwnerJson>(
-     Read(direct_package / "alexhome-efb-owner.json")
-   );
+   auto old_generator =
+     js::Parse<tablet::PackageOwnerJson>(Read(direct_package / "alexhome-efb-owner.json"));
    old_generator.generator_files_.reset();
    Write(direct_package / "alexhome-efb-owner.json", js::Stringify(old_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
-   auto changed_generator = js::Parse<tablet::PackageOwnerJson>(
-     Read(direct_package / "alexhome-efb-owner.json")
-   );
+   auto changed_generator =
+     js::Parse<tablet::PackageOwnerJson>(Read(direct_package / "alexhome-efb-owner.json"));
    changed_generator.generator_files_->at(0).hash_ = "obsolete generator hash";
    Write(direct_package / "alexhome-efb-owner.json", js::Stringify(changed_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
    // Existing owned packages from the per-aircraft shortcut model must shed their profiles on
    // Apply.
-   auto old_marker = js::Parse<tablet::PackageOwnerJson>(
-     Read(nested_package / "alexhome-efb-owner.json")
-   );
+   auto old_marker =
+     js::Parse<tablet::PackageOwnerJson>(Read(nested_package / "alexhome-efb-owner.json"));
    auto const& old_file         = old_marker.files_.at(0);
    auto        old_hash         = old_file.hash_;
    auto        profile_relative = "SimObjects/Airplanes/NestedPlane/inputs/keyboard.xml";
-   Write(
-     nested_package / profile_relative,
-     Read(nested_package / fs::path{old_file.path_})
-   );
+   Write(nested_package / profile_relative, Read(nested_package / fs::path{old_file.path_}));
    old_marker.files_.push_back({.path_ = profile_relative, .hash_ = old_hash});
    Write(nested_package / "alexhome-efb-owner.json", js::Stringify(old_marker));
    auto old_scan = Manage(paths, "standard", "scan");
@@ -1021,7 +1011,10 @@ TEST_CASE(
    auto long_scan = Manage(long_paths, "standard", "scan");
    REQUIRE(
      std::ranges::count_if(
-       long_scan.aircraft_, [](auto const& aircraft) { return aircraft.status_ == "patched"; }
+       long_scan.aircraft_,
+       [](auto const& aircraft) {
+          return aircraft.status_ == "patched";
+       }
      )
      == 1
    );
@@ -1032,22 +1025,21 @@ TEST_CASE(
    auto foreign_scan = Manage(paths, "standard", "scan");
    REQUIRE(foreign_scan.foreign_ >= 1);
    auto legacy = paths.output_ / "alexhome-efb-tablet-core";
-   auto marker = js::Parse<tablet::PackageOwnerJson>(
-     Read(nested_package / "alexhome-efb-owner.json")
-   );
+   auto marker =
+     js::Parse<tablet::PackageOwnerJson>(Read(nested_package / "alexhome-efb-owner.json"));
    auto const& first       = marker.files_.at(0);
    auto        legacy_hash = first.hash_;
-   Write(
-     legacy / "test.txt", Read(nested_package / fs::path{first.path_})
-   );
+   Write(legacy / "test.txt", Read(nested_package / fs::path{first.path_}));
    Write(
      legacy / "alexhome-efb-owner.json",
-     js::Stringify(tablet::PackageOwnerJson{
-       .owner_ = "alexhome.efb-fleet",
-       .schema_ = 2,
-       .package_ = "alexhome-efb-tablet-core",
-       .files_ = {{.path_ = "test.txt", .hash_ = legacy_hash}}
-     })
+     js::Stringify(
+       tablet::PackageOwnerJson{
+         .owner_   = "alexhome.efb-fleet",
+         .schema_  = 2,
+         .package_ = "alexhome-efb-tablet-core",
+         .files_   = {{.path_ = "test.txt", .hash_ = legacy_hash}}
+       }
+     )
    );
    auto final_remove = Manage(paths, "standard", "remove");
    REQUIRE((final_remove.removed_ == 3 && !fs::exists(legacy) && fs::exists(foreign)));
