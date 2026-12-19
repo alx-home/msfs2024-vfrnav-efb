@@ -186,27 +186,6 @@ in-simulator validation.
 <br>
 <br>
 
-## Code Signing Policy / Politique de signature de code
-
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-- **Committers and Reviewers:** [alx-home](https://github.com/alx-home)
-- **Approvers:** [alx-home](https://github.com/alx-home)
-
-Official Windows release binaries (`msfs2024-vfrnav_installer.exe`) are built exclusively via automated GitHub Actions workflows from this public repository and require explicit maintainer approval before signing.
-
----
-
-Signature de code gratuite fournie par [SignPath.io](https://about.signpath.io/), certificat délivré par la [SignPath Foundation](https://signpath.org/).
-
-- **Contributeurs et réviseurs :** [alx-home](https://github.com/alx-home)
-- **Approbateurs :** [alx-home](https://github.com/alx-home)
-
-Les exécutables officiels Windows (`msfs2024-vfrnav_installer.exe`) sont compilés uniquement via les workflows automatisés GitHub Actions à partir de ce dépôt public et nécessitent l'approbation explicite du mainteneur avant signature.
-
-<br>
-<br>
-
 ## Privacy Policy / Politique de confidentialité
 
 This application does not collect, store, transmit, or sell any personal user data, telemetry, or analytics.
