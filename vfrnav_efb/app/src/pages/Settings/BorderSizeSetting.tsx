@@ -16,7 +16,7 @@ export const BorderSizeSetting = () => {
       onChange: settings.map.text.setBorderSize
    })));
 
-   return <SliderItem category={t('settings.categories.legs')} name={t('settings.mapDisplay.borderSize')} range={{ min: 1, max: 15 }}
+   return <SliderItem sync={['map.text.borderSize']} category={t('settings.categories.legs')} name={t('settings.mapDisplay.borderSize')} range={{ min: 1, max: 15 }}
       defaultValue={SharedSettingsRecord.defaultValues.map.text.borderSize} value={value} onChange={onChange}>
       <div className="flex flex-row min-h-[60px]">
          <div className="flex min-w-[50px] justify-center mr-2">

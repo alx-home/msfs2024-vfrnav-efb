@@ -342,7 +342,9 @@ WasmHandler::Simulator::HasJoystickScanButtons(SIMCONNECT_INPUT_GROUP_ID group) 
           && std::any_of(
             joystick_capture_->buttons_.begin(),
             joystick_capture_->buttons_.end(),
-            [group](auto const& button) { return button.group_ == group && !button.rejected_; }
+            [group](auto const& button) {
+               return button.group_ == group && !button.rejected_;
+            }
           );
 }
 
@@ -449,7 +451,9 @@ WasmHandler::Simulator::OnJoystickButton(DWORD value) {
      std::count_if(
        controllers_.begin(),
        controllers_.end(),
-       [&](auto const& controller) { return SameController(controller, binding.controller_); }
+       [&](auto const& controller) {
+          return SameController(controller, binding.controller_);
+       }
      )
      != 1
    ) {

@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "地图",
          "mapDisplay": "地图显示",
-         "data": "数据"
+         "data": "数据",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "常规",
@@ -16,7 +17,8 @@
          "marker": "标记",
          "tablet": "平板",
          "layers": "图层",
-         "record": "记录"
+         "record": "记录",
+         "sync": "Sync"
       },
       "warnings": {
          "title": "警告！",
@@ -29,7 +31,12 @@
          "cancel": "取消"
       },
       "general": {
-         "language": "语言"
+         "language": "语言",
+         "syncReset": "Reset sync settings",
+         "syncResetDescription": "Hand every row of this page back the default way of sharing its setting.",
+         "syncResetButton": "Reset",
+         "resetAll": "重置所有设置",
+         "resetAllDescription": "将此页面上的每个设置恢复为默认值。设置的共享方式保持不变。"
       },
       "navigation": {
          "margin": "提前量",
@@ -167,6 +174,20 @@
          "cleanup": "清理",
          "cleanupDescription": "清理已存储的数据。使用此选项可清除模拟器中存储的所有飞行记录数据。当飞行记录数据出现任何问题时（例如记录损坏，或由于先前版本未正确清除数据而导致的“Cloud save error”），请使用此选项。",
          "cleanupButton": "清除飞行记录"
+      },
+      "search": {
+         "placeholder": "Search a setting...",
+         "noResults": "No setting found"
+      },
+      "sync": {
+         "global": "Sync with the other EFB clients (global)",
+         "local": "Sync with this EFB's other instances (local)",
+         "on": "on",
+         "off": "off",
+         "same": "Sync between this EFB's windows or tabs (same kind of device)",
+         "between": "Sync between the different EFB clients (tablet, web, desktop)",
+         "allSame": "Sync every option between this EFB's windows or tabs (same kind of device)",
+         "allBetween": "Sync every option between the different EFB clients (tablet, web, desktop)"
       }
    },
    "app": {

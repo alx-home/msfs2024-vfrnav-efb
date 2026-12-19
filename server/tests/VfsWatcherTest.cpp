@@ -52,7 +52,9 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
    auto               next = [&watcher](tablet::VfsStatus const& previous) {
       auto result = std::make_shared<std::promise<tablet::VfsStatus>>();
       auto future = result->get_future();
-      watcher.Watch(previous, [result](auto const& status) { result->set_value(status); });
+      watcher.Watch(previous, [result](auto const& status) {
+         result->set_value(status);
+      });
       return future;
    };
    auto enabled_future = next(initial);
@@ -110,8 +112,9 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
    {
       tablet::VfsWatcher stopping_watcher{projection};
       stopping_watcher.Watch(
-        tablet::VfsStatus::Read(projection),
-        [stopped_result](tablet::VfsStatus const& status) { stopped_result->set_value(status); }
+        tablet::VfsStatus::Read(projection), [stopped_result](tablet::VfsStatus const& status) {
+           stopped_result->set_value(status);
+        }
       );
    }
 

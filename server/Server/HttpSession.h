@@ -15,21 +15,19 @@
 
 #pragma once
 
-#include <jspronet/HttpRequestParser.h>
-
-#include <string>
-#include <string_view>
+#include <jspronet/http/HttpResponse.h>
+#include <jspronet/server/Server.h>
 
 class HttpSession {
 public:
-   /** @brief Build the HTTP response for an application request.
+   /** @brief Build the response for a request through the JSProNet router.
+    *
+    * Method dispatch, `405` with its `Allow` header, `HEAD` fallback and query decoding all come
+    * from JSProNet; this only normalises absolute-form targets before routing.
     *
     * @param request Parsed request.
-    * @param path Decoded request path.
-    * @param alive Whether the query contains the alive parameter.
     *
-    * @return Serialized HTTP response.
+    * @return The response to send.
     */
-   [[nodiscard]] static std::string
-   Respond(transport::HttpRequest const& request, std::string_view path, bool alive);
+   [[nodiscard]] static transport::HttpResponse Respond(transport::Server::Request const& request);
 };

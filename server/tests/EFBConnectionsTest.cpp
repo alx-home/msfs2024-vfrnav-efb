@@ -10,20 +10,21 @@
 namespace {
 struct Socket {
    std::vector<ws::Proxy> messages_{};
-   void VDispatchMessage(std::size_t id, ws::Message message) {
+   void                   VDispatchMessage(std::size_t id, ws::Message message) {
       messages_.push_back({.id_ = id, .content_ = std::move(message)});
    }
 };
 
-ws::msg::ExportPdfs Batch() {
+ws::msg::ExportPdfs
+Batch() {
    return {.pdfs_ = {{.name_ = "Chart.pdf", .id_ = "chart-id", .num_blobs_ = 2}}};
 }
-}
+}  // namespace
 
 TEST_CASE("Uploads reach every EFB while ordinary queries use one", "[efb][upload]") {
    EFBConnections<Socket> connections;
-   auto first = std::make_shared<Socket>();
-   auto second = std::make_shared<Socket>();
+   auto                   first  = std::make_shared<Socket>();
+   auto                   second = std::make_shared<Socket>();
    connections.Add(10, first);
    connections.Add(20, second);
 
@@ -40,10 +41,12 @@ TEST_CASE("Uploads reach every EFB while ordinary queries use one", "[efb][uploa
    for (std::size_t i = 0; i < first->messages_.size(); ++i) {
       CHECK(js::Stringify(first->messages_[i]) == js::Stringify(second->messages_[i]));
    }
-   CHECK(std::get<ws::msg::ExportNav>(second->messages_[0].content_).data_[0].name_
-         == "LFPO - LFOX");
-   CHECK(std::get<ws::msg::ExportNav>(second->messages_[0].content_).deviation_preset_
-         == "Compass");
+   CHECK(
+     std::get<ws::msg::ExportNav>(second->messages_[0].content_).data_[0].name_ == "LFPO - LFOX"
+   );
+   CHECK(
+     std::get<ws::msg::ExportNav>(second->messages_[0].content_).deviation_preset_ == "Compass"
+   );
    CHECK(std::get<ws::msg::PdfBlob>(second->messages_[2].content_).data_ == "JVBERi0=");
    CHECK(std::get<ws::msg::PdfBlob>(second->messages_[3].content_).id_ == 1);
 
@@ -58,11 +61,13 @@ TEST_CASE("Uploads reach every EFB while ordinary queries use one", "[efb][uploa
    CHECK(connections.Empty());
 }
 
-TEST_CASE("PDF completion waits for all recipients and rejects stale acknowledgements",
-          "[efb][pdf]") {
+TEST_CASE(
+  "PDF completion waits for all recipients and rejects stale acknowledgements",
+  "[efb][pdf]"
+) {
    EFBConnections<Socket> connections;
-   auto first = std::make_shared<Socket>();
-   auto second = std::make_shared<Socket>();
+   auto                   first  = std::make_shared<Socket>();
+   auto                   second = std::make_shared<Socket>();
    connections.Add(10, first);
    connections.Add(20, second);
    connections.Send(100, Batch());
@@ -83,11 +88,13 @@ TEST_CASE("PDF completion waits for all recipients and rejects stale acknowledge
    CHECK(connections.Processed(10, token) == 100);
 }
 
-TEST_CASE("PDF batches snapshot recipients and keep simultaneous requesters separate",
-          "[efb][pdf]") {
+TEST_CASE(
+  "PDF batches snapshot recipients and keep simultaneous requesters separate",
+  "[efb][pdf]"
+) {
    EFBConnections<Socket> connections;
-   auto first = std::make_shared<Socket>();
-   auto second = std::make_shared<Socket>();
+   auto                   first  = std::make_shared<Socket>();
+   auto                   second = std::make_shared<Socket>();
    connections.Add(10, first);
    connections.Send(100, Batch());
    auto const first_token = first->messages_.back().id_;
@@ -105,11 +112,10 @@ TEST_CASE("PDF batches snapshot recipients and keep simultaneous requesters sepa
    CHECK(connections.Processed(20, second_token) == 200);
 }
 
-TEST_CASE("Interrupted PDF uploads cannot report success or contaminate retries",
-          "[efb][pdf]") {
+TEST_CASE("Interrupted PDF uploads cannot report success or contaminate retries", "[efb][pdf]") {
    EFBConnections<Socket> connections;
-   auto first = std::make_shared<Socket>();
-   auto second = std::make_shared<Socket>();
+   auto                   first  = std::make_shared<Socket>();
+   auto                   second = std::make_shared<Socket>();
    connections.Add(10, first);
    connections.Add(20, second);
    connections.Send(100, Batch());
@@ -127,11 +133,13 @@ TEST_CASE("Interrupted PDF uploads cannot report success or contaminate retries"
    CHECK_FALSE(connections.Processed(10, abandoned));
 }
 
-TEST_CASE("Disconnecting an acknowledged EFB does not fail the remaining recipients",
-          "[efb][pdf]") {
+TEST_CASE(
+  "Disconnecting an acknowledged EFB does not fail the remaining recipients",
+  "[efb][pdf]"
+) {
    EFBConnections<Socket> connections;
-   auto first = std::make_shared<Socket>();
-   auto second = std::make_shared<Socket>();
+   auto                   first  = std::make_shared<Socket>();
+   auto                   second = std::make_shared<Socket>();
    connections.Add(10, first);
    connections.Add(20, second);
    connections.Send(100, Batch());

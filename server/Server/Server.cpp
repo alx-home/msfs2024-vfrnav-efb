@@ -13,16 +13,12 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "Server.h"
-#include "HttpConnection.h"
-#include <jspronet/HttpRequestReader.h>
-
-#include "main.h"
+#include <jspronet/server/Server.h>
+#include "HttpSession.h"
 
 #include "main.h"
 #include "Registry/Registry.h"
 #include "Server/WebSockets/Messages/Messages.h"
-#include "WebSockets/Messages/Fuel.h"
 #include "WebSockets/Messages/Lang.h"
 #include "Window/template/Window.h"
 
@@ -60,7 +56,6 @@
 #include <unordered_map>
 #include <utility>
 #include <variant>
-#include <array>
 
 ServerState
 Server::GetState(Server::Lock) const {
@@ -112,7 +107,7 @@ void
 Server::Switch() {
    std::unique_lock lock{mutex_};
    want_run_ = !want_run_;
-   if (tcp_) {
+   if (http_) {
       CloseSockets();
    }
    cv_.notify_all();
@@ -122,7 +117,7 @@ void
 Server::Stop() {
    std::unique_lock lock{mutex_};
    want_run_ = false;
-   if (tcp_) {
+   if (http_) {
       CloseSockets();
    }
    cv_.notify_all();
@@ -130,22 +125,16 @@ Server::Stop() {
 
 void
 Server::CloseSockets() {
-   tcp_->StopAccepting();
-   tcp_->Wait();
+   if (http_) {
+      // The library stops accepting and closes every connection it owns, which ends each session
+      // and releases the upgrade handlers waiting on them.
+      http_->Stop();
+   }
 
    std::mutex              mutex{};
    std::condition_variable cv{};
    bool                    done  = false;
    auto const              clear = [this, &mutex, &cv, &done]() {
-      {
-         std::scoped_lock lock{tcp_->connections_mutex_};
-         for (auto const& weak : tcp_->connections_) {
-            if (auto connection = weak.lock()) {
-               connection->Stop();
-            }
-         }
-      }
-
       auto const efb_sockets = efb_sockets_.Sockets();
       for (auto const& connection : efb_sockets) {
          connection.socket_->Stop();
@@ -157,7 +146,7 @@ Server::CloseSockets() {
       }
       web_sockets_.clear();
 
-      std::lock_guard lock{mutex};
+      std::scoped_lock lock{mutex};
       done = true;
       cv.notify_all();
    };
@@ -170,16 +159,13 @@ Server::CloseSockets() {
 
    {
       std::unique_lock lock{mutex};
-      cv.wait(lock, [&done]() { return done; });
+      cv.wait(lock, [&done]() {
+         return done;
+      });
    }
 
    for (;;) {
-      if ([this] {
-             std::scoped_lock connection_lock{tcp_->connections_mutex_};
-             std::erase_if(tcp_->connections_, [](auto const& socket) { return socket.expired(); });
-
-             return tcp_->connections_.empty();
-          }()) {
+      if (!http_ || http_->Connections() == 0) {
          break;
       }
 
@@ -190,121 +176,10 @@ Server::CloseSockets() {
 void
 Server::Start() {
    std::unique_lock lock{mutex_};
-   if (!tcp_) {
+   if (!http_) {
       want_run_ = true;
       cv_.notify_all();
    }
-}
-
-Server::Tcp::Tcp(std::uint16_t port)
-   : listener_{transport::SocketPlatform::Listen(port)} {}
-
-Server::Tcp::~Tcp() {
-   StopAccepting();
-   Wait();
-
-   if (transport::SocketPlatform::Valid(listener_)) {
-      transport::SocketPlatform::Close(listener_);
-   }
-}
-
-void
-Server::Tcp::StartAccepting(Server& server) {
-   if (accept_thread_.joinable()) {
-      throw std::logic_error("TCP accept loop is already running");
-   }
-
-   accept_thread_ = std::jthread([this, &server] {
-      std::array<transport::SocketPlatform::PollDescriptor, 2> descriptors{};
-      descriptors[0].fd     = accept_platform_.WakeSocket();
-      descriptors[0].events = POLLIN;
-      descriptors[1].fd     = listener_;
-      descriptors[1].events = POLLIN;
-
-      try {
-         while (!stopping_) {
-            descriptors[0].revents = 0;
-            descriptors[1].revents = 0;
-
-            auto const result = accept_platform_.Poll(descriptors);
-            if (result < 0) {
-               auto const error = transport::SocketPlatform::LastError();
-
-               if (transport::SocketPlatform::Interrupted(error)) {
-                  continue;
-               }
-
-               throw std::system_error(error, std::system_category(), "TCP listener poll");
-            }
-
-            if (descriptors[0].revents) {
-               accept_platform_.DrainWake();
-            }
-
-            if (stopping_) {
-               break;
-            }
-
-            if (!descriptors[1].revents) {
-               continue;
-            }
-
-            for (;;) {
-               auto const client = transport::SocketPlatform::Accept(listener_);
-               if (!transport::SocketPlatform::Valid(client)) {
-                  break;
-               }
-
-               server.Accept(client);
-            }
-         }
-      } catch (std::exception const& error) {
-         if (!stopping_) {
-            std::cerr << "TCP accept loop error: " << error.what() << std::endl;
-         }
-      }
-   });
-}
-
-void
-Server::Tcp::StopAccepting() {
-   stopping_ = true;
-   accept_platform_.Wake();
-}
-
-void
-Server::Tcp::Wait() {
-   std::scoped_lock lock{accept_thread_mutex_};
-   if (accept_thread_.joinable()) {
-      accept_thread_.join();
-   }
-
-   if (transport::SocketPlatform::Valid(listener_)) {
-      transport::SocketPlatform::Close(listener_);
-      listener_ = transport::SocketPlatform::INVALID;
-   }
-}
-
-std::shared_ptr<transport::AsyncSocket>
-Server::AdoptSocket(transport::NativeSocket socket) {
-   if (!tcp_) {
-      transport::SocketPlatform::Close(socket);
-      throw std::logic_error("Cannot adopt a socket while the server is stopped");
-   }
-
-   std::shared_ptr<transport::AsyncSocket> connection{};
-   try {
-      connection = transport::AsyncSocket::Adopt(tcp_->readiness_, socket);
-   } catch (...) {
-      transport::SocketPlatform::Close(socket);
-      throw;
-   }
-
-   {
-      std::scoped_lock lock{tcp_->connections_mutex_};
-      tcp_->connections_.push_back(connection);
-   }
-   return connection;
 }
 
 Server::Server(Main& main)
@@ -312,7 +187,9 @@ Server::Server(Main& main)
    , main_{main}
    , thread_{[this](std::stop_token stoken) {
       SetThreadDescription(GetCurrentThread(), L"Server");
-      ScopeExit flush_on_exit{[this]() { FlushState(); }};
+      ScopeExit flush_on_exit{[this]() {
+         FlushState();
+      }};
 
       std::unique_lock lock{mutex_};
 
@@ -321,7 +198,9 @@ Server::Server(Main& main)
          if (first_run) {
             first_run = false;
          } else {
-            cv_.wait(lock, [this, &stoken] { return want_run_ || stoken.stop_requested(); });
+            cv_.wait(lock, [this, &stoken] {
+               return want_run_ || stoken.stop_requested();
+            });
          }
 
          if (stoken.stop_requested()) {
@@ -337,7 +216,21 @@ Server::Server(Main& main)
             }
 
             try {
-               tcp_ = std::make_unique<Tcp>(port);
+               transport::ServerConfig config{};
+               // The simulator EFB panel is loaded by the simulator's own engine rather than from
+               // an HTTP origin, so its upgrade does not carry a browser Origin to match.
+               config.port_                = port;
+               config.allowed_hosts_       = {"localhost", "127.0.0.1"};
+               config.require_same_origin_ = false;
+
+               http_ = transport::Server::Create(config);
+               http_->OnRequest(&Server::Respond);
+               http_->OnUpgrade([this](
+                                  transport::Server::Request const&       request,
+                                  std::shared_ptr<transport::AsyncSocket> socket
+                                ) {
+                  return Upgrade(*this, request, socket);
+               });
 
                ScopeExit verify_shutdown{[this] {
                   (void)this;
@@ -345,15 +238,20 @@ Server::Server(Main& main)
                   assert(web_sockets_.empty());
                }};
 
-               ScopeExit clear_tcp{[this]() { tcp_ = nullptr; }};
-               tcp_->StartAccepting(*this);
+               ScopeExit clear_http{[this]() {
+                  http_ = nullptr;
+               }};
+
                running_ = true;
                Notify("running", lock);
 
                lock.unlock();
                {
                   main_.SendServerPortToEFB(port);
-                  tcp_->Wait();
+
+                  auto running = http_->Run();
+                  running.WaitDone();
+
                   main_.SendServerPortToEFB(0);
                }
                lock.lock();
@@ -375,10 +273,10 @@ Server::Server(Main& main)
       }
    }} {
    struct Watcher {
-      std::unique_ptr<std::function<void()>> func{};
+      std::unique_ptr<std::function<void()>> func_{};
    };
    std::shared_ptr<Watcher> watcher = std::make_shared<Watcher>();
-   watcher->func                    = std::make_unique<std::function<void()>>([this, watcher] {
+   watcher->func_                   = std::make_unique<std::function<void()>>([this, watcher] {
       Dispatch([this, watcher = std::move(watcher)]() {
          main_.WatchLang()
            .Then([this, watcher = std::move(watcher)](LangUpdate const& lang) {
@@ -388,39 +286,15 @@ Server::Server(Main& main)
                   .id_ = 0, .result_ = lang.value_, .date_ = lang.date_
                 }
               );
-              (*watcher->func)();
+              (*watcher->func_)();
            })
            .Detach();
       });
    });
-   (*watcher->func)();
-
-   LoadFuelPresets();
+   (*watcher->func_)();
 
    Dispatch([this]() {
-      auto&       registry            = registry::Get();
-      auto const& default_fuel_preset = registry.alx_home_->settings_->default_fuel_preset_;
-
-      if (default_fuel_preset) {
-         this->default_fuel_preset_.name_ = *default_fuel_preset;
-         this->default_fuel_preset_.date_ = 0;
-      } else {
-         this->default_fuel_preset_.name_ = "";
-         this->default_fuel_preset_.date_ = 0;
-      }
-
-      LoadDeviationPresets();
-
-      auto const& default_deviation_preset =
-        registry.alx_home_->settings_->default_deviation_preset_;
-
-      if (default_deviation_preset) {
-         this->default_deviation_preset_.name_ = *default_deviation_preset;
-         this->default_deviation_preset_.date_ = 0;
-      } else {
-         this->default_deviation_preset_.name_ = "";
-         this->default_deviation_preset_.date_ = 0;
-      }
+      LoadSyncedSettings();
    });
 }
 
@@ -433,446 +307,220 @@ Server::~Server() {
    assert(resolvers_.empty());
 }
 
+transport::HttpResponse
+Server::Respond(transport::Server::Request const& request) {
+   return HttpSession::Respond(request);
+}
+
+WPromise<void>
+Server::Upgrade(
+  Server&                                 self,
+  transport::Server::Request const&       request,
+  std::shared_ptr<transport::AsyncSocket> socket
+) {
+   // The handler owns the connection until its promise settles, so the body is a coroutine that
+   // waits for the session to end. `co_await` on a bare `Promise` is unsupported, hence the split.
+   auto task = [server = &self, raw = request.Raw(), socket]() {
+      return UpgradeBody(*server, raw, socket);
+   };
+
+   return WPromise<void>{std::move(task)};
+}
+
+Promise<void>
+Server::UpgradeBody(
+  Server&                                 self,
+  transport::HttpRequest                  request,
+  std::shared_ptr<transport::AsyncSocket> socket
+) {
+   if (!self.want_run_) {
+      co_return;
+   }
+
+   auto stream = co_await transport::WebSocketStream::Accept(socket, std::move(request));
+
+   // The peer identifies itself with a `HelloWorld` before anything else: the type decides whether
+   // this is the in-sim EFB or the web UI, and they get different initial messages.
+   auto first = co_await stream->Read();
+   if (!first) {
+      co_return;
+   }
+
+   auto const message = js::Parse<ws::Message>(*first);
+   auto const hello   = std::get_if<ws::msg::HelloWorld>(&message);
+   if (!hello) {
+      throw std::runtime_error("Unexpected message before WebSocket identification");
+   }
+
+   bool const browser = *hello->type_ == "Web";
+   if (!browser && *hello->type_ != "EFB") {
+      throw std::runtime_error("Unknown WebSocket client type");
+   }
+
+   // Taken before the hand-off: `Notify` only wakes waiters that already hold this cycle, and the
+   // session can end before the dispatch below has even run.
+   auto closed = std::make_shared<CVPromise>();
+   auto signal = closed->Wait();
+
+   self.Dispatch([server = &self, stream = std::move(stream), browser, closed]() mutable {
+      // Checked here as well as above: this runs on the server thread, where `want_run_` is
+      // authoritative. After a stop request there is nothing to serve, and creating a session
+      // would leave it registered without the read loop that normally removes it.
+      if (!server->want_run_) {
+         closed->Notify();
+         return;
+      }
+
+      auto session =
+        std::make_shared<EFBWebSocket>(*server, std::move(stream), browser, std::move(closed));
+
+      if (browser) {
+         server->web_sockets_.push_back(session);
+      } else {
+         server->efb_sockets_.Add(std::bit_cast<std::size_t>(session.get()), session);
+      }
+
+      session->Start();
+   });
+
+   co_await signal;
+}
+
 void
-Server::Accept(transport::NativeSocket socket) {
+Server::SaveSyncedSettings() const {
+   auto&      registry = registry::Get();
+   auto const path     = *registry.alx_home_->settings_->destination_ + "/Data";
+   std::filesystem::create_directories(path);
+   {
+      std::ofstream file{path + "/SyncedSettings.json.tmp"};
+
+      std::vector<ws::msg::settings::Entry> entries{};
+      entries.reserve(synced_settings_.size());
+      for (auto const& entry : synced_settings_) {
+         entries.emplace_back(entry.second);
+      }
+
+      auto const json = js::Stringify(entries, false);
+      file.write(json.c_str(), json.size());
+   }
+
+   std::filesystem::rename(path + "/SyncedSettings.json.tmp", path + "/SyncedSettings.json");
+}
+
+void
+Server::LoadSyncedSettings() {
+   auto&      registry = registry::Get();
+   auto const path     = *registry.alx_home_->settings_->destination_ + "/Data/SyncedSettings.json";
+
+   synced_settings_.clear();
+   if (!std::filesystem::exists(path)) {
+      return;
+   }
+
+   std::string content{};
+   {
+      std::ifstream file{path};
+      file.seekg(0, std::ios::end);
+      auto const size = file.tellg();
+
+      if (size >= 0) {
+         content.resize(file.tellg());
+         file.seekg(0, std::ios::beg);
+         file.read(content.data(), content.size());
+      }
+   }
+
    try {
-      auto client = AdoptSocket(socket);
-      auto task{transport::HttpRequestReader::Read(client)
-                  .Then([this, client](transport::HttpRequest request) {
-                     std::make_shared<HttpConnection>(*this, client, std::move(request))->Start();
-                  })
-                  .Catch([client](std::exception_ptr const& error) {
-                     client->Stop();
-                     try {
-                        std::rethrow_exception(error);
-                     } catch (std::exception const& ex) {
-                        std::cerr << "HTTP request error: " << ex.what() << std::endl;
-                     }
-                  })};
-
-      std::move(task).Detach();
-   } catch (std::exception const& error) {
-      std::cerr << "Error in accept handler: " << error.what() << std::endl;
+      for (auto& entry : js::Parse<std::vector<ws::msg::settings::Entry>>(content)) {
+         synced_settings_.emplace(entry.name_, std::move(entry));
+      }
+   } catch (std::exception const& e) {
+      std::cerr << e.what() << std::endl;
    }
 }
 
 void
-Server::SaveFuelPresets() const {
-   auto&      registry = registry::Get();
-   auto const path     = *registry.alx_home_->settings_->destination_ + "/Data";
-   std::filesystem::create_directories(path);
-   {
-      std::ofstream file{path + "/FuelPresets.json.tmp"};
-
-      std::vector<ws::msg::fuel::Curves> curves{};
-      for (auto const& preset : fuel_presets_) {
-         if (preset.second.curve_.size()) {
-            curves.emplace_back(preset.second);
-         }
-      }
-
-      auto const json = js::Stringify(curves, false);
-      file.write(json.c_str(), json.size());
-   }
-
-   std::filesystem::rename(path + "/FuelPresets.json.tmp", path + "/FuelPresets.json");
-}
-
-void
-Server::LoadFuelPresets() {
-   auto&      registry = registry::Get();
-   auto const path     = *registry.alx_home_->settings_->destination_ + "/Data/FuelPresets.json";
-   if (std::filesystem::exists(path)) {
-      std::string content{};
-      {
-         std::ifstream file{path};
-         file.seekg(0, std::ios::end);
-         auto const size = file.tellg();
-
-         if (size >= 0) {
-            content.resize(file.tellg());
-            file.seekg(0, std::ios::beg);
-            file.read(content.data(), content.size());
-         }
-      }
-
-      fuel_presets_.clear();
-
-      try {
-         auto const curves{js::Parse<std::vector<ws::msg::fuel::Curves>>(content)};
-         for (auto const& preset : curves) {
-            fuel_presets_.emplace(preset.name_, preset);
-         }
-      } catch (std::exception const& e) {
-         std::cerr << e.what() << std::endl;
-      }
-   } else {
-      fuel_presets_.clear();
-      fuel_presets_.emplace(
-        "real h125", ws::msg::fuel::Curves{.name_ = "real h125", .date_ = 0, .curve_ = h125_curve_s}
-      );
-   }
-}
-
-void
-Server::HandleFuelPresets(std::size_t id, ws::Message&& message) {
+Server::HandleSyncSettings(std::size_t id, ws::Message&& message) {
    Dispatch([this, id, message = std::move(message)]() {
-      auto const& [_, fuel_presets] = std::get<ws::msg::fuel::Presets>(message);
+      auto const& sync = std::get<ws::msg::settings::SyncSettings>(message);
 
-      bool                            save = false;
-      std::unordered_set<std::string> current_presets{};
-      for (auto const& preset : fuel_presets) {
-         auto const it = fuel_presets_.find(preset.name_);
+      if (sync.entries_.empty()) {
+         // Empty request: hand the caller the leaves newer than the date of its last sync,
+         // so a client that already converged transfers (and receives) almost nothing. A
+         // client built before the watermark existed asks for everything.
+         auto const                            since = sync.since_.value_or(0);
+         std::vector<ws::msg::settings::Entry> entries{};
 
-         if (it == fuel_presets_.end()) {
-            if (preset.remove_) {
-               fuel_presets_.emplace(
-                 preset.name_,
-                 ws::msg::fuel::Curves{.name_ = preset.name_, .date_ = preset.date_, .curve_ = {}}
-               );
-
-               for (auto const& message_handler : message_handlers_) {
-                  message_handler.second(
-                    1, ws::msg::fuel::DeletePreset{.name_ = preset.name_, .date_ = preset.date_}
-                  );
-               }
-            } else {
-               if (
-                 auto const handler_it = message_handlers_.find(id);
-                 handler_it != message_handlers_.end()
-               ) {
-                  handler_it->second(1, ws::msg::fuel::GetCurve{.name_ = preset.name_});
-               }
+         for (auto const& entry : synced_settings_) {
+            if (entry.second.date_ > since) {
+               entries.emplace_back(entry.second);
             }
+         }
+
+         if (entries.empty()) {
+            return;
+         }
+
+         if (
+           auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()
+         ) {
+            handler_it->second(
+              1, ws::msg::settings::SyncedSettings{.entries_ = std::move(entries)}
+            );
+         }
+
+         return;
+      }
+
+      bool                                  save = false;
+      std::vector<ws::msg::settings::Entry> winners{};
+      std::vector<ws::msg::settings::Entry> personal{};
+
+      for (auto const& entry : sync.entries_) {
+         auto const it = synced_settings_.find(entry.name_);
+
+         // A tie is broken by the value itself, exactly like the clients do: without it, two
+         // edits made in the same millisecond would each be refused by the other side's copy
+         // and the clients would keep diverging for ever.
+         bool const wins =
+           (it == synced_settings_.end()) || (it->second.date_ < entry.date_)
+           || ((it->second.date_ == entry.date_) && (it->second.value_ < entry.value_));
+
+         if (it == synced_settings_.end()) {
+            synced_settings_.emplace(entry.name_, entry);
+            winners.emplace_back(entry);
+            save = true;
+         } else if (wins) {
+            it->second = entry;
+            winners.emplace_back(entry);
+            save = true;
          } else {
-            current_presets.emplace(preset.name_);
-
-            if (it->second.date_ < preset.date_) {
-               if (preset.remove_) {
-                  it->second.date_ = preset.date_;
-                  it->second.curve_.clear();
-                  save = true;
-
-                  for (auto const& message_handler : message_handlers_) {
-                     message_handler.second(
-                       1, ws::msg::fuel::DeletePreset{.name_ = preset.name_, .date_ = preset.date_}
-                     );
-                  }
-               } else {
-                  if (
-                    auto const handler_it = message_handlers_.find(id);
-                    handler_it != message_handlers_.end()
-                  ) {
-                     handler_it->second(1, ws::msg::fuel::GetCurve{.name_ = preset.name_});
-                  }
-               }
-            } else if (it->second.date_ > preset.date_) {
-               if (
-                 auto const handler_it = message_handlers_.find(id);
-                 handler_it != message_handlers_.end()
-               ) {
-                  auto const& data = fuel_presets_.at(preset.name_);
-
-                  if (data.curve_.empty()) {
-                     handler_it->second(
-                       1, ws::msg::fuel::DeletePreset{.name_ = data.name_, .date_ = data.date_}
-                     );
-                  } else {
-                     handler_it->second(1, data);
-                  }
-               }
-            }
+            // The stored value is at least as recent: the sender has to adopt it, or
+            // simply be acknowledged when both sides already agree.
+            personal.emplace_back(it->second);
          }
       }
 
       if (save) {
-         SaveFuelPresets();
+         SaveSyncedSettings();
       }
 
-      for (auto const& preset : fuel_presets_) {
-         auto const it = current_presets.find(preset.second.name_);
-
-         if ((it == current_presets.end()) && preset.second.curve_.size()) {
-            if (
-              auto const handler_it = message_handlers_.find(id);
-              handler_it != message_handlers_.end()
-            ) {
-               handler_it->second(1, preset.second);
-            }
+      if (!winners.empty()) {
+         // Push the accepted changes to every client, including the sender so it knows
+         // the entry no longer needs to be published.
+         for (auto const& message_handler : message_handlers_) {
+            message_handler.second(1, ws::msg::settings::SyncedSettings{.entries_ = winners});
          }
       }
 
-      if (default_fuel_preset_.name_.size()) {
+      if (!personal.empty()) {
          if (
            auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()
          ) {
-            handler_it->second(1, default_fuel_preset_);
+            handler_it->second(1, ws::msg::settings::SyncedSettings{.entries_ = personal});
          }
       }
    });
-}
-
-void
-Server::HandleFuelCurve(std::size_t, ws::Message&& message) {
-   Dispatch([this, message = std::move(message)]() {
-      auto const& fuel_preset = std::get<ws::msg::fuel::Curves>(message);
-
-      bool update = false;
-      if (auto it = fuel_presets_.find(fuel_preset.name_); it != fuel_presets_.end()) {
-         if (it->second.date_ < fuel_preset.date_) {
-            it->second.date_  = fuel_preset.date_;
-            it->second.curve_ = fuel_preset.curve_;
-            update            = true;
-         }
-      } else {
-         fuel_presets_.emplace(fuel_preset.name_, fuel_preset);
-         update = true;
-      }
-
-      if (update) {
-         SaveFuelPresets();
-
-         for (auto const& message_handler : message_handlers_) {
-            if (fuel_preset.curve_.size()) {
-               message_handler.second(1, fuel_preset);
-            } else {
-               message_handler.second(
-                 1,
-                 ws::msg::fuel::DeletePreset{.name_ = fuel_preset.name_, .date_ = fuel_preset.date_}
-               );
-            }
-         }
-      }
-   });
-}
-
-void
-Server::HandleDefaultFuelPreset(std::size_t, ws::Message&& message) {
-   Dispatch([this, message = std::move(message)]() {
-      auto const& default_fuel_preset = std::get<ws::msg::fuel::DefaultPreset>(message);
-      if (
-        this->default_fuel_preset_.name_.empty()
-        || (this->default_fuel_preset_.date_ < default_fuel_preset.date_)
-      ) {
-         this->default_fuel_preset_ = default_fuel_preset;
-         {
-            auto& registry                                      = registry::Get();
-            registry.alx_home_->settings_->default_fuel_preset_ = this->default_fuel_preset_.name_;
-         }
-      }
-   });
-}
-
-void
-Server::HandleGetFuelPresets(std::size_t) {
-   std::cerr << "shall not happen..." << std::endl;
-}
-
-void
-Server::SaveDeviationPresets() const {
-   auto&      registry = registry::Get();
-   auto const path     = *registry.alx_home_->settings_->destination_ + "/Data";
-   std::filesystem::create_directories(path);
-   {
-      std::ofstream file{path + "/DeviationPresets.json.tmp"};
-
-      std::vector<ws::msg::dev::Curve> curves{};
-      for (auto const& preset : deviation_presets_) {
-         if (preset.second.curve_.size()) {
-            curves.emplace_back(preset.second);
-         }
-      }
-
-      auto const json = js::Stringify(curves, false);
-      file.write(json.c_str(), json.size());
-   }
-
-   std::filesystem::rename(path + "/DeviationPresets.json.tmp", path + "/DeviationPresets.json");
-}
-
-void
-Server::LoadDeviationPresets() {
-   auto&      registry = registry::Get();
-   auto const path = *registry.alx_home_->settings_->destination_ + "/Data/DeviationPresets.json";
-   if (std::filesystem::exists(path)) {
-      std::string content{};
-      {
-         std::ifstream file{path};
-         file.seekg(0, std::ios::end);
-         auto const size = file.tellg();
-
-         if (size >= 0) {
-            content.resize(file.tellg());
-            file.seekg(0, std::ios::beg);
-            file.read(content.data(), content.size());
-         }
-      }
-
-      deviation_presets_.clear();
-
-      try {
-         auto const curves{js::Parse<std::vector<ws::msg::dev::Curve>>(content)};
-         for (auto const& preset : curves) {
-            deviation_presets_.emplace(preset.name_, preset);
-         }
-      } catch (std::exception const& e) {
-         std::cerr << e.what() << std::endl;
-      }
-   }
-}
-
-void
-Server::HandleDeviationPresets(std::size_t id, ws::Message&& message) {
-   Dispatch([this, id, message = std::move(message)]() {
-      auto const& [_, dev_presets] = std::get<ws::msg::dev::Presets>(message);
-
-      bool                            save = false;
-      std::unordered_set<std::string> current_presets{};
-      for (auto const& preset : dev_presets) {
-         auto const it = deviation_presets_.find(preset.name_);
-
-         if (it == deviation_presets_.end()) {
-            if (preset.remove_) {
-               deviation_presets_.emplace(
-                 preset.name_,
-                 ws::msg::dev::Curve{.name_ = preset.name_, .date_ = preset.date_, .curve_ = {}}
-               );
-
-               for (auto const& message_handler : message_handlers_) {
-                  message_handler.second(
-                    1, ws::msg::dev::DeletePreset{.name_ = preset.name_, .date_ = preset.date_}
-                  );
-               }
-            } else {
-               if (
-                 auto const handler_it = message_handlers_.find(id);
-                 handler_it != message_handlers_.end()
-               ) {
-                  handler_it->second(1, ws::msg::dev::GetCurve{.name_ = preset.name_});
-               }
-            }
-         } else {
-            current_presets.emplace(preset.name_);
-
-            if (it->second.date_ < preset.date_) {
-               if (preset.remove_) {
-                  it->second.date_ = preset.date_;
-                  it->second.curve_.clear();
-                  save = true;
-
-                  for (auto const& message_handler : message_handlers_) {
-                     message_handler.second(
-                       1, ws::msg::dev::DeletePreset{.name_ = preset.name_, .date_ = preset.date_}
-                     );
-                  }
-               } else {
-                  if (
-                    auto const handler_it = message_handlers_.find(id);
-                    handler_it != message_handlers_.end()
-                  ) {
-                     handler_it->second(1, ws::msg::dev::GetCurve{.name_ = preset.name_});
-                  }
-               }
-            } else if (it->second.date_ > preset.date_) {
-               if (
-                 auto const handler_it = message_handlers_.find(id);
-                 handler_it != message_handlers_.end()
-               ) {
-                  auto const& data = deviation_presets_.at(preset.name_);
-
-                  if (data.curve_.empty()) {
-                     handler_it->second(
-                       1, ws::msg::dev::DeletePreset{.name_ = data.name_, .date_ = data.date_}
-                     );
-                  } else {
-                     handler_it->second(1, data);
-                  }
-               }
-            }
-         }
-      }
-
-      if (save) {
-         SaveDeviationPresets();
-      }
-
-      for (auto const& preset : deviation_presets_) {
-         auto const it = current_presets.find(preset.second.name_);
-
-         if ((it == current_presets.end()) && preset.second.curve_.size()) {
-            if (
-              auto const handler_it = message_handlers_.find(id);
-              handler_it != message_handlers_.end()
-            ) {
-               handler_it->second(1, preset.second);
-            }
-         }
-      }
-
-      if (default_deviation_preset_.name_.size()) {
-         if (
-           auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()
-         ) {
-            handler_it->second(1, default_deviation_preset_);
-         }
-      }
-   });
-}
-
-void
-Server::HandleDeviationCurve(std::size_t, ws::Message&& message) {
-   Dispatch([this, message = std::move(message)]() {
-      auto const& dev_preset = std::get<ws::msg::dev::Curve>(message);
-
-      bool update = false;
-      if (auto it = deviation_presets_.find(dev_preset.name_); it != deviation_presets_.end()) {
-         if (it->second.date_ < dev_preset.date_) {
-            it->second.date_  = dev_preset.date_;
-            it->second.curve_ = dev_preset.curve_;
-            update            = true;
-         }
-      } else {
-         deviation_presets_.emplace(dev_preset.name_, dev_preset);
-         update = true;
-      }
-
-      if (update) {
-         SaveDeviationPresets();
-
-         for (auto const& message_handler : message_handlers_) {
-            if (dev_preset.curve_.size()) {
-               message_handler.second(1, dev_preset);
-            } else {
-               message_handler.second(
-                 1, ws::msg::dev::DeletePreset{.name_ = dev_preset.name_, .date_ = dev_preset.date_}
-               );
-            }
-         }
-      }
-   });
-}
-
-void
-Server::HandleDefaultDeviationPreset(std::size_t, ws::Message&& message) {
-   Dispatch([this, message = std::move(message)]() {
-      auto const& default_dev_preset = std::get<ws::msg::dev::DefaultPreset>(message);
-      if (
-        this->default_deviation_preset_.name_.empty()
-        || (this->default_deviation_preset_.date_ < default_dev_preset.date_)
-      ) {
-         this->default_deviation_preset_ = default_dev_preset;
-         {
-            auto& registry = registry::Get();
-            registry.alx_home_->settings_->default_deviation_preset_ =
-              this->default_deviation_preset_.name_;
-         }
-      }
-   });
-}
-
-void
-Server::HandleGetDeviationPresets(std::size_t) {
-   std::cerr << "shall not happen..." << std::endl;
 }
 
 void
@@ -924,28 +572,14 @@ Server::HandleWatchLang(std::size_t id, ws::Message&& message) {
 
 bool
 Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
-   if (std::holds_alternative<ws::msg::fuel::Presets>(message)) {
-      HandleFuelPresets(id, std::move(message));
-   } else if (std::holds_alternative<ws::msg::fuel::Curves>(message)) {
-      HandleFuelCurve(id, std::move(message));
-   } else if (std::holds_alternative<ws::msg::fuel::DefaultPreset>(message)) {
-      HandleDefaultFuelPreset(id, std::move(message));
-   } else if (std::holds_alternative<ws::msg::fuel::GetPresets>(message)) {
-      HandleGetFuelPresets(id);
-   } else if (std::holds_alternative<ws::msg::dev::Presets>(message)) {
-      HandleDeviationPresets(id, std::move(message));
-   } else if (std::holds_alternative<ws::msg::dev::Curve>(message)) {
-      HandleDeviationCurve(id, std::move(message));
-   } else if (std::holds_alternative<ws::msg::dev::DefaultPreset>(message)) {
-      HandleDefaultDeviationPreset(id, std::move(message));
-   } else if (std::holds_alternative<ws::msg::dev::GetPresets>(message)) {
-      HandleGetDeviationPresets(id);
-   } else if (std::holds_alternative<ws::msg::lang::SetLang>(message)) {
+   if (std::holds_alternative<ws::msg::lang::SetLang>(message)) {
       HandleSetLang(std::move(message));
    } else if (std::holds_alternative<ws::msg::lang::GetLang>(message)) {
       HandleGetLang(id, std::move(message));
    } else if (std::holds_alternative<ws::msg::lang::WatchLang>(message)) {
       HandleWatchLang(id, std::move(message));
+   } else if (std::holds_alternative<ws::msg::settings::SyncSettings>(message)) {
+      HandleSyncSettings(id, std::move(message));
    } else {
       try {
          Dispatch([this, id, message = std::move(message)]() mutable {
@@ -982,6 +616,17 @@ Server::SetMessageHandler(std::size_t id, MessageHandler&& message_handler) {
            id, ws::msg::GetFacilities{.lat_ = handler->second.lat_, .lon_ = handler->second.lon_}
          );
       }
+
+      if (!synced_settings_.empty()) {
+         // Seed the newcomer with the settings everyone else already agrees on.
+         std::vector<ws::msg::settings::Entry> entries{};
+         entries.reserve(synced_settings_.size());
+         for (auto const& entry : synced_settings_) {
+            entries.emplace_back(entry.second);
+         }
+
+         handler->second(1, ws::msg::settings::SyncedSettings{.entries_ = std::move(entries)});
+      }
    });
 }
 
@@ -1003,121 +648,3 @@ Server::WatchServerState(Resolve<ServerState> const& resolve, Reject const& reje
    std::unique_lock lock{mutex_};
    resolvers_.emplace_back(resolve.shared_from_this(), reject.shared_from_this());
 }
-
-std::vector<ws::msg::fuel::Curve>
-  Server::h125_curve_s =
-    {
-      ws::msg::fuel::Curve{
-        .thrust_ = 100,
-        .points_ =
-          {
-            {
-              .alt_ = 0,
-              .values_ =
-                {
-                           {-40, 177.0f},
-                           {17, 189.0f},
-                           {30, 179.0f},
-                           {40, 165.0f},
-                           {50, 151.0f},
-                },
-            },
-            {
-              .alt_ = 2000,
-              .values_ =
-                {
-                           {-40, 173.0f},
-                           {7, 184.0f},
-                           {25, 170.0f},
-                           {50, 139.0f},
-                },
-            },
-            {
-              .alt_ = 4000,
-              .values_ =
-                {
-                           {-40, 173.0f},
-                           {-4, 180.0f},
-                           {22, 160.0f},
-                           {50, 126.0f},
-                },
-            },
-            {
-              .alt_ = 6000,
-              .values_ =
-                {
-                           {-40, 173.0f},
-                           {-15, 177.0f},
-                           {17, 151.0f},
-                           {50, 122.0f},
-                },
-            },
-            {
-              .alt_ = 8000,
-
-              .values_ =
-                {
-                           {-40, 173.0f},
-                           {-30, 177.0f},
-                           {-10, 158.0f},
-                           {15, 142.0f},
-                           {50, 111.0f},
-                },
-            },
-            {
-              .alt_ = 10000,
-
-              .values_ =
-                {
-                           {-40, 173.0f},
-                           {-15, 151.0f},
-                           {10, 134.0f},
-                           {50, 103.0f},
-                },
-            },
-            {
-              .alt_ = 12000,
-
-              .values_ =
-                {
-                           {-40, 158.0f},
-                           {-20, 142.0f},
-                           {5, 126.0f},
-                           {50, 92.0f},
-                },
-            },
-            {
-              .alt_ = 14000,
-              .values_ =
-                {
-                           {-40, 146.0f},
-                           {-20, 132.0f},
-                           {0, 120.0f},
-                           {50, 84.0f},
-                },
-            },
-            {
-              .alt_ = 16000,
-              .values_ =
-                {
-                           {-40, 135.0f},
-                           {-25, 123.0f},
-                           {-10, 116.0f},
-                           {2, 110.0f},
-                           {50, 75.0f},
-                },
-            },
-            {
-              .alt_ = 25000,
-              .values_ =
-                {
-                           {-40, 135.0f},
-                           {-25, 123.0f},
-                           {-10, 116.0f},
-                           {2, 110.0f},
-                           {50, 75.0f},
-                },
-            },
-          }
-      }
-};

@@ -57,7 +57,9 @@ GetCommunityExtractionPath() {
       return std::nullopt;
    }
 
-   ScopeExit local_free_guard{[&]() { LocalFree(argv); }};
+   ScopeExit local_free_guard{[&]() {
+      LocalFree(argv);
+   }};
 
    constexpr std::wstring_view FLAG{L"--extract-community"};
    for (int index = 1; index < argc; ++index) {
@@ -103,8 +105,11 @@ WinMain(HINSTANCE /*hInst*/, HINSTANCE /*hPrevInst*/, LPSTR /*lpCmdLine*/, int /
 int
 main() {
 #endif
+   // Opt-in library services: without these two objects the executors stay silent and promises are
+   // not tracked. Declared first so they outlive everything they observe.
+   promise::Logger logger{};
 
-#ifdef PROMISE_MEMCHECK
+#ifdef JSPROCPP_MEMCHECK
    auto const memcheck_guard{promise::Memcheck()};
 #endif
 

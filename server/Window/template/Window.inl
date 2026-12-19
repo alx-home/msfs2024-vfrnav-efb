@@ -26,6 +26,7 @@
 #include "webview/errors.h"
 #include "windows/SystemTray.h"
 
+#include <jspronet/http/StaticFiles.h>
 #include <json/json.h>
 #include <processthreadsapi.h>
 #include <promise/promise.h>
@@ -110,7 +111,9 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
        [this](std::stop_token stoken, std::function<void()> on_terminate) constexpr {
           ScopeExit _{[this, &stoken]() constexpr {
              std::unique_lock lock{mutex_};
-             std::condition_variable_any().wait(lock, stoken, [] { return false; });
+             std::condition_variable_any().wait(lock, stoken, [] {
+                return false;
+             });
              auto cleanup_needed{!cleanup_complete_};
              lock.unlock();
              if (cleanup_needed) {
@@ -275,7 +278,9 @@ Window<WINDOW>::~Window() {
 
    {
       std::unique_lock lock{mutex_};
-      cv_.wait(lock, [this] { return event_loop_exited_ || cleanup_complete_; });
+      cv_.wait(lock, [this] {
+         return event_loop_exited_ || cleanup_complete_;
+      });
    }
 
    thread_.request_stop();
@@ -394,8 +399,7 @@ Window<WINDOW>::InstallResourceHandler() {
               data.resize(resource->second.size());
               std::ranges::copy(resource->second, reinterpret_cast<std::byte*>(data.data()));
 
-              auto const ext         = file.substr(file.find_last_of('.') + 1);
-              auto const contentType = ext == "js" ? "text/javascript" : "text/html";
+              std::string const contentType{transport::MimeType(file)};
 
               return webview::http::response_t{
                 .body         = data,

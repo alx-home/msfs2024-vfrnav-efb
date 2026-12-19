@@ -303,7 +303,7 @@ const TabletShortcutSettings = ({ bindings }: Readonly<{ bindings: TabletBinding
    const disabled = shortcutBusy || Boolean(joystickAction);
    const resetDisabled = disabled || tabletShortcut === DEFAULT_SHORTCUT;
 
-   return <Item name={t('settings.tablet.shortcut')} category={t('settings.categories.tablet')} onReset={resetTabletShortcut}>
+   return <Item name={t('settings.tablet.shortcut')} category={t('settings.categories.tablet')} onReset={resetTabletShortcut} sync={[]}>
       <div>{t('settings.tablet.shortcutDescription')}</div>
       <div>{t('settings.tablet.currentShortcut')} <span className="font-semibold text-slate-200">{tabletShortcut}</span></div>
       <div className="flex flex-row gap-2">
@@ -338,7 +338,7 @@ const TabletJoystickSettings = ({ bindings }: Readonly<{ bindings: TabletBinding
    const cancelJoystick = useEvent(() => requestTabletJoystick("cancel"));
    const clearJoystick = useEvent(() => requestTabletJoystick("clear"));
 
-   return <Item name={t('settings.tablet.joystick')} category={t('settings.categories.tablet')} onReset={resetJoystick}>
+   return <Item name={t('settings.tablet.joystick')} category={t('settings.categories.tablet')} onReset={resetJoystick} sync={[]}>
       <div>{t('settings.tablet.joystickDescription')}</div>
       <div>{t('settings.tablet.currentButton')} <span className="font-semibold text-slate-200">{tabletJoystick || t('settings.tablet.notAssigned')}</span></div>
       <div className="flex flex-row gap-2">

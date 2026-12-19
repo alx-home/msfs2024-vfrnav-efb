@@ -22,13 +22,14 @@ const airportOptionSetters = {
    helipads: 'enableHelipads'
 } as const satisfies Record<AirportOptionKey, keyof AirportLayerSettingSetter>;
 
-export const AirportOptionSetting = ({ settingKey, children, resetToken }: PropsWithChildren<{
+export const AirportOptionSetting = Object.assign(({ settingKey, children, resetToken }: PropsWithChildren<{
    settingKey: AirportOptionKey,
    resetToken?: number
 }>) => {
    const keySetter = airportOptionSetters[settingKey];
    const setting = useSettings(useShallow(settings => ({
       active: settings.airports.active,
+      enabled: settings.airports.enabled,
       value: settings.airports[settingKey],
       setValue: settings.airports[keySetter]
    })));
@@ -37,8 +38,16 @@ export const AirportOptionSetting = ({ settingKey, children, resetToken }: Props
    const applyDefault = useEvent(() => setting.setValue(defaultValue));
    useResetToken(resetToken, applyDefault);
 
-   return <CheckBox onChange={setting.setValue} value={setting.value}
-      defaultValue={defaultValue} active={setting.active}>
-      {children}
-   </CheckBox>;
-};
+   // The row only makes sense once the airports layer is used at all: until then it is shown
+   // greyed out and cannot be operated, its own value being kept as it is.
+   return <div className={'flex flex-row items-center w-full py-0.5 '
+      + (setting.enabled ? '' : 'opacity-30 pointer-events-none')}>
+      <CheckBox onChange={setting.setValue} value={setting.value}
+         defaultValue={defaultValue} active={setting.active}>
+         {children}
+      </CheckBox>
+   </div>;
+}, {
+   /** @brief Path this row edits, read by the section grouping it. */
+   syncPaths: ({ settingKey }: { settingKey: AirportOptionKey }) => [`airports.${settingKey}`]
+});

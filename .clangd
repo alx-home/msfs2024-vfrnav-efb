@@ -1,0 +1,10 @@
+# clangd configuration for this repository.
+#
+# Every target here is built by the single CMake build directory at the repository root, so the
+# compilation database to use is stated rather than discovered. Left to itself clangd walks up from
+# each file and takes the *closest* `build/compile_commands.json`; a stray directory left behind by
+# configuring a submodule on its own therefore wins, and every file under it then parses with that
+# build's options - different defines, no `-D` for the submodule's optional features, and an
+# out-of-date file list. The symptom is code that is visibly correct being greyed out as inactive.
+CompileFlags:
+  CompilationDatabase: build

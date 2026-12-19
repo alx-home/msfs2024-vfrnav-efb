@@ -40,8 +40,10 @@ WasmHandler::SaveBlobEntry(Payload const& payload) {
              + std::to_string(payload.data_.size()) + " bytes";
    }
 
-   if (payload.key_.size() < 6 || payload.key_.substr(0, 5) != "blob-"
-       || !std::all_of(payload.key_.substr(5).begin(), payload.key_.end(), ::isdigit)) {
+   if (
+     payload.key_.size() < 6 || payload.key_.substr(0, 5) != "blob-"
+     || !std::all_of(payload.key_.substr(5).begin(), payload.key_.end(), ::isdigit)
+   ) {
       return R"(error:Key must be of the form "blob-[0-9]+", received ")"
              + std::string{payload.key_} + "\"";
    }

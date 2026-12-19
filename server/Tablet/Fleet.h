@@ -140,7 +140,13 @@ public:
      std::vector<std::string> const& selection = {}
    ) {
       return Manage(
-        Dispatch{[&pool]() { return pool.Dispatch(); }}, paths, mode, action, selection
+        Dispatch{[&pool]() {
+           return pool.Dispatch();
+        }},
+        paths,
+        mode,
+        action,
+        selection
       );
    }
 
@@ -162,7 +168,14 @@ public:
      std::string const&         action,
      std::string const&         selectionJson = "[]"
    ) {
-      return Manage(Dispatch{[&pool]() { return pool.Dispatch(); }}, mode, action, selectionJson);
+      return Manage(
+        Dispatch{[&pool]() {
+           return pool.Dispatch();
+        }},
+        mode,
+        action,
+        selectionJson
+      );
    }
 
    /** @brief Scan, install, inventory, or remove verified aircraft packages, dispatching each

@@ -109,11 +109,15 @@ private:
    ::SimConnect sim_connect_{*this};
    Server       server_{*this};
 
-   Window<WIN::TASKBAR>         taskbar_{*this, [this]() { taskbar_.OnTerminate(); }};
+   Window<WIN::TASKBAR>         taskbar_{*this, [this]() {
+                                    taskbar_.OnTerminate();
+                                         }};
    Window<WIN::TASKBAR_TOOLTIP> taskbar_tooltip_{*this, [this]() {
                                                     taskbar_tooltip_.OnTerminate();
                                                  }};
-   Window<WIN::MAIN>            settings_{*this, [this]() { settings_.OnTerminate(); }};
+   Window<WIN::MAIN>            settings_{*this, [this]() {
+                                  settings_.OnTerminate();
+                                          }};
 
    std::unordered_map<std::size_t, std::unique_ptr<Window<WIN::EFB>>> efbs_{};
 };

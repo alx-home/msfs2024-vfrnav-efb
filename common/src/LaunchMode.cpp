@@ -118,8 +118,9 @@ RemoveFromExeXml(std::string_view data) {
 
                         if (auto const name_end = find_end("Name"); name_end != data.end()) {
                            if (std::distance(it, launch_end) > 0) {
-                              if (std::string_view{name_beg, name_end}
-                                  == "MSFS2024 VFRNav' Server") {
+                              if (
+                                std::string_view{name_beg, name_end} == "MSFS2024 VFRNav' Server"
+                              ) {
                                  // FOUND :)
                                  it = end;
                                  skip_space();

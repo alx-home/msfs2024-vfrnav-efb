@@ -45,9 +45,9 @@ public:
    };
 
    struct BufferView {
-      std::size_t buffer_{};
-      std::size_t byte_offset_{};
-      std::size_t byte_length_{};
+      std::size_t        buffer_{};
+      std::size_t        byte_offset_{};
+      std::size_t        byte_length_{};
       std::optional<int> target_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -59,10 +59,10 @@ public:
    };
 
    struct Accessor {
-      std::size_t buffer_view_{};
-      unsigned component_type_{};
-      std::size_t count_{};
-      std::string type_{};
+      std::size_t                        buffer_view_{};
+      unsigned                           component_type_{};
+      std::size_t                        count_{};
+      std::string                        type_{};
       std::optional<std::vector<double>> min_{};
       std::optional<std::vector<double>> max_{};
 
@@ -97,12 +97,12 @@ public:
       static constexpr js::Proto PROTOTYPE{js::_{"ASOBO_unique_id", &NodeExtensions::unique_id_}};
    };
    struct Node {
-      std::string name_{};
+      std::string                             name_{};
       std::optional<std::vector<std::size_t>> children_{};
-      std::optional<NodeExtensions> extensions_{};
-      std::optional<std::size_t> mesh_{};
-      std::optional<std::array<double, 3>> translation_{};
-      std::optional<std::array<double, 3>> scale_{};
+      std::optional<NodeExtensions>           extensions_{};
+      std::optional<std::size_t>              mesh_{};
+      std::optional<std::array<double, 3>>    translation_{};
+      std::optional<std::array<double, 3>>    scale_{};
 
       static constexpr js::Proto PROTOTYPE{
         js::_{"name", &Node::name_},
@@ -135,7 +135,7 @@ public:
       };
    };
    struct AnimationChannel {
-      std::size_t sampler_{};
+      std::size_t     sampler_{};
       AnimationTarget target_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -144,7 +144,7 @@ public:
       };
    };
    struct Animation {
-      std::string name_{};
+      std::string                   name_{};
       std::vector<AnimationSampler> samplers_{};
       std::vector<AnimationChannel> channels_{};
 
@@ -166,8 +166,8 @@ public:
    };
    struct MeshPrimitive {
       MeshAttributes attributes_{};
-      std::size_t material_{};
-      int mode_{};
+      std::size_t    material_{};
+      int            mode_{};
 
       static constexpr js::Proto PROTOTYPE{
         js::_{"attributes", &MeshPrimitive::attributes_},
@@ -176,7 +176,7 @@ public:
       };
    };
    struct Mesh {
-      std::string name_{};
+      std::string                name_{};
       std::vector<MeshPrimitive> primitives_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -187,8 +187,8 @@ public:
 
    struct MetallicRoughness {
       std::vector<double> base_color_factor_{};
-      float metallic_factor_{};
-      float roughness_factor_{};
+      float               metallic_factor_{};
+      float               roughness_factor_{};
 
       static constexpr js::Proto PROTOTYPE{
         js::_{"baseColorFactor", &MetallicRoughness::base_color_factor_},
@@ -209,9 +209,9 @@ public:
       };
    };
    struct Material {
-      std::string name_{};
-      bool double_sided_{};
-      std::optional<MetallicRoughness> pbr_metallic_roughness_{};
+      std::string                       name_{};
+      bool                              double_sided_{};
+      std::optional<MetallicRoughness>  pbr_metallic_roughness_{};
       std::optional<MaterialExtensions> extensions_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -223,16 +223,16 @@ public:
    };
 
    struct Document {
-      Asset asset_{};
-      std::size_t scene_{};
-      std::vector<Scene> scenes_{};
-      std::vector<Accessor> accessors_{};
-      std::vector<BufferView> buffer_views_{};
-      std::vector<Buffer> buffers_{};
-      std::vector<Node> nodes_{};
-      std::vector<Animation> animations_{};
-      std::vector<Mesh> meshes_{};
-      std::vector<Material> materials_{};
+      Asset                    asset_{};
+      std::size_t              scene_{};
+      std::vector<Scene>       scenes_{};
+      std::vector<Accessor>    accessors_{};
+      std::vector<BufferView>  buffer_views_{};
+      std::vector<Buffer>      buffers_{};
+      std::vector<Node>        nodes_{};
+      std::vector<Animation>   animations_{};
+      std::vector<Mesh>        meshes_{};
+      std::vector<Material>    materials_{};
       std::vector<std::string> extensions_used_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -253,7 +253,7 @@ public:
    /** Generated glTF document and its little-endian binary buffer. */
    struct Data {
       Document          model_{};
-      std::vector<char>   bytes_{};
+      std::vector<char> bytes_{};
    };
 
    /** @brief Build the ordered transform hierarchy, animations, and editing controls.

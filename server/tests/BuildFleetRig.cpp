@@ -30,8 +30,8 @@
 namespace fs = std::filesystem;
 
 struct FleetRigHashes {
-   std::string sdk_{};
-   std::string provenance_{};
+   std::string                        sdk_{};
+   std::string                        provenance_{};
    std::map<std::string, std::string> sources_{};
    std::map<std::string, std::string> compiled_{};
 
@@ -139,9 +139,7 @@ public:
          auto resources{fs::absolute(argv[2])};
          auto manifest{js::Parse<FleetRigHashes>(Read(resources / "source-hashes.json"))};
          for (auto const& [path, hash] : manifest.sources_) {
-            if (
-              Hash(Read(output / fs::path{path})) != hash
-            ) {
+            if (Hash(Read(output / fs::path{path})) != hash) {
                throw std::runtime_error(
                  "Rig source changed; recompile with the SDK and refresh compiled resources and "
                  "source-hashes.json before packaging."

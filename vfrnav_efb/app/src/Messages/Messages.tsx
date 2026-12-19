@@ -21,12 +21,12 @@ import { createFilesMessages } from "./Files";
 import { createServerStateMessages } from "./ServerState";
 import { createRecordsMessages } from "./Records";
 import { createSettingsMessages } from "./Settings";
+import { createSyncedSettingsMessages } from "./SyncedSettings";
 import { createFacilitiesMessages } from "./Facilities";
 import { createAtcIdMessages } from "./AtcId";
 import { createPlanePosMessages } from "./PlanePos";
 import { createPdfsMessages } from "./Pdfs";
 import { createFuelMessages } from "./Fuel";
-import { createDeviationMessages } from "./Deviation";
 
 export const createMessages = async () => {
    if (window.__WEB_SERVER__) {
@@ -39,13 +39,13 @@ export const createMessages = async () => {
    await createLanguageMessages();
    await createRecordsMessages();
    await createSettingsMessages();
+   await createSyncedSettingsMessages();
    await createFacilitiesMessages();
    await createAtcIdMessages();
    await createDateMessages();
    await createPlanePosMessages();
    await createPdfsMessages();
    await createFuelMessages();
-   await createDeviationMessages();
 
    if (__MSFS_EMBEDED__ || window.__WEB_SERVER__) {
       await createFilesMessages();

@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Das Verhalten der Bildlaufleisten wurde verbessert.",
   siaV3: "Die SIA-Kartenintegration unterstützt die v3-API. (#321)",
   desktopFontSize: "Die Schriftgrößen im Desktopmodus wurden korrigiert.",
-  movable2dPanel: "Bei aktivierter Größenanpassung lässt sich das EFB-Fenster verschieben. (#317)"
+  movable2dPanel: "Bei aktivierter Größenanpassung lässt sich das EFB-Fenster verschieben. (#317)",
+  settingsSync: "Die Einstellungen werden jetzt zwischen dem integrierten EFB, dem Web-EFB und der Desktop-App geteilt: jede Einstellung kann zwischen Geräten oder nur zwischen Fenstern desselben Geräts wandern. (#75)",
+  perSettingSharing: "Jede Einstellung hat einen Freigabeschalter, die Freigabeauswahl kann zurückgesetzt werden, und alle Einstellungen lassen sich über den Kopfbereich auf ihre Standardwerte zurücksetzen. (#75)",
+  settingsSearch: "Die Einstellungsseite hat eine Suche und fixierte Abschnittstitel. (#75)",
+  chartsAsSettings: "Verbrauchs- und Kompassabweichungskurven sind jetzt Einstellungen: ihre Voreinstellungen und die verwendete Kurve werden geteilt, und die gewählte Voreinstellung wird beim Start wiederhergestellt. (#334)",
+  storageNamespace: "Einstellungen liegen in einem eigenen Namensraum und werden von den bisherigen Schlüsseln übernommen, sodass sie nicht mehr mit anderen Add-ons kollidieren. (#75)",
+  syncConvergence: "Behoben: Einstellungen glichen sich nicht an, wenn dieselbe Einstellung auf zwei Clients geändert wurde, während ihre Freigabe ausgeschaltet war. (#75)",
+  syncBandwidth: "Die Synchronisation überträgt nur noch, was sich seit der letzten Synchronisation geändert hat. (#75)",
+  donationLinks: "Die Links der Spenden-Seite wurden korrigiert.",
+  navlogCruiseSpeed: "Das Navigationslog folgt der Standard-Reisegeschwindigkeit des Flugzeugs.",
+  navlogFixes: "Ungültige Werte (NaN) im Navigationslog und auf der Karte bei fehlender Geschwindigkeit oder Kurve behoben; eine gelöschte Reisegeschwindigkeit nutzt jetzt den Standardwert, und eine Abweichungskurve wird auch außerhalb der gemessenen Kurse verwendet."
 } satisfies ChangeTranslations;

@@ -52,7 +52,7 @@
       }
    ],
    "sonarlint.pathToCompileCommands": "${workspaceFolder}\\build\\compile_commands.json",
-   "cSpell.words": ["FILEOPENDIALOGOPTIONS"],
+   "cSpell.words": ["FILEOPENDIALOGOPTIONS", "jspronet", "JSPRONET", "nghttp2", "jsprocpp", "JSPROCPP", "wslay"],
    "eslint.useFlatConfig": true,
    "eslint.validate": [
       "javascript",

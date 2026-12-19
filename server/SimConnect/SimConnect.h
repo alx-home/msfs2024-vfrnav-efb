@@ -418,10 +418,10 @@ private:
 
    mutable std::shared_mutex mutex_{};
 
-   Main&        main_;
-   win32::Event event_{win32::CreateEvent()};
+   Main&                 main_;
+   win32::Event          event_{win32::CreateEvent()};
    std::atomic<uint32_t> server_port_{48578};
-   std::atomic<bool> reconnect_requested_{false};
+   std::atomic<bool>     reconnect_requested_{false};
 
    std::weak_ptr<HANDLE> handle_{};
 

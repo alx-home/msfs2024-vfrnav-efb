@@ -98,7 +98,9 @@ SimConnect::SimConnect(Main& main)
 
       ScopeExit _{[this]() {
          std::cout << "SimConnect: Main loop ended" << std::endl;
-         auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Done(); });
+         auto const _ = MessageQueue::Dispatch([this]() {
+            connection_promise_.Done();
+         });
       }};
 
       while (!stoken.stop_requested()) {
@@ -121,7 +123,9 @@ SimConnect::SimConnect(Main& main)
          // Wait 1 second before retrying
          std::mutex       mutex{};
          std::unique_lock lock{mutex};
-         std::condition_variable_any{}.wait_for(lock, stoken, 1s, []() { return false; });
+         std::condition_variable_any{}.wait_for(lock, stoken, 1s, []() {
+            return false;
+         });
       }
    }} {}
 
@@ -349,15 +353,22 @@ SimConnect::Run(std::stop_token const& stoken) {
    using enum DataId;
 
    {
-      auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Reset(); });
+      auto const promise{MessageQueue::Dispatch([this]() {
+         connection_promise_.Reset();
+      })};
+      promise.WaitDone();
    }
 
    ScopeExit cleanup_pending{[this] {
       std::condition_variable  cv{};
       std::mutex               mutex{};
       std::atomic<std::size_t> pending_count = 0;
-
-      auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Done(); });
+      {
+         auto const promise = MessageQueue::Dispatch([this]() {
+            connection_promise_.Done();
+         });
+         promise.WaitDone();
+      }
 
       auto const clearPending =
         [this, &cv, &mutex, &pending_count](std::function<void()>&& invoke) {
@@ -396,7 +407,9 @@ SimConnect::Run(std::stop_token const& stoken) {
 
       // Wait until all pending requests have been cleared.
       std::unique_lock lock{mutex};
-      cv.wait(lock, [&pending_count]() { return pending_count == 0; });
+      cv.wait(lock, [&pending_count]() {
+         return pending_count == 0;
+      });
    }};
 
    auto handle = handle_.lock();
@@ -692,7 +705,9 @@ SimConnect::Run(std::stop_token const& stoken) {
 
    PublishServerPort().Detach();
 
-   ScopeExit connection_done{[this] { connection_promise_.Done(); }};
+   ScopeExit connection_done{[this] {
+      connection_promise_.Done();
+   }};
 
    uint32_t result;
    while ((result = ::WaitForSingleObject(event_, INFINITE)),

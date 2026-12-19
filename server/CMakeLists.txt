@@ -37,11 +37,9 @@ set(SOURCES
     Window/template/Window.cpp
 
     Server/Server.cpp
-    Server/HttpConnection.cpp
     Server/HttpSession.cpp
 
     Server/WebSockets/EFBWebSocket.cpp
-    Server/WebSockets/WebSocket.cpp
     Server/WebSockets/Messages/Messages.cpp
 
     SimConnect/FacilityData/AirportFacility.cpp
