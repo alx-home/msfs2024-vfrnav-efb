@@ -17,22 +17,21 @@
 
 #include "Registry/Registry.h"
 #include "Server/WebSockets/Messages/Messages.h"
-#include "WebSockets/Messages/Fuel.h"
 #include "WebSockets/EFBConnections.h"
 #include "Window/template/Window.h"
-#include <jspronet/AsyncSocket.h>
-#include <jspronet/HttpRequestParser.h>
-#include <jspronet/SocketReadiness.h>
-#include <jspronet/SocketPlatform.h>
-#include <jspronet/WebSocketStream.h>
+#include <jspronet/http/HttpRequestParser.h>
+#include <jspronet/server/Server.h>
+#include <jspronet/websocket/WebSocketStream.h>
 
 #include <utils/MessageQueue.h>
 #include <utils/Pool.h>
+#include <promise/CVPromise.h>
 #include <promise/promise.h>
 #include <minwindef.h>
 
 #include <condition_variable>
 #include <functional>
+#include <map>
 #include <memory>
 #include <shared_mutex>
 #include <utility>
@@ -89,31 +88,34 @@ struct Server : public MessageQueue<true> {
    void Stop();
    void Start();
 
-   void SaveFuelPresets() const;
-   void LoadFuelPresets();
+   /**
+    * @brief Persist every synchronised leaf and its timestamp.
+    *
+    * @throws std::filesystem::filesystem_error when the file cannot be written.
+    */
+   void SaveSyncedSettings() const;
 
-   void SaveDeviationPresets() const;
-   void LoadDeviationPresets();
+   /**
+    * @brief Read the synchronised leaves written by a previous session.
+    *
+    * A missing, unreadable or malformed file is logged and leaves the store empty, so a
+    * corrupted file cannot stop the server from starting.
+    */
+   void LoadSyncedSettings();
 
-   void HandleFuelPresets(std::size_t id, ws::Message&& message);
-   void HandleFuelCurve(std::size_t id, ws::Message&& message);
-   void HandleDefaultFuelPreset(std::size_t id, ws::Message&& message);
-   void HandleGetFuelPresets(std::size_t id);
-
-   void HandleDeviationPresets(std::size_t id, ws::Message&& message);
-   void HandleDeviationCurve(std::size_t id, ws::Message&& message);
-   void HandleDefaultDeviationPreset(std::size_t id, ws::Message&& message);
-   void HandleGetDeviationPresets(std::size_t id);
+   /**
+    * @brief Merge a client's changed leaves into the stored state and relay the outcome.
+    *
+    * The most recent value of each path wins, and an empty list asks for the whole state.
+    *
+    * @param id Requester receiving the leaves it has to adopt.
+    * @param message Incoming `__SYNC_SETTINGS__` payload.
+    */
+   void HandleSyncSettings(std::size_t id, ws::Message&& message);
 
    void HandleSetLang(ws::Message&& message);
    void HandleGetLang(std::size_t id, ws::Message&& message);
    void HandleWatchLang(std::size_t id, ws::Message&& message);
-
-   /** @brief Adopt and begin parsing one accepted native TCP socket. */
-   void                                                  Accept(transport::NativeSocket socket);
-   [[nodiscard]] std::shared_ptr<transport::AsyncSocket> AdoptSocket(
-     transport::NativeSocket socket
-   );
 
    bool VDispatchMessage(std::size_t id, ws::Message&& message);
    void SetMessageHandler(std::size_t id, MessageHandler&&);
@@ -132,75 +134,62 @@ struct Server : public MessageQueue<true> {
       return *registry.alx_home_->settings_->auto_start_server_;
    }()};
 
-   struct Tcp {
-      /** @brief Bind and listen on the configured IPv4 port. */
-      explicit Tcp(std::uint16_t port);
-      /** @brief Stop accepting and close the listener after its thread exits. */
-      ~Tcp();
-      /** @brief Start the native accept loop. */
-      void StartAccepting(Server& server);
-      /** @brief Request accept-loop shutdown and wake its poll. */
-      void StopAccepting();
-      /** @brief Join the accept loop after StopAccepting has been requested. */
-      void Wait();
+   /**
+    * @brief HTTP and WebSocket server, owned while the listener is up.
+    *
+    * The library runs the accept loop, keeps alive, deadlines and the connection ceiling; this
+    * class only supplies the two handlers below and the lifecycle around them.
+    */
+   std::shared_ptr<transport::Server> http_{};
 
-      Pool<true, 10>             io_pool_{"Server IO"};
-      transport::SocketReadiness readiness_{io_pool_};
-      transport::SocketPlatform  accept_platform_{};
-      transport::NativeSocket    listener_{transport::SocketPlatform::INVALID};
-      std::mutex                 connections_mutex_{};
-      std::vector<std::weak_ptr<transport::AsyncSocket>> connections_{};
-      std::atomic<bool>                                  stopping_{};
-      std::mutex                                         accept_thread_mutex_{};
-      std::jthread                                       accept_thread_{};
-   };
-   std::unique_ptr<Tcp> tcp_{};
-
-   class WebSocket;
    class EFBWebSocket;
-   class WebWebSocket;
 
    std::unordered_map<std::size_t, MessageHandler> message_handlers_{};
    EFBConnections<EFBWebSocket>                    efb_sockets_{};
    std::vector<std::shared_ptr<EFBWebSocket>>      web_sockets_{};
 
-   std::unordered_map<std::string, ws::msg::fuel::Curves> fuel_presets_{};
-   ws::msg::fuel::DefaultPreset                           default_fuel_preset_{};
-   std::unordered_map<std::string, ws::msg::dev::Curve>   deviation_presets_{};
-   ws::msg::dev::DefaultPreset                            default_deviation_preset_{};
-
-   static std::vector<ws::msg::fuel::Curve> h125_curve_s;
+   /** @brief Most recent value and timestamp of every synchronised leaf, keyed by dotted
+    *  path. */
+   std::map<std::string, ws::msg::settings::Entry> synced_settings_{};
 
    // Must stays at the end
    std::jthread thread_{};
-};
 
-class Server::WebSocket : public std::enable_shared_from_this<WebSocket> {
-public:
-   WebSocket(
-     Server&                                 server,
+private:
+   /** @brief Answer one HTTP request with the embedded web application. */
+   static transport::HttpResponse Respond(transport::Server::Request const& request);
+
+   /** @brief Hand a connection to a WebSocket session and wait for it to finish. */
+   static WPromise<void> Upgrade(
+     Server&                                 self,
+     transport::Server::Request const&       request,
+     std::shared_ptr<transport::AsyncSocket> socket
+   );
+
+   /** @brief Handshake, identify the peer, then keep the connection until its session ends. */
+   static Promise<void> UpgradeBody(
+     Server&                                 self,
      transport::HttpRequest                  request,
      std::shared_ptr<transport::AsyncSocket> socket
    );
-   ~WebSocket();
-
-   void Start();
-
-private:
-   static Promise<void> Run(std::shared_ptr<WebSocket> self);
-   void                 Promote(std::shared_ptr<transport::WebSocketStream> stream, bool browser);
-
-   Server&                                 server_;
-   transport::HttpRequest                  request_;
-   std::shared_ptr<transport::AsyncSocket> socket_;
 };
 
 class Server::EFBWebSocket : public std::enable_shared_from_this<EFBWebSocket> {
 public:
+   /**
+    * @brief Wrap an accepted WebSocket stream.
+    *
+    * @param server Application server owning the session.
+    * @param stream Upgraded stream, already carrying the peer's identity.
+    * @param web_browser Whether the peer is the web UI rather than the in-sim EFB.
+    * @param closed Signalled when the session ends, so the upgrade handler can release the
+    *        connection.
+    */
    EFBWebSocket(
      Server&                                     server,
      std::shared_ptr<transport::WebSocketStream> stream,
-     bool                                        web_browser
+     bool                                        web_browser,
+     std::shared_ptr<CVPromise>                  closed
    );
    ~EFBWebSocket();
 
@@ -223,12 +212,15 @@ private:
    WPromise<void> QueueMessage(std::size_t id, ws::Message&& message);
    /** @brief Log an asynchronous send failure and stop this connection. */
    void HandleSendFailure(std::exception_ptr error);
+   /** @brief Tell the upgrade handler this session no longer owns the connection. */
+   void NotifyClosed() noexcept;
 
    Server&     server_;
    bool        web_browser_{};
    std::size_t my_id_{1};
 
    std::shared_ptr<transport::WebSocketStream> stream_;
+   std::shared_ptr<CVPromise>                  closed_;
 
    Pool<true, 10> poll_{"ServPoll"};
 

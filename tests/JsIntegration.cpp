@@ -1,4 +1,18 @@
-// SPDX-License-Identifier: GPL-3.0-only
+/*
+ * SPDX-License-Identifier: (GNU General Public License v3.0 only)
+ * Copyright © 2024 Alexandre GARCIN
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation, version 3.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+ * even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If
+ * not, see <https://www.gnu.org/licenses/>.
+ */
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
@@ -16,355 +30,508 @@
 namespace {
 namespace fs = std::filesystem;
 
-std::string quote(const std::string& value) {
+std::string
+quote(const std::string& value) {
 #ifdef _WIN32
-  if (value.find_first_of("\"%!\r\n") != std::string::npos)
-    throw std::runtime_error("Unsupported character in process argument");
-  return "\"" + value + "\"";
+   if (value.find_first_of("\"%!\r\n") != std::string::npos) {
+      throw std::runtime_error("Unsupported character in process argument");
+   }
+   return "\"" + value + "\"";
 #else
-  std::string result = "'";
-  for (const char c : value) result += c == '\'' ? "'\\''" : std::string(1, c);
-  return result + "'";
+   std::string result = "'";
+   for (const char c : value) {
+      result += c == '\'' ? "'\\''" : std::string(1, c);
+   }
+   return result + "'";
 #endif
 }
 
 struct Scratch {
-  fs::path path;
-  Scratch() {
-    std::random_device random;
-    for (int attempt = 0; attempt < 100; ++attempt) {
-      path = fs::path(VFRNAV_JS_SCRATCH) /
-             ("js-integration-" + std::to_string(random()) + "-" + std::to_string(random()));
+   fs::path path;
+   Scratch() {
+      std::random_device random;
+      for (int attempt = 0; attempt < 100; ++attempt) {
+         path = fs::path(VFRNAV_JS_SCRATCH)
+                / ("js-integration-" + std::to_string(random()) + "-" + std::to_string(random()));
+         std::error_code error;
+         if (fs::create_directory(path, error)) {
+            return;
+         }
+         if (error) {
+            throw std::runtime_error("Cannot create isolated test directory: " + error.message());
+         }
+      }
+      throw std::runtime_error("Cannot allocate isolated test directory");
+   }
+   ~Scratch() {
       std::error_code error;
-      if (fs::create_directory(path, error)) return;
-      if (error) throw std::runtime_error("Cannot create isolated test directory: " + error.message());
-    }
-    throw std::runtime_error("Cannot allocate isolated test directory");
-  }
-  ~Scratch() {
-    std::error_code error;
-    fs::remove_all(path, error);
-    if (error) std::cerr << "Cannot clean Node test directory: " << error.message() << '\n';
-  }
+      fs::remove_all(path, error);
+      if (error) {
+         std::cerr << "Cannot clean Node test directory: " << error.message() << '\n';
+      }
+   }
 };
 
-std::string read(const fs::path& path) {
-  std::ifstream input(path, std::ios::binary);
-  if (!input) throw std::runtime_error("Cannot read Node output: " + path.string());
-  return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+std::string
+read(const fs::path& path) {
+   std::ifstream input(path, std::ios::binary);
+   if (!input) {
+      throw std::runtime_error("Cannot read Node output: " + path.string());
+   }
+   return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
 }
 
-std::string decode(const std::string& line) {
-  if (line.size() % 2) throw std::runtime_error("Invalid observation encoding");
-  auto nibble = [](char c) -> unsigned {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    throw std::runtime_error("Invalid observation encoding");
-  };
-  std::string result;
-  for (std::size_t i = 0; i < line.size(); i += 2)
-    result.push_back(static_cast<char>((nibble(line[i]) << 4) | nibble(line[i + 1])));
-  return result;
+std::string
+decode(const std::string& line) {
+   if (line.size() % 2) {
+      throw std::runtime_error("Invalid observation encoding");
+   }
+   auto nibble = [](char c) -> unsigned {
+      if (c >= '0' && c <= '9') {
+         return c - '0';
+      }
+      if (c >= 'a' && c <= 'f') {
+         return c - 'a' + 10;
+      }
+      throw std::runtime_error("Invalid observation encoding");
+   };
+   std::string result;
+   for (std::size_t i = 0; i < line.size(); i += 2) {
+      result.push_back(static_cast<char>((nibble(line[i]) << 4) | nibble(line[i + 1])));
+   }
+   return result;
 }
 
-std::vector<std::string> observations(const std::string& scenario, const std::string& adapter = VFRNAV_VT_ADAPTER,
-                                      const std::string& input = "", bool evidenceFile = false) {
-  Scratch scratch;
-  const auto output = scratch.path / "stdout";
-  const auto errors = scratch.path / "stderr";
-  const auto command = quote(VFRNAV_NODE_EXECUTABLE) + " " + quote(adapter) + " " +
-                       quote(scenario) + " " + quote(input) + " " + quote(scratch.path.string()) +
-                       " > " + quote(output.string()) +
-                       " 2> " + quote(errors.string());
+std::vector<std::string>
+observations(
+  const std::string& scenario,
+  const std::string& adapter      = VFRNAV_VT_ADAPTER,
+  const std::string& input        = "",
+  bool               evidenceFile = false
+) {
+   Scratch    scratch;
+   const auto output  = scratch.path / "stdout";
+   const auto errors  = scratch.path / "stderr";
+   const auto command = quote(VFRNAV_NODE_EXECUTABLE) + " " + quote(adapter) + " " + quote(scenario)
+                        + " " + quote(input) + " " + quote(scratch.path.string()) + " > "
+                        + quote(output.string()) + " 2> " + quote(errors.string());
 #ifdef _WIN32
-  const auto exitCode = std::system(("\"" + command + "\"").c_str());
+   const auto exitCode = std::system(("\"" + command + "\"").c_str());
 #else
-  const auto exitCode = std::system(command.c_str());
+   const auto exitCode = std::system(command.c_str());
 #endif
-  const auto diagnostics = read(errors);
-  if (exitCode != 0) throw std::runtime_error("Node failed (" + std::to_string(exitCode) + "): " +
-                                              diagnostics + "\n" + read(output));
-  std::istringstream lines(read(evidenceFile ? scratch.path / "evidence" : output));
-  std::vector<std::string> values;
-  std::string line;
-  while (std::getline(lines, line)) {
-    if (!line.empty() && line.back() == '\r') line.pop_back();
-    values.push_back(decode(line));
-  }
-  return values;
+   const auto diagnostics = read(errors);
+   if (exitCode != 0) {
+      throw std::runtime_error(
+        "Node failed (" + std::to_string(exitCode) + "): " + diagnostics + "\n" + read(output)
+      );
+   }
+   std::istringstream       lines(read(evidenceFile ? scratch.path / "evidence" : output));
+   std::vector<std::string> values;
+   std::string              line;
+   while (std::getline(lines, line)) {
+      if (!line.empty() && line.back() == '\r') {
+         line.pop_back();
+      }
+      values.push_back(decode(line));
+   }
+   return values;
 }
-}
+}  // namespace
 
 TEST_CASE("VirusTotal extracts vendors and completed-engine counts", "[js][virustotal]") {
-  const auto values = observations("extract");
-  REQUIRE(values.size() == 3);
-  CHECK(values[0] == R"("2 / 4")");
-  CHECK(values[1] == R"([{"name":"Vendor 0","category":"malicious","label":"Trojan.Test"},{"name":"Vendor 1","category":"suspicious","label":null}])");
-  CHECK(values[2] == R"("2026-11-13T22:46:40.000Z")");
+   const auto values = observations("extract");
+   REQUIRE(values.size() == 3);
+   CHECK(values[0] == R"("2 / 4")");
+   CHECK(
+     values[1]
+     == R"([{"name":"Vendor 0","category":"malicious","label":"Trojan.Test"},{"name":"Vendor 1","category":"suspicious","label":null}])"
+   );
+   CHECK(values[2] == R"("2026-11-13T22:46:40.000Z")");
 }
 
-TEST_CASE("VirusTotal rejects mismatches, malformed vendors and inconsistent statistics", "[js][virustotal]") {
-  const auto values = observations("invalid");
-  REQUIRE(values.size() == 3);
-  CHECK(values[0].find("Invalid") != std::string::npos);
-  CHECK(values[1].find("Inconsistent") != std::string::npos);
-  CHECK(values[2].find("Invalid") != std::string::npos);
+TEST_CASE(
+  "VirusTotal rejects mismatches, malformed vendors and inconsistent statistics",
+  "[js][virustotal]"
+) {
+   const auto values = observations("invalid");
+   REQUIRE(values.size() == 3);
+   CHECK(values[0].find("Invalid") != std::string::npos);
+   CHECK(values[1].find("Inconsistent") != std::string::npos);
+   CHECK(values[2].find("Invalid") != std::string::npos);
 }
 
 TEST_CASE("VirusTotal fetches unique hashes and rate-limits a snapshot", "[js][virustotal]") {
-  const auto values = observations("collect");
-  REQUIRE(values.size() == 6);
-  CHECK(values[0] == "2");
-  CHECK(values[1] == "\"https://www.virustotal.com/api/v3/files/" + std::string(64, 'a') + "\"");
-  CHECK(values[2] == R"("test-key")");
-  CHECK(values[3] == "[16000]");
-  CHECK(values[4] == R"("2026-11-13T23:00:00.000Z")");
-  CHECK(values[5] == "[\"" + std::string(64, 'a') + "\",\"" + std::string(64, 'b') + "\"]");
+   const auto values = observations("collect");
+   REQUIRE(values.size() == 6);
+   CHECK(values[0] == "2");
+   CHECK(values[1] == "\"https://www.virustotal.com/api/v3/files/" + std::string(64, 'a') + "\"");
+   CHECK(values[2] == R"("test-key")");
+   CHECK(values[3] == "[16000]");
+   CHECK(values[4] == R"("2026-11-13T23:00:00.000Z")");
+   CHECK(values[5] == "[\"" + std::string(64, 'a') + "\",\"" + std::string(64, 'b') + "\"]");
 }
 
-TEST_CASE("VirusTotal reports missing secrets, HTTP failures and invalid JSON", "[js][virustotal]") {
-  const auto values = observations("failure");
-  REQUIRE(values.size() == 4);
-  CHECK(values[0].find("VIRUSTOTAL_API_KEY") != std::string::npos);
-  CHECK(values[1].find("HTTP 429") != std::string::npos);
-  CHECK(values[2] == "2");
-  CHECK(values[3] == "true");
+TEST_CASE(
+  "VirusTotal reports missing secrets, HTTP failures and invalid JSON",
+  "[js][virustotal]"
+) {
+   const auto values = observations("failure");
+   REQUIRE(values.size() == 4);
+   CHECK(values[0].find("VIRUSTOTAL_API_KEY") != std::string::npos);
+   CHECK(values[1].find("HTTP 429") != std::string::npos);
+   CHECK(values[2] == "2");
+   CHECK(values[3] == "true");
 }
 
 #ifdef VFRNAV_PANEL_ADAPTER
-std::vector<std::string> panel(const std::string& scenario) {
-  return observations(scenario, VFRNAV_PANEL_ADAPTER, VFRNAV_PANEL_JS);
+std::vector<std::string>
+panel(const std::string& scenario) {
+   return observations(scenario, VFRNAV_PANEL_ADAPTER, VFRNAV_PANEL_JS);
 }
 
-std::vector<std::string> aircraft(const std::string& scenario) {
-  return observations(scenario, VFRNAV_AIRCRAFT_ADAPTER, VFRNAV_AIRCRAFT_TS);
+std::vector<std::string>
+aircraft(const std::string& scenario) {
+   return observations(scenario, VFRNAV_AIRCRAFT_ADAPTER, VFRNAV_AIRCRAFT_TS);
 }
 
-void checkEvidence(const std::string& group, const std::string& scenario) {
-  const bool joystick = group == "joystick";
-  const auto records = observations(scenario, joystick ? VFRNAV_JOYSTICK_ADAPTER : VFRNAV_HELP_ADAPTER,
-                                    joystick ? VFRNAV_JOYSTICK_WASM : "", true);
-  REQUIRE_FALSE(records.empty());
-  for (std::size_t index = 0; index < records.size(); ++index) {
-    std::istringstream input(records[index]);
-    std::vector<std::string> fields;
-    std::string field;
-    while (std::getline(input, field, '\t')) fields.push_back(field);
-    if (!records[index].empty() && records[index].back() == '\t') fields.emplace_back();
-    REQUIRE(fields.size() == 5);
-    const auto actual = decode(fields[1]);
-    const auto expected = decode(fields[2]);
-    const auto message = decode(fields[3]);
-    const auto flags = decode(fields[4]);
-    INFO("Observation " << index << ": " << message);
-    if (fields[0] == "eq") {
-      CHECK(actual == expected);
-    } else if (fields[0] == "ne") {
-      CHECK(actual != expected);
-    } else if (fields[0] == "match") {
-      auto options = std::regex_constants::ECMAScript;
-      if (flags.find('i') != std::string::npos) options |= std::regex_constants::icase;
-      const std::regex pattern(expected, options);
-      CHECK(std::regex_search(actual, pattern));
-    } else {
-      FAIL("Unknown observation type: " << fields[0]);
-    }
-  }
+void
+checkEvidence(const std::string& group, const std::string& scenario) {
+   const bool joystick = group == "joystick";
+   const auto records  = observations(
+     scenario,
+     joystick ? VFRNAV_JOYSTICK_ADAPTER : VFRNAV_HELP_ADAPTER,
+     joystick ? VFRNAV_JOYSTICK_WASM : "",
+     true
+   );
+   REQUIRE_FALSE(records.empty());
+   for (std::size_t index = 0; index < records.size(); ++index) {
+      std::istringstream       input(records[index]);
+      std::vector<std::string> fields;
+      std::string              field;
+      while (std::getline(input, field, '\t')) {
+         fields.push_back(field);
+      }
+      if (!records[index].empty() && records[index].back() == '\t') {
+         fields.emplace_back();
+      }
+      REQUIRE(fields.size() == 5);
+      const auto actual   = decode(fields[1]);
+      const auto expected = decode(fields[2]);
+      const auto message  = decode(fields[3]);
+      const auto flags    = decode(fields[4]);
+      INFO("Observation " << index << ": " << message);
+      if (fields[0] == "eq") {
+         CHECK(actual == expected);
+      } else if (fields[0] == "ne") {
+         CHECK(actual != expected);
+      } else if (fields[0] == "match") {
+         auto options = std::regex_constants::ECMAScript;
+         if (flags.find('i') != std::string::npos) {
+            options |= std::regex_constants::icase;
+         }
+         const std::regex pattern(expected, options);
+         CHECK(std::regex_search(actual, pattern));
+      } else {
+         FAIL("Unknown observation type: " << fields[0]);
+      }
+   }
 }
 
-#include "JsScenarios.inc"
+#   include "JsScenarios.inc"
 
 TEST_CASE("Touch PDF pans and stops tracking a released pointer", "[js][touch]") {
-  const auto values = observations("pan", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
-  REQUIRE((values == std::vector<std::string>{R"({"zoom":1.5,"left":160,"top":100})", "undefined"}));
+   const auto values = observations("pan", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+   REQUIRE(
+     (values == std::vector<std::string>{R"({"zoom":1.5,"left":160,"top":100})", "undefined"})
+   );
 }
 
 TEST_CASE("Touch gesture listeners stop observing events after cleanup", "[js][touch]") {
-  const auto values = observations("listeners", VFRNAV_TOUCH_ADAPTER, VFRNAV_POINTER_TS);
-  REQUIRE(values.size() == 2);
-  CHECK(values[0] == R"(["pointermove","pointerup","pointercancel"])");
-  CHECK(values[1] == values[0]);
+   const auto values = observations("listeners", VFRNAV_TOUCH_ADAPTER, VFRNAV_POINTER_TS);
+   REQUIRE(values.size() == 2);
+   CHECK(values[0] == R"(["pointermove","pointerup","pointercancel"])");
+   CHECK(values[1] == values[0]);
 }
 
 TEST_CASE("Touch PDF pinch preserves its focal point and minimum zoom", "[js][touch]") {
-  const auto values = observations("pinch", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
-  REQUIRE((values == std::vector<std::string>{
-    R"({"zoom":4,"left":200,"top":100})",
-    R"({"zoom":1,"left":-25,"top":-50})",
-    R"({"zoom":1,"left":-10,"top":-50})"}));
+   const auto values = observations("pinch", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        R"({"zoom":4,"left":200,"top":100})",
+        R"({"zoom":1,"left":-25,"top":-50})",
+        R"({"zoom":1,"left":-10,"top":-50})"
+      })
+   );
 }
 
 TEST_CASE("Touch PDF transitions from pan to pinch and back without jumps", "[js][touch]") {
-  const auto values = observations("transition", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
-  REQUIRE((values == std::vector<std::string>{
-    "undefined", R"({"zoom":4,"left":460,"top":300})", R"({"zoom":4,"left":450,"top":290})"}));
+   const auto values = observations("transition", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        "undefined", R"({"zoom":4,"left":460,"top":300})", R"({"zoom":4,"left":450,"top":290})"
+      })
+   );
 }
 
-TEST_CASE("Touch PDF cancellation ignores unrelated pointers and resets the gesture", "[js][touch]") {
-  const auto values = observations("cancel", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
-  REQUIRE((values == std::vector<std::string>{
-    R"({"zoom":2,"left":160,"top":100})", "undefined", "undefined", R"({"zoom":1,"left":-10,"top":0})"}));
+TEST_CASE(
+  "Touch PDF cancellation ignores unrelated pointers and resets the gesture",
+  "[js][touch]"
+) {
+   const auto values = observations("cancel", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        R"({"zoom":2,"left":160,"top":100})",
+        "undefined",
+        "undefined",
+        R"({"zoom":1,"left":-10,"top":0})"
+      })
+   );
 }
 
 TEST_CASE("Touch PDF handles coincident fingers without invalid zoom", "[js][touch]") {
-  const auto values = observations("coincident", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
-  REQUIRE((values == std::vector<std::string>{
-    R"({"zoom":2,"left":40,"top":60})", R"({"zoom":4,"left":80,"top":120})"}));
+   const auto values = observations("coincident", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        R"({"zoom":2,"left":40,"top":60})", R"({"zoom":4,"left":80,"top":120})"
+      })
+   );
 }
 
 TEST_CASE("Nav legs match map pixels and retain CSS sizes at high DPI", "[js][touch]") {
-  const auto values = observations("dpi", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
-  REQUIRE(values.size() == 12);
-  const std::vector<std::string> expected{
-    "[[300,220],[520,360]]", "[[600,440],[1040,720]]", "[[900,660],[1560,1080]]"};
-  for (std::size_t i = 0; i < expected.size(); ++i) {
-    CHECK(values[i * 4] == expected[i]);
-    CHECK(values[i * 4] == values[i * 4 + 1]);
-    CHECK(values[i * 4 + 2] == R"({"markerSize":24,"lineWidth":5})");
-    CHECK(values[i * 4 + 3] == R"({"transform":[1,0,0,1,0,0],"saved":0})");
-  }
+   const auto values = observations("dpi", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
+   REQUIRE(values.size() == 12);
+   const std::vector<std::string> expected{
+     "[[300,220],[520,360]]", "[[600,440],[1040,720]]", "[[900,660],[1560,1080]]"
+   };
+   for (std::size_t i = 0; i < expected.size(); ++i) {
+      CHECK(values[i * 4] == expected[i]);
+      CHECK(values[i * 4] == values[i * 4 + 1]);
+      CHECK(values[i * 4 + 2] == R"({"markerSize":24,"lineWidth":5})");
+      CHECK(values[i * 4 + 3] == R"({"transform":[1,0,0,1,0,0],"saved":0})");
+   }
 }
 
 TEST_CASE("Nav legs follow map pan rotation and zoom on high DPI displays", "[js][touch]") {
-  const auto values = observations("motion", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
-  REQUIRE(values.size() == 12);
-  const std::vector<std::string> expected{
-    "[[500,480],[940,760]]", "[[400,640],[840,920]]", "[[600,420],[1920,1260]]"};
-  for (std::size_t i = 0; i < expected.size(); ++i) {
-    CHECK(values[i * 4] == expected[i]);
-    CHECK(values[i * 4] == values[i * 4 + 1]);
-    CHECK(values[i * 4 + 2] == R"({"markerSize":24,"lineWidth":5})");
-    CHECK(values[i * 4 + 3] == R"({"transform":[1,0,0,1,0,0],"saved":0})");
-  }
+   const auto values = observations("motion", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
+   REQUIRE(values.size() == 12);
+   const std::vector<std::string> expected{
+     "[[500,480],[940,760]]", "[[400,640],[840,920]]", "[[600,420],[1920,1260]]"
+   };
+   for (std::size_t i = 0; i < expected.size(); ++i) {
+      CHECK(values[i * 4] == expected[i]);
+      CHECK(values[i * 4] == values[i * 4 + 1]);
+      CHECK(values[i * 4 + 2] == R"({"markerSize":24,"lineWidth":5})");
+      CHECK(values[i * 4 + 3] == R"({"transform":[1,0,0,1,0,0],"saved":0})");
+   }
 }
 
-TEST_CASE("Touch button activation clears pointer focus but preserves keyboard and input focus", "[js][touch]") {
-  const auto app = observations("button-focus", VFRNAV_UI_ADAPTER, VFRNAV_APP_TS);
-  CHECK((app == std::vector<std::string>{"true", "true", "true"}));
-  const auto button = observations("shared-button-focus", VFRNAV_UI_ADAPTER, VFRNAV_BUTTON_TS);
-  CHECK((button == std::vector<std::string>{"true", "true", "2"}));
+TEST_CASE(
+  "Touch button activation clears pointer focus but preserves keyboard and input focus",
+  "[js][touch]"
+) {
+   const auto app = observations("button-focus", VFRNAV_UI_ADAPTER, VFRNAV_APP_TS);
+   CHECK((app == std::vector<std::string>{"true", "true", "true"}));
+   const auto button = observations("shared-button-focus", VFRNAV_UI_ADAPTER, VFRNAV_BUTTON_TS);
+   CHECK((button == std::vector<std::string>{"true", "true", "2"}));
 }
 
-TEST_CASE("Desktop donation links reach the approved destinations and report errors", "[js][donation]") {
-  const auto values = observations("donation", VFRNAV_UI_ADAPTER, VFRNAV_DONATION_TS);
-  REQUIRE((values == std::vector<std::string>{
-    R"({"url":"https://liberapay.com/alex-home/donate","prevented":true,"error":""})",
-    R"({"url":"https://www.paypal.com/donate/?hosted_button_id=UFLZE3KQB78Z4","prevented":true,"error":""})",
-    R"({"url":"https://buymeacoffee.com/alex.home","prevented":true,"error":""})",
-    R"({"error":"Browser unavailable","alert":"Browser unavailable"})",
-    R"({"error":"","alert":false})"}));
+TEST_CASE(
+  "Desktop donation links reach the approved destinations and report errors",
+  "[js][donation]"
+) {
+   const auto values = observations("donation", VFRNAV_UI_ADAPTER, VFRNAV_DONATION_TS);
+   REQUIRE((
+     values
+     == std::vector<std::string>{
+       R"({"url":"https://liberapay.com/alex-home/donate","prevented":true,"error":""})",
+       R"({"url":"https://www.paypal.com/donate/?hosted_button_id=UFLZE3KQB78Z4","prevented":true,"error":""})",
+       R"({"url":"https://buymeacoffee.com/alex.home","prevented":true,"error":""})",
+       R"({"error":"Browser unavailable","alert":"Browser unavailable"})",
+       R"({"error":"","alert":false})"
+     }
+   ));
 }
 
-TEST_CASE("Touch reduced navigation menu retains navigation actions as compact icons", "[js][touch]") {
-  const auto values = observations("menu", VFRNAV_UI_ADAPTER, VFRNAV_NAV_MENU_TS);
-  REQUIRE((values == std::vector<std::string>{
-    R"({"create":true,"icon":true,"import":true,"export":true,"compact":true})",
-    R"({"create":true,"icon":true,"import":true,"export":true,"compact":false})"}));
+TEST_CASE(
+  "Touch reduced navigation menu retains navigation actions as compact icons",
+  "[js][touch]"
+) {
+   const auto values = observations("menu", VFRNAV_UI_ADAPTER, VFRNAV_NAV_MENU_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        R"({"create":true,"icon":true,"import":true,"export":true,"compact":true})",
+        R"({"create":true,"icon":true,"import":true,"export":true,"compact":false})"
+      })
+   );
 }
 
-TEST_CASE("Touch map menu resize starts immediately and cleans up release cancellation and unmount", "[js][touch][resize]") {
-  const auto values = observations("menu-resize", VFRNAV_UI_ADAPTER, VFRNAV_MAP_MENU_TS);
-  REQUIRE((values == std::vector<std::string>{
-    "1", R"({"width":35,"defaultWidth":35,"open":true,"active":0,"cursor":""})",
-    R"({"width":155,"defaultWidth":155,"open":true,"active":0,"cursor":""})",
-    R"({"width":235,"defaultWidth":235,"open":true,"active":0,"cursor":""})",
-    R"({"width":35,"defaultWidth":35,"open":true,"active":0,"cursor":""})"}));
+TEST_CASE(
+  "Touch map menu resize starts immediately and cleans up release cancellation and unmount",
+  "[js][touch][resize]"
+) {
+   const auto values = observations("menu-resize", VFRNAV_UI_ADAPTER, VFRNAV_MAP_MENU_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        "1",
+        R"({"width":35,"defaultWidth":35,"open":true,"active":0,"cursor":""})",
+        R"({"width":155,"defaultWidth":155,"open":true,"active":0,"cursor":""})",
+        R"({"width":235,"defaultWidth":235,"open":true,"active":0,"cursor":""})",
+        R"({"width":35,"defaultWidth":35,"open":true,"active":0,"cursor":""})"
+      })
+   );
 }
 
-TEST_CASE("Touch curve double taps delete but drags cancellation and other fingers do not", "[js][touch]") {
-  const auto values = observations("graph-taps", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_POINT_TS);
-  REQUIRE((values == std::vector<std::string>{
-    R"(["edit","remove"])", "true", "0",
-    R"(["edit","edit"])", "true", "0",
-    R"(["remove"])", "true", "0",
-    R"(["edit"])", "true", "0"}));
+TEST_CASE(
+  "Touch curve double taps delete but drags cancellation and other fingers do not",
+  "[js][touch]"
+) {
+   const auto values = observations("graph-taps", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_POINT_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        R"(["edit","remove"])",
+        "true",
+        "0",
+        R"(["edit","edit"])",
+        "true",
+        "0",
+        R"(["remove"])",
+        "true",
+        "0",
+        R"(["edit"])",
+        "true",
+        "0"
+      })
+   );
 }
 
-TEST_CASE("Touch curve deletion cancels pending edits and preserves endpoint rules", "[js][touch]") {
-  const auto values = observations("graph-delete", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_CONTENT_TS);
-  REQUIRE((values == std::vector<std::string>{
-    "[[[0,0,false],[100,100,false]]]", "true", "false",
-    "[[[0,0,false],[50,50,false],[100,100,false]]]", "true", "false",
-    "[[[50,50,false],[100,100,false]]]", "true", "false"}));
+TEST_CASE(
+  "Touch curve deletion cancels pending edits and preserves endpoint rules",
+  "[js][touch]"
+) {
+   const auto values = observations("graph-delete", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_CONTENT_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        "[[[0,0,false],[100,100,false]]]",
+        "true",
+        "false",
+        "[[[0,0,false],[50,50,false],[100,100,false]]]",
+        "true",
+        "false",
+        "[[[50,50,false],[100,100,false]]]",
+        "true",
+        "false"
+      })
+   );
 }
 
 TEST_CASE("Panel toolbar activation keeps the floating window hidden", "[js][panel]") {
-  const auto values = panel("hidden");
-  REQUIRE((values == std::vector<std::string>{"false", "false", "false"}));
+   const auto values = panel("hidden");
+   REQUIRE((values == std::vector<std::string>{"false", "false", "false"}));
 }
 
 TEST_CASE("Panel error deactivation hides without writing", "[js][panel]") {
-  const auto values = panel("deactivate-error");
-  REQUIRE((values == std::vector<std::string>{"true", "true", "false", "false", "0"}));
+   const auto values = panel("deactivate-error");
+   REQUIRE((values == std::vector<std::string>{"true", "true", "false", "false", "0"}));
 }
 
 TEST_CASE("Panel suppresses toolbar synchronization feedback", "[js][panel]") {
-  const auto values = panel("feedback");
-  REQUIRE((values == std::vector<std::string>{R"([["L:VFRNAV_EFB_TOGGLE_REQUEST","number",1]])",
-    "[false,true]", "false", "1", "2", "false", "0"}));
+   const auto values = panel("feedback");
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        R"([["L:VFRNAV_EFB_TOGGLE_REQUEST","number",1]])",
+        "[false,true]",
+        "false",
+        "1",
+        "2",
+        "false",
+        "0"
+      })
+   );
 }
 
 TEST_CASE("Panel reports a missing rig", "[js][panel]") {
-  const auto values = panel("missing-rig");
-  REQUIRE(values.size() == 3);
-  CHECK(values[0].find("does not have an active cockpit tablet rig") != std::string::npos);
-  CHECK(values[1] == "0");
-  CHECK(values[2] == "true");
+   const auto values = panel("missing-rig");
+   REQUIRE(values.size() == 3);
+   CHECK(values[0].find("does not have an active cockpit tablet rig") != std::string::npos);
+   CHECK(values[1] == "0");
+   CHECK(values[2] == "true");
 }
 
 TEST_CASE("Panel write rejection permits another attempt", "[js][panel]") {
-  const auto values = panel("rejection");
-  REQUIRE(values.size() == 3);
-  CHECK(values[0].find("Write failed") != std::string::npos);
-  CHECK(values[1] == "true");
-  CHECK(values[2] == "0");
+   const auto values = panel("rejection");
+   REQUIRE(values.size() == 3);
+   CHECK(values[0].find("Write failed") != std::string::npos);
+   CHECK(values[1] == "true");
+   CHECK(values[2] == "0");
 }
 
 TEST_CASE("Panel reports unacknowledged requests", "[js][panel]") {
-  const auto values = panel("acknowledgement");
-  REQUIRE(values.size() == 3);
-  CHECK(values[0].find("did not acknowledge") != std::string::npos);
-  CHECK(values[1] == "1");
-  CHECK(values[2] == "true");
+   const auto values = panel("acknowledgement");
+   REQUIRE(values.size() == 3);
+   CHECK(values[0].find("did not acknowledge") != std::string::npos);
+   CHECK(values[1] == "1");
+   CHECK(values[2] == "true");
 }
 
 TEST_CASE("Panel keyboard visibility synchronizes toolbar selection", "[js][panel]") {
-  const auto values = panel("keyboard");
-  REQUIRE((values == std::vector<std::string>{"true", "0", "1", "false", "1"}));
+   const auto values = panel("keyboard");
+   REQUIRE((values == std::vector<std::string>{"true", "0", "1", "false", "1"}));
 }
 
 TEST_CASE("Aircraft known to block Career mode", "[js][aircraft]") {
-  const auto values = aircraft("career");
-  REQUIRE((values == std::vector<std::string>{"true", "true", "true", "false", "false", R"(["c172","a320"])"}));
+   const auto values = aircraft("career");
+   REQUIRE(
+     (values
+      == std::vector<std::string>{"true", "true", "true", "false", "false", R"(["c172","a320"])"})
+   );
 }
 
 TEST_CASE("Aircraft Career warning selection", "[js][aircraft]") {
-  const auto values = aircraft("selected");
-  REQUIRE((values == std::vector<std::string>{"[]", R"(["c172","a320","patched"])", R"(["a320"])"}));
+   const auto values = aircraft("selected");
+   REQUIRE(
+     (values == std::vector<std::string>{"[]", R"(["c172","a320","patched"])", R"(["a320"])"})
+   );
 }
 
 TEST_CASE("Aircraft matching searches preset names and metadata", "[js][aircraft]") {
-  const auto values = aircraft("search");
-  REQUIRE((values == std::vector<std::string>{"true", "true", "true", "true", "true", "true", "false", "false", "true"}));
+   const auto values = aircraft("search");
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        "true", "true", "true", "true", "true", "true", "false", "false", "true"
+      })
+   );
 }
 
 TEST_CASE("Aircraft unchanged and removal changes", "[js][aircraft]") {
-  const auto values = aircraft("unchanged");
-  REQUIRE(values.size() == 7);
-  for (std::size_t i : {0, 3}) {
-    CHECK(values[i] == R"({"toPatch":[],"toRemove":[]})");
-    CHECK(values[i + 1] == R"({"toPatch":[],"toRemove":[)" + values[i + 2] + "]}");
-  }
-  CHECK(values[6] == R"({"toPatch":[],"toRemove":[]})");
+   const auto values = aircraft("unchanged");
+   REQUIRE(values.size() == 7);
+   for (std::size_t i : {0, 3}) {
+      CHECK(values[i] == R"({"toPatch":[],"toRemove":[]})");
+      CHECK(values[i + 1] == R"({"toPatch":[],"toRemove":[)" + values[i + 2] + "]}");
+   }
+   CHECK(values[6] == R"({"toPatch":[],"toRemove":[]})");
 }
 
 TEST_CASE("Aircraft changes include actionable installs, updates and removals", "[js][aircraft]") {
-  const auto values = aircraft("pending");
-  REQUIRE(values.size() == 12);
-  for (std::size_t i : {0, 2})
-    CHECK(values[i] == R"({"toPatch":[)" + values[i + 1] + R"(],"toRemove":[]})");
-  for (std::size_t i = 4; i <= 9; ++i)
-    CHECK(values[i] == R"({"toPatch":[],"toRemove":[]})");
-  CHECK(values[10] == R"({"toPatch":[],"toRemove":[)" + values[11] + "]}");
+   const auto values = aircraft("pending");
+   REQUIRE(values.size() == 12);
+   for (std::size_t i : {0, 2}) {
+      CHECK(values[i] == R"({"toPatch":[)" + values[i + 1] + R"(],"toRemove":[]})");
+   }
+   for (std::size_t i = 4; i <= 9; ++i) {
+      CHECK(values[i] == R"({"toPatch":[],"toRemove":[]})");
+   }
+   CHECK(values[10] == R"({"toPatch":[],"toRemove":[)" + values[11] + "]}");
 }
 #endif

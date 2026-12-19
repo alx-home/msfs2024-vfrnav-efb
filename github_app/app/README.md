@@ -149,6 +149,10 @@ English/French source paragraphs. Dates and category/component headings follow
 the selected language. The project JSON is an authoring reference, not a runtime
 import or build dependency; tests check that its historical versions remain
 covered. This is separate from the antivirus `public/releases.json`.
+A release entry can carry `draft: true` while it is being prepared: it is then
+filtered out of the page, the version selector and the search
+(`publishedReleases` in `src/releaseNotes.ts`), so publishing the site before the
+release is out never announces it. Remove the flag to publish the entry.
 All versions are available newest first through the scrolling desktop sidebar
 or mobile selector. Category headings use shared SVG icons rather than emojis.
 Project-wide, installer/server and EFB changes have separate bordered cards

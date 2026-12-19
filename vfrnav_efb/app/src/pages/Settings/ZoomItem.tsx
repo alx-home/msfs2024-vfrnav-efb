@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { DualSlider } from "@alx-home/Utils";
+import { DualSliderItem } from "./DualSliderItem";
 import { LayerKey } from "@Settings/Settings";
 import { useSettings } from "@Settings/SettingsStore";
 import { SharedSettingsRecord } from "@shared/Settings";
@@ -22,7 +22,7 @@ import { useEvent } from "react-use-event-hook";
 import { useShallow } from "zustand/react/shallow";
 import { useResetToken } from "./useResetToken";
 
-export const ZoomItem = ({ name, settingKey, resetToken }: {
+export const ZoomItem = Object.assign(({ name, settingKey, resetToken }: {
    name: string,
    settingKey: LayerKey,
    resetToken?: number
@@ -45,10 +45,18 @@ export const ZoomItem = ({ name, settingKey, resetToken }: {
    const applyDefault = useEvent(() => onChange(defaultValue.min, defaultValue.max));
    useResetToken(resetToken, applyDefault);
 
-   return <DualSlider onChange={onChange} range={range}
+   // The name is the row title, so the label and the toggles share one line: leaving the label
+   // inside the slider put the toggles on an empty line above it.
+   return <DualSliderItem name={name} onChange={onChange} range={range}
       value={value}
       defaultValue={defaultValue}
-      className={"max-w-3xl"}>
-      <div className="flex flex-row w-40">{name}:</div>
-   </DualSlider>
-};
+      sync={[`${settingKey}.minZoom`, `${settingKey}.maxZoom`]}
+      className={"max-w-3xl"} />;
+}, {
+   /** @brief Paths this row edits, read by the section grouping it.
+    *
+    * The zoom bounds are their own leaves, so the visibility rows stay independent from the
+    * rows that switch the very same layers on and off. */
+   syncPaths: ({ settingKey }: { settingKey: LayerKey }) =>
+      [`${settingKey}.minZoom`, `${settingKey}.maxZoom`]
+});

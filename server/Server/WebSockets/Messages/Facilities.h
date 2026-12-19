@@ -80,7 +80,7 @@ struct LatLonResult {
 struct LatLon {
    bool header_{true};
 
-   std::size_t   id_{};
+   std::size_t  id_{};
    LatLonResult result_{};
 
    static constexpr js::Proto PROTOTYPE{

@@ -335,13 +335,12 @@ export const NavLogPage = memo(function NavLogPage() {
                 };
 
                 setSavedDeviationCurves(saved => {
-                  const index = saved.findIndex(value => value[0] === dev.name)
+                  const index = saved.findIndex(value => value.name === dev.name)
+                  const preset = { name: dev.name, curve: dev.data };
 
-                  return (index === -1 ? saved.toSpliced(saved.length, 0, [
-                    dev.name, (new Date()).getTime(), dev.data
-                  ]) : saved.toSpliced(index, 1, [
-                    dev.name, (new Date()).getTime(), dev.data
-                  ]))
+                  return (index === -1)
+                    ? [...saved, preset]
+                    : saved.toSpliced(index, 1, preset)
                 })
 
                 setTimeout(() => updateDeviationPreset(dev.name), 100);
@@ -354,13 +353,12 @@ export const NavLogPage = memo(function NavLogPage() {
                 };
 
                 setSavedFuelCurves(saved => {
-                  const index = saved.findIndex(value => value[0] === fuel.name)
+                  const index = saved.findIndex(value => value.name === fuel.name)
+                  const preset = { name: fuel.name, curve: fuel.data };
 
-                  return (index === -1 ? saved.toSpliced(saved.length, 0, [
-                    fuel.name, (new Date()).getTime(), fuel.data
-                  ]) : saved.toSpliced(index, 1, [
-                    fuel.name, (new Date()).getTime(), fuel.data
-                  ]))
+                  return (index === -1)
+                    ? [...saved, preset]
+                    : saved.toSpliced(index, 1, preset)
                 })
 
                 setTimeout(() => updateFuelPreset(fuel.name), 100);

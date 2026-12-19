@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "Map",
          "mapDisplay": "Map Display",
-         "data": "Data"
+         "data": "Data",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "General",
@@ -16,7 +17,8 @@
          "marker": "Marker",
          "tablet": "Tablet",
          "layers": "Layers",
-         "record": "Record"
+         "record": "Record",
+         "sync": "Sync"
       },
       "warnings": {
          "title": "Warning !",
@@ -29,7 +31,12 @@
          "cancel": "Cancel"
       },
       "general": {
-         "language": "Language"
+         "language": "Language",
+         "syncReset": "Reset sync settings",
+         "syncResetDescription": "Hand every row of this page back the default way of sharing its setting.",
+         "syncResetButton": "Reset",
+         "resetAll": "Reset all settings",
+         "resetAllDescription": "Put every setting of this page back to its default value. The way each setting is shared is kept."
       },
       "navigation": {
          "margin": "Margin",
@@ -167,6 +174,20 @@
          "cleanup": "Cleanup",
          "cleanupDescription": "Cleanup stored data. Use this option to clear all plane records data stored in the simulator. Use this option in case of any issue related to plane records data (like a corrupted record or a \"Cloud save error\" due to the previous release not clearing data properly).",
          "cleanupButton": "Clean plane records"
+      },
+      "search": {
+         "placeholder": "Search a setting...",
+         "noResults": "No setting found"
+      },
+      "sync": {
+         "global": "Sync with the other EFB clients (global)",
+         "local": "Sync with this EFB's other instances (local)",
+         "on": "on",
+         "off": "off",
+         "same": "Sync between this EFB's windows or tabs (same kind of device)",
+         "between": "Sync between the different EFB clients (tablet, web, desktop)",
+         "allSame": "Sync every option between this EFB's windows or tabs (same kind of device)",
+         "allBetween": "Sync every option between the different EFB clients (tablet, web, desktop)"
       }
    },
    "app": {

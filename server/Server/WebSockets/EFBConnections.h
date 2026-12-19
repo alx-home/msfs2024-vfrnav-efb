@@ -34,10 +34,12 @@ public:
       std::shared_ptr<SOCKET> socket_;
    };
 
-   auto const&             Sockets() const { return sockets_; }
-   bool                    Empty() const { return sockets_.empty(); }
-   bool Contains(std::size_t id) const {
-      return std::ranges::any_of(sockets_, [id](auto const& item) { return item.id_ == id; });
+   auto const& Sockets() const { return sockets_; }
+   bool        Empty() const { return sockets_.empty(); }
+   bool        Contains(std::size_t id) const {
+      return std::ranges::any_of(sockets_, [id](auto const& item) {
+         return item.id_ == id;
+      });
    }
    std::shared_ptr<SOCKET> Primary() const { return Empty() ? nullptr : sockets_.front().socket_; }
 
@@ -49,7 +51,9 @@ public:
    void RemoveRequester(std::size_t id) { uploads_.erase(id); }
 
    void Remove(std::size_t id) {
-      std::erase_if(sockets_, [id](auto const& item) { return item.id_ == id; });
+      std::erase_if(sockets_, [id](auto const& item) {
+         return item.id_ == id;
+      });
 
       for (auto it = uploads_.begin(); it != uploads_.end();) {
          auto& upload = it->second;
@@ -113,8 +117,8 @@ public:
 
          if (upload.token_ == token) {
             if (upload.waiting_.erase(connection) && upload.waiting_.empty()) {
-               auto const requester = upload.failed_ ? std::nullopt
-                                                     : std::optional<std::size_t>{it->first};
+               auto const requester =
+                 upload.failed_ ? std::nullopt : std::optional<std::size_t>{it->first};
 
                uploads_.erase(it);
                return requester;
@@ -131,7 +135,7 @@ private:
       std::size_t                     token_{};
       std::vector<std::size_t>        recipients_{};
       std::unordered_set<std::size_t> waiting_{};
-      bool failed_{false};
+      bool                            failed_{false};
    };
 
    std::vector<Connection>                 sockets_{};

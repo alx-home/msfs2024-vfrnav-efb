@@ -194,6 +194,12 @@ export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
    oat: Temp,
    altitude: number
 }): number => {
+   // A chart that is still empty, or a leg whose temperature or altitude was lost, cannot give
+   // a consumption: answering 0 keeps the caller from propagating `NaN` through the whole leg.
+   if (!fuelCurve.length || !fuelCurve[0][1].length || !Number.isFinite(oat)
+      || !Number.isFinite(altitude)) {
+      return 0;
+   }
 
    const maxAltIndex = fuelCurve[0][1].findIndex(elem => elem[0] >= altitude);
 

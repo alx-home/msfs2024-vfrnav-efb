@@ -29,7 +29,7 @@ export const TextColorSetting = ({ border = false }: { border?: boolean }) => {
       : { color: settings.map.text.color, setColor: settings.map.text.setColor }));
    const defaultColor = border ? SharedSettingsRecord.defaultValues.map.text.borderColor : SharedSettingsRecord.defaultValues.map.text.color;
 
-   return <ColorPicker name={t(border ? 'settings.mapDisplay.borderColor' : 'settings.mapDisplay.textColor')} category={t('settings.categories.legs')} defaultColor={defaultColor} value={color} setColor={setColor}>
+   return <ColorPicker name={t(border ? 'settings.mapDisplay.borderColor' : 'settings.mapDisplay.textColor')} category={t('settings.categories.legs')} sync={[border ? 'map.text.borderColor' : 'map.text.color']} defaultColor={defaultColor} value={color} setColor={setColor}>
       <div className="flex flex-row min-h-[60px]">
          <div className="flex min-w-[50px] justify-center mr-2">
             <div className={border ? "relative flex flex-col justify-center" : "flex flex-col justify-center bg-white rounded-md px-2 mr-2"}

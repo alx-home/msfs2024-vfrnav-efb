@@ -223,15 +223,30 @@ switch (process.argv[2]) {
   }
   case "menu-resize": {
     function fixture() {
-      let width = 35, defaultWidth = 35, open = true, active = 0, cursor = "";
+      // The component holds the width the user chose and the one of the last release, the
+      // effective width following the open state: `open ? (userWidth || defaultWidth) : 0`.
+      let userWidth = 35, defaultWidth = 35, open = true, active = 0, cursor = "";
       const globals = {
         closeWidth: 10, reduceWidth: 35, minWidth: 120, maxWidth: 250,
-        widthRef: { current: width }, resize: { current: undefined }, unsubscribe: { current: undefined },
+        widthRef: { current: userWidth }, resize: { current: undefined }, unsubscribe: { current: undefined },
         handleRef: { current: { blur() {} } },
-        setWidth: value => width = value, setDefaultWidth: value => defaultWidth = value,
+        setUserWidth: value => userWidth = value, setDefaultWidth: value => defaultWidth = value,
         setOpen: value => open = value, cursorChangeHandler: value => cursor = value,
         listenPointerGesture: () => { ++active; return () => --active; }
       };
+      // The effective width is read by the pointer handlers as a free variable, so it is
+      // recomputed on every access rather than captured once.
+      Object.defineProperty(globals, "width", {
+        get: () => {
+          if (!open) {
+            return 0;
+          }
+          if (userWidth) {
+            return userWidth;
+          }
+          return defaultWidth;
+        }
+      });
       for (const name of ["stopResize", "updateWidth", "onPointerMove", "onPointerEnd", "onHandleRef", "handleKey", "onPointerDown"]) {
         globals[name] = loadCallback(name, globals);
       }
@@ -240,8 +255,11 @@ switch (process.argv[2]) {
       });
       return {
         globals, event,
-        observe: () => observe({ width, defaultWidth, open, active, cursor }),
-        active: () => active
+        active: () => active,
+        observe: () => {
+          const width = globals.width;
+          observe({ width, defaultWidth, open, active, cursor });
+        }
       };
     }
     const tap = fixture();

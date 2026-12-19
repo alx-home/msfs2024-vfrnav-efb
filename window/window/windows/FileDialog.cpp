@@ -69,7 +69,9 @@ public:
 #ifdef __clang__
 #   pragma clang diagnostic pop
 #endif
-         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) { fdialog->Release(); }};
+         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) {
+                           fdialog->Release();
+                        }};
       }()} {
    }
 
@@ -114,7 +116,9 @@ public:
 #   pragma clang diagnostic pop
 #endif
 
-         item = {cur_folder, [](IShellItem* pCurFolder) { pCurFolder->Release(); }};
+         item = {cur_folder, [](IShellItem* pCurFolder) {
+                    pCurFolder->Release();
+                 }};
       };
 
       if (HRESULT result = fdialog_->SetFolder(item.get()); FAILED(result)) {
@@ -143,7 +147,9 @@ public:
             throw Exception{"FileDialog::GetResult error: " + std::to_string(result)};
          }
 
-         files = {files_ptr, [](IShellItem* files) { files->Release(); }};
+         files = {files_ptr, [](IShellItem* files) {
+                     files->Release();
+                  }};
       };
 
       LPWSTR result_ptr;

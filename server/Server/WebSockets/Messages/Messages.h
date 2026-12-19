@@ -85,7 +85,6 @@ struct GetEFBState {
 #include "Facilities.h"
 #include "Files.h"
 #include "Fuel.h"
-#include "Deviation.h"
 #include "GetMetar.h"
 #include "NavData.h"
 #include "Pdfs.h"
@@ -103,12 +102,6 @@ using Message = std::variant<
   msg::ATCId,
   msg::ByeBye,
   msg::Date,
-  msg::dev::Curve,
-  msg::dev::DefaultPreset,
-  msg::dev::DeletePreset,
-  msg::dev::GetCurve,
-  msg::dev::GetPresets,
-  msg::dev::Presets,
   msg::EditRecord,
   msg::EFBState,
   msg::ExportNav,
@@ -119,12 +112,6 @@ using Message = std::variant<
   msg::FileExists,
   msg::FileExistsResponse,
   msg::Fuel,
-  msg::fuel::Curves,
-  msg::fuel::DefaultPreset,
-  msg::fuel::DeletePreset,
-  msg::fuel::GetCurve,
-  msg::fuel::GetPresets,
-  msg::fuel::Presets,
   msg::GetATCId,
   msg::GetDate,
   msg::GetEFBState,
@@ -162,7 +149,9 @@ using Message = std::variant<
   msg::SetSettings,
   msg::Settings,
   msg::SetPanelSize,
-  msg::GetPanelSize>;
+  msg::GetPanelSize,
+  msg::settings::SyncSettings,
+  msg::settings::SyncedSettings>;
 
 struct Proxy {
    std::size_t id_{};

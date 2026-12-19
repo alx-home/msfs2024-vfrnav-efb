@@ -20,7 +20,7 @@ message(STATUS "Fetching alx-home::ts-utils")
 FetchContent_Declare(
     ts_utils
     GIT_REPOSITORY https://github.com/alx-home/ts-utils
-    GIT_TAG f524c220fc853781aef6878297af2f05b1139bbd
+    GIT_TAG 14ba41999243d3308aede223c2f46a5a053042a3
     GIT_PROGRESS TRUE
 )
 
@@ -28,7 +28,7 @@ message(STATUS "Fetching alx-home::build_tools")
 FetchContent_Declare(
     build_tools
     GIT_REPOSITORY https://github.com/alx-home/build_tools
-    GIT_TAG 1f1e02c3fc849fae1860a5b49e2c306b03a89a0f
+    GIT_TAG 8ea5a26601db8d93060ff7a5ecbd894c312db45e
     GIT_PROGRESS TRUE
 )
 
@@ -36,7 +36,7 @@ message(STATUS "Fetching alx-home::cpp_utils")
 FetchContent_Declare(
     cpp_utils
     GIT_REPOSITORY https://github.com/alx-home/cpp_utils
-    GIT_TAG 08f1a00c81d72129cbecfc1ddc04c46e7f9334ad
+    GIT_TAG 9e2b2724c58c15408b80e43e704aad722db45c33
     GIT_PROGRESS TRUE
 )
 
@@ -44,7 +44,7 @@ message(STATUS "Fetching alx-home::webview")
 FetchContent_Declare(
     webview
     GIT_REPOSITORY https://github.com/alx-home/webview
-    GIT_TAG 44d1657742f2006a2c011df856e7c6d119eec756
+    GIT_TAG 351921e50a6c8cced8832a1475ddd6e80649f205
     GIT_PROGRESS TRUE
 )
 
@@ -52,7 +52,7 @@ message(STATUS "Fetching alx-home::json")
 FetchContent_Declare(
     json
     GIT_REPOSITORY https://github.com/alx-home/json
-    GIT_TAG 7aeebab8b6c45314532a6a4df3c3d3f5cfb66de2
+    GIT_TAG ce8f24953becbbef3cac867e0871489c15ef72b1
     GIT_PROGRESS TRUE
 )
 
@@ -60,7 +60,7 @@ message(STATUS "Fetching alx-home::jsprocpp")
 FetchContent_Declare(
     promise
     GIT_REPOSITORY https://github.com/alx-home/JSProCpp
-    GIT_TAG 0748263682232207a2a5f0aaba0895ffbe39e8d6
+    GIT_TAG a8e5a8e48266a0e9d66fdeb562d1e3bd2e38dbe0
     GIT_PROGRESS TRUE
 )
 
@@ -68,7 +68,7 @@ message(STATUS "Fetching alx-home::jspronet")
 FetchContent_Declare(
     jspronet
     GIT_REPOSITORY https://github.com/alx-home/JSProNet.git
-    GIT_TAG 0fff36d0f9357387ff76e1b66f4a0ce6ebf620a0
+    GIT_TAG 18583631702dd5ec77d4dcf51bf88c077cabbd97
     GIT_PROGRESS TRUE
 )
 
@@ -76,7 +76,7 @@ message(STATUS "Fetching alx-home::windows")
 FetchContent_Declare(
     windows
     GIT_REPOSITORY https://github.com/alx-home/windows
-    GIT_TAG bd394cebc8987820a60d9abd1869d7a595e67f5d
+    GIT_TAG f5a150a4372745f80535e2c23ca8a13ae54e255c
     GIT_PROGRESS TRUE
 )
 

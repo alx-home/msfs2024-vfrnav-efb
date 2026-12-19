@@ -18,6 +18,9 @@
 #include <json/json.h>
 #include <cstdint>
 #include <optional>
+#include <string>
+#include <tuple>
+#include <vector>
 
 namespace ws::msg {
 
@@ -65,6 +68,53 @@ struct AirportsSetting : LayerSetting {
      js::_{"private", &AirportsSetting::private_},
      js::_{"helipads", &AirportsSetting::helipads_},
    }};
+};
+
+/** @brief How one row travels: through the server, or to the instances of this client. */
+struct SyncChoice {
+   /** @brief Setting or leaf path the choice applies to, such as `azba` or `azba.minZoom`. */
+   std::string name_{};
+   bool        global_{};
+   bool        local_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"name", &SyncChoice::name_},
+     js::_{"global", &SyncChoice::global_},
+     js::_{"local", &SyncChoice::local_},
+   };
+};
+
+/**
+ * @brief One point of a consumption chart.
+ *
+ * A pair of the altitude and the consumption at each temperature, which is how the clients
+ * keep it. The server only relays it: the meaning of the numbers is owned by the clients.
+ */
+using FuelPoint = std::tuple<double, std::vector<std::tuple<double, double>>>;
+
+/** @brief One thrust line of a consumption chart: its thrust and its points. */
+using FuelLine = std::tuple<double, std::vector<FuelPoint>>;
+
+/** @brief Consumption chart saved by the clients under a name the user chooses. */
+struct FuelPreset {
+   std::string           name_{};
+   std::vector<FuelLine> curve_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"name", &FuelPreset::name_},
+     js::_{"curve", &FuelPreset::curve_},
+   };
+};
+
+/** @brief Deviation chart saved by the clients under a name the user chooses. */
+struct DeviationPreset {
+   std::string                             name_{};
+   std::vector<std::tuple<double, double>> curve_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"name", &DeviationPreset::name_},
+     js::_{"curve", &DeviationPreset::curve_},
+   };
 };
 
 struct SettingsResult {
@@ -137,6 +187,20 @@ struct SettingsResult {
 
    Map map_{};
 
+   /* The charts of the aircraft, exchanged like the other settings. They are optional so a
+    * settings document written by an older release, or sent by an older client, still
+    * parses: the server only relays them, the clients own their meaning. */
+   std::optional<std::vector<FuelPreset>>                 fuel_presets_{};
+   std::optional<std::string>                             fuel_preset_{};
+   std::optional<std::vector<FuelLine>>                   fuel_curve_{};
+   std::optional<std::vector<DeviationPreset>>            deviation_presets_{};
+   std::optional<std::string>                             deviation_preset_{};
+   std::optional<std::vector<std::tuple<double, double>>> deviation_curve_{};
+
+   /* How each row travels, by setting or leaf path: always exchanged, so every client agrees
+    * on what is shared. */
+   std::vector<SyncChoice> sync_{};
+
    static constexpr js::Proto PROTOTYPE{
      js::_{"defaultSpeed", &SettingsResult::default_speed_},
      js::_{"SIAAuth", &SettingsResult::sia_auth_},
@@ -159,6 +223,13 @@ struct SettingsResult {
      js::_{"googlemap", &SettingsResult::googlemap_},
      js::_{"openstreet", &SettingsResult::openstreet_},
      js::_{"map", &SettingsResult::map_},
+     js::_{"fuelPresets", &SettingsResult::fuel_presets_},
+     js::_{"fuelPreset", &SettingsResult::fuel_preset_},
+     js::_{"fuelCurve", &SettingsResult::fuel_curve_},
+     js::_{"deviationPresets", &SettingsResult::deviation_presets_},
+     js::_{"deviationPreset", &SettingsResult::deviation_preset_},
+     js::_{"deviationCurve", &SettingsResult::deviation_curve_},
+     js::_{"sync", &SettingsResult::sync_},
    };
 };
 
@@ -201,3 +272,80 @@ struct GetSettings {
    };
 };
 }  // namespace ws::msg
+
+namespace ws::msg::settings {
+
+/**
+ * @brief One synchronised leaf setting, with the timestamp of its last change.
+ *
+ * Settings shared between the embedded EFB, the web EFB and the app EFB are merged leaf
+ * by leaf, so `name` is the dotted path of a single leaf ("map.azba.range") rather than a
+ * whole subtree. Every leaf carries its own timestamp: the server keeps the most recent
+ * value per path and relays the changes, so clients edited while disconnected are merged
+ * instead of overwriting each other.
+ *
+ * `value` is transported as a string; its type is owned by the clients, which decode it
+ * from their local defaults. An array leaf is sent as its JSON text and replaced as a
+ * whole, so its elements are never merged. `date` is in milliseconds and the higher value
+ * wins.
+ */
+struct Entry {
+   std::string name_{};
+   std::string value_{};
+   std::size_t date_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"name", &Entry::name_},
+     js::_{"value", &Entry::value_},
+     js::_{"date", &Entry::date_},
+   };
+};
+
+/**
+ * @brief Publish the leaves this client changed, or request the current state.
+ *
+ * An empty `entries_` is a pull request: the server answers with everything newer than
+ * `since_`, which is the date of the last sync of the requester. A `since_` of 0 therefore asks
+ * for the whole state, which is what a client that just started sends, and the others keep the
+ * answer small enough to be sent on every reconnection.
+ */
+struct SyncSettings {
+   bool header_{true};
+
+   std::vector<Entry> entries_{};
+
+   /** @brief Date of the last sync: only the leaves newer than it are sent back.
+    *
+    * Optional so a client built before it existed is still served the whole state, which is
+    * what a missing watermark means.
+    */
+   std::optional<std::size_t> since_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"__SYNC_SETTINGS__", &SyncSettings::header_},
+
+     js::_{"entries", &SyncSettings::entries_},
+     js::_{"since", &SyncSettings::since_},
+   };
+};
+
+/**
+ * @brief Relay accepted leaves to every client, or hand the caller what it must adopt.
+ *
+ * The same message acknowledges a sender: a client stops republishing an entry once it
+ * has seen it come back with at least its own timestamp, so a rejected value cannot
+ * overwrite a more recent one.
+ */
+struct SyncedSettings {
+   bool header_{true};
+
+   std::vector<Entry> entries_{};
+
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"__SYNCED_SETTINGS__", &SyncedSettings::header_},
+
+     js::_{"entries", &SyncedSettings::entries_},
+   };
+};
+
+}  // namespace ws::msg::settings

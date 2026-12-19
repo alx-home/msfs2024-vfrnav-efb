@@ -19,44 +19,168 @@
 #include <catch2/catch_test_macros.hpp>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace {
-std::string const index_content = "<html>index</html>";
-std::string const script_content{"a\0b", 3};
+std::string const INDEX_CONTENT = "<html>index</html>";
+std::string const SCRIPT_CONTENT{"a\0b", 3};
+std::string const STYLE_CONTENT = "body { color: red; }";
+
+/**
+ * @brief Strip the `Date` header so an exact-byte assertion does not depend on the clock.
+ *
+ * `HttpResponse::Serialize` writes a `Date` on every response because RFC 9110 6.6.1 requires one;
+ * the value changes every second, so tests that pin every other byte remove it first.
+ */
+std::string
+WithoutDate(std::string serialized) {
+   auto const at = serialized.find("Date: ");
+   if (at == std::string::npos) {
+      return serialized;
+   }
+
+   auto const end = serialized.find("\r\n", at);
+   if (end == std::string::npos) {
+      return serialized;
+   }
+
+   serialized.erase(at, end + 2 - at);
+   return serialized;
 }
 
+/** @brief Build a routed request; the session only reads method and target. */
+transport::Server::Request
+MakeRequest(transport::Method method, std::string target) {
+   transport::HttpRequest request{};
+   request.method_ = method;
+   request.target_ = std::move(target);
+
+   return transport::Server::Request{std::move(request), nullptr, 0};
+}
+
+/** @brief Serialize a liveness probe without its clock-dependent Date header. */
+std::string
+LivenessResponse() {
+   return WithoutDate(
+     HttpSession::Respond(MakeRequest(transport::Method::GET, "/?alive")).Serialize()
+   );
+}
+}  // namespace
+
 AppResources const EFB_RESOURCES{
-  {"index.html", std::as_bytes(std::span{index_content})},
-  {"app.js", std::as_bytes(std::span{script_content})},
+  {"index.html", std::as_bytes(std::span{INDEX_CONTENT})},
+  {"app.js", std::as_bytes(std::span{SCRIPT_CONTENT})},
+  {"style.css", std::as_bytes(std::span{STYLE_CONTENT})},
 };
 
-TEST_CASE("HTTP session builds application responses through the native transport", "[transport]") {
-   transport::HttpRequest request;
-   request.method_ = "GET";
+TEST_CASE("HTTP session builds application responses through the JSProNet router", "[transport]") {
+   using transport::Method;
 
    REQUIRE(
-     HttpSession::Respond(request, "/", true)
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/?alive")).Serialize())
      == "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\n\r\n"
    );
    REQUIRE(
-     HttpSession::Respond(request, "/", false)
-     == "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\n"
-        "Content-Type: text/html\r\nContent-Length: 18\r\n\r\n<html>index</html>"
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/")).Serialize())
+     == "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+        "Access-Control-Allow-Origin: *\r\nContent-Length: 18\r\n\r\n<html>index</html>"
    );
    REQUIRE(
-     HttpSession::Respond(request, "/app.js", false)
-     == "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\n"
-        "Content-Type: text/javascript\r\nContent-Length: 3\r\n\r\n" + script_content
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/app.js")).Serialize())
+     == "HTTP/1.1 200 OK\r\nContent-Type: text/javascript; charset=utf-8\r\n"
+        "Access-Control-Allow-Origin: *\r\nContent-Length: 3\r\n\r\n"
+          + SCRIPT_CONTENT
    );
    REQUIRE(
-     HttpSession::Respond(request, "/missing", false)
-     == "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n"
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/style.css")).Serialize())
+     == "HTTP/1.1 200 OK\r\nContent-Type: text/css; charset=utf-8\r\n"
+        "Access-Control-Allow-Origin: *\r\nContent-Length: 20\r\n\r\n"
+          + STYLE_CONTENT
+   );
+   REQUIRE(
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/missing")).Serialize())
+     == "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\n"
         "Content-Length: 9\r\n\r\nNot Found"
    );
-   request.method_ = "POST";
+
+   // The router answers a known path with the wrong method with a compliant 405: the Allow header
+   // lists the methods registered for that path.
    REQUIRE(
-     HttpSession::Respond(request, "/", false)
-     == "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: text/plain\r\n"
-        "Content-Length: 18\r\n\r\nMethod Not Allowed"
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::POST, "/")).Serialize())
+     == "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: text/plain; charset=utf-8\r\n"
+        "Allow: GET\r\nContent-Length: 18\r\n\r\nMethod Not Allowed"
+   );
+
+   // HEAD falls back to the matching GET route; the server strips the body before sending it.
+   auto const head = HttpSession::Respond(MakeRequest(Method::HEAD, "/app.js"));
+   REQUIRE(head.status_ == transport::Status::OK);
+   REQUIRE(head.Serialize().find("Content-Type: text/javascript") != std::string::npos);
+}
+
+TEST_CASE("The router decodes query strings and absolute-form targets", "[transport]") {
+   using transport::Method;
+
+   auto const index = WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/")).Serialize());
+   REQUIRE(index.find("<html>index</html>") != std::string::npos);
+   REQUIRE(LivenessResponse().find("Content-Length: 0") != std::string::npos);
+
+   // Any form of the `alive` parameter triggers the liveness probe: no value, a value, or after
+   // another parameter, and percent-encoded names are decoded by JSProNet's query parser.
+   for (auto const* target : {"/?alive", "/?alive=1", "/?other=1&alive", "/?al%69ve"}) {
+      INFO(target);
+      REQUIRE(
+        WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, target)).Serialize())
+        == LivenessResponse()
+      );
+   }
+   REQUIRE(
+     WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/?other=1")).Serialize()) == index
+   );
+
+   // Absolute-form targets carry an authority that must be stripped before routing.
+   REQUIRE(
+     WithoutDate(
+       HttpSession::Respond(MakeRequest(Method::GET, "http://localhost:8080/")).Serialize()
+     )
+     == index
+   );
+   REQUIRE(
+     HttpSession::Respond(MakeRequest(Method::GET, "http://localhost:8080/app.js"))
+       .Serialize()
+       .find("Content-Type: text/javascript")
+     != std::string::npos
+   );
+   REQUIRE(
+     WithoutDate(
+       HttpSession::Respond(MakeRequest(Method::GET, "http://localhost:8080")).Serialize()
+     )
+     == index
+   );
+   REQUIRE(
+     WithoutDate(
+       HttpSession::Respond(MakeRequest(Method::GET, "http://localhost:8080/?alive")).Serialize()
+     )
+     == LivenessResponse()
+   );
+
+   // A scheme-like sequence inside the query is part of the query, not an absolute-form authority.
+   REQUIRE(
+     WithoutDate(
+       HttpSession::Respond(MakeRequest(Method::GET, "/?next=http://example.com")).Serialize()
+     )
+     == index
+   );
+
+   // A path with the query string still serves the resource it names.
+   REQUIRE(
+     HttpSession::Respond(MakeRequest(Method::GET, "/app.js?alive"))
+       .Serialize()
+       .find("Content-Type: text/javascript")
+     != std::string::npos
+   );
+
+   REQUIRE(
+     HttpSession::Respond(MakeRequest(Method::GET, "app.js")).status_
+     == transport::Status::NOT_FOUND
    );
 }

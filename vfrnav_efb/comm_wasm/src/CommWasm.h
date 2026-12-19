@@ -137,7 +137,9 @@ private:
         auto it = std::find_if(
           contexts_.begin(),
           contexts_.end(),
-          [](Context const& ctx) { return ctx.second == MEMBER_POINTER; }
+          [](Context const& ctx) {
+             return ctx.second == MEMBER_POINTER;
+          }
         );
         it != contexts_.end()
       ) {
