@@ -88,7 +88,7 @@
             "--var",
             "SIGNPATH_ENABLED=false",
             "--env",
-            "ACT_RELEASE_OUTPUT=${workspaceFolder}\\build\\act-release"
+            "ACT_RELEASE_OUTPUT=${workspaceFolder}\\build\\act-release",
          ],
          "problemMatcher": [],
          "group": "build",
