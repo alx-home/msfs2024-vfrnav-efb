@@ -8,8 +8,8 @@
     <a style="text-decoration: none; display: inline-block;" href="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml">
         <img alt="Build" src="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml/badge.svg">
     </a>
-    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_JSProCpp_e0c87539-310c-4199-b3fc-07405ec32e17">
-        <img alt="Quality Gate Status" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_JSProCpp_e0c87539-310c-4199-b3fc-07405ec32e17&metric=alert_status">
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
+        <img alt="Quality Gate Status" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=alert_status">
     </a>
 </p>
 <p align="center">
