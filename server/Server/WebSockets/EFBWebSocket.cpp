@@ -20,7 +20,6 @@
 #include "../Server.h"
 #include "Messages/Records.h"
 #include "Server/WebSockets/Messages/Facilities.h"
-#include "Server/WebSockets/Messages/Fuel.h"
 
 #include <window/FileDialog.h>
 #include <json/json.h>
@@ -29,24 +28,27 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
-#include <mutex>
 #include <ranges>
 #include <variant>
 
 Server::EFBWebSocket::EFBWebSocket(
   Server&                                     server,
   std::shared_ptr<transport::WebSocketStream> stream,
-  bool                                        web_browser
+  bool                                        web_browser,
+  std::shared_ptr<CVPromise>                  closed
 )
    : server_(server)
    , web_browser_(web_browser)
-   , stream_(std::move(stream)) {}
+   , stream_(std::move(stream))
+   , closed_(std::move(closed)) {}
 
 Server::EFBWebSocket::~EFBWebSocket() {
    std::cout << "Session closed" << std::endl;
 
    if (web_browser_) {
-      server_.Dispatch([&server = server_, id = my_id_]() { server.UnsetMessageHandler(id); });
+      server_.Dispatch([&server = server_, id = my_id_]() {
+         server.UnsetMessageHandler(id);
+      });
    } else {
       server_.Dispatch([&server = server_, my_id = my_id_]() {
          server.UnsetMessageHandler(my_id);
@@ -59,6 +61,14 @@ Server::EFBWebSocket::~EFBWebSocket() {
    }
 
    Stop();
+   NotifyClosed();
+}
+
+void
+Server::EFBWebSocket::NotifyClosed() noexcept {
+   if (closed_) {
+      closed_->Notify();
+   }
 }
 
 void
@@ -76,12 +86,7 @@ Server::EFBWebSocket::VDispatchMessage(std::size_t id, ws::Message&& message) {
 void
 Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
    if (!stream_->Stopped()) {
-      if (
-        std::holds_alternative<ws::msg::GetSettings>(message)
-        || std::holds_alternative<ws::msg::Settings>(message)
-      ) {
-         // @todo
-      } else if (std::holds_alternative<ws::msg::GetEFBState>(message)) {
+      if (std::holds_alternative<ws::msg::GetEFBState>(message)) {
          server_.Dispatch([self = shared_from_this(), id = id]() {
             if (
               auto const message_handler = self->server_.message_handlers_.find(id);
@@ -112,9 +117,9 @@ Server::EFBWebSocket::VSendMessage(std::size_t id, ws::Message&& message) {
    }
 }
 
-WPromise<void>
+Promise<void>
 Server::EFBWebSocket::QueueMessage(std::size_t id, ws::Message&& message) {
-   return WPromise{
+   return Promise{
      [self = shared_from_this(), id, message = std::move(message)]() mutable -> Promise<void> {
         auto const serialized = js::Stringify(
           ws::Proxy{
@@ -220,11 +225,11 @@ Server::EFBWebSocket::Start() noexcept(false) {
             }
          }
       }
-      self->VSendMessage(1, ws::msg::fuel::GetPresets{});
-      self->VSendMessage(1, ws::msg::dev::GetPresets{});
    });
 
-   WPromise task{[self = shared_from_this()] { return ReadLoop(std::move(self)); }};
+   Promise task{[self = shared_from_this()] {
+      return ReadLoop(std::move(self));
+   }};
    std::move(task).Detach();
 }
 
@@ -246,6 +251,7 @@ Server::EFBWebSocket::ReadLoop(std::shared_ptr<EFBWebSocket> self) {
    }
 
    self->Stop();
+   self->NotifyClosed();
    try {
       self->server_.Dispatch([self] {
          if (self->web_browser_) {
@@ -265,22 +271,8 @@ Server::EFBWebSocket::OnMessage(std::string data) {
       try {
          auto message = js::Parse<ws::Proxy>(data);
 
-         if (std::holds_alternative<ws::msg::fuel::Presets>(message.content_)) {
-            server_.HandleFuelPresets(my_id_, std::move(message.content_));
-         } else if (std::holds_alternative<ws::msg::fuel::Curves>(message.content_)) {
-            server_.HandleFuelCurve(my_id_, std::move(message.content_));
-         } else if (std::holds_alternative<ws::msg::fuel::DefaultPreset>(message.content_)) {
-            server_.HandleDefaultFuelPreset(my_id_, std::move(message.content_));
-         } else if (std::holds_alternative<ws::msg::fuel::GetPresets>(message.content_)) {
-            server_.HandleGetFuelPresets(my_id_);
-         } else if (std::holds_alternative<ws::msg::dev::Presets>(message.content_)) {
-            server_.HandleDeviationPresets(my_id_, std::move(message.content_));
-         } else if (std::holds_alternative<ws::msg::dev::Curve>(message.content_)) {
-            server_.HandleDeviationCurve(my_id_, std::move(message.content_));
-         } else if (std::holds_alternative<ws::msg::dev::DefaultPreset>(message.content_)) {
-            server_.HandleDefaultDeviationPreset(my_id_, std::move(message.content_));
-         } else if (std::holds_alternative<ws::msg::dev::GetPresets>(message.content_)) {
-            server_.HandleGetDeviationPresets(my_id_);
+         if (std::holds_alternative<ws::msg::settings::SyncSettings>(message.content_)) {
+            server_.HandleSyncSettings(my_id_, std::move(message.content_));
          } else if (std::holds_alternative<ws::msg::lang::GetLang>(message.content_)) {
             server_.HandleGetLang(my_id_, std::move(message.content_));
          } else if (std::holds_alternative<ws::msg::lang::WatchLang>(message.content_)) {
@@ -324,21 +316,25 @@ Server::EFBWebSocket::OnMessage(std::string data) {
                     self->VSendMessage(id, ws::msg::OpenFileResponse{.id_ = req_id, .path_ = path});
                  });
               })
-              .Catch([](std::exception_ptr const& exc) { std::rethrow_exception(exc); })
+              .Catch([](std::exception_ptr const& exc) {
+                 std::rethrow_exception(exc);
+              })
               .Detach();
          } else if (std::holds_alternative<ws::msg::GetFile>(message.content_)) {
             assert(message.id_ == 1);
             auto const& msg = std::get<ws::msg::GetFile>(message.content_);
 
-            auto transfer   = WPromise{[self      = shared_from_this(),
-                                        requester = message.id_,
-                                        file_id   = msg.id_,
-                                        file_data = Base64Open(msg.path_)]() mutable {
+            auto transfer = Promise{[self      = shared_from_this(),
+                                     requester = message.id_,
+                                     file_id   = msg.id_,
+                                     file_data = Base64Open(msg.path_)]() mutable {
                return SendFile(std::move(self), requester, file_id, std::move(file_data));
             }};
-            auto completion = std::move(transfer).Catch([self = shared_from_this()](
-                                                          std::exception_ptr const& error
-                                                        ) { self->HandleSendFailure(error); });
+            auto completion =
+              std::move(transfer).Catch([self =
+                                           shared_from_this()](std::exception_ptr const& error) {
+                 self->HandleSendFailure(error);
+              });
             std::move(completion).Detach();
          } else {
             assert(message.id_ != 2);

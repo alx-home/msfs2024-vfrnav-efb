@@ -38,7 +38,7 @@ export const TextSizeSetting = () => {
       text.setMaxSize(max);
    }, [text]);
 
-   return <DualSliderItem category={t('settings.categories.legs')} name={t('settings.mapDisplay.textSize')} range={{ min: 5, max: 50 }}
+   return <DualSliderItem sync={['map.text.minSize', 'map.text.maxSize']} category={t('settings.categories.legs')} name={t('settings.mapDisplay.textSize')} range={{ min: 5, max: 50 }}
       defaultValue={defaultValue} value={value} onChange={onChange}>
       <div className="flex flex-row min-h-[60px]">
          <div className="flex flex-row min-w-[80px] justify-center">

@@ -105,7 +105,9 @@ VfsStatus::Read(std::filesystem::path const& projection) {
 VfsWatcher::VfsWatcher(std::filesystem::path projection)
    : projection_{std::move(projection)}
    , status_{VfsStatus::Read(projection_)}
-   , thread_{[this](std::stop_token stop) { Run(stop); }} {}
+   , thread_{[this](std::stop_token stop) {
+      Run(stop);
+   }} {}
 
 void
 VfsWatcher::Run(std::stop_token stop) {

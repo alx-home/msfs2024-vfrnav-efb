@@ -20,6 +20,7 @@ import js from "@eslint/js";
 import typescriptParser from '@typescript-eslint/parser';
 import { fixupConfigRules } from "@eslint/compat";
 import { FlatCompat } from "@eslint/eslintrc";
+import globals from "globals";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -115,5 +116,15 @@ export default [...fixupConfigRules(compat.extends(
     languageOptions: {
         globals: { WebAssembly: 'readonly' },
         parserOptions: { projectService: false },
+    },
+}, {
+    // Repository tooling scripts: Node ESM, not part of any TypeScript project.
+    files: ['scripts/**/*.mjs', 'submodules/*/scripts/**/*.mjs'],
+    languageOptions: {
+        globals: globals.node,
+        parserOptions: { projectService: false },
+    },
+    rules: {
+        'no-console': 'off',
     },
 }];

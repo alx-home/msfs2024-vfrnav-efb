@@ -72,7 +72,7 @@ Fleet::FindPaths() {
    throw FleetError(FleetError::Code::COMMUNITY_FROM_CFG_NOT_FOUND);
 }
 
-WPromise<Report>
+Promise<Report>
 Fleet::Manage(
   Dispatch                        dispatch,
   Paths const&                    paths,
@@ -149,12 +149,12 @@ Fleet::ManageTask(
       // Verify and remove every managed package in parallel on the pool workers.
       std::vector<Entry>          entries(packages.size());
       std::vector<char>           removed(packages.size(), 0);
-      std::vector<WPromise<void>> tasks{};
+      std::vector<Promise<void>> tasks{};
 
       tasks.reserve(packages.size());
 
       for (std::size_t index = 0; index < packages.size(); ++index) {
-         tasks.emplace_back(WPromise<void>{[&, index]() -> Promise<void> {
+         tasks.emplace_back(Promise<void>{[&, index]() -> Promise<void> {
             co_await dispatch();
 
             auto const& package{packages[index]};
@@ -262,12 +262,12 @@ Fleet::ManageTask(
 
    std::vector<Plan>               results(sources.size());
    std::vector<std::exception_ptr> errors(sources.size());
-   std::vector<WPromise<void>>     tasks{};
+   std::vector<Promise<void>>     tasks{};
 
    tasks.reserve(sources.size());
 
    for (std::size_t index = 0; index < sources.size(); ++index) {
-      tasks.emplace_back(WPromise<void>{[&, index]() -> Promise<void> {
+      tasks.emplace_back(Promise<void>{[&, index]() -> Promise<void> {
          co_await dispatch();
 
          try {
@@ -344,7 +344,7 @@ Fleet::ManageTask(
    co_return report;
 }
 
-WPromise<std::string>
+Promise<std::string>
 Fleet::Manage(
   Dispatch           dispatch,
   std::string const& mode,

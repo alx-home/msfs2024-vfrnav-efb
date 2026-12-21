@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "O comportamento das barras de rolagem foi melhorado.",
   siaV3: "A integração de cartas SIA oferece suporte à API v3. (#321)",
   desktopFontSize: "Os tamanhos das fontes foram corrigidos no modo desktop.",
-  movable2dPanel: "O painel EFB pode ser movido quando o ajuste de redimensionamento 2D está ativado. (#317)"
+  movable2dPanel: "O painel EFB pode ser movido quando o ajuste de redimensionamento 2D está ativado. (#317)",
+  settingsSync: "As configurações agora são compartilhadas entre o EFB integrado, o EFB web e o aplicativo desktop: cada configuração pode viajar entre dispositivos ou apenas entre janelas do mesmo dispositivo. (#75)",
+  perSettingSharing: "Cada configuração tem um botão de compartilhamento, as escolhas podem ser redefinidas e todas as configurações podem voltar ao padrão pelo cabeçalho. (#75)",
+  settingsSearch: "A página de configurações tem uma busca e títulos de seção fixos. (#75)",
+  chartsAsSettings: "As curvas de consumo e de desvio da bússola agora são configurações: seus presets e a curva em uso são compartilhados, e o preset selecionado é restaurado na inicialização. (#334)",
+  storageNamespace: "As configurações ficam em seu próprio namespace e migram das chaves anteriores, então não colidem mais com outros add-ons. (#75)",
+  syncConvergence: "Corrigida a falta de convergência quando a mesma configuração era editada em dois clientes com o compartilhamento desligado. (#75)",
+  syncBandwidth: "A sincronização transfere apenas o que mudou desde a última sincronização. (#75)",
+  donationLinks: "Corrigidos os links da página de doações.",
+  navlogCruiseSpeed: "O diário de navegação segue a velocidade de cruzeiro padrão da aeronave.",
+  navlogFixes: "Corrigidos valores inválidos (NaN) no diário de navegação e no mapa quando faltava a velocidade ou uma curva; uma velocidade apagada usa o padrão e a curva de desvio é usada fora dos rumos medidos."
 } satisfies ChangeTranslations;

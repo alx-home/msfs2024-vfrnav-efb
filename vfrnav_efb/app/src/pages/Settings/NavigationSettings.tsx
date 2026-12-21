@@ -23,7 +23,14 @@ export const NavigationSettings = () => {
    })));
    const defaultSpeed = useSettings(settings => settings.defaultSpeed);
    const setDefaultSpeed = useSettings(settings => settings.setDefaultSpeed);
-   const setSpeed = useEvent((value: string) => setDefaultSpeed(+value));
+   const setSpeed = useEvent((value: string) => {
+      // An empty text (the field erased, or the row reset) means "no speed was given": it is
+      // stored as such, so the field shows its placeholder and every client agrees on the
+      // state. A route flown from it uses the default speed, see `usableSpeed`.
+      setDefaultSpeed(value.trim() === '' ? 0 : +value);
+   });
+   // An unset speed is shown as an empty field, with the default as its placeholder.
+   const speedText = defaultSpeed === 0 ? '' : defaultSpeed.toString();
    const validate = useEvent((value: string) => Promise.resolve(/^\d*$/g.test(value)));
    const AZBARange = useMemo(() => {
       const hours = Math.floor(azba.range / 60);
@@ -32,14 +39,14 @@ export const NavigationSettings = () => {
    }, [azba.range]);
 
    return <Group name={t('settings.groups.navigation')}>
-      <SliderItem category="AZBA" name={t('settings.navigation.margin')} range={{ min: 0, max: 24 * 60 }}
+      <SliderItem category="AZBA" sync={['map.azba.range']} name={t('settings.navigation.margin')} range={{ min: 0, max: 24 * 60 }}
          defaultValue={SharedSettingsRecord.defaultValues.map.azba.range} value={azba.range} onChange={azba.setRange}>
          <div className="flex flex-row">
             <div className="flex flex-col justify-center">{t('settings.navigation.marginDescription', { range: AZBARange })}</div>
          </div>
       </SliderItem>
-      <InputItem name={t('settings.navigation.speed')} type="text" placeholder={SharedSettingsRecord.defaultValues.defaultSpeed.toString()} inputMode="decimal"
-         value={defaultSpeed.toString()} defaultValue={SharedSettingsRecord.defaultValues.defaultSpeed.toString()}
+      <InputItem name={t('settings.navigation.speed')} sync={['defaultSpeed']} type="text" placeholder={SharedSettingsRecord.defaultValues.defaultSpeed.toString()} inputMode="decimal"
+         value={speedText}
          validate={validate} onChange={setSpeed}>
          <div>{t('settings.navigation.speedDescription')}</div>
          <ErrorMessage type="Error">{t('settings.navigation.speedError')}</ErrorMessage>

@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "地図",
          "mapDisplay": "地図表示",
-         "data": "データ"
+         "data": "データ",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "一般",
@@ -16,7 +17,8 @@
          "marker": "マーカー",
          "tablet": "タブレット",
          "layers": "レイヤー",
-         "record": "レコード"
+         "record": "レコード",
+         "sync": "Sync"
       },
       "warnings": {
          "title": "警告 !",
@@ -29,7 +31,12 @@
          "cancel": "キャンセル"
       },
       "general": {
-         "language": "言語"
+         "language": "言語",
+         "syncReset": "Reset sync settings",
+         "syncResetDescription": "Hand every row of this page back the default way of sharing its setting.",
+         "syncResetButton": "Reset",
+         "resetAll": "すべての設定をリセット",
+         "resetAllDescription": "このページのすべての設定を既定値に戻します。各設定の共有方法は保持されます。"
       },
       "navigation": {
          "margin": "マージン",
@@ -167,6 +174,20 @@
          "cleanup": "クリーンアップ",
          "cleanupDescription": "保存されたデータをクリーンアップします。シミュレーターに保存されたすべての飛行記録データを消去するには、このオプションを使用します。飛行記録データに関連する問題 (記録の破損や、以前のリリースでデータが適切に消去されなかったことによる「Cloud save error」など) が発生した場合に使用してください。",
          "cleanupButton": "飛行記録を消去"
+      },
+      "search": {
+         "placeholder": "Search a setting...",
+         "noResults": "No setting found"
+      },
+      "sync": {
+         "global": "Sync with the other EFB clients (global)",
+         "local": "Sync with this EFB's other instances (local)",
+         "on": "on",
+         "off": "off",
+         "same": "Sync between this EFB's windows or tabs (same kind of device)",
+         "between": "Sync between the different EFB clients (tablet, web, desktop)",
+         "allSame": "Sync every option between this EFB's windows or tabs (same kind of device)",
+         "allBetween": "Sync every option between the different EFB clients (tablet, web, desktop)"
       }
    },
    "app": {

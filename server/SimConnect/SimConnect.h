@@ -161,9 +161,9 @@ struct SimobjectData {
                             //
                             //
    std::chrono::steady_clock::time_point
-     last_update_time_;  // not part of SimConnect data, but useful
-                         // for tracking when the data was received
-   DATA_TYPE dw_data_;   // data begins here, dw_define_count_ data items
+             last_update_time_;  // not part of SimConnect data, but useful
+                                 // for tracking when the data was received
+   DATA_TYPE dw_data_;           // data begins here, dw_define_count_ data items
 };
 
 using Liveries = std::multimap<std::string, std::string>;
@@ -195,12 +195,12 @@ public:
    using ObjectId = SIMCONNECT_RECV_ASSIGNED_OBJECT_ID;
 
    SimConnect(Main& main);
-   ~SimConnect() override;
+   ~SimConnect() noexcept override;
 
    void Stop();
 
    template <class TYPE, size_t N>
-   [[nodiscard]] WPromise<void> SetDataOnSimObject(
+   [[nodiscard]] Promise<void> SetDataOnSimObject(
      DataId                id,
      SIMCONNECT_OBJECT_ID  objectId,
      DWORD                 flags,
@@ -208,7 +208,7 @@ public:
    );
 
    template <class TYPE>
-   [[nodiscard]] WPromise<void> SetDataOnSimObject(
+   [[nodiscard]] Promise<void> SetDataOnSimObject(
      DataId               id,
      SIMCONNECT_OBJECT_ID objectId,
      DWORD                flags,
@@ -218,36 +218,36 @@ public:
    template <class TYPE>
 
       requires(!IS_STD_ARRAY<TYPE> && !IS_VECTOR<TYPE>)
-   [[nodiscard]] WPromise<void>
+   [[nodiscard]] Promise<void>
    SetDataOnSimObject(DataId id, SIMCONNECT_OBJECT_ID objectId, DWORD flags, TYPE&& data);
 
-   [[nodiscard]] WPromise<double>            GetGroundInfo(double lat, double lon);
-   [[nodiscard]] WPromise<TrafficInfo>       GetUserAircraftInfo() noexcept(true);
-   [[nodiscard]] WPromise<TrafficInfo>       GetAircraftInfo(ObjectId id) noexcept(true);
-   [[nodiscard]] WPromise<TrafficStaticInfo> GetAircraftStaticInfo(ObjectId id) noexcept(true);
-   [[nodiscard]] WPromise<facility::AirportData>
+   [[nodiscard]] Promise<double>            GetGroundInfo(double lat, double lon);
+   [[nodiscard]] Promise<TrafficInfo>       GetUserAircraftInfo() noexcept(true);
+   [[nodiscard]] Promise<TrafficInfo>       GetAircraftInfo(ObjectId id) noexcept(true);
+   [[nodiscard]] Promise<TrafficStaticInfo> GetAircraftStaticInfo(ObjectId id) noexcept(true);
+   [[nodiscard]] Promise<facility::AirportData>
    GetAirportFacility(std::string_view icao, std::string_view region = {}) noexcept(true);
 
-   [[nodiscard]] WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+   [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
    AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INITPOSITION pos);
 
-   [[nodiscard]] WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateNonATCAircraft(
+   [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateNonATCAircraft(
      std::string_view             title,
      std::string_view             livery,
      std::string_view             tail_number,
      SIMCONNECT_DATA_INITPOSITION pos
    );
 
-   [[nodiscard]] WPromise<Liveries> EnumerateSimObjectsAndLiveries(
+   [[nodiscard]] Promise<Liveries> EnumerateSimObjectsAndLiveries(
      SIMCONNECT_SIMOBJECT_TYPE objectType
    );
 
-   [[nodiscard]] WPromise<void>
+   [[nodiscard]] Promise<void>
    TransmitClientEvent(SIMCONNECT_OBJECT_ID objectId, smc::EventId eventId, DWORD eventData);
-   [[nodiscard]] WPromise<void> AIReleaseControl(SIMCONNECT_OBJECT_ID objectId);
-   [[nodiscard]] WPromise<bool> SetServerPort(uint32_t port);
+   [[nodiscard]] Promise<void> AIReleaseControl(SIMCONNECT_OBJECT_ID objectId);
+   [[nodiscard]] Promise<bool> SetServerPort(uint32_t port);
 
-   WPromise<void> SetDataOnSimObjectImpl(
+   Promise<void> SetDataOnSimObjectImpl(
      DataId                   id,
      SIMCONNECT_OBJECT_ID     objectId,
      DWORD                    flags,
@@ -256,18 +256,18 @@ public:
      std::vector<std::byte>&& data
    );
 
-   WPromise<void> Connected() const;
-   WPromise<void> Done() const;
+   Promise<void> Connected() const;
+   Promise<void> Done() const;
 
 private:
-   bool           ShouldStop(std::stop_token const& stoken) const noexcept;
-   bool           ReconnectIfPipeBroken(HRESULT result);
-   WPromise<bool> PublishServerPort();
-   void           Run(std::stop_token const& stoken);
-   WPromise<void> Wait(std::chrono::milliseconds timeout) const;
+   bool          ShouldStop(std::stop_token const& stoken) const noexcept;
+   bool          ReconnectIfPipeBroken(HRESULT result);
+   Promise<bool> PublishServerPort();
+   void          Run(std::stop_token const& stoken);
+   Promise<void> Wait(std::chrono::milliseconds timeout) const;
 
    template <class FUN>
-   [[nodiscard]] WPromise<promise::return_t<promise::return_t<FUN>>> Proxy(FUN&& func) const;
+   [[nodiscard]] Promise<promise::return_t<promise::return_t<FUN>>> Proxy(FUN&& func) const;
 
    template <DataId ID>
    [[nodiscard]] bool AddToDataDefinition(
@@ -300,34 +300,34 @@ private:
    [[nodiscard]] bool AddToFacilityDefinition();
 
    template <DataId ID, class T>
-   [[nodiscard]] WPromise<std::vector<T>> RequestDataOnSimObjectType(
+   [[nodiscard]] Promise<std::vector<T>> RequestDataOnSimObjectType(
      SIMCONNECT_SIMOBJECT_TYPE objectType,
      uint32_t                  radius = 0,
      std::shared_ptr<void*>    handle = nullptr
    );
 
    template <DataId ID, class DATA_TYPE>
-   [[nodiscard]] WPromise<DATA_TYPE>
+   [[nodiscard]] Promise<DATA_TYPE>
    RequestFacilityData(std::string_view icao, std::string_view region = {});
 
    template <class TYPE>
    using FacilityType = std::remove_cvref_t<decltype(std::declval<TYPE>().rgData[0])>;
    template <class TYPE>
-   [[nodiscard]] WPromise<std::vector<FacilityType<TYPE>>> RequestFacilitiesList(
+   [[nodiscard]] Promise<std::vector<FacilityType<TYPE>>> RequestFacilitiesList(
      SIMCONNECT_FACILITY_LIST_TYPE type
    );
 
    template <DataId ID, class DATA_TYPE>
-   [[nodiscard]] WPromise<SimobjectData<DATA_TYPE>>
+   [[nodiscard]] Promise<SimobjectData<DATA_TYPE>>
    RequestDataOnSimObject(uint32_t objectId, std::shared_ptr<void*> handle);
 
-   [[nodiscard]] WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateSimulatedObject(
+   [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateSimulatedObject(
      std::string_view             title,
      SIMCONNECT_DATA_INITPOSITION pos,
      std::shared_ptr<void*>       handle
    );
 
-   [[nodiscard]] WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateNonATCAircraft(
+   [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateNonATCAircraft(
      std::string_view             title,
      std::string_view             livery,
      std::string_view             tail_number,
@@ -418,10 +418,10 @@ private:
 
    mutable std::shared_mutex mutex_{};
 
-   Main&        main_;
-   win32::Event event_{win32::CreateEvent()};
+   Main&                 main_;
+   win32::Event          event_{win32::CreateEvent()};
    std::atomic<uint32_t> server_port_{48578};
-   std::atomic<bool> reconnect_requested_{false};
+   std::atomic<bool>     reconnect_requested_{false};
 
    std::weak_ptr<HANDLE> handle_{};
 

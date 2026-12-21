@@ -45,7 +45,7 @@ class Main
    , public MainPool {
 public:
    Main(bool minimized, bool configure, bool open_efb, bool open_web);
-   ~Main() override;
+   ~Main() noexcept override;
 
    ServerState GetServerState() const;
    void        WatchServerState(promise::Resolve<ServerState> const&, promise::Reject const&);
@@ -59,11 +59,11 @@ public:
    void OpenSettings();
    void CloseSettings();
 
-   std::string          GetLang() const;
-   std::size_t          GetLangDate() const;
-   bool                 HasLang() const;
-   WPromise<LangUpdate> WatchLang();
-   void                 SetLang(std::string lang, std::size_t date);
+   std::string         GetLang() const;
+   std::size_t         GetLangDate() const;
+   bool                HasLang() const;
+   Promise<LangUpdate> WatchLang();
+   void                SetLang(std::string lang, std::size_t date);
 
    void OpenTaskbar() const;
    void CloseTaskbar() const;
@@ -80,15 +80,15 @@ public:
 
    void SendServerPortToEFB(uint32_t port);
 
-   WPromise<void> Wait(Pool::duration timeout) const;
-   WPromise<void> Wait(Pool::time_point until) const;
+   Promise<void> Wait(Pool::duration timeout) const;
+   Promise<void> Wait(Pool::time_point until) const;
 
    [[nodiscard]] constexpr auto& SimConnect() { return sim_connect_; }
 
    bool Terminated() const noexcept { return terminated_; }
 
    CVPromise const& TerminatePromise() const noexcept { return terminate_promise_; }
-   WPromise<>       WaitTerminate() const noexcept { return *terminate_promise_; }
+   Promise<>        WaitTerminate() const noexcept { return *terminate_promise_; }
 
 private:
    std::jthread mouse_watcher_;
@@ -109,11 +109,15 @@ private:
    ::SimConnect sim_connect_{*this};
    Server       server_{*this};
 
-   Window<WIN::TASKBAR>         taskbar_{*this, [this]() { taskbar_.OnTerminate(); }};
+   Window<WIN::TASKBAR>         taskbar_{*this, [this]() {
+                                    taskbar_.OnTerminate();
+                                         }};
    Window<WIN::TASKBAR_TOOLTIP> taskbar_tooltip_{*this, [this]() {
                                                     taskbar_tooltip_.OnTerminate();
                                                  }};
-   Window<WIN::MAIN>            settings_{*this, [this]() { settings_.OnTerminate(); }};
+   Window<WIN::MAIN>            settings_{*this, [this]() {
+                                  settings_.OnTerminate();
+                                          }};
 
    std::unordered_map<std::size_t, std::unique_ptr<Window<WIN::EFB>>> efbs_{};
 };

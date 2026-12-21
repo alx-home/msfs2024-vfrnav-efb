@@ -23,7 +23,6 @@ export class Manager {
    private socketTimeout: ReturnType<typeof setTimeout> | undefined;
    private readonly messageHandler = (message: MessageType) => window.vfrnav_onmessage!(message)
    private serverMessageHandler: ((_id: number, _message: MessageType) => void) | undefined = undefined
-   private defaultFuelPreset: { name: string, date: number } | undefined = undefined
    private pendingMessages: { message: MessageType, resolve: () => void }[] = [];
 
 
@@ -33,11 +32,6 @@ export class Manager {
 
    public get isServerConnected() {
       return !!this.serverMessageHandler;
-   }
-
-   private broadCastMessage(message: MessageType) {
-      this.messageHandler?.(message);
-      this.serverMessageHandler?.(1, message);
    }
 
    private sendMessage(id: number, message: MessageType) {
@@ -59,10 +53,6 @@ export class Manager {
 
             resolve();
          } else {
-            if (isMessage('__DEFAULT_FUEL_PRESET__', message)) {
-               this.defaultFuelPreset = { name: message.name, date: message.date };
-            }
-
             if (this.serverMessageHandler) {
                this.serverMessageHandler(0, message);
                resolve();
@@ -155,15 +145,6 @@ export class Manager {
 
                state: true
             });
-
-
-            if (this.defaultFuelPreset) {
-               this.serverMessageHandler?.(0, {
-                  __DEFAULT_FUEL_PRESET__: true,
-
-                  ...this.defaultFuelPreset
-               })
-            }
          } else {
             this.sendMessage(this.id, data.content)
          }

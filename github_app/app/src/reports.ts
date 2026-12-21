@@ -317,11 +317,14 @@ export function findVersionReport(releases: readonly Release[], version: string)
   return releases.find(release => release.scans.length > 0 && bareVersion(release.version) === version);
 }
 
+/** Traffic-light tone used to colour a scan result. */
+export type Tone = "green" | "yellow" | "red";
+
 /**
  * @param score `"<detections> / <total>"` score.
  * @returns Traffic-light tone matching the detection count.
  */
-export function scoreTone(score: string): string {
+export function scoreTone(score: string): Tone {
   const detections = Number(score.split("/")[0]);
 
   if (detections === 0) {

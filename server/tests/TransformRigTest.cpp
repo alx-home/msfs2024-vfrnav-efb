@@ -68,7 +68,9 @@ private:
       };
       for (std::sregex_iterator it{code.begin(), code.end(), tokens}, end{}; it != end; ++it) {
          auto token{it->str()};
-         bool active{std::all_of(branches.begin(), branches.end(), [](bool b) { return b; })};
+         bool active{std::all_of(branches.begin(), branches.end(), [](bool b) {
+            return b;
+         })};
          if (token == "if{") {
             branches.push_back(active && pop() != 0);
          } else if (token == "}") {
@@ -191,7 +193,9 @@ private:
       std::regex             tokens{R"(\([^)]*\)|\S+)"};
       for (std::sregex_iterator it{code.begin(), code.end(), tokens}, end{}; it != end; ++it) {
          auto t{it->str()};
-         bool active{std::all_of(branches.begin(), branches.end(), [](bool b) { return b; })};
+         bool active{std::all_of(branches.begin(), branches.end(), [](bool b) {
+            return b;
+         })};
          if (t == "if{") {
             bool condition{false};
             if (active) {
@@ -455,41 +459,39 @@ public:
       auto localization{Read(attachment / "Localization" / "VFRNAV_EFB.loc")};
       {
          INFO("Localization must follow SDK Version 2 English source schema");
-         REQUIRE(
-           (std::regex_search(localization, std::regex{R"("Version"\s*:\s*2)"})
-            && std::regex_search(
-              localization,
-              std::regex{R"("Languages"\s*:\s*\[\s*"en-US"\s*\])"}
-            ))
-         );
+         REQUIRE((
+           std::regex_search(localization, std::regex{R"("Version"\s*:\s*2)"})
+           && std::regex_search(localization, std::regex{R"("Languages"\s*:\s*\[\s*"en-US"\s*\])"})
+         ));
       }
-      std::array<std::string_view, 5> const entries{{
-        "VFRNAV.EFB.PRESET_NAME",
-        "VFRNAV.EFB.ACTION_NAME",
-        "VFRNAV.EFB.ACTION_FUNCTION",
-        "VFRNAV.EFB.CATEGORY_MAIN",
-        "VFRNAV.EFB.CATEGORY_SUB"
-      }};
+      std::array<std::string_view, 5> const entries{
+        {"VFRNAV.EFB.PRESET_NAME",
+         "VFRNAV.EFB.ACTION_NAME",
+         "VFRNAV.EFB.ACTION_FUNCTION",
+         "VFRNAV.EFB.CATEGORY_MAIN",
+         "VFRNAV.EFB.CATEGORY_SUB"}
+      };
       std::regex token{R"(TT:([A-Z0-9_.]+))"};
       for (auto const& text : {actions, xml}) {
          for (std::sregex_iterator it{text.begin(), text.end(), token}, end{}; it != end; ++it) {
-            auto key{(*it)[1].str()};
-            auto const entry{std::ranges::find_if(
-              entries, [&key](auto item) { return item == key; }
-            )};
+            auto       key{(*it)[1].str()};
+            auto const entry{std::ranges::find_if(entries, [&key](auto item) {
+               return item == key;
+            })};
             {
                INFO("Unresolved authored localization token");
                REQUIRE((entry != entries.end()));
             }
             {
                INFO("Incomplete localized action label");
-               REQUIRE(std::regex_search(
-                 localization,
-                 std::regex{
-                   "\"" + key
-                   + R"("\s*:\s*\{\s*"UUID"\s*:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}".*?"Languages"\s*:\s*\{\s*"en-US"\s*:\s*\{\s*"Text"\s*:\s*"[^"]+".*?"LocalizationStatus"\s*:\s*"TranslationOk")"
-                 }
-               )
+               REQUIRE(
+                 std::regex_search(
+                   localization,
+                   std::regex{
+                     "\"" + key
+                     + R"("\s*:\s*\{\s*"UUID"\s*:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}".*?"Languages"\s*:\s*\{\s*"en-US"\s*:\s*\{\s*"Text"\s*:\s*"[^"]+".*?"LocalizationStatus"\s*:\s*"TranslationOk")"
+                   }
+                 )
                );
             }
          }
@@ -890,9 +892,7 @@ public:
       auto const& access{model.accessors_};
       {
          INFO("Single buffer contract broken");
-         REQUIRE(
-           (model.buffers_.size() == 1 && model.buffers_[0].byte_length_ == bytes.size())
-         );
+         REQUIRE((model.buffers_.size() == 1 && model.buffers_[0].byte_length_ == bytes.size()));
       }
       std::set<std::string> names{};
       std::vector<unsigned> parents{};
@@ -992,9 +992,7 @@ public:
             for (std::size_t n{0}; n < count; ++n) {
                {
                   INFO("Wrong accessor bounds");
-                  REQUIRE(
-                    (result[n] >= a.min_->at(n % width) && result[n] <= high[n % width])
-                  );
+                  REQUIRE((result[n] >= a.min_->at(n % width) && result[n] <= high[n % width]));
                }
             }
          }
@@ -1014,7 +1012,7 @@ public:
       }
       for (auto const& animation : animations) {
          auto const& sampler{animation.samplers_[0]};
-         auto times{floats(sampler.input_)}, values{floats(sampler.output_)};
+         auto        times{floats(sampler.input_)}, values{floats(sampler.output_)};
          auto const& target{animation.channels_[0].target_};
          {
             INFO("Wrong animation normalization");
@@ -1086,16 +1084,8 @@ public:
             }
             continue;
          }
-         double low{
-           target.path_ == "rotation" ? -180
-           : target.path_ == "scale"  ? .25
-                                           : -20
-         };
-         double high{
-           target.path_ == "rotation" ? 180.
-           : target.path_ == "scale"  ? 3
-                                           : 20
-         };
+         double low{target.path_ == "rotation" ? -180 : target.path_ == "scale" ? .25 : -20};
+         double high{target.path_ == "rotation" ? 180. : target.path_ == "scale" ? 3 : 20};
          for (double v : {low - 1, low, (low + high) / 2, high, high + 1}) {
             {
                INFO("Wrong animation RPN mapping");
@@ -1172,15 +1162,11 @@ public:
                                - tablet::RigInfo::GIZMO_SURFACE_CLEARANCE)
                );
             }
-            auto const material{
-              model.meshes_[node.mesh_.value()].primitives_[0].material_
-            };
+            auto const  material{model.meshes_[node.mesh_.value()].primitives_[0].material_};
             auto const& body_material{model.materials_[material]};
             {
                INFO("Proxy must not substitute procedural geometry for the stock tablet");
-               REQUIRE((
-                 body_material.extensions_->invisible_.enabled_
-               ));
+               REQUIRE((body_material.extensions_->invisible_.enabled_));
             }
             auto const position{
               model.meshes_[node.mesh_.value()].primitives_[0].attributes_.position_
@@ -1215,9 +1201,7 @@ public:
             auto const& p{node.translation_.value()};
             {
                INFO("Proxy covers native screen");
-               REQUIRE(
-                 (std::abs(p[0]) > .062 || std::abs(p[1]) > .09)
-               );
+               REQUIRE((std::abs(p[0]) > .062 || std::abs(p[1]) > .09));
             }
             {
                INFO("Proxy detached");
@@ -1236,9 +1220,7 @@ public:
             auto const material{model.meshes_[mesh].primitives_[0].material_};
             {
                INFO("Frame proxy must be invisible");
-               REQUIRE(
-                 model.materials_[material].extensions_->invisible_.enabled_
-               );
+               REQUIRE(model.materials_[material].extensions_->invisible_.enabled_);
             }
             auto component{xml.find("<Component ID=\"INTERACT_" + name + "\"")};
             auto callback{xml.substr(component, xml.find("</Component>", component) - component)};
@@ -1614,8 +1596,8 @@ public:
       }
       for (auto const& mesh : model.meshes_) {
          auto const& primitive{mesh.primitives_[0]};
-         auto positions{floats(primitive.attributes_.position_)};
-         auto normals{floats(primitive.attributes_.normal_)};
+         auto        positions{floats(primitive.attributes_.position_)};
+         auto        normals{floats(primitive.attributes_.normal_)};
          {
             INFO("Malformed triangles");
             REQUIRE((positions.size() == normals.size() && positions.size() % 9 == 0));
@@ -1689,8 +1671,10 @@ TEST_CASE(
 /** Emits the standalone parent source fixture when given its legacy positional arguments. */
 int
 main(int argc, char** argv) {
-   if (argc == 3 && !std::string_view{argv[1]}.starts_with('-')
-       && !std::string_view{argv[2]}.starts_with('-')) {
+   if (
+     argc == 3 && !std::string_view{argv[1]}.starts_with('-')
+     && !std::string_view{argv[2]}.starts_with('-')
+   ) {
       try {
          tablet::TransformRig::Write(argv[2], "SimAttachments\\VFRNAV\\TransformRig", argv[1]);
          std::cout << "Procedural parent source written; SDK/native-child runtime verification "

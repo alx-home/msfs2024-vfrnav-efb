@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "改进了滚动条行为。",
   siaV3: "SIA航图集成支持v3 API。 (#321)",
   desktopFontSize: "修正了桌面模式下的字体大小。",
-  movable2dPanel: "启用2D大小调整功能时，可移动EFB面板。 (#317)"
+  movable2dPanel: "启用2D大小调整功能时，可移动EFB面板。 (#317)",
+  settingsSync: "设置现在在内置 EFB、网页 EFB 和桌面应用之间共享：每项设置可以在你的设备之间传递，或仅在同一个设备的窗口之间传递。 (#75)",
+  perSettingSharing: "每项设置都有共享按钮，共享选择可以重置，所有设置都可以从页眉恢复为默认值。 (#75)",
+  settingsSearch: "设置页面新增了搜索框和固定的小节标题。 (#75)",
+  chartsAsSettings: "燃油消耗曲线和罗盘偏差曲线现在是设置：它们的预设和当前使用的曲线会被共享，所选预设在启动时恢复。 (#334)",
+  storageNamespace: "设置保存在自己的命名空间中，并从旧的键迁移，因此不再与其他插件冲突。 (#75)",
+  syncConvergence: "修复了在关闭共享时于两个客户端编辑同一设置后设置无法一致的问题。 (#75)",
+  syncBandwidth: "设置同步只传输自上次同步以来发生的变化。 (#75)",
+  donationLinks: "修复了捐赠页面的链接。",
+  navlogCruiseSpeed: "导航日志现在跟随飞机的默认巡航速度。",
+  navlogFixes: "修复了缺少速度或曲线时导航日志和地图上显示的无效值（NaN）；清除的巡航速度使用默认值，偏差曲线在测量航向之外也会使用。"
 } satisfies ChangeTranslations;

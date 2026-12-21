@@ -1,6 +1,37 @@
 #Checks: 'cppcoreguidelines-*,modernize-*,'
-Checks: "modernize-*,-modernize-use-trailing-return-type,-modernize-use-nodiscard,readability-identifier-naming,"
+# Catch2's TEST_CASE registers a static object whose initialization may throw and the check
+# has no IgnoreMacros option, so it is disabled rather than producing false positives in tests.
+# Coroutine lambdas capture through the JSProCpp promise handle, which owns the closure;
+# the check reports false positives there.
+Checks: >
+  -*,
+  cppcoreguidelines-*,
+  clang-analyzer-*,
+  -clang-analyzer-alpha.*,
+  -clang-analyzer-osx.*,
+  bugprone-*,
+  -cppcoreguidelines-avoid-capturing-lambda-coroutines,
+  -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-avoid-reference-coroutine-parameters,
+  concurrency-*,
+  cert-*,
+  -cert-err58-cpp,
+  modernize-*,
+  -modernize-use-trailing-return-type,
+  readability-identifier-naming,
+  misc-unused-raii,
+  misc-non-copyable-objects
+
+WarningsAsErrors: "*"
+
 CheckOptions:
+  # clang-tidy only honours IgnoreMacros as a per-check option.
+  - { key: bugprone-chained-comparison.IgnoreMacros, value: true }
+  - { key: bugprone-lambda-function-name.IgnoreMacros, value: true }
+  - { key: cppcoreguidelines-avoid-do-while.IgnoreMacros, value: true }
+  - { key: cppcoreguidelines-avoid-goto.IgnoreMacros, value: true }
+  - { key: modernize-type-traits.IgnoreMacros, value: true }
+
   #  - { key: readability-identifier-naming.NamespaceCase,          value: CamelCase    }
   - { key: readability-identifier-naming.ClassCase, value: CamelCase }
   - { key: readability-identifier-naming.MemberCase, value: lower_case }

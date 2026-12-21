@@ -118,17 +118,17 @@ Main::Main(bool minimized, bool configure, bool open_efb, bool open_web)
    }
 }
 
-Main::~Main() {
+Main::~Main() noexcept {
    mouse_watcher_.request_stop();
    server_.Stop();
 }
 
-WPromise<void>
+Promise<void>
 Main::Wait(Pool::duration timeout) const {
    return promise::Race(*terminate_promise_, Pool::Dispatch(timeout));
 }
 
-WPromise<void>
+Promise<void>
 Main::Wait(Pool::time_point until) const {
    return promise::Race(*terminate_promise_, Pool::Dispatch(until));
 }
@@ -277,7 +277,7 @@ Main::HasLang() const {
    }
 }
 
-WPromise<LangUpdate>
+Promise<LangUpdate>
 Main::WatchLang() {
    auto [promise, resolve, reject] = Promise<LangUpdate>::Create();
 
@@ -408,7 +408,9 @@ Main::Terminate() {
    sim_connect_.Stop();
    terminate_promise_.Reject<AppStopping>();
    server_.RejectAll();
-   SystemTray::Dispatch([]() { PostQuitMessage(0); });
+   SystemTray::Dispatch([]() {
+      PostQuitMessage(0);
+   });
 }
 
 void

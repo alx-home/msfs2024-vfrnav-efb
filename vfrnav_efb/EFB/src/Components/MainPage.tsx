@@ -20,13 +20,15 @@ import { MessageHandler, MessageType } from "@shared/MessageHandler";
 import { EditRecord, GetPlaneBlob, RemoveRecord } from "@shared/PlanPos";
 import { Manager } from "../Manager";
 import { FileExist, GetFile, OpenFile } from "@shared/Files";
-import { DefaultFuelPreset, FuelPresets, GetFuel, SetFuelCurve } from "@shared/Fuel";
-import { DefaultDeviationPreset, DeviationPresets, SetDeviationCurve } from "@shared/Deviation";
+import { GetFuel } from "@shared/Fuel";
 import { GetPanelSize, SetPanelSize, TabletShortcutMessage, TabletJoystickMessage, GetSettings } from "@shared/Settings";
+import { SyncSettings } from "@shared/SyncedSettings";
 import { PdfProcessed } from "@shared/Pdfs";
 import { GetLang, SetLang, WatchLang } from "@shared/Lang";
 import { GetDate } from "@shared/Date";
 import { GetATCId } from "@shared/ATCId";
+import { EFB_RESIZE_RECORD } from "@shared/StoredRecords";
+import { GetStoredSetting, SetStoredSetting } from "../Storage";
 
 interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
   /** The page title */
@@ -77,19 +79,17 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   constructor(props: MainPageProps) {
     super(props);
 
-    const resizeData = GetStoredData(`efb-resize`);
-    if (resizeData) {
-      const resize = JSON.parse(resizeData as string);
-
+    const resize = GetStoredSetting(`efb-resize`, EFB_RESIZE_RECORD);
+    if (resize) {
       this.resizeEnabled = resize.enabled ?? false;
       this.captionBar = resize.captionBar ?? true;
       this.xRatio = resize.x ?? 0;
       this.yRatio = resize.y ?? 0;
       this.widthRatio = resize.width;
       this.heightRatio = resize.height;
-      this.borderScale = resize.borderScale;
-      this.dpiScale = resize.dpiScale;
-      this.menuDpiScale = resize.menuDpiScale;
+      this.borderScale = resize.borderScale ?? 1;
+      this.dpiScale = resize.dpiScale ?? 1;
+      this.menuDpiScale = resize.menuDpiScale ?? 1;
     }
   }
 
@@ -109,6 +109,15 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       dpiScale: this.dpiScale,
       menuDpiScale: this.menuDpiScale
     });
+  }
+
+  /**
+   * @brief Relay the synchronised settings changed by the embedded app to the server.
+   *
+   * @param message Leaves the embedded app changed.
+   */
+  onSyncSettings(message: SyncSettings) {
+    this.props.manager.onSyncSettingsFromUI(message);
   }
 
   /**
@@ -303,7 +312,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.dpiScale = dpiScale;
     this.menuDpiScale = menuDpiScale;
 
-    SetStoredData(`efb-resize`, JSON.stringify({
+    SetStoredSetting(`efb-resize`, {
       enabled: this.resizeEnabled,
       width: this.widthRatio,
       height: this.heightRatio,
@@ -313,37 +322,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       dpiScale: this.dpiScale,
       menuDpiScale: this.menuDpiScale,
       captionBar: this.captionBar
-    }));
+    }, EFB_RESIZE_RECORD);
 
     if (this.resizeEnabled) {
       this.addResizeCallback();
     } else {
       this.disableResize();
     }
-  }
-
-  onFuelPresets(message: FuelPresets) {
-    this.props.manager.onFuelPresets(0, message);
-  }
-
-  onFuelCurve(message: SetFuelCurve) {
-    this.props.manager.onFuelCurve(0, message);
-  }
-
-  onDefaultFuelPreset(message: DefaultFuelPreset) {
-    this.props.manager.onDefaultFuelPreset(0, message);
-  }
-
-  onDeviationPresets(message: DeviationPresets) {
-    this.props.manager.onDeviationPresets(0, message);
-  }
-
-  onDeviationCurve(message: SetDeviationCurve) {
-    this.props.manager.onDeviationCurve(0, message);
-  }
-
-  onDefaultDeviationPreset(message: DefaultDeviationPreset) {
-    this.props.manager.onDefaultDeviationPreset(0, message);
   }
 
   destroy(): void {
@@ -373,6 +358,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.unsubscribe("__GET_RECORDS__", this.onGetPlaneRecords)
       messageHandler.unsubscribe("__GET_SERVER_STATE__", this.onGetServerState)
       messageHandler.unsubscribe("__GET_SETTINGS__", this.onGetSettings)
+      messageHandler.unsubscribe("__SYNC_SETTINGS__", this.onSyncSettings)
       messageHandler.unsubscribe("__GET_LANG__", this.onGetLang)
       messageHandler.unsubscribe("__SET_LANG__", this.onSetLang)
       messageHandler.unsubscribe("__WATCH_LANG__", this.onWatchLang)
@@ -385,13 +371,6 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.unsubscribe("__GET_PANEL_SIZE__", this.onGetPanelSize)
       messageHandler.unsubscribe("__SETTINGS__", this.props.manager.onSharedSettings)
 
-      messageHandler.unsubscribe("__DEFAULT_FUEL_PRESET__", this.onDefaultFuelPreset)
-      messageHandler.unsubscribe("__FUEL_CURVE__", this.onFuelCurve)
-      messageHandler.unsubscribe("__FUEL_PRESETS__", this.onFuelPresets)
-
-      messageHandler.unsubscribe("__DEFAULT_DEVIATION_PRESET__", this.onDefaultDeviationPreset)
-      messageHandler.unsubscribe("__DEVIATION_CURVE__", this.onDeviationCurve)
-      messageHandler.unsubscribe("__DEVIATION_PRESETS__", this.onDeviationPresets)
     }
 
     super.destroy();
@@ -838,6 +817,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.subscribe("__WATCH_LANG__", this.onWatchLang.bind(this))
       messageHandler.subscribe("__GET_SERVER_STATE__", this.onGetServerState.bind(this))
       messageHandler.subscribe("__GET_SETTINGS__", this.onGetSettings.bind(this))
+      messageHandler.subscribe("__SYNC_SETTINGS__", this.onSyncSettings.bind(this))
       messageHandler.subscribe("__TABLET_SHORTCUT__", this.onTabletShortcutMessage.bind(this))
       messageHandler.subscribe("__TABLET_JOYSTICK__", this.onTabletJoystickMessage.bind(this))
       messageHandler.subscribe("__OPEN_FILE__", this.onOpenFile.bind(this))
@@ -846,14 +826,6 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.subscribe("__SET_PANEL_SIZE__", this.onSetPanelSize.bind(this))
       messageHandler.subscribe("__GET_PANEL_SIZE__", this.onGetPanelSize.bind(this))
       messageHandler.subscribe("__SETTINGS__", this.props.manager.onSharedSettings.bind(this.props.manager))
-
-      messageHandler.subscribe("__DEFAULT_FUEL_PRESET__", this.onDefaultFuelPreset.bind(this))
-      messageHandler.subscribe("__FUEL_CURVE__", this.onFuelCurve.bind(this))
-      messageHandler.subscribe("__FUEL_PRESETS__", this.onFuelPresets.bind(this))
-
-      messageHandler.subscribe("__DEFAULT_DEVIATION_PRESET__", this.onDefaultDeviationPreset.bind(this))
-      messageHandler.subscribe("__DEVIATION_CURVE__", this.onDeviationCurve.bind(this))
-      messageHandler.subscribe("__DEVIATION_PRESETS__", this.onDeviationPresets.bind(this))
     }
   }
 

@@ -33,6 +33,7 @@ import greenMarker from '@efb-images/marker-icon-green.svg';
 import redMarker from '@efb-images/marker-icon-red.svg';
 import blueMarker from '@efb-images/marker-icon-blue.svg';
 import { ExportNav, Properties, PropertiesRecord } from "@shared/NavData";
+import { usableSpeed } from "@shared/Settings";
 import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
 import { useEvent } from "react-use-event-hook";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
@@ -42,6 +43,9 @@ import { State } from "ol/render";
 
 const useMap = () => {
    const defaultSpeed = useSettings(settings => settings.defaultSpeed);
+   // A cleared speed is stored as such so the field can stay empty: the route is flown at the
+   // default, since 0 kn would leave every leg without a true airspeed.
+   const cruiseSpeed = usableSpeed(defaultSpeed);
    const [map, navData, setNavData, counterRef, updateNavProps] = useMapSubSettings(settings => ([
       settings.map,
       settings.navData,
@@ -71,7 +75,7 @@ const useMap = () => {
       feature.set('order', newData.length);
 
       const props = coords.filter((_, index) => index).map((value, index) => {
-         const props = { ...PropertiesRecord.defaultValues, ias: defaultSpeed, ata: -1 };
+         const props = { ...PropertiesRecord.defaultValues, ias: cruiseSpeed, ata: -1 };
          return updateNavProps(props, coords[index], value)
       });
 
@@ -755,6 +759,14 @@ export const OlRouteLayer = memo(function OlRouteLayer({
    useEffect(() => {
       layer?.setZIndex(zIndex);
    }, [zIndex, layer]);
+
+   // The labels of a leg are painted by the layer renderer, which reads the legs through a
+   // stable handler. OpenLayers only repaints a layer when its geometry or a feature changes,
+   // so a leg recalculated without moving (a cruise speed change, for instance) would keep the
+   // previous headings, distances and times on the map until the next hover forced a repaint.
+   useEffect(() => {
+      layer?.changed();
+   }, [navData, layer]);
 
    useEffect(() => {
       layer?.setStyle((feature: FeatureLike) => {

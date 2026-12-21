@@ -121,7 +121,7 @@ private:
     * @param previous JSON-encoded state last observed by the caller.
     *
     * @return Promise for the serialized updated state. */
-   Promise<std::string, true> WatchVfsProjection(
+   Promise<std::string> WatchVfsProjection(
      promise::Resolve<std::string> const& resolve,
      promise::Reject const&               reject,
      std::string                          previous
@@ -147,7 +147,7 @@ private:
      std::optional<js::Enum<"Startup", "Login", "Never">> port
    );
 
-   Promise<ServerState, true>
+   Promise<ServerState>
    WatchServerState(promise::Resolve<ServerState> const&, promise::Reject const&);
    Promise<ServerState> GetServerState();
    Promise<>            SwitchServer();
