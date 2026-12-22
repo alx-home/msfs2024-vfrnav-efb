@@ -1,9 +1,9 @@
 {
-  "checkedAt": "2026-12-22T00:51:34.133Z",
+  "checkedAt": "2026-12-22T14:25:06.137Z",
   "files": {
     "b01203571591f15fdc88eb57f87c05c55be8921d85799b8abe344acf11ba3093": {
-      "analyzedAt": "2026-12-06T20:03:18.000Z",
-      "score": "2 / 68",
+      "analyzedAt": "2026-12-21T03:33:43.000Z",
+      "score": "2 / 62",
       "vendors": [
         {
           "name": "APEX",
