@@ -82,11 +82,11 @@ const useMap = () => {
 
       newData.push({
          id,
+         coords,
          order: newData.length,
          active: true,
          name: translate('layers.route.newNav', { id }),
          shortName: `${id}`,
-         coords,
          layer: layer!,
          waypoints: coords.map(() => ""),
          loadedFuel: 300,
@@ -613,8 +613,8 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                return drawned;
             }
 
-            const drawText = (text: string[], background: boolean, bottom?: boolean, index?: number) => {
-               drawText_(text, background, bottom ?? false, index ?? 0)
+            const drawText = (text: string[], background: boolean, bottom = false, index = 0) => {
+               drawText_(text, background, bottom, index)
             }
 
 

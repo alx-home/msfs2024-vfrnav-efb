@@ -57,10 +57,10 @@ export const OlWMTSLayer = memo(function OlWMTSLayer({
   const source = useMemo<TileImage>(() => new WMTS({
     url,
     layer,
-    matrixSet: matrixSet ?? 'PM',
     version,
-    format: format ?? 'image/jpeg',
     projection,
+    matrixSet: matrixSet ?? 'PM',
+    format: format ?? 'image/jpeg',
     tileGrid: new WMTSTileGrid(tileGrid),
     style: style ?? 'normal',
     wrapX: wrapX ?? true,

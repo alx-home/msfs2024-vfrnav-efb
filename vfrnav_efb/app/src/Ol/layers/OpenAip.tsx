@@ -43,7 +43,6 @@ export const OpenAip = ({
   clipAera
 }: OlLayerProp & {
   url?: string,
-  crossOrigin?: string | null,
   opacity?: number
 }) => {
   const { t } = useTranslation();

@@ -220,9 +220,9 @@ export const MapPage = memo(function MapPage() {
         projection={projection}
         clipAera={OACIBoundaries}
         tileGrid={{
-          origin: getTopLeft(projectionExtent),
           resolutions,
           matrixIds,
+          origin: getTopLeft(projectionExtent),
           extent: [...fromLonLat([-5.99644, 40.3893]), ...fromLonLat([11.146, 51.4441])]
         }}
       />,
