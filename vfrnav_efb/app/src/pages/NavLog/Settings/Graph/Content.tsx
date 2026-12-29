@@ -92,8 +92,8 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    // eslint-disable-next-line react-hooks/refs
    const hoverPos = useMemo(() => getPixelsFromPoint(hoverValue), [getPixelsFromPoint, hoverValue])
 
-   const toBounds = useCallback((dataset_index: number, index: number, coords: [number, number]): [number, number] => {
-      const dataset = editMode ? baseDatasets[dataset_index].toSpliced(index, 1) : baseDatasets[dataset_index];
+   const toBounds = useCallback((dataIndex: number, index: number, coords: [number, number]): [number, number] => {
+      const dataset = editMode ? baseDatasets[dataIndex].toSpliced(index, 1) : baseDatasets[dataIndex];
       let minX = dataset[index - 1][0] + (xMargin ?? 0);
       if (index === 0) {
          minX = bounds[0][0];
@@ -118,36 +118,36 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    }, [baseDatasets, bounds, editMode, fullCoverMode, xMargin])
 
 
-   const addPoint = useCallback((dataset_index: number, index: number, mousePos: [number, number]) => {
+   const addPoint = useCallback((dataIndex: number, index: number, mousePos: [number, number]) => {
       const cbounds = graphRef.current!.getBoundingClientRect();
       const pos = [mousePos[0] - cbounds.left, cbounds.height - (mousePos[1] - cbounds.top)];
 
-      setEditCursor([...toBounds(dataset_index, index, [bounds[0][0] + pos[0] * span[0] / cbounds.width, bounds[1][0] + pos[1] * span[1] / cbounds.height]), false])
-      setEditIndex([dataset_index, index])
+      setEditCursor([...toBounds(dataIndex, index, [bounds[0][0] + pos[0] * span[0] / cbounds.width, bounds[1][0] + pos[1] * span[1] / cbounds.height]), false])
+      setEditIndex([dataIndex, index])
       setPointCount(1)
    }, [toBounds, span, bounds])
 
-   const editPoint = useCallback((dataset_index: number, index: number, mousePos: [number, number]) => {
+   const editPoint = useCallback((dataIndex: number, index: number, mousePos: [number, number]) => {
       setEditMode(true)
-      addPoint(dataset_index, index, mousePos)
+      addPoint(dataIndex, index, mousePos)
    }, [addPoint, setEditMode])
 
-   const removePoint = useCallback((dataset_index: number, index: number) => {
+   const removePoint = useCallback((dataIndex: number, index: number) => {
       setEditIndex(undefined);
       setEditMode(false);
 
-      if ((fullCoverMode !== 'None') && (index === 0 || (index >= (baseDatasets[dataset_index].length - 1)))) {
+      if ((fullCoverMode !== 'None') && (index === 0 || (index >= (baseDatasets[dataIndex].length - 1)))) {
 
          if (fullCoverMode === 'Weak') {
-            setBaseDatasetsWeak?.(value => value.toSpliced(dataset_index, 1, value[dataset_index].toSpliced(index, 1)))
+            setBaseDatasetsWeak?.(value => value.toSpliced(dataIndex, 1, value[dataIndex].toSpliced(index, 1)))
          }
          return
       }
-      setBaseDatasets(value => value.toSpliced(dataset_index, 1, value[dataset_index].toSpliced(index, 1)))
+      setBaseDatasets(value => value.toSpliced(dataIndex, 1, value[dataIndex].toSpliced(index, 1)))
    }, [baseDatasets, fullCoverMode, setBaseDatasets, setBaseDatasetsWeak])
 
 
-   const getBoundedPointFromPixels = useCallback((dataset_index: number, index: number, coords: [number, number]): [number, number] => toBounds(dataset_index, index, getPointFromPixels(coords)), [getPointFromPixels, toBounds])
+   const getBoundedPointFromPixels = useCallback((dataIndex: number, index: number, coords: [number, number]): [number, number] => toBounds(dataIndex, index, getPointFromPixels(coords)), [getPointFromPixels, toBounds])
 
 
    const datasets = useMemo(() => baseDatasets.map((dataset, dataset_index) =>
