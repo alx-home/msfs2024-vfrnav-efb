@@ -27,18 +27,21 @@ const isRecord = value => value !== null && typeof value === "object" && !Array.
 
 export function extractReport(value, sha256) {
   const attributes = value?.data?.attributes;
-  if (value?.data?.id !== sha256 || !isRecord(attributes?.last_analysis_results)
-    || !isRecord(attributes.last_analysis_stats)
-    || !Number.isSafeInteger(attributes.last_analysis_date) || attributes.last_analysis_date <= 0) {
+  const results = attributes?.last_analysis_results;
+  const stats = attributes?.last_analysis_stats;
+  const date = attributes?.last_analysis_date;
+  const hasValidResults = isRecord(results) && isRecord(stats);
+  const hasValidDate = Number.isSafeInteger(date) && date > 0;
+  if (value?.data?.id !== sha256 || !hasValidResults || !hasValidDate) {
     throw new Error(`Invalid VirusTotal file report for ${sha256}.`);
   }
   const counts = Object.fromEntries(categories.map(category => [category, 0]));
   const vendors = [];
   let total = 0;
   for (const result of Object.values(attributes.last_analysis_results)) {
-    if (!isRecord(result) || !categories.includes(result.category)
-      || typeof result.engine_name !== "string" || !result.engine_name.trim()
-      || (result.result !== null && typeof result.result !== "string")) {
+    const validName = typeof result?.engine_name === "string" && result.engine_name.trim();
+    const validLabel = result && (result.result === null || typeof result.result === "string");
+    if (!isRecord(result) || !categories.includes(result.category) || !validName || !validLabel) {
       throw new Error(`Invalid VirusTotal vendor result for ${sha256}.`);
     }
     counts[result.category]++;
@@ -53,7 +56,7 @@ export function extractReport(value, sha256) {
   return {
     analyzedAt: new Date(attributes.last_analysis_date * 1000).toISOString(),
     score: `${vendors.length} / ${total}`,
-    vendors: vendors.sort((a, b) => a.name.localeCompare(b.name, "en"))
+    vendors: vendors.toSorted((a, b) => a.name.localeCompare(b.name, "en"))
   };
 }
 
@@ -62,7 +65,7 @@ export async function collectReports(releases, apiKey, { fetchReport = fetch, pa
   if (!Array.isArray(releases) || !releases.length) { throw new Error("Expected a nonempty release manifest."); }
   const hashes = new Set();
   for (const release of releases) {
-    if (!Array.isArray(release.scans)) { throw new Error("Invalid release scan manifest."); }
+    if (!Array.isArray(release.scans)) { throw new TypeError("Invalid release scan manifest."); }
     for (const scan of release.scans) {
       if (!/^[a-f0-9]{64}$/.test(scan.sha256)) { throw new Error("Invalid SHA-256 in release manifest."); }
       hashes.add(scan.sha256);

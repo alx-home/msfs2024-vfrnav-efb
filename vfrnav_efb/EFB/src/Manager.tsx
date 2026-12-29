@@ -15,12 +15,12 @@
 
 import { EventBus, FacilityLoader, FacilityRepository, FacilitySearchType, FacilityType } from "@microsoft/msfs-sdk";
 import { AirportFacility, GetFacilities, GetFacility, GetICAOS, GetLatLon, GetMetar, MetarResult } from "@shared/Facilities";
-import { FileBlob, FileExist, FileExistResponse, GetFile, GetFileResponse, OpenFile, OpenFileResponse } from "@shared/Files";
+import { FileExist, FileResponseMessage, GetFile, OpenFile } from "@shared/Files";
 import { GetFuel, Tank } from "@shared/Fuel";
 import { isMessage, MessageType } from "@shared/MessageHandler";
 import { ExportNav, FuelPoint } from "@shared/NavData";
 import { ExportPdfs, PdfBlob, PdfProcessed } from "@shared/Pdfs";
-import { DeviationPreset, FuelPreset, Settings, SharedSettingsRecord } from "@shared/Settings";
+import { DeviationPreset, FuelPreset, Settings, SharedSettingsRecord, TabletJoystickAction } from "@shared/Settings";
 import {
    SyncSettings, SyncedSettingsMessage, SyncedSnapshot, SyncedValue, defaultSyncedSnapshot,
    encodeSynced, isSyncedPath, knownSyncedDate, knownSyncedPaths, mergeSynced, overlaySynced,
@@ -447,7 +447,7 @@ export class Manager {
     *
     * @throws If the WASM request fails or returns no response.
     */
-   public async tabletJoystick(action: "get" | "capture" | "cancel" | "clear"): Promise<string> {
+   public async tabletJoystick(action: TabletJoystickAction): Promise<string> {
       return this.recordManager.tabletJoystick(action);
    }
 
@@ -726,7 +726,7 @@ export class Manager {
       this.sendMessage(message.id, message);
    }
 
-   onFileResponse(message: GetFileResponse | FileExistResponse | OpenFileResponse | FileBlob) {
+   onFileResponse(message: FileResponseMessage) {
       this.messageHandler?.(message);
    }
 

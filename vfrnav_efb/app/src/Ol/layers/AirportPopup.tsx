@@ -282,6 +282,13 @@ const Metar = ({ data }: {
    const { t } = useTranslation();
    const [metar, setMetar] = useState<MetarT | undefined>(undefined);
 
+   const hasMetar = Boolean(metar?.metar);
+   const hasTaf = Boolean(metar?.taf);
+   const hasLocalMetar = Boolean(metar?.localMetar);
+   const hasLocalTaf = Boolean(metar?.localTaf);
+   const hasReport = hasMetar || hasTaf;
+   const hasFallback = (!hasMetar && hasLocalMetar) || (!hasTaf && hasLocalTaf);
+
    useEffect(() => {
       const ended = {
          value: false
@@ -300,15 +307,15 @@ const Metar = ({ data }: {
 
    return <>{
       (metar ? <>
-         {(metar.metar || metar.taf) ?
+         {hasReport ?
             <Category title={t('layers.airport.airport')}>
-               {metar.metar ?
+               {hasMetar ?
                   <SubCategory title={t('layers.airport.metar')}>
                      {metar.metar}
                   </SubCategory>
                   : <></>
                }
-               {metar.taf ?
+               {hasTaf ?
                   <SubCategory title={t('layers.airport.taf')}>
                      {metar.taf}
                   </SubCategory>
@@ -316,15 +323,15 @@ const Metar = ({ data }: {
             </Category>
             : <></>
          }
-         {((!metar.metar && metar.localMetar) || (!metar.taf && metar.localTaf)) ?
+         {hasFallback ?
             <Category title={t('layers.airport.nearestAirport')}>
-               {(!metar.metar && metar.localMetar) ?
+               {(!hasMetar && hasLocalMetar) ?
                   <SubCategory title={t('layers.airport.metar')}>
                      {metar.localMetar}
                   </SubCategory>
                   : <></>
                }
-               {(!metar.taf && metar.localTaf) ?
+               {(!hasTaf && hasLocalTaf) ?
                   <SubCategory title={t('layers.airport.taf')}>
                      {metar.localTaf}
                   </SubCategory>

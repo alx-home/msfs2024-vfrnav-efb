@@ -70,8 +70,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   private resizeOutline: HTMLDivElement | null = null;
   private resizing: {
     type: 'move' | 'resize';
-    x: number | undefined;
-    y: number | undefined;
+    x: number | null;
+    y: number | null;
     xRatio: number;
     yRatio: number;
     widthRatio: number;
@@ -568,13 +568,15 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     if (this.resizing && this.resizeEnabled) {
       event.stopPropagation();
 
-      if ((this.resizing.x === null) || (this.resizing.y === null)) {
-        this.resizing.x = event.pageX;
-        this.resizing.y = event.pageY;
+      const originX = this.resizing.x ?? event.pageX;
+      const originY = this.resizing.y ?? event.pageY;
+      if (this.resizing.x === null || this.resizing.y === null) {
+        this.resizing.x = originX;
+        this.resizing.y = originY;
       }
 
-      const deltaX = event.pageX - this.resizing.x!;
-      const deltaY = event.pageY - this.resizing.y!;
+      const deltaX = event.pageX - originX;
+      const deltaY = event.pageY - originY;
       const panelWidth = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-width'), 10);
       const panelHeight = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-height'), 10);
 
@@ -606,13 +608,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
 
         this.setPanelSize({
           __SET_PANEL_SIZE__: true,
+          width,
+          height,
 
           enabled: this.resizeEnabled,
           captionBar: this.captionBar,
           x: Math.max(0, Math.min(1.0, x)),
           y: Math.max(0, Math.min(1.0, y)),
-          width,
-          height,
           borderScale: this.borderScale,
           dpiScale: this.dpiScale,
           menuDpiScale: this.menuDpiScale
@@ -754,8 +756,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       efb.style.display = "none";
 
       this.resizing = {
-        x: undefined,
-        y: undefined,
+        x: null,
+        y: null,
         xRatio: this.xRatio,
         yRatio: this.yRatio,
         widthRatio: this.widthRatio,

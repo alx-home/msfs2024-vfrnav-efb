@@ -34,8 +34,12 @@ const inExtend = (coord: Coordinate, extend: number[]) => (coord[0] >= extend[0]
   && (coord[1] >= extend[1]) && (coord[1] <= extend[OPEN_AIP_EXTENT_COORDS])
 
 const OPEN_AIP_RESOLUTION_DIVIDER = 20;
-const OPEN_AIP_DASH_HIGHLIGHT = [40, 25];
-const OPEN_AIP_DASH_HIGHLIGHT_BASE = [8, 25];
+const OPEN_AIP_DASH_LONG = 40;
+const OPEN_AIP_DASH_SHORT = 8;
+const OPEN_AIP_DASH_GAP = 25;
+const EXTENT_BOTTOM_INDEX = 3;
+const OPEN_AIP_DASH_HIGHLIGHT = [OPEN_AIP_DASH_LONG, OPEN_AIP_DASH_GAP];
+const OPEN_AIP_DASH_HIGHLIGHT_BASE = [OPEN_AIP_DASH_SHORT, OPEN_AIP_DASH_GAP];
 const OPEN_AIP_LOW_Z = 12;
 const OPEN_AIP_LOW_Z_SCALE = 0.2;
 const OPEN_AIP_WIDTH = 40;
@@ -92,8 +96,11 @@ export const OpenAip = ({
       const isWindTurbine = properties['type'] === "wind_turbine"
       const isTower = !!['building', "tower", 'chimney', "obstacle"].includes(properties['type'])
       const isBorder = properties['layer'] === 'airspaces_border_offset_2x';
+      const isControlledAirspace = isCtrTma || isSiv || isRmz;
+      const isRegulatedAirspace = isProhibited || isRestricted || isDanger;
+      const hasStyle = [isRegulatedAirspace, isControlledAirspace, isFir, isOverflight, isMatz, isWindTurbine, isTower].some(Boolean);
 
-      if (isProhibited || isRestricted || isDanger || isCtrTma || isFir || isSiv || isRmz || isOverflight || isMatz || isWindTurbine || isTower) {
+      if (hasStyle) {
         return new Style({
           renderer: (coordsParam, state) => {
             const view = map.getView();
@@ -152,12 +159,14 @@ export const OpenAip = ({
             } else {
               const tileExtent = (() => {
                 const extent = properties["tileExtent"];
-                return [...map.getPixelFromCoordinate([extent[0], extent[3]]), ...map.getPixelFromCoordinate([extent[2], extent[1]])];
+                const [topLeftX, topLeftY] = map.getPixelFromCoordinate([extent[0], extent[EXTENT_BOTTOM_INDEX]]);
+                const [bottomRightX, bottomRightY] = map.getPixelFromCoordinate([extent[2], extent[1]]);
+                return [topLeftX, topLeftY, bottomRightX, bottomRightY];
               })();
 
               ctx.save()
               {
-                if ((isCtrTma || isSiv || isRmz || isProhibited || isRestricted || isDanger) && properties['layer'] === 'airspaces' && properties['zIndex'] > OPEN_AIP_MIN_ZOOM_BORDER) {
+                if ((isControlledAirspace || isRegulatedAirspace) && properties['layer'] === 'airspaces' && properties['zIndex'] > OPEN_AIP_MIN_ZOOM_BORDER) {
                   ctx.save()
                   const coordsResult = (() => {
                     const coords1 = (coordsParam as Coordinate[][]);
@@ -261,8 +270,8 @@ export const OpenAip = ({
                 ctx.beginPath()
                 ctx.moveTo(tileExtent[0], tileExtent[1])
                 ctx.lineTo(tileExtent[2], tileExtent[1])
-                ctx.lineTo(tileExtent[2], tileExtent[3])
-                ctx.lineTo(tileExtent[0], tileExtent[3])
+                ctx.lineTo(tileExtent[2], tileExtent[EXTENT_BOTTOM_INDEX])
+                ctx.lineTo(tileExtent[0], tileExtent[EXTENT_BOTTOM_INDEX])
                 ctx.clip()
 
                 setStyle(ctx);
@@ -280,7 +289,7 @@ export const OpenAip = ({
 
                   if ((properties['zIndex'] > 8) && (isProhibited || isDanger || isRestricted || isCtrTma)) {
                       const tileWidth = (tileExtent[2] - tileExtent[0]);
-                      const tileHeight = (tileExtent[3] - tileExtent[1]);
+                      const tileHeight = (tileExtent[EXTENT_BOTTOM_INDEX] - tileExtent[1]);
 
                       const borderCanvas = (() => {
                         const canvas = document.createElement('canvas');
@@ -288,7 +297,7 @@ export const OpenAip = ({
                         canvas.height = tileHeight
 
                         const borderContext = canvas.getContext('2d')!;
-                        setStyle(ctx);
+                        setStyle(borderContext);
 
                         if (isDanger || isCtrTma) {
                           borderContext.fillRect(0, 0, tileWidth, tileHeight);

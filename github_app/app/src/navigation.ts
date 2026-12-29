@@ -53,9 +53,11 @@ export const usageTopicIds = [
   "settings-guide", "map-guide", "charts-guide", "navlog-guide", "weather-guide", "review-guide"
 ] as const;
 
+const [, mapGuideTopicId, chartsGuideTopicId, navlogGuideTopicId, weatherGuideTopicId, reviewGuideTopicId] = usageTopicIds;
+
 export const featureGuideIds = [
-  usageTopicIds[1], usageTopicIds[2], usageTopicIds[3],
-  usageTopicIds[5], usageTopicIds[4], "efb-modes"
+  mapGuideTopicId, chartsGuideTopicId, navlogGuideTopicId,
+  reviewGuideTopicId, weatherGuideTopicId, "efb-modes"
 ] as const;
 
 export const detailTopicIds = [

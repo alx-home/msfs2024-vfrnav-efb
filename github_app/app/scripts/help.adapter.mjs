@@ -33,6 +33,11 @@ const NAVLOG_GUIDE_INDEX = 8;
 const LONG_INTRO_REPEAT = 50;
 const RENDERED_RESOURCE_INDEX = 5;
 const EXPECTED_LABEL_COUNT = 3;
+const NEWS_TITLE = "News";
+const NEW_FEATURE_TEXT = "New feature";
+const RELEASE_1_5_0_HASH = "#release-1.5.0";
+const ALPHA_REPORT_VERSION = "alpha-1.5.0";
+const CAREER_AIRCRAFT_NAMES = ["Asobo C172sp G1000", "Microsoft A320neo"];
 
 const server = await createServer({
   configFile: false,
@@ -68,13 +73,13 @@ const { readNotificationIds, notificationCookie, notificationIds, notificationHa
 if (scenario === "0") {
   matched = true;
   (() => {
-    const content = JSON.stringify({ title: "News", body: "New feature", link: "#release-1.5.0" });
+    const content = JSON.stringify({ title: NEWS_TITLE, body: NEW_FEATURE_TEXT, link: RELEASE_1_5_0_HASH });
     const saved = readNotificationIds(notificationCookie([notificationHash(content)], "/", true).split(";")[0]);
     evidence.ok(saved.includes(notificationHash(content)));
     for (const change of [
-      { title: "Updated news", body: "New feature", link: "#release-1.5.0" },
-      { title: "News", body: "Updated feature", link: "#release-1.5.0" },
-      { title: "News", body: "New feature", link: "#release-1.6.0" }
+      { title: "Updated news", body: NEW_FEATURE_TEXT, link: RELEASE_1_5_0_HASH },
+      { title: NEWS_TITLE, body: "Updated feature", link: RELEASE_1_5_0_HASH },
+      { title: NEWS_TITLE, body: NEW_FEATURE_TEXT, link: "#release-1.6.0" }
     ]) {
       evidence.ok(!saved.includes(notificationHash(JSON.stringify(change))));
     }
@@ -113,7 +118,7 @@ if (scenario === "2") {
         if (language === "en") { evidence.equal(label, version); }
         else { evidence.notEqual(label, version, language); }
       }
-      evidence.equal(formatReportVersion("alpha-1.5.0", language), "alpha-1.5.0");
+      evidence.equal(formatReportVersion(ALPHA_REPORT_VERSION, language), ALPHA_REPORT_VERSION);
       evidence.equal(formatReportVersion("v1.5.0 (preview)", language), "v1.5.0 (preview)");
     }
   })();
@@ -144,7 +149,7 @@ if (scenario === "4") {
         evidence.ok(html.indexOf(escaped) < html.indexOf('<h5 class="mb-6'), language);
         evidence.ok(searchHelp(documents, warning).some(result => result.id === "efb-modes"), language);
       }
-      for (const aircraft of ["Asobo C172sp G1000", "Microsoft A320neo"]) {
+      for (const aircraft of CAREER_AIRCRAFT_NAMES) {
         evidence.ok(html.includes(aircraft), language);
         evidence.ok(searchHelp(documents, aircraft).some(result => result.id === "efb-modes"), language);
       }
@@ -159,9 +164,9 @@ if (scenario === "5") {
       const limitations = translations[language].notes[2];
       const [careerTitle, careerBody] = limitations[LIMITATION_BODY_INDEX];
       const [patchTitle, patchBody] = limitations[4];
-      evidence.ok(careerBody.includes("Asobo C172sp G1000") && careerBody.includes("Microsoft A320neo"), language);
+      evidence.ok(careerBody.includes(CAREER_AIRCRAFT_NAMES[0]) && careerBody.includes(CAREER_AIRCRAFT_NAMES[1]), language);
       evidence.ok(patchBody.includes("3D"), language);
-      evidence.ok(!patchBody.includes("Asobo C172sp G1000") && !patchBody.includes("Microsoft A320neo"), language);
+      evidence.ok(!patchBody.includes(CAREER_AIRCRAFT_NAMES[0]) && !patchBody.includes(CAREER_AIRCRAFT_NAMES[1]), language);
       const documents = createSearchDocuments(language);
       evidence.ok(searchHelp(documents, careerTitle).some(result => result.id === "notes"), language);
       evidence.ok(searchHelp(documents, patchTitle).some(result => result.id === "notes"), language);
@@ -225,7 +230,8 @@ if (scenario === "10") {
     for (const language of languages) {
       const documents = createSearchDocuments(language);
       for (const [title, body, shortcut] of efbModes[language].panelSteps) {
-        for (const query of [title, body, ...(shortcut ? [shortcut] : [])]) {
+        const shortcutQueries = shortcut ? [shortcut] : [];
+    for (const query of [title, body, ...shortcutQueries]) {
           evidence.ok(searchHelp(documents, query).some(result => result.id === "efb-modes"), `${language}: ${query}`);
         }
       }
@@ -469,10 +475,10 @@ if (scenario === "24") {
   matched = true;
   (() => {
     const stable = { ...releases[0], version: "v1.5.0 (under testing)" };
-    const alpha = { ...releases[0], version: "alpha-1.5.0" };
+    const alpha = { ...releases[0], version: ALPHA_REPORT_VERSION };
     const reports = [stable, alpha, { ...releases[0], version: "v1.5.1 (latest)" }];
     evidence.equal(findVersionReport(reports, "1.5.0"), stable);
-    evidence.equal(findVersionReport(reports, "alpha-1.5.0"), alpha);
+    evidence.equal(findVersionReport(reports, ALPHA_REPORT_VERSION), alpha);
     evidence.equal(findVersionReport(reports, "1.5"), undefined);
     evidence.equal(findVersionReport(reports, "1.4.0"), undefined);
     evidence.equal(findVersionReport([{ ...stable, scans: [] }], "1.5.0"), undefined);

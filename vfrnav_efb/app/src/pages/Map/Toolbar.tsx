@@ -28,13 +28,10 @@ export const ToolBar = memo(function ToolBarComponent({ menu }: {
    const [state, setState] = useState({ menu, open: false });
    const open = state.menu === menu ? state.open : false;
    const content = useMemo(() => {
-      switch (menu) {
-         case Menu.records:
-            return <RecordsToolbar />
-
-         default:
-            return undefined;
+      if (menu === Menu.records) {
+         return <RecordsToolbar />;
       }
+      return undefined;
    }, [menu]);
 
    const toggle = useEvent((event: MouseEvent<HTMLButtonElement>) => {

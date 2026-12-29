@@ -193,12 +193,12 @@ export const SettingsPage = () => {
             __SET_PANEL_SIZE__: true,
 
             enabled,
+            borderScale,
+            dpiScale,
             x: panelOffsetX,
             y: panelOffsetY,
             width: panelWidth,
             height: panelHeight,
-            borderScale,
-            dpiScale,
             menuDpiScale: menuDpi,
             captionBar: showEFBCaption
          });

@@ -198,11 +198,14 @@ export const TabletShortcutMessageRecord = GenRecord<TabletShortcutMessage>({
   error: ""
 }, {});
 
+/** @brief Operations accepted by the EFB joystick binding request. */
+export type TabletJoystickAction = "get" | "capture" | "cancel" | "clear";
+
 /** @brief Request joystick binding operations and correlate responses by request ID. */
 export interface TabletJoystickMessage {
   __TABLET_JOYSTICK__: true,
 
-  action: "get" | "capture" | "cancel" | "clear" | "response",
+  action: TabletJoystickAction | "response",
   requestId: number,
   binding: string,
   error: string

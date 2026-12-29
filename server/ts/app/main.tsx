@@ -15,7 +15,7 @@
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { addPopup, MessagePopup } from "@common/Popup";
+import { addPopup, MessagePopup, PopupPriority } from "@common/Popup";
 
 import { App } from './App/App';
 
@@ -44,7 +44,7 @@ window.display_appstopping = () => {
     title={<div className='text-lg text-blue-400'>Info</div>}
     messages="App is stopping !"
     close="steady"
-  />, 3)
+  />, PopupPriority.Fatal)
 }
 
 createRoot(document.getElementById('root')!).render(
