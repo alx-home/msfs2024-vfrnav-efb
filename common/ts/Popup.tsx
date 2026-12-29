@@ -91,12 +91,14 @@ export const addPopup = (elem_: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
       let level = currentPopup.level!;
       const proms = popupProms[level];
 
-      if (--proms.queue_size || level === 0) {
+      proms.queue_size -= 1;
+      if (proms.queue_size || level === 0) {
          // Nothing to do there is other promise with equal priority as ours queued
       } else {
          // Check if a lower priority popup has been stacked
 
-         for (--level; level >= 0; --level) {
+         level -= 1;
+         for (; level >= 0; --level) {
             const proms = popupProms[level];
 
             if (proms.stack) {

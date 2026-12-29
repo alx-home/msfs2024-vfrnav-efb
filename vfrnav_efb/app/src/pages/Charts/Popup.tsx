@@ -68,17 +68,16 @@ const useFileDialog = () => {
     }
   }, []);
 
-  const openDialog = useEvent(async () => {
+  const openDialog = useEvent(() => {
     file = undefined;
-    const promise = new Promise<string>((resolve, reject) => {
+    input!.click();
+
+    return new Promise<string>((resolve, reject) => {
       resolver.current = {
         resolve,
         reject
       };
-    })
-    input!.click();
-
-    return await promise;
+    });
   });
 
   return openDialog

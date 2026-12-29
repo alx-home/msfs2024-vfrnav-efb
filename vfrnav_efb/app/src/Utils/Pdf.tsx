@@ -97,7 +97,8 @@ const usePdf = (src: Uint8Array, id: string) => {
         return pdf.getPage(pageNumber + 1).then(page => {
           const promise = { ref: Promise.resolve() };
           return (scale: number) => {
-            const renderIndex = ++ref[pageNumber].renderIndex;
+            ref[pageNumber].renderIndex += 1;
+            const renderIndex = ref[pageNumber].renderIndex;
 
             promise.ref = promise.ref.catch(() => { }).then(() => {
               const render = new Promise<void>((resolve, reject) => {
@@ -309,7 +310,8 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
   const zoomIn = useEvent((e: MouseEvent<HTMLButtonElement>) => {
     gestureView.current = undefined;
     e.currentTarget.blur();
-    setZoom(++zoomRef.current);
+    zoomRef.current += 1;
+    setZoom(zoomRef.current);
   });
 
   const zoomOut = useEvent((e: MouseEvent<HTMLButtonElement>) => {

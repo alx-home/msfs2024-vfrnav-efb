@@ -70,7 +70,8 @@ const useMap = () => {
 
       const coords = feature.getGeometry()!.getCoordinates()[0].map(coords => ([...coords]));
       const date = new Date();
-      const id = ++counterRef.current;
+      counterRef.current += 1;
+      const id = counterRef.current;
       feature.setId(id);
       feature.set('order', newData.length);
 
@@ -720,7 +721,8 @@ export const OlRouteLayer = memo(function OlRouteLayer({
       const newNavData = data
          .toSorted((left, right) => left.order - right.order)
          .map((data): NavData => {
-            const id = ++counterRef.current;
+            counterRef.current += 1;
+            const id = counterRef.current;
 
             const result: NavData = {
                id,

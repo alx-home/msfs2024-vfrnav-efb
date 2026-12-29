@@ -84,7 +84,10 @@ switch (process.argv[2]) {
     let requests = 0;
     const rateLimitFailure = await failure(() => collectReports(manifest, "test-key", {
       pause: async () => {},
-      fetchReport: async () => ++requests === 1 ? Response.json(report()) : new Response("", { status: 429 })
+      fetchReport: async () => {
+        requests += 1;
+        return requests === 1 ? Response.json(report()) : new Response("", { status: 429 });
+      }
     }));
     observe(rateLimitFailure.message);
     observe(requests);
