@@ -67,21 +67,21 @@ const LineComp = ({
    })
 
    const onPointerMove = useEvent((event: PointerEvent<HTMLDivElement>) => {
-      const bounds = parentRef.current!.getBoundingClientRect();
+      const parentBounds = parentRef.current!.getBoundingClientRect();
       const svg = divRef.current!.getBoundingClientRect();
 
-      const t = getOffsetFromPixel([event.clientX, event.clientY])
+      const offset = getOffsetFromPixel([event.clientX, event.clientY])
 
       const coords = [
          vertical
             ? svg.left
-            : svg.left + t * svg.width,
+            : svg.left + offset * svg.width,
          horizontal
             ? svg.bottom
-            : (height > 0 ? svg.bottom : svg.top) + (height > 0 ? -t * svg.height : t * svg.height)
+            : (height > 0 ? svg.bottom : svg.top) + (height > 0 ? -offset * svg.height : offset * svg.height)
       ];
 
-      setSelector({ dataset: dataset_index, pos: [coords[0] - bounds.left, coords[1] - bounds.top] });
+      setSelector({ dataset: dataset_index, pos: [coords[0] - parentBounds.left, coords[1] - parentBounds.top] });
    });
 
    const onPointerLeave = useEvent(() => setSelectorCount(0));

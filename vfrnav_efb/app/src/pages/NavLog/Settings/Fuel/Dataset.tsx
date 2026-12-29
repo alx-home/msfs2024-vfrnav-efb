@@ -39,69 +39,69 @@ export const useDataset = ({ oat }: {
             if (dataset.length > oldcurve.length) {
                // Added point
 
-               const index = oldDataset.findIndex((elem, index) => elem !== dataset[index])
-               console.assert(index !== -1);
-               console.assert(index > 0)
-               console.assert(index < oldDataset.length)
+               const changedIndex = oldDataset.findIndex((elem, pointIndex) => elem !== dataset[pointIndex])
+               console.assert(changedIndex !== -1);
+               console.assert(changedIndex > 0)
+               console.assert(changedIndex < oldDataset.length)
 
-               const pos = [dataset[index][0], dataset[index][1]]
+               const pos = [dataset[changedIndex][0], dataset[changedIndex][1]]
 
 
-               return oldcurve.toSpliced(index, 0, [pos[0], [[oat, pos[1]]]])
+               return oldcurve.toSpliced(changedIndex, 0, [pos[0], [[oat, pos[1]]]])
             } else if (dataset.length < oldcurve.length) {
                // Removed point
 
-               const index = dataset.findIndex((elem, index) => elem !== oldDataset[index])
-               console.assert(index !== -1);
+               const removedIndex = dataset.findIndex((elem, pointIndex) => elem !== oldDataset[pointIndex])
+               console.assert(removedIndex !== -1);
 
-               if (index === 0 || index === oldcurve.length - 1) {
+               if (removedIndex === 0 || removedIndex === oldcurve.length - 1) {
                   // Bounding point keeps at least one value
-                  if (oldcurve[index][1].length !== 1) {
-                     const rindex = oldcurve[index][1].findIndex(elem => elem[0] === oat)
+                  if (oldcurve[removedIndex][1].length !== 1) {
+                     const rindex = oldcurve[removedIndex][1].findIndex(elem => elem[0] === oat)
 
                      if (rindex !== -1) {
-                        return oldcurve.toSpliced(index, 1, [oldcurve[index][0], oldcurve[index][1].toSpliced(rindex, 1)]);
+                        return oldcurve.toSpliced(removedIndex, 1, [oldcurve[removedIndex][0], oldcurve[removedIndex][1].toSpliced(rindex, 1)]);
                      }
                   }
 
                   return oldcurve;
                } else {
-                  if (oldcurve[index][1].length > 1) {
-                     const endIndex = oldcurve[index][1].findIndex(elem => elem[0] >= oat)
+                  if (oldcurve[removedIndex][1].length > 1) {
+                     const endIndex = oldcurve[removedIndex][1].findIndex(elem => elem[0] >= oat)
 
-                     if (oldcurve[index][1][endIndex][0] === oat) {
+                     if (oldcurve[removedIndex][1][endIndex][0] === oat) {
                         // Set point => remove only curent value
 
-                        return oldcurve.toSpliced(index, 1, [oldcurve[index][0], oldcurve[index][1].toSpliced(endIndex, 1)]);
+                        return oldcurve.toSpliced(removedIndex, 1, [oldcurve[removedIndex][0], oldcurve[removedIndex][1].toSpliced(endIndex, 1)]);
                      }
                   }
                   // Interpolated point or single value => remove all sequence
-                  return weak ? oldcurve : oldcurve.toSpliced(index, 1);
+                  return weak ? oldcurve : oldcurve.toSpliced(removedIndex, 1);
                }
             }
 
-            const index = dataset.findIndex((elem, index) => elem !== oldDataset[index])
+            const modifiedIndex = dataset.findIndex((elem, pointIndex) => elem !== oldDataset[pointIndex])
 
-            if (index !== -1) {
+            if (modifiedIndex !== -1) {
                // Modified point
-               const old = oldDataset[index]
-               const point = dataset[index];
+               const old = oldDataset[modifiedIndex]
+               const point = dataset[modifiedIndex];
 
                if (old[2]) {
                   // The point was interpolated ==> New Value
-                  const oindex = oldcurve[index][1].findIndex(elem => elem[0] > oat)
+                  const oindex = oldcurve[modifiedIndex][1].findIndex(elem => elem[0] > oat)
 
                   if (oindex === -1) {
-                     return oldcurve.toSpliced(index, 1, [point[0], [...oldcurve[index][1], [oat, point[1]]]])
+                     return oldcurve.toSpliced(modifiedIndex, 1, [point[0], [...oldcurve[modifiedIndex][1], [oat, point[1]]]])
                   } else {
-                     return oldcurve.toSpliced(index, 1, [point[0], oldcurve[index][1].toSpliced(oindex, 0, [oat, point[1]])]);
+                     return oldcurve.toSpliced(modifiedIndex, 1, [point[0], oldcurve[modifiedIndex][1].toSpliced(oindex, 0, [oat, point[1]])]);
                   }
                } else {
                   // Modified Point
-                  const oindex = oldcurve[index][1].findIndex(elem => elem[0] === oat)
+                  const oindex = oldcurve[modifiedIndex][1].findIndex(elem => elem[0] === oat)
                   console.assert(oindex !== -1);
 
-                  return oldcurve.toSpliced(index, 1, [point[0], oldcurve[index][1].toSpliced(oindex, 1, [oat, point[1]])]
+                  return oldcurve.toSpliced(modifiedIndex, 1, [point[0], oldcurve[modifiedIndex][1].toSpliced(oindex, 1, [oat, point[1]])]
                   );
                }
             }
