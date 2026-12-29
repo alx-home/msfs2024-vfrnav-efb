@@ -14,8 +14,8 @@
  */
 
 import { UserConfig, build, createServer, searchForWorkspaceRoot } from "vite";
-import path from "path";
-import { fileURLToPath } from "url";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { AppConfig, lint } from '@alx-home/build';
 

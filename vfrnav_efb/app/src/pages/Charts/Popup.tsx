@@ -338,7 +338,7 @@ export const ChartsPopup = ({ setSrcs }: {
               const binaryString = atob(base64);
               const bytes = new Uint8Array(binaryString.length);
               for (let i = 0; i < binaryString.length; ++i) {
-                bytes[i] = binaryString.charCodeAt(i);
+                bytes[i] = binaryString.codePointAt(i)!;
               }
 
               // setTimeout is needed to avoid blocking the UI thread with the pdf parsing in case of big files

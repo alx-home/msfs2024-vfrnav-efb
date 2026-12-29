@@ -29,8 +29,11 @@ namespace tablet {
 
 /** @brief Per-source state and diagnostic emitted by a fleet operation. */
 struct Entry {
+   /** @brief Member declaration. */
    std::string source_{};
+   /** @brief Member declaration. */
    std::string state_{};
+   /** @brief Member declaration. */
    std::string message_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -42,14 +45,23 @@ struct Entry {
 
 /** @brief Aircraft container metadata, ownership status, and patch diagnostics. */
 struct Aircraft {
+   /** @brief Member declaration. */
    std::string              id_{};
+   /** @brief Member declaration. */
    std::string              name_{};
+   /** @brief Member declaration. */
    std::string              container_{};
+   /** @brief Member declaration. */
    std::string              status_{};
+   /** @brief Member declaration. */
    std::string              efb_{};
+   /** @brief Member declaration. */
    std::string              reason_{};
+   /** @brief Member declaration. */
    std::size_t              preset_count_{};
+   /** @brief Member declaration. */
    std::vector<std::string> preset_names_{};
+   /** @brief Member declaration. */
    std::vector<std::string> warnings_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -67,20 +79,33 @@ struct Aircraft {
 
 /** @brief Aggregate results serialized for the aircraft management interface. */
 struct Report {
+   /** @brief Member declaration. */
    std::string mode_{};
+   /** @brief Member declaration. */
    std::string action_{};
+   /** @brief Member declaration. */
    std::string community_{};
 
+   /** @brief restart_required declaration. */
    bool restart_required_{};
 
+   /** @brief Member declaration. */
    std::size_t           available_{};
+   /** @brief Member declaration. */
    std::size_t           patched_{};
+   /** @brief Member declaration. */
    std::size_t           outdated_{};
+   /** @brief Member declaration. */
    std::size_t           unsupported_{};
+   /** @brief Member declaration. */
    std::size_t           foreign_{};
+   /** @brief Member declaration. */
    std::size_t           generated_{};
+   /** @brief Member declaration. */
    std::size_t           removed_{};
+   /** @brief Member declaration. */
    std::vector<Aircraft> aircraft_{};
+   /** @brief Member declaration. */
    std::vector<Entry>    entries_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -102,9 +127,13 @@ struct Report {
 
 /** @brief Fleet inputs and output location; optional containers restrict discovery. */
 struct Paths {
+   /** @brief Member declaration. */
    std::filesystem::path    community_{};
+   /** @brief Member declaration. */
    std::filesystem::path    projection_{};
+   /** @brief Member declaration. */
    std::filesystem::path    output_{};
+   /** @brief Member declaration. */
    std::vector<std::string> containers_{};
 };
 

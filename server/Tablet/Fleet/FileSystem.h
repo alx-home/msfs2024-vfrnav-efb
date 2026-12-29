@@ -21,6 +21,7 @@
 #include <vector>
 
 namespace tablet {
+/** @brief FileSystem declaration. */
 class FileSystem {
 public:
    /** @brief Normalize text for case-insensitive simulator comparisons.

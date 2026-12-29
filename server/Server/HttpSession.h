@@ -18,6 +18,7 @@
 #include <jspronet/http/HttpResponse.h>
 #include <jspronet/server/Server.h>
 
+/** @brief HttpSession declaration. */
 class HttpSession {
 public:
    /** @brief Build the response for a request through the JSProNet router.

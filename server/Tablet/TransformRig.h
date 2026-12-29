@@ -19,18 +19,28 @@
 #include <string>
 
 namespace tablet {
+/** @brief K_SHIFT_LVAR declaration. */
 inline constexpr auto K_SHIFT_LVAR{"VFRNAV_EFB_SHIFT"};
 
 /** @brief Shared model identifiers and geometry constants for generated tablet rigs. */
 struct RigInfo {
+   /** @brief MODEL_FILE declaration. */
    static constexpr auto   MODEL_FILE{"model\\model.xml"};
+   /** @brief MOUNT_NODE declaration. */
    static constexpr auto   MOUNT_NODE{"TABLET_MOUNT"};
+   /** @brief SUGGESTED_ALIAS declaration. */
    static constexpr auto   SUGGESTED_ALIAS{"VFRNAV_EFB_RIG"};
+   /** @brief SCREEN_MATERIAL declaration. */
    static constexpr auto   SCREEN_MATERIAL{"TABLET_Screen"};
+   /** @brief TOGGLE_INPUT_EVENT declaration. */
    static constexpr auto   TOGGLE_INPUT_EVENT{"VFRNAV_EFB_VISIBILITY_TOGGLE"};
+   /** @brief SCREEN_CENTER_X declaration. */
    static constexpr double SCREEN_CENTER_X{-0.00010980106890201569};
+   /** @brief SCREEN_CENTER_Y declaration. */
    static constexpr double SCREEN_CENTER_Y{0.000000007450580596923828};
+   /** @brief SCREEN_SURFACE_Z declaration. */
    static constexpr double SCREEN_SURFACE_Z{-0.006342912092804909};
+   /** @brief GIZMO_SURFACE_CLEARANCE declaration. */
    static constexpr double GIZMO_SURFACE_CLEARANCE{0.0005};
 };
 

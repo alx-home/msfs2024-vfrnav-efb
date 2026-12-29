@@ -18,7 +18,9 @@
 #include <json/json.h>
 
 namespace ws::msg {
+/** @brief HelloWorld declaration. */
 struct HelloWorld {
+   /** @brief js declaration. */
    js::Enum<"EFB", "Web", "Server"> type_{"Server"};
 
    static constexpr js::Proto PROTOTYPE{
@@ -26,7 +28,9 @@ struct HelloWorld {
    };
 };
 
+/** @brief ByeBye declaration. */
 struct ByeBye {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{
@@ -34,7 +38,9 @@ struct ByeBye {
    };
 };
 
+/** @brief SetId declaration. */
 struct SetId {
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -42,9 +48,12 @@ struct SetId {
    };
 };
 
+/** @brief ServerState declaration. */
 struct ServerState {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief state declaration. */
    bool state_{false};
 
    static constexpr js::Proto PROTOTYPE{
@@ -53,7 +62,9 @@ struct ServerState {
    };
 };
 
+/** @brief GetServerState declaration. */
 struct GetServerState {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{
@@ -61,9 +72,12 @@ struct GetServerState {
    };
 };
 
+/** @brief EFBState declaration. */
 struct EFBState {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief state declaration. */
    bool state_{false};
 
    static constexpr js::Proto PROTOTYPE{
@@ -72,7 +86,9 @@ struct EFBState {
    };
 };
 
+/** @brief GetEFBState declaration. */
 struct GetEFBState {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{
@@ -98,6 +114,7 @@ struct GetEFBState {
 
 namespace ws {
 
+/** @brief Type alias. */
 using Message = std::variant<
   msg::ATCId,
   msg::ByeBye,
@@ -153,8 +170,11 @@ using Message = std::variant<
   msg::settings::SyncSettings,
   msg::settings::SyncedSettings>;
 
+/** @brief Proxy declaration. */
 struct Proxy {
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief content declaration. */
    Message     content_{};
 
    static constexpr js::Proto PROTOTYPE{

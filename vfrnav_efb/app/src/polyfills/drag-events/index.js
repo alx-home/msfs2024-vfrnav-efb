@@ -151,7 +151,7 @@ function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transi
     dragImage.classList.add(CLASS_DRAG_IMAGE_SNAPBACK);
     var csDragImage = getComputedStyle(dragImage);
     var durationInS = Number.parseFloat(csDragImage.transitionDuration);
-    if (isNaN(durationInS) || durationInS === 0) {
+    if (Number.isNaN(durationInS) || durationInS === 0) {
         transitionEndCb();
         return;
     }

@@ -25,15 +25,21 @@
 namespace tablet {
 /** @brief Relative path and digest used to verify a managed package file. */
 struct FileHash {
+   /** @brief Member declaration. */
    std::string path_{};
+   /** @brief Member declaration. */
    std::string hash_{};
 };
 
 /** @brief Captured stock source and its origin and digest for overlay verification. */
 struct StockFile {
+   /** @brief Member declaration. */
    std::string path_{};
+   /** @brief Member declaration. */
    std::string origin_{};
+   /** @brief Member declaration. */
    std::string hash_{};
+   /** @brief Member declaration. */
    std::string text_{};
 };
 

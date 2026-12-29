@@ -32,22 +32,29 @@
 #include <wrl/client.h>
 
 namespace main_detail {
+/** @brief Member declaration. */
 constexpr std::size_t MAIN_POOL_SIZE = 50;
 }  // namespace main_detail
 
+/** @brief Type alias. */
 using MainPool = promise::Pool<main_detail::MAIN_POOL_SIZE>;
 
 // A language selection, stamped with its creation date so that concurrent or
 // replayed selections can be resolved with a last-write-wins policy.
+/** @brief LangUpdate declaration. */
 struct LangUpdate {
+   /** @brief Member declaration. */
    std::string value_{};
+   /** @brief Member declaration. */
    std::size_t date_{};
 };
 
+/** @brief Main declaration. */
 class Main
    : public win32::SystemTray
    , public MainPool {
 public:
+   /** @brief Main declaration. */
    Main(bool minimized, bool configure, bool open_efb, bool open_web);
    ~Main() noexcept override;
    Main(Main const&)            = delete;
@@ -55,47 +62,76 @@ public:
    Main(Main&&)                 = delete;
    Main& operator=(Main&&)      = delete;
 
+   /** @brief GetServerState declaration. */
    ServerState GetServerState() const;
+   /** @brief WatchServerState declaration. */
    void        WatchServerState(promise::Resolve<ServerState> const&, promise::Reject const&);
+   /** @brief FlushServerState declaration. */
    void        FlushServerState();
+   /** @brief SwitchServer declaration. */
    void        SwitchServer();
 
+   /** @brief SetMessageHandler declaration. */
    void SetMessageHandler(std::size_t id, Server::MessageHandler&&);
+   /** @brief UnsetMessageHandler declaration. */
    void UnsetMessageHandler(std::size_t id);
+   /** @brief VDispatchMessage declaration. */
    void VDispatchMessage(std::size_t id, ws::Message&&);
 
+   /** @brief OpenSettings declaration. */
    void OpenSettings();
+   /** @brief CloseSettings declaration. */
    void CloseSettings();
 
+   /** @brief Member declaration. */
    std::string         GetLang() const;
+   /** @brief Member declaration. */
    std::size_t         GetLangDate() const;
+   /** @brief HasLang declaration. */
    bool                HasLang() const;
+   /** @brief WatchLang declaration. */
    Promise<LangUpdate> WatchLang();
+   /** @brief SetLang declaration. */
    void                SetLang(std::string lang, std::size_t date);
 
+   /** @brief OpenTaskbar declaration. */
    void OpenTaskbar() const;
+   /** @brief CloseTaskbar declaration. */
    void CloseTaskbar() const;
 
+   /** @brief OpenToolTip declaration. */
    void OpenToolTip() const;
+   /** @brief CloseToolTip declaration. */
    void CloseToolTip() const;
 
+   /** @brief OpenEFB declaration. */
    void OpenEFB();
+   /** @brief OpenWebEFB declaration. */
    void OpenWebEFB();
 
+   /** @brief SetServerPort declaration. */
    void SetServerPort(uint16_t port);
 
+   /** @brief Terminate declaration. */
    void Terminate();
 
+   /** @brief SendServerPortToEFB declaration. */
    void SendServerPortToEFB(uint32_t port);
 
+   /** @brief Wait declaration. */
    Promise<void> Wait(Pool::duration timeout) const;
+   /** @brief Wait declaration. */
    Promise<void> Wait(Pool::time_point until) const;
 
+   /** @brief SimConnect declaration. */
    [[nodiscard]] constexpr auto& SimConnect() { return sim_connect_; }
 
+   /** @brief Terminated declaration. */
    bool Terminated() const noexcept { return terminated_; }
 
+   /** @brief TerminatePromise declaration. */
    CVPromise const& TerminatePromise() const noexcept { return terminate_promise_; }
+   /** @brief WaitTerminate declaration. */
    Promise<>        WaitTerminate() const noexcept { return *terminate_promise_; }
 
 private:

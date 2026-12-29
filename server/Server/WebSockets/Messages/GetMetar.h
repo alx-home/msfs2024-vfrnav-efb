@@ -21,12 +21,18 @@
 
 namespace ws::msg {
 
+/** @brief GetMetar declaration. */
 struct GetMetar {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string icao_{};
+   /** @brief lat declaration. */
    double      lat_{};
+   /** @brief lon declaration. */
    double      lon_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -39,12 +45,19 @@ struct GetMetar {
    };
 };
 
+/** @brief MetarResult declaration. */
 struct MetarResult {
+   /** @brief Member declaration. */
    std::optional<std::string> metar_{};
+   /** @brief Member declaration. */
    std::optional<std::string> taf_{};
+   /** @brief Member declaration. */
    std::optional<std::string> local_metar_{};
+   /** @brief Member declaration. */
    std::optional<std::string> local_taf_{};
+   /** @brief Member declaration. */
    std::optional<bool>        cavok_{};
+   /** @brief Member declaration. */
    std::string                icao_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -57,10 +70,14 @@ struct MetarResult {
    };
 };
 
+/** @brief Metar declaration. */
 struct Metar {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief result declaration. */
    MetarResult result_{};
 
    static constexpr js::Proto PROTOTYPE{

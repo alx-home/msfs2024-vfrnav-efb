@@ -20,12 +20,17 @@
 
 namespace ws::msg {
 
+/** @brief FileExists declaration. */
 struct FileExists {
+   /** @brief Type alias. */
    using SELF = FileExists;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string path_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -36,12 +41,17 @@ struct FileExists {
    };
 };
 
+/** @brief FileExistsResponse declaration. */
 struct FileExistsResponse {
+   /** @brief Type alias. */
    using SELF = FileExistsResponse;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief result declaration. */
    bool        result_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -52,13 +62,19 @@ struct FileExistsResponse {
    };
 };
 
+/** @brief OpenFile declaration. */
 struct OpenFile {
+   /** @brief Type alias. */
    using SELF = OpenFile;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t                 id_{};
+   /** @brief Member declaration. */
    std::string                 path_{};
+   /** @brief Member declaration. */
    std::vector<dialog::Filter> filters_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -70,12 +86,17 @@ struct OpenFile {
    };
 };
 
+/** @brief OpenFileResponse declaration. */
 struct OpenFileResponse {
+   /** @brief Type alias. */
    using SELF = OpenFileResponse;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string path_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -86,12 +107,17 @@ struct OpenFileResponse {
    };
 };
 
+/** @brief GetFile declaration. */
 struct GetFile {
+   /** @brief Type alias. */
    using SELF = GetFile;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string path_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -102,12 +128,17 @@ struct GetFile {
    };
 };
 
+/** @brief GetFileResponse declaration. */
 struct GetFileResponse {
+   /** @brief Type alias. */
    using SELF = GetFileResponse;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::size_t num_blobs_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -118,13 +149,19 @@ struct GetFileResponse {
    };
 };
 
+/** @brief FileBlob declaration. */
 struct FileBlob {
+   /** @brief Type alias. */
    using SELF = FileBlob;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t file_id_{};
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string data_{};
 
    static constexpr js::Proto PROTOTYPE{

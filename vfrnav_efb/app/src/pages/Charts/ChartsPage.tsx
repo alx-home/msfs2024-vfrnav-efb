@@ -130,7 +130,7 @@ export const ChartsPage = () => {
         pdfs: Array.from(srcs.values()).map((src, index) => {
           const { name, id, src: data } = src;
 
-          const rawData = btoa(data.reduce((result, value) => result + String.fromCharCode(value), ""));
+          const rawData = btoa(data.reduce((result, value) => result + String.fromCodePoint(value), ""));
 
           const chunks = chunkString(rawData, 100 * 1024);
           blobs.push(...chunks.map(chunk => ({
@@ -215,7 +215,7 @@ export const ChartsPage = () => {
               const binaryString = atob(data.join(''));
               const bytes = new Uint8Array(binaryString.length);
               for (let i = 0; i < binaryString.length; ++i) {
-                bytes[i] = binaryString.charCodeAt(i);
+                bytes[i] = binaryString.codePointAt(i)!;
               }
 
               newSrcs.set(pdf.name, {

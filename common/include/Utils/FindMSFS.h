@@ -15,4 +15,5 @@
 
 #include <string>
 
+/** @brief Member declaration. */
 std::string FindMSFS();

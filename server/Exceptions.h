@@ -16,6 +16,8 @@
 #pragma once
 
 #include <stdexcept>
+/** @brief AppStopping declaration. */
 struct AppStopping : std::runtime_error {
+   /** @brief AppStopping declaration. */
    AppStopping();
 };

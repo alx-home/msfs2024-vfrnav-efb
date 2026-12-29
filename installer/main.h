@@ -26,8 +26,10 @@
 #include <string_view>
 #include <utility>
 
+/** @brief Main declaration. */
 class Main {
 public:
+   /** @brief Main declaration. */
    Main();
 
 private:

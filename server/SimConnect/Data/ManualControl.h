@@ -23,12 +23,18 @@
 namespace smc {
 
 // Visual-only control surfaces (always sent if changed)
+/** @brief ControlSurfaces declaration. */
 struct ControlSurfaces {
+   /** @brief elevator declaration. */
    double elevator_{};       // radians
+   /** @brief aileron_left declaration. */
    double aileron_left_{};   // radians
+   /** @brief aileron_right declaration. */
    double aileron_right_{};  // radians
+   /** @brief rudder declaration. */
    double rudder_{};         // radians
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &ControlSurfaces::elevator_,
@@ -58,9 +64,12 @@ struct ControlSurfaces {
 };
 
 // Altitude control
+/** @brief AltitudeControl declaration. */
 struct AltitudeControl {
+   /** @brief value declaration. */
    double value_{};  // feet
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &AltitudeControl::value_,
@@ -72,9 +81,12 @@ struct AltitudeControl {
 };
 
 // Ground Altitude control
+/** @brief GroundAltitudeControl declaration. */
 struct GroundAltitudeControl {
+   /** @brief value declaration. */
    double value_{};  // feet
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &GroundAltitudeControl::value_,
@@ -86,9 +98,12 @@ struct GroundAltitudeControl {
 };
 
 // Heading control - despite the name, PLANE HEADING DEGREES TRUE uses radians
+/** @brief HeadingControl declaration. */
 struct HeadingControl {
+   /** @brief value declaration. */
    double value_{};  // radians
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &HeadingControl::value_,
@@ -100,9 +115,12 @@ struct HeadingControl {
 };
 
 // Pitch control - despite the name, PLANE PITCH DEGREES uses radians
+/** @brief PitchControl declaration. */
 struct PitchControl {
+   /** @brief value declaration. */
    double value_{};  // radians (NED convention: positive = nose DOWN)
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &PitchControl::value_,
@@ -114,9 +132,12 @@ struct PitchControl {
 };
 
 // Bank control - despite the name, PLANE BANK DEGREES uses radians
+/** @brief BankControl declaration. */
 struct BankControl {
+   /** @brief value declaration. */
    double value_{};  // radians (positive = right wing down)
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &BankControl::value_,
@@ -128,9 +149,12 @@ struct BankControl {
 };
 
 // Airspeed control
+/** @brief AirspeedControl declaration. */
 struct AirspeedControl {
+   /** @brief value declaration. */
    double value_{};  // knots
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &AirspeedControl::value_,
@@ -142,11 +166,16 @@ struct AirspeedControl {
 };
 
 // Speed control
+/** @brief SpeedControl declaration. */
 struct SpeedControl {
+   /** @brief vertical declaration. */
    double vertical_{};      // feet/second
+   /** @brief longitudinal declaration. */
    double longitudinal_{};  // feet/second
+   /** @brief lateral declaration. */
    double lateral_{};       // feet/second
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &SpeedControl::vertical_,
@@ -170,9 +199,12 @@ struct SpeedControl {
 };
 
 // VSpeed control
+/** @brief VSpeedControl declaration. */
 struct VSpeedControl {
+   /** @brief value declaration. */
    double value_{};  // feet/second
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &VSpeedControl::value_,
@@ -184,11 +216,16 @@ struct VSpeedControl {
 };
 
 // Rotation control
+/** @brief RotationControl declaration. */
 struct RotationControl {
+   /** @brief vertical declaration. */
    double vertical_{};      // radian/second
+   /** @brief longitudinal declaration. */
    double longitudinal_{};  // radian/second
+   /** @brief lateral declaration. */
    double lateral_{};       // radian/second
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &RotationControl::vertical_,
@@ -212,9 +249,12 @@ struct RotationControl {
 };
 
 // Ground altitude control
+/** @brief GroundAltitude declaration. */
 struct GroundAltitude {
+   /** @brief value declaration. */
    double value_{};  // feet
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &GroundAltitude::value_,
@@ -226,9 +266,12 @@ struct GroundAltitude {
 };
 
 // Set On Ground (boolean)
+/** @brief SetOnGround declaration. */
 struct SetOnGround {
+   /** @brief value declaration. */
    int32_t value_{};
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &SetOnGround::value_,
@@ -239,9 +282,12 @@ struct SetOnGround {
    )};
 };
 
+/** @brief WaypointIndex declaration. */
 struct WaypointIndex {
+   /** @brief value declaration. */
    int32_t value_{};
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &WaypointIndex::value_,
@@ -252,9 +298,12 @@ struct WaypointIndex {
    )};
 };
 
+/** @brief AIHeading declaration. */
 struct AIHeading {
+   /** @brief value declaration. */
    double value_{};
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &AIHeading::value_,
@@ -265,9 +314,12 @@ struct AIHeading {
    )};
 };
 
+/** @brief AISpeed declaration. */
 struct AISpeed {
+   /** @brief value declaration. */
    double value_{};
 
+   /** @brief Member declaration. */
    static constexpr std::tuple MEMBERS{std::make_tuple(
      smc::_m{
        &AISpeed::value_,

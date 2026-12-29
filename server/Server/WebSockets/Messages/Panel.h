@@ -19,17 +19,28 @@
 
 namespace ws::msg {
 
+/** @brief SetPanelSize declaration. */
 struct SetPanelSize {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief enabled declaration. */
    bool   enabled_{};
+   /** @brief x declaration. */
    double x_{};
+   /** @brief y declaration. */
    double y_{};
+   /** @brief width declaration. */
    double width_{};
+   /** @brief height declaration. */
    double height_{};
+   /** @brief border_scale declaration. */
    double border_scale_{};
+   /** @brief dpi_scale declaration. */
    double dpi_scale_{};
+   /** @brief menu_dpi_scale declaration. */
    double menu_dpi_scale_{};
+   /** @brief caption_bar declaration. */
    bool   caption_bar_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -47,7 +58,9 @@ struct SetPanelSize {
    };
 };
 
+/** @brief GetPanelSize declaration. */
 struct GetPanelSize {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{

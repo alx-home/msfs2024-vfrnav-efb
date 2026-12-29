@@ -38,18 +38,21 @@
 #include <variant>
 #include <vector>
 
+/** @brief Forward declaration. */
 template <class TYPE>
 class Resolvers
    : public std::vector<std::pair<
        std::shared_ptr<promise::Resolve<TYPE> const>,
        std::shared_ptr<promise::Reject const>>> {
 public:
+   /** @brief Type alias. */
    using Vector = std::vector<std::pair<
      std::shared_ptr<promise::Resolve<TYPE> const>,
      std::shared_ptr<promise::Reject const>>>;
    using typename Vector::value_type;
 
    Resolvers() = default;
+   /** @brief Release resources. */
    ~Resolvers();
 
    Resolvers(Resolvers const&)            = delete;
@@ -57,13 +60,16 @@ public:
    Resolvers(Resolvers&&)                 = delete;
    Resolvers& operator=(Resolvers&&)      = delete;
 
+   /** @brief RejectAll declaration. */
    void RejectAll();
 };
 
 #include "Resolvers.inl"
 
 class Main;
+/** @brief Server declaration. */
 struct Server : public MessageQueue<true> {
+   /** @brief Server declaration. */
    Server(Main& main);
    ~Server() override;
    Server(Server const&)            = delete;
@@ -71,33 +77,49 @@ struct Server : public MessageQueue<true> {
    Server(Server&&)                 = delete;
    Server& operator=(Server&&)      = delete;
 
+   /** @brief Type alias. */
    using Lock = std::variant<
      std::reference_wrapper<std::unique_lock<std::shared_mutex> const>,
      std::reference_wrapper<std::shared_lock<std::shared_mutex> const>>;
 
+   /** @brief MessageHandler declaration. */
    class MessageHandler : public std::function<void(std::size_t id, ws::Message)> {
    public:
       using std::function<void(std::size_t id, ws::Message)>::function;
 
+      /** @brief DEFAULT_LATITUDE declaration. */
       static constexpr double DEFAULT_LATITUDE  = -1000;
+      /** @brief DEFAULT_LONGITUDE declaration. */
       static constexpr double DEFAULT_LONGITUDE = -1000;
 
+      /** @brief lat declaration. */
       double lat_{DEFAULT_LATITUDE};
+      /** @brief lon declaration. */
       double lon_{DEFAULT_LONGITUDE};
    };
 
+   /** @brief GetPort declaration. */
    uint16_t    GetPort() const;
+   /** @brief GetState declaration. */
    ServerState GetState(Lock) const;
+   /** @brief SetServerPort declaration. */
    void        SetServerPort(uint16_t);
 
+   /** @brief FlushState declaration. */
    void FlushState();
+   /** @brief RejectAll declaration. */
    void RejectAll();
+   /** @brief Notify declaration. */
    void Notify(ServerState state, Lock);
 
+   /** @brief CloseSockets declaration. */
    void CloseSockets();
 
+   /** @brief Switch declaration. */
    void Switch();
+   /** @brief Shutdown declaration. */
    void Shutdown();
+   /** @brief Start declaration. */
    void Start();
 
    /**
@@ -125,22 +147,36 @@ struct Server : public MessageQueue<true> {
     */
    void HandleSyncSettings(std::size_t id, ws::Message&& message);
 
+   /** @brief HandleSetLang declaration. */
    void HandleSetLang(ws::Message&& message);
+   /** @brief HandleGetLang declaration. */
    void HandleGetLang(std::size_t id, ws::Message&& message);
+   /** @brief HandleWatchLang declaration. */
    void HandleWatchLang(std::size_t id, ws::Message&& message);
 
+   /** @brief VDispatchMessage declaration. */
    bool VDispatchMessage(std::size_t id, ws::Message&& message);
+   /** @brief SetMessageHandler declaration. */
    void SetMessageHandler(std::size_t id, MessageHandler&&);
+   /** @brief UnsetMessageHandler declaration. */
    void UnsetMessageHandler(std::size_t id);
 
+   /** @brief WatchServerState declaration. */
    void WatchServerState(Resolve<ServerState> const& resolve, Reject const& reject);
 
+   /** @brief main declaration. */
    Main&                       main_;
+   /** @brief running declaration. */
    bool                        running_ = false;
+   /** @brief Member declaration. */
    mutable std::shared_mutex   mutex_{};
+   /** @brief Member declaration. */
    std::condition_variable_any cv_{};
+   /** @brief resolvers declaration. */
    Resolvers<ServerState>      resolvers_{};
+   /** @brief efb_connected declaration. */
    bool                        efb_connected_{false};
+   /** @brief want_run declaration. */
    bool                        want_run_{[]() {
       auto& registry = registry::Get();
       return *registry.alx_home_->settings_->auto_start_server_;
@@ -156,8 +192,11 @@ struct Server : public MessageQueue<true> {
 
    class EFBWebSocket;
 
+   /** @brief Member declaration. */
    std::unordered_map<std::size_t, MessageHandler> message_handlers_{};
+   /** @brief efb_sockets declaration. */
    EFBConnections<EFBWebSocket>                    efb_sockets_{};
+   /** @brief Member declaration. */
    std::vector<std::shared_ptr<EFBWebSocket>>      web_sockets_{};
 
    /** @brief Most recent value and timestamp of every synchronised leaf, keyed by dotted
@@ -165,6 +204,7 @@ struct Server : public MessageQueue<true> {
    std::map<std::string, ws::msg::settings::Entry> synced_settings_{};
 
    // Must stays at the end
+   /** @brief Member declaration. */
    std::jthread thread_{};
 
 private:
@@ -186,6 +226,7 @@ private:
    );
 };
 
+/** @brief Server::EFBWebSocket declaration. */
 class Server::EFBWebSocket : public std::enable_shared_from_this<EFBWebSocket> {
 public:
    /**
@@ -203,16 +244,21 @@ public:
      bool                                        web_browser,
      std::shared_ptr<CVPromise>                  closed
    );
+   /** @brief Release resources. */
    ~EFBWebSocket();
    EFBWebSocket(EFBWebSocket const&)            = delete;
    EFBWebSocket& operator=(EFBWebSocket const&) = delete;
    EFBWebSocket(EFBWebSocket&&)                 = delete;
    EFBWebSocket& operator=(EFBWebSocket&&)      = delete;
 
+   /** @brief Start declaration. */
    void Start() noexcept(false);
+   /** @brief Stop declaration. */
    void Stop() noexcept(false);
 
+   /** @brief VDispatchMessage declaration. */
    void VDispatchMessage(std::size_t id, ws::Message&& message);
+   /** @brief VSendMessage declaration. */
    void VSendMessage(std::size_t id, ws::Message&& message);
 
 private:

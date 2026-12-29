@@ -22,9 +22,12 @@
 
 namespace smc {
 
+/** @brief GearDown declaration. */
 struct GearDown {
+   /** @brief gear_down declaration. */
    double gear_down_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{
        &GearDown::gear_down_,

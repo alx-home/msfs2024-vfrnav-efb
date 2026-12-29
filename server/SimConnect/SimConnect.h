@@ -49,16 +49,21 @@ class Main;
 
 namespace smc {
 
+/** @brief Disconnected declaration. */
 struct Disconnected : std::runtime_error {
+   /** @brief Disconnected declaration. */
    Disconnected()
       : std::runtime_error("MSFS not connected!") {}
 };
 
+/** @brief Timeout declaration. */
 struct Timeout : std::runtime_error {
    using std::runtime_error::runtime_error;
 };
 
+/** @brief UnknownError declaration. */
 struct UnknownError : std::runtime_error {
+   /** @brief UnknownError declaration. */
    UnknownError(std::string_view message)
       : std::runtime_error(
           "MSFS error " + (message.size() ? (": " + std::string{message}) : ""_str) + "!"
@@ -67,6 +72,7 @@ struct UnknownError : std::runtime_error {
    }
 };
 
+/** @brief class declaration. */
 enum class Message : UINT {
    SIMCONNECT_SET_SERVER_PORT = WM_APP,
 };
@@ -74,13 +80,17 @@ enum class Message : UINT {
 template <Message MESSAGE>
 struct Parameter;
 
+/** @brief Forward declaration. */
 template <>
 struct Parameter<Message::SIMCONNECT_SET_SERVER_PORT> {
+   /** @brief port declaration. */
    uint32_t port_;
 };
 
+/** @brief Type alias. */
 using ServerPortParam = Parameter<Message::SIMCONNECT_SET_SERVER_PORT>;
 
+/** @brief class declaration. */
 enum class DataId : uint32_t {
    SET_PORT,
    EVENT_FRAME,
@@ -123,6 +133,7 @@ enum class DataId : uint32_t {
    MAX_VALUE,
 };
 
+/** @brief class declaration. */
 enum class EventId : uint32_t {
    AP_MASTER,
    AP_ALT_HOLD,
@@ -136,55 +147,81 @@ enum class EventId : uint32_t {
    AXIS_ELEVATOR_SET,
    AXIS_AILERONS_SET,
    AXIS_RUDDER_SET,
+   /** @brief THROTTLE_SET declaration. */
    THROTTLE_SET
 };
 
+/** @brief class declaration. */
 enum class ClientEventId : uint32_t {
    FLAPS_SET = 0x10000,
    PARKING_BRAKES_SET,
    GET_PORT,
 };
 
+/** @brief Forward declaration. */
 template <class DATA_TYPE>
 struct SimobjectData {
+   /** @brief dw_version declaration. */
    DWORD dw_version_{};  // interface version
+   /** @brief dw_id declaration. */
    DWORD dw_id_{};       // see SIMCONNECT_RECV_ID
 
+   /** @brief dw_request_id declaration. */
    DWORD dw_request_id_{};
+   /** @brief dw_object_id declaration. */
    DWORD dw_object_id_{};
+   /** @brief dw_define_id declaration. */
    DWORD dw_define_id_{};
+   /** @brief dw_flags declaration. */
    DWORD dw_flags_{};         // SIMCONNECT_DATA_REQUEST_FLAG
+   /** @brief dw_entry_number declaration. */
    DWORD dw_entry_number_{};  // if multiple objects returned, this is number <entrynumber> out of
                               // <outof>.
+   /** @brief dw_out_of declaration. */
    DWORD dw_out_of_{};        // note: starts with 1, not 0.
+   /** @brief dw_define_count declaration. */
    DWORD dw_define_count_{};  // data count (number of datums, *not* byte count)
                               //
                               //
    std::chrono::steady_clock::time_point
+     /** @brief last_update_time declaration. */
      last_update_time_{};  // not part of SimConnect data, but useful
                            // for tracking when the data was received
+   /** @brief dw_data declaration. */
    DATA_TYPE dw_data_{};   // data begins here, dw_define_count_ data items
 };
 
+/** @brief Type alias. */
 using Liveries = std::multimap<std::string, std::string>;
 
+/** @brief AirportInfo declaration. */
 struct AirportInfo {
+   /** @brief Member declaration. */
    std::string indent_;
+   /** @brief Member declaration. */
    std::string region_;
+   /** @brief lat declaration. */
    double      lat_;
+   /** @brief lon declaration. */
    double      lon_;
+   /** @brief altitude declaration. */
    double      altitude_;
 };
+/** @brief Type alias. */
 using Airports = std::vector<AirportInfo>;
 
+/** @brief Forward declaration. */
 template <class T>
 struct IsStdArray : std::false_type {};
 
+/** @brief Member declaration. */
 template <class T, std::size_t N>
 struct IsStdArray<std::array<T, N>> : std::true_type {};
 
+/** @brief Forward declaration. */
 template <class T>
 inline constexpr bool IS_STD_ARRAY = IsStdArray<std::remove_cvref_t<T>>::value;
+/** @brief Forward declaration. */
 template <class T>
 inline constexpr bool IS_VECTOR = requires(T t) {
    std::is_same_v<std::remove_cvref_t<T>, std::vector<typename std::remove_cvref_t<T>::value_type>>;
@@ -192,17 +229,22 @@ inline constexpr bool IS_VECTOR = requires(T t) {
 
 class SimConnect : private promise::MessageQueue {
 public:
+   /** @brief Type alias. */
    using ObjectId = SIMCONNECT_RECV_ASSIGNED_OBJECT_ID;
 
+   /** @brief DEFAULT_SERVER_PORT declaration. */
    static constexpr uint32_t DEFAULT_SERVER_PORT = 48578;
 
+   /** @brief SimConnect declaration. */
    SimConnect(Main& main);
+   /** @brief Release resources. */
    ~SimConnect() noexcept override;
    SimConnect(SimConnect const&)            = delete;
    SimConnect& operator=(SimConnect const&) = delete;
    SimConnect(SimConnect&&)                 = delete;
    SimConnect& operator=(SimConnect&&)      = delete;
 
+   /** @brief Stop declaration. */
    void Stop();
 
    template <class TYPE, size_t N>
@@ -213,6 +255,7 @@ public:
      std::array<TYPE, N> const& data
    );
 
+   /** @brief Forward declaration. */
    template <class TYPE>
    [[nodiscard]] Promise<void> SetDataOnSimObject(
      DataId                   id,
@@ -221,22 +264,30 @@ public:
      std::vector<TYPE> const& data
    );
 
+   /** @brief Forward declaration. */
    template <class TYPE>
 
       requires(!IS_STD_ARRAY<TYPE> && !IS_VECTOR<TYPE>)
    [[nodiscard]] Promise<void>
    SetDataOnSimObject(DataId id, SIMCONNECT_OBJECT_ID objectId, DWORD flags, TYPE&& data);
 
+   /** @brief GetGroundInfo declaration. */
    [[nodiscard]] Promise<double>            GetGroundInfo(double lat, double lon);
+   /** @brief GetUserAircraftInfo declaration. */
    [[nodiscard]] Promise<TrafficInfo>       GetUserAircraftInfo();
+   /** @brief GetAircraftInfo declaration. */
    [[nodiscard]] Promise<TrafficInfo>       GetAircraftInfo(ObjectId id);
+   /** @brief GetAircraftStaticInfo declaration. */
    [[nodiscard]] Promise<TrafficStaticInfo> GetAircraftStaticInfo(ObjectId id);
    [[nodiscard]] Promise<facility::AirportData>
+   /** @brief GetAirportFacility declaration. */
    GetAirportFacility(std::string_view icao, std::string_view region = {});
 
    [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+   /** @brief AICreateSimulatedObject declaration. */
    AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INITPOSITION pos);
 
+   /** @brief AICreateNonATCAircraft declaration. */
    [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateNonATCAircraft(
      std::string_view             title,
      std::string_view             livery,
@@ -244,15 +295,20 @@ public:
      SIMCONNECT_DATA_INITPOSITION pos
    );
 
+   /** @brief EnumerateSimObjectsAndLiveries declaration. */
    [[nodiscard]] Promise<Liveries> EnumerateSimObjectsAndLiveries(
      SIMCONNECT_SIMOBJECT_TYPE objectType
    );
 
    [[nodiscard]] Promise<void>
+   /** @brief TransmitClientEvent declaration. */
    TransmitClientEvent(SIMCONNECT_OBJECT_ID objectId, smc::EventId eventId, DWORD eventData);
+   /** @brief AIReleaseControl declaration. */
    [[nodiscard]] Promise<void> AIReleaseControl(SIMCONNECT_OBJECT_ID objectId);
+   /** @brief SetServerPort declaration. */
    [[nodiscard]] Promise<bool> SetServerPort(uint32_t port);
 
+   /** @brief SetDataOnSimObjectImpl declaration. */
    Promise<void> SetDataOnSimObjectImpl(
      DataId                   id,
      SIMCONNECT_OBJECT_ID     objectId,
@@ -262,19 +318,28 @@ public:
      std::vector<std::byte>&& data
    );
 
+   /** @brief Connected declaration. */
    Promise<void> Connected() const;
+   /** @brief Done declaration. */
    Promise<void> Done() const;
 
 private:
+   /** @brief ShouldStop declaration. */
    bool          ShouldStop(std::stop_token const& stoken) const noexcept;
+   /** @brief ReconnectIfPipeBroken declaration. */
    bool          ReconnectIfPipeBroken(HRESULT result);
+   /** @brief PublishServerPort declaration. */
    Promise<bool> PublishServerPort();
+   /** @brief Run declaration. */
    void          Run(std::stop_token const& stoken);
+   /** @brief Wait declaration. */
    Promise<void> Wait(std::chrono::milliseconds timeout) const;
 
+   /** @brief Forward declaration. */
    template <class FUN>
    [[nodiscard]] Promise<promise::return_t<promise::return_t<FUN>>> Proxy(FUN func) const;
 
+   /** @brief Forward declaration. */
    template <DataId ID>
    [[nodiscard]] bool AddToDataDefinition(
      std::string_view                datumName,
@@ -282,6 +347,7 @@ private:
      std::optional<std::string_view> unitsName = std::nullopt,
      DWORD                           groupId   = 0
    );
+   /** @brief Forward declaration. */
    template <DataId ID>
    [[nodiscard]] bool AddToDataDefinition(
      std::shared_ptr<void*> const&   handle,
@@ -295,8 +361,10 @@ private:
    template <DataId ID, class T>
    [[nodiscard]] bool AddToDataDefinition();
 
+   /** @brief Forward declaration. */
    template <DataId ID>
    [[nodiscard]] bool AddToFacilityDefinition(std::string_view datumName);
+   /** @brief Forward declaration. */
    template <DataId ID>
    [[nodiscard]] bool
    AddToFacilityDefinition(std::shared_ptr<void*> const& handle, std::string_view datumName);
@@ -316,8 +384,10 @@ private:
    [[nodiscard]] Promise<DATA_TYPE>
    RequestFacilityData(std::string_view icao, std::string_view region = {});
 
+   /** @brief Forward declaration. */
    template <class TYPE>
    using FacilityType = std::remove_cvref_t<decltype(std::declval<TYPE>().rgData[0])>;
+   /** @brief Forward declaration. */
    template <class TYPE>
    [[nodiscard]] Promise<std::vector<FacilityType<TYPE>>> RequestFacilitiesList(
      SIMCONNECT_FACILITY_LIST_TYPE type
@@ -327,12 +397,14 @@ private:
    [[nodiscard]] Promise<SimobjectData<DATA_TYPE>>
    RequestDataOnSimObject(uint32_t objectId, std::shared_ptr<void*> handle);
 
+   /** @brief AICreateSimulatedObject declaration. */
    [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateSimulatedObject(
      std::string_view             title,
      SIMCONNECT_DATA_INITPOSITION pos,
      std::shared_ptr<void*>       handle
    );
 
+   /** @brief AICreateNonATCAircraft declaration. */
    [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> AICreateNonATCAircraft(
      std::string_view             title,
      std::string_view             livery,
@@ -341,34 +413,46 @@ private:
      std::shared_ptr<void*>       handle
    );
 
+   /** @brief Forward declaration. */
    template <class T>
    static T StaticCast(DWORD const& data);
 
+   /** @brief Forward declaration. */
    template <class T>
    static std::size_t Size();
 
    [[nodiscard]] bool
+   /** @brief TrackRequestSendId declaration. */
    TrackRequestSendId(std::shared_ptr<void*> const& handle, SIMCONNECT_DATA_REQUEST_ID requestId);
    [[nodiscard]] std::optional<DWORD>
+   /** @brief TrackPendingSendId declaration. */
    TrackPendingSendId(std::shared_ptr<void*> const& handle, std::shared_ptr<Reject const> reject);
+   /** @brief ClearTrackedSendId declaration. */
    void ClearTrackedSendId(SIMCONNECT_DATA_REQUEST_ID requestId);
+   /** @brief Member declaration. */
    [[nodiscard]] std::optional<SIMCONNECT_DATA_REQUEST_ID> FindRequestIdForSendId(
      DWORD sendId
    ) const;
+   /** @brief Member declaration. */
    [[nodiscard]] std::shared_ptr<Reject const> FindRejectForSendId(DWORD sendId) const;
 
+   /** @brief Dispatch declaration. */
    void Dispatch(SIMCONNECT_RECV const& data);
 
+   /** @brief request_id declaration. */
    SIMCONNECT_DATA_REQUEST_ID request_id_{0};
 
+   /** @brief connection_promise declaration. */
    StatePromise connection_promise_{};
 
+   /** @brief Type alias. */
    using WaitingSimObject = std::map<
      SIMCONNECT_DATA_REQUEST_ID,
      std::pair<
        std::function<
          void(SIMCONNECT_RECV_SIMOBJECT_DATA const&, std::chrono::steady_clock::time_point const&)>,
        std::shared_ptr<Reject const>>>;
+   /** @brief pending_simobject declaration. */
    WaitingSimObject pending_simobject_{};
 
    using WaitingFacility = std::map<
@@ -378,35 +462,45 @@ private:
                           std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>,
                           std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>> const&)>,
        std::shared_ptr<Reject const>>>;
+   /** @brief pending_facility declaration. */
    WaitingFacility pending_facility_{};
 
+   /** @brief Type alias. */
    using WaitingSimObjectType = std::map<
      SIMCONNECT_DATA_REQUEST_ID,
      std::pair<
        std::function<void(SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE const&)>,
        std::shared_ptr<Reject const>>>;
+   /** @brief pending_simobject_type declaration. */
    WaitingSimObjectType pending_simobject_type_{};
 
+   /** @brief Type alias. */
    using WaitingEnumeratedSimObjects = std::map<
      SIMCONNECT_DATA_REQUEST_ID,
      std::pair<
        std::function<void(SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const&)>,
        std::shared_ptr<Reject const>>>;
+   /** @brief pending_enumerated_simobjects declaration. */
    WaitingEnumeratedSimObjects pending_enumerated_simobjects_{};
+   /** @brief Type alias. */
    using WaitingFacilitiesList = std::map<
      SIMCONNECT_DATA_REQUEST_ID,
      std::pair<
        std::function<void(SIMCONNECT_RECV_FACILITIES_LIST const&)>,
        std::shared_ptr<Reject const>>>;
+   /** @brief pending_facilities_list declaration. */
    WaitingFacilitiesList pending_facilities_list_{};
 
+   /** @brief Type alias. */
    using WaitingAssignedObject = std::map<
      SIMCONNECT_DATA_REQUEST_ID,
      std::pair<
        std::function<void(SIMCONNECT_RECV_ASSIGNED_OBJECT_ID const&)>,
        std::shared_ptr<Reject const>>>;
+   /** @brief pending_assigned declaration. */
    WaitingAssignedObject pending_assigned_{};
 
+   /** @brief PENDING_MEMBERS declaration. */
    static constexpr auto PENDING_MEMBERS = std::make_tuple(
      &SimConnect::pending_simobject_,
      &SimConnect::pending_facility_,
@@ -416,24 +510,36 @@ private:
      &SimConnect::pending_assigned_
    );
 
+   /** @brief Member declaration. */
    std::map<DWORD, SIMCONNECT_DATA_REQUEST_ID>    send_id_to_request_id_{};
+   /** @brief Member declaration. */
    std::map<SIMCONNECT_DATA_REQUEST_ID, DWORD>    request_id_to_send_id_{};
+   /** @brief Member declaration. */
    std::map<DWORD, std::shared_ptr<Reject const>> send_id_to_reject_{};
 
+   /** @brief Type alias. */
    using time_point = std::chrono::steady_clock::time_point;
 
+   /** @brief Member declaration. */
    mutable std::shared_mutex mutex_{};
 
+   /** @brief main declaration. */
    Main&                 main_;
+   /** @brief win32 declaration. */
    win32::Event          event_{win32::CreateEvent()};
+   /** @brief Member declaration. */
    std::atomic<uint32_t> server_port_{DEFAULT_SERVER_PORT};
+   /** @brief Member declaration. */
    std::atomic<bool>     reconnect_requested_{false};
 
+   /** @brief Member declaration. */
    std::weak_ptr<HANDLE> handle_{};
 
+   /** @brief Member declaration. */
    std::jthread thread_{};
 };
 
 }  // namespace smc
 
+/** @brief Type alias. */
 using SimConnect = smc::SimConnect;

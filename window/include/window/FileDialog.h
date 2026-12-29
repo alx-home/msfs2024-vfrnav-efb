@@ -21,8 +21,11 @@
 
 namespace dialog {
 
+/** @brief Filter declaration. */
 struct Filter {
+   /** @brief Member declaration. */
    std::string              name_;
+   /** @brief Member declaration. */
    std::vector<std::string> value_;
 
    static constexpr js::Proto PROTOTYPE{
@@ -31,7 +34,9 @@ struct Filter {
    };
 };
 
+/** @brief Member declaration. */
 Promise<std::string> OpenFile(std::string_view path, std::vector<Filter>);
+/** @brief Member declaration. */
 Promise<std::string> OpenFolder(std::string_view path);
 
 }  // namespace dialog

@@ -32,18 +32,25 @@
 #include <string>
 #include <string_view>
 
+/** @brief Type alias. */
 using ServerState = js::Enum<"switching", "running", "stopped", "invalid_port">;
 class Main;
 
+/** @brief WinRefCount declaration. */
 struct WinRefCount {
+   /** @brief Member declaration. */
    static std::atomic<std::size_t> s__refcount;
 };
 
+/** @brief class declaration. */
 enum class WIN { MAIN, TASKBAR, TASKBAR_TOOLTIP, EFB };
+/** @brief Forward declaration. */
 template <WIN WINDOW>
 class Window : private WinRefCount {
 public:
+   /** @brief Window declaration. */
    Window(Main& main, std::function<void()> on_terminate = []() constexpr {});
+   /** @brief Release resources. */
    ~Window();
 
    Window(Window const&)     = default;
@@ -52,22 +59,35 @@ public:
    Window& operator=(Window const&)     = default;
    Window& operator=(Window&&) noexcept = default;
 
+   /** @brief DecRefcount declaration. */
    void DecRefcount() const;
+   /** @brief Hide declaration. */
    void Hide() const;
+   /** @brief Show declaration. */
    void Show() const;
+   /** @brief Restore declaration. */
    void Restore() const;
 
+   /** @brief SetPos declaration. */
    void                          SetPos(int x, int y);
+   /** @brief Width declaration. */
    [[nodiscard]] int             Width() const;
+   /** @brief Height declaration. */
    [[nodiscard]] int             Height() const;
+   /** @brief webview declaration. */
    [[nodiscard]] webview::Size   GetSize() const;
+   /** @brief webview declaration. */
    [[nodiscard]] webview::Pos    GetPos() const;
+   /** @brief webview declaration. */
    [[nodiscard]] webview::Bounds GetBounds() const;
 
+   /** @brief OnTerminate declaration. */
    void OnTerminate();
 
+   /** @brief Dispatch declaration. */
    void Dispatch(std::function<void()>) const;
 
+   /** @brief webview declaration. */
    [[nodiscard]] webview::webview& Webview() const;
 
 private:

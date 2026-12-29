@@ -24,12 +24,15 @@ namespace registry {
 template <Store STORE, class PARENT>
 class AlxHome : public Key<STORE, "Software\\Alx Home", PARENT, true> {
 public:
+   /** @brief Type alias. */
    using key_t = Key<STORE, "Software\\Alx Home", PARENT, true>;
 
    AlxHome() = default;
 
+   /** @brief settings declaration. */
    KeyPtr<Settings<STORE, AlxHome>> settings_;
 
+   /** @brief Delete declaration. */
    void Delete() {
       this->Apply([](auto&& key) {
          key.Delete();
@@ -40,7 +43,9 @@ public:
       }
    }
 
+   /** @brief VALUES declaration. */
    static constexpr Values  VALUES{};
+   /** @brief KEYS declaration. */
    static constexpr KeysPtr KEYS{&AlxHome::settings_};
 };
 

@@ -25,7 +25,7 @@ export function useAutoplay<Element extends HTMLElement>() {
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onPreference = () => { if (preference.matches) setPaused(true); };
+    const onPreference = () => { if (preference.matches) { setPaused(true); } };
     const onVisibility = () => setPageVisible(!document.hidden);
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     if (ref.current) { observer.observe(ref.current); }

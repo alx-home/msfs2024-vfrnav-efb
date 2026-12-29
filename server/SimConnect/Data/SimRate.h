@@ -22,9 +22,12 @@
 
 namespace smc {
 
+/** @brief SimRate declaration. */
 struct SimRate {
+   /** @brief time declaration. */
    int time_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{
        &SimRate::time_,
