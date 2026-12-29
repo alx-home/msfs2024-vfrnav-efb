@@ -161,7 +161,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
             window.URL.revokeObjectURL(url);
           }, 0);
         }
-      })()
+      })().catch(() => undefined)
 
       setPopup(emptyPopup);
     }

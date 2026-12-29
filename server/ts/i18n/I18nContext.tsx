@@ -119,14 +119,14 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
          }
       };
 
-      fetchLang();
+      fetchLang().catch(() => undefined);
 
       const callback = (lang: string) => {
          setLangState(lang as Language);
-         window.watchLang().then(callback);
+         window.watchLang().then(callback).catch(() => undefined);
       };
 
-      window.watchLang().then(callback);
+      window.watchLang().then(callback).catch(() => undefined);
    }, []);
 
    return <I18nContext.Provider value={provider}>{children}</I18nContext.Provider>;

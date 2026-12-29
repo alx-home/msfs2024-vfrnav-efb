@@ -341,10 +341,7 @@ export const declareRequest = <U extends RequestMessageId, T extends ResponseMes
       };
 
       let resolved = false;
-      (async () => {
-         await promise;
-         resolved = true;
-      })();
+      promise.then(() => { resolved = true; }, () => undefined);
 
       if (!resolved) {
          window.addEventListener('serverConnected', serverConnected);

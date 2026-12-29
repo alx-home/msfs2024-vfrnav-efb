@@ -114,21 +114,19 @@ export const Body = ({ setCanContinue, validateRef }: {
    const [startupOption, setStartupOption] = useState<StartupOption>('Login');
 
    useEffect(() => {
-      (async () => {
-         const community = await window.findCommunity();
+      window.findCommunity().then(community => {
          if (community) {
             setCommunityPath(community);
          }
-      })()
+      }).catch(() => undefined);
    }, [setCommunityPath])
 
    useEffect(() => {
-      (async () => {
-         const defaultInstallPath = await window.defaultInstallPath();
+      window.defaultInstallPath().then(defaultInstallPath => {
          if (defaultInstallPath) {
             setInstallPath(defaultInstallPath);
          }
-      })()
+      }).catch(() => undefined);
    }, [setInstallPath])
 
    useEffect(() => {
