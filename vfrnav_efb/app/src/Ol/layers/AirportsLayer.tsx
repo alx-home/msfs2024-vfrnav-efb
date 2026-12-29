@@ -38,7 +38,16 @@ import HelipadImg from '@efb-images/helipad.svg';
 import { useEvent } from "react-use-event-hook";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
-export const AirportsLayer = memo(function AirportsLayer({
+const AIRPORT_MARKER_RADIUS = 20;
+const AIRPORT_HOVER_SCALE = 1.2;
+const AIRPORT_CLASS_MILITARY = 5;
+const AIRPORT_CLASS_WATER = 3;
+const AIRPORT_CLASS_HELIPAD = 4;
+const AIRPORT_CLASS_AIRPORT = 1;
+const AIRPORT_PRIVATE_NONE = 1;
+const AIRPORT_FULL_CIRCLE = 2 * Math.PI;
+
+export const AirportsLayer = memo(function AirportsLayerComponent({
   opacity,
   order,
   active,
@@ -69,25 +78,25 @@ export const AirportsLayer = memo(function AirportsLayer({
     renderer(coordinates, state) {
       const [x, y] = coordinates as Coordinate;
       const ctx = state.context;
-      const radius = 20;
+      const radius = AIRPORT_MARKER_RADIUS;
 
       const hover = feature.get('hover') as boolean;
       const info = feature.get('info') as AirportFacility;
 
       if (hover) {
         ctx.beginPath();
-        ctx.arc(x, y, radius * 1.2, 0, 2 * Math.PI, true);
+        ctx.arc(x, y, radius * AIRPORT_HOVER_SCALE, 0, AIRPORT_FULL_CIRCLE, true);
         ctx.fillStyle = 'rgba(0, 140, 205, 0.3)';
         ctx.fill();
       }
 
-      if (info.airportClass === 5 || info.airportPrivateType !== 1) {
+      if (info.airportClass === AIRPORT_CLASS_MILITARY || info.airportPrivateType !== AIRPORT_PRIVATE_NONE) {
         ctx.drawImage(MilitaryAirportIcon.current!, x - radius, y - radius, 2 * radius, 2 * radius)
-      } else if (info.airportClass === 4) {
+      } else if (info.airportClass === AIRPORT_CLASS_HELIPAD) {
         ctx.drawImage(HelipadIcon.current!, x - radius, y - radius, 2 * radius, 2 * radius)
-      } else if (info.airportClass === 3) {
+      } else if (info.airportClass === AIRPORT_CLASS_WATER) {
         ctx.drawImage(WaterAirportsIcon.current!, x - radius, y - radius, 2 * radius, 2 * radius)
-      } else if (info.airportClass === 1) {
+      } else if (info.airportClass === AIRPORT_CLASS_AIRPORT) {
         ctx.drawImage(AirportsIcon.current!, x - radius, y - radius, 2 * radius, 2 * radius)
       } else {
         ctx.drawImage(SoftAirportsIcon.current!, x - radius, y - radius, 2 * radius, 2 * radius)
@@ -96,13 +105,13 @@ export const AirportsLayer = memo(function AirportsLayer({
   }), []);
 
   const ignored = useCallback((info: AirportFacility) => {
-    if (info.airportClass === 5 || info.airportPrivateType !== 1) {
+    if (info.airportClass === AIRPORT_CLASS_MILITARY || info.airportPrivateType !== AIRPORT_PRIVATE_NONE) {
       return !airports.private;
-    } else if (info.airportClass === 4) {
+    } else if (info.airportClass === AIRPORT_CLASS_HELIPAD) {
       return !airports.helipads;
-    } else if (info.airportClass === 3) {
+    } else if (info.airportClass === AIRPORT_CLASS_WATER) {
       return !airports.waterRunway;
-    } else if (info.airportClass === 1) {
+    } else if (info.airportClass === AIRPORT_CLASS_AIRPORT) {
       return !airports.hardRunway;
     } else if (!airports.softRunway) {
       return true;
@@ -151,7 +160,7 @@ export const AirportsLayer = memo(function AirportsLayer({
       const dx = center[0] - mouse[0];
       const dy = center[1] - mouse[1];
 
-      return dx * dx + dy * dy < (20 * 1.2) * (20 * 1.2);
+      return dx * dx + dy * dy < (AIRPORT_MARKER_RADIUS * AIRPORT_HOVER_SCALE) * (AIRPORT_MARKER_RADIUS * AIRPORT_HOVER_SCALE);
     }
 
     feature.set('info', facility)

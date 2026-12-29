@@ -1,4 +1,5 @@
 /*
+
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
  * Copyright © 2024 Alexandre GARCIN
  *
@@ -13,6 +14,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const ERROR_PREFIX_LENGTH = 6;
+const DATA_PREFIX_LENGTH = 5;
 const WASM_TIMEOUT_MS = 10000;
 const WASM_INIT_TIMEOUT_MS = 30000;
 const WASM_INIT_RETRY_MS = 500;
@@ -78,14 +81,14 @@ export class WasmComm {
                }
 
                if (data.startsWith("error:")) {
-                  fail(new Error(`WASM initialization failed with error: ${data.substring(6)}`));
+                  fail(new Error(`WASM initialization failed with error: ${data.substring(ERROR_PREFIX_LENGTH)}`));
                   return;
                } else if (!data.startsWith("data:")) {
                   fail(new Error(`Received unexpected initialization data from WASM: ${data}`));
                   return;
                }
 
-               const id = +data.substring(5);
+               const id = +data.substring(DATA_PREFIX_LENGTH);
                if (!Number.isSafeInteger(id) || id < 0) {
                   fail(new Error(`Received malformed initialization data from WASM: ${data}`));
                   return;
@@ -109,9 +112,9 @@ export class WasmComm {
                   if (pending) {
                      this.pendingResponses.delete(responseId);
                      if (responseData.startsWith("error:")) {
-                        pending.reject(responseData.substring(6));
+                        pending.reject(responseData.substring(ERROR_PREFIX_LENGTH));
                      } else if (responseData.startsWith("response:")) {
-                        pending.resolve(responseData.substring(5));
+                        pending.resolve(responseData.substring(DATA_PREFIX_LENGTH));
                      } else {
                         pending.reject(`Received response with unexpected format: ${responseData}`);
                      }

@@ -48,6 +48,21 @@ export interface PlaneBlob {
   result: PlaneBlobResult
 };
 
+const POSES_PER_ENTRY_V1 = 9;
+const POSES_PER_ENTRY_V2 = 3;
+const POSE_TIMESTAMP_OFFSET = 0;
+const POSE_LAT_OFFSET = 1;
+const POSE_LON_OFFSET = 2;
+const POSE_ALTITUDE_OFFSET = 3;
+const POSE_GROUND_OFFSET = 4;
+const POSE_HEADING_OFFSET = 5;
+const POSE_VERTICAL_SPEED_OFFSET = 6;
+const POSE_WIND_VELOCITY_OFFSET = 7;
+const POSE_WIND_DIRECTION_OFFSET = 8;
+const POSE_INDICATED_AIRSPEED_OFFSET = 9;
+const POSE_TRUE_AIRSPEED_OFFSET = 10;
+const POSE_GROUND_VELOCITY_OFFSET = 11;
+
 export const decodePlaneBlob = (blob: string, version: number): PlanePosContent[] => {
   const data = atob(blob);
   if (!data) {
@@ -60,7 +75,7 @@ export const decodePlaneBlob = (blob: string, version: number): PlanePosContent[
   const poses = Array.from(new Float32Array(bytes.buffer));
 
   let date = 0;
-  for (let index = 0; index < poses.length; index += (9 + ((version >= 2) ? 3 : 0))) {
+  for (let index = 0; index < poses.length; index += (POSES_PER_ENTRY_V1 + ((version >= 2) ? POSES_PER_ENTRY_V2 : 0))) {
     if (index === 0) {
       date = poses[0];
     } else {
@@ -69,17 +84,17 @@ export const decodePlaneBlob = (blob: string, version: number): PlanePosContent[
 
     values.push({
       date,
-      lat: poses[index + 1],
-      lon: poses[index + 2],
-      altitude: poses[index + 3],
-      ground: poses[index + 4],
-      heading: poses[index + 5],
-      verticalSpeed: poses[index + 6],
-      windVelocity: poses[index + 7],
-      windDirection: poses[index + 8],
-      indicatedAirSpeed: version >= 2 ? poses[index + 9] : undefined,
-      trueAirSpeed: version >= 2 ? poses[index + 10] : undefined,
-      groundVelocity: version >= 2 ? poses[index + 11] : undefined
+      lat: poses[index + POSE_LAT_OFFSET],
+      lon: poses[index + POSE_LON_OFFSET],
+      altitude: poses[index + POSE_ALTITUDE_OFFSET],
+      ground: poses[index + POSE_GROUND_OFFSET],
+      heading: poses[index + POSE_HEADING_OFFSET],
+      verticalSpeed: poses[index + POSE_VERTICAL_SPEED_OFFSET],
+      windVelocity: poses[index + POSE_WIND_VELOCITY_OFFSET],
+      windDirection: poses[index + POSE_WIND_DIRECTION_OFFSET],
+      indicatedAirSpeed: version >= 2 ? poses[index + POSE_INDICATED_AIRSPEED_OFFSET] : undefined,
+      trueAirSpeed: version >= 2 ? poses[index + POSE_TRUE_AIRSPEED_OFFSET] : undefined,
+      groundVelocity: version >= 2 ? poses[index + POSE_GROUND_VELOCITY_OFFSET] : undefined
     });
   }
 
