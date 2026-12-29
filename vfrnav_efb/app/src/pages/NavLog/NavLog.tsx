@@ -222,13 +222,13 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
    const [lastWaypoints, setLastWaypoints] = useState<string[]>([]);
 
    const waypointChanged = useEvent((row: number, value: string) => {
-      waypoints[row] = value;
       setLastWaypoints(prev => {
          const next = [...prev];
          next[row] = value;
          return next;
       });
-      updateWaypoints(id, waypoints);
+      const updatedWaypoints = waypoints.with(row, value);
+      updateWaypoints(id, updatedWaypoints);
    });
    const updateNavProperty = useEvent((navProps: Properties, apply: (_props: Properties) => void) => {
       apply(navProps);
@@ -630,38 +630,47 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
 
 
    const header = useMemo(() => {
-      return [
+      const cells: JSX.Element[] = [
          <GridElem key="Waypoint" active={true} edit={edit} currentMode={mode}>{(collapseWaypoints) ? "" : t('navlog.table.waypoint')}</GridElem>,
-         <GridElem key="Altitude" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.altitude')}</GridElem>,
-         ...(edit ? [] : [<GridElem key="Dist" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.dist')}</GridElem>]),
+         <GridElem key="Altitude" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.altitude')}</GridElem>
+      ];
+      if (!edit) {
+         cells.push(<GridElem key="Dist" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.dist')}</GridElem>);
+      }
+      cells.push(
          <GridElem key="VOR Ind/Freq" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.vorIndFreq')}</GridElem>,
-         <GridElem key="OBS" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.obs')}</GridElem>,
-
-         ...(edit ?
-            [
-               <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
-               <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
-               <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>,
-               <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
-               <GridElem key="ATA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ata')}</GridElem>
-            ]
-            : (mode === 'Weather') ? [
-               <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
-               <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
-               <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>,
-            ] : [
-               <GridElem key="CH" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ch')}</GridElem>,
-               <GridElem key="MH" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.mh')}</GridElem>,
-               <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
-               <GridElem key="TAS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.tas')}</GridElem>,
-               <GridElem key="GS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.gs')}</GridElem>,
-               <GridElem key="ETE" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ete')}</GridElem>,
-               <GridElem key="ETA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.eta')}</GridElem>
-            ]
-         ),
+         <GridElem key="OBS" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.obs')}</GridElem>
+      );
+      if (edit) {
+         cells.push(
+            <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
+            <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
+            <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>,
+            <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
+            <GridElem key="ATA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ata')}</GridElem>
+         );
+      } else if (mode === 'Weather') {
+         cells.push(
+            <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
+            <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
+            <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>
+         );
+      } else {
+         cells.push(
+            <GridElem key="CH" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ch')}</GridElem>,
+            <GridElem key="MH" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.mh')}</GridElem>,
+            <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
+            <GridElem key="TAS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.tas')}</GridElem>,
+            <GridElem key="GS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.gs')}</GridElem>,
+            <GridElem key="ETE" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ete')}</GridElem>,
+            <GridElem key="ETA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.eta')}</GridElem>
+         );
+      }
+      cells.push(
          <GridElem key="Fuel" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.fuel', { unit: fuelUnit === 'gal' ? 'gal' : 'l' })}</GridElem>,
          <GridElem key="Remarks" active={true} edit={edit} mode="Remarks" currentMode={mode}>{t('navlog.table.remarks')}</GridElem>
-      ].filter(elem => !elem.props.mode || mode === elem.props.mode || mode === 'Full').map((elem, index, all) => <elem.type key={elem.key} {...elem.props} col={index} size={all.length} />)
+      );
+      return cells.filter(elem => !elem.props.mode || mode === elem.props.mode || mode === 'Full').map((elem, index, all) => <elem.type key={elem.key} {...elem.props} col={index} size={all.length} />);
    }, [collapseWaypoints, edit, fuelUnit, mode, t]);
 
    const legs = useLegs({
