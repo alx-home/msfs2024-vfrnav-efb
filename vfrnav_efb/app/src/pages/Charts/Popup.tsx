@@ -127,16 +127,13 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   }, [sourceType, t]);
 
   const openFile = useEvent(async () => {
-    const result = await (async () => {
-      if (window.__WEB_SERVER__) {
-        return openDialog();
-      }
-
-      return window.openFile(inputRef.current!.value.length ? inputRef.current!.value : path, [{
+    const selectedPath = inputRef.current!.value.length ? inputRef.current!.value : path;
+    const result = window.__WEB_SERVER__
+      ? await openDialog()
+      : await window.openFile(selectedPath, [{
         name: t('charts.source.pdfFileFilter'),
         value: ["*.pdf"]
-      }])
-    })()
+      }]);
 
     if (result && result !== '') {
       setPath(result);
