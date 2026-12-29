@@ -23,6 +23,10 @@ import { Settings } from "./Settings";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
+const LITERS_PER_GALLON = 3.785411784;
+const FUEL_CURVE_MAX_ALTITUDE = 25000;
+const FUEL_CURVE_MAX_SPEED = 500;
+
 export const Fuel = ({ curentPage, active: parentActive }: {
    curentPage: SettingsTabs,
    active: boolean
@@ -39,13 +43,13 @@ export const Fuel = ({ curentPage, active: parentActive }: {
    // cannot be useEvent handlers: useEvent is not callable before mount.
    const xUnit = useCallback((val: number) => val < 10000 ? 'ft' : '', [])
    const toUnit = useCallback((value: number) =>
-      fuelUnit === 'gal' ? value * 3.785411784 : value
+      fuelUnit === 'gal' ? value * LITERS_PER_GALLON : value
       , [fuelUnit])
 
    const [datasets, updateDataset, speeds] = useDataset({ oat });
-   const updateOat = useEvent((oat: number) => setOat(Math.round(oat)))
+   const updateOat = useEvent((newOat: number) => setOat(Math.round(newOat)))
 
-   const bounds = useMemo((): [[number, number], [number, number]] => ([[0, 25000], [0, 500]]), [])
+   const bounds = useMemo((): [[number, number], [number, number]] => ([[0, FUEL_CURVE_MAX_ALTITUDE], [0, FUEL_CURVE_MAX_SPEED]]), [])
    const step = useMemo((): [number, number] => [1000, 10], [])
    const active = useMemo(() => (curentPage === 'Fuel') && parentActive, [parentActive, curentPage])
 

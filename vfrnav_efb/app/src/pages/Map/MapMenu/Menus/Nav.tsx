@@ -213,11 +213,11 @@ const Item = ({ children, className, setDraggable }: PropsWithChildren<{
   setDraggable: Dispatch<SetStateAction<boolean>>
 }>) => {
   const child = useMemo(() => {
-    const child = Children.only(children);
-    if (isValidElement<object>(child)) {
+    const onlyChild = Children.only(children);
+    if (isValidElement<object>(onlyChild)) {
       return {
-        ...child, props: {
-          ...child.props,
+        ...onlyChild, props: {
+          ...onlyChild.props,
           setDraggable
         }
       };

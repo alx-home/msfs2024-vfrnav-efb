@@ -100,8 +100,8 @@ const canvasPolyfill = () => {
     CanvasRenderingContext2D.prototype.setTransform = function (a: number, b: number, c: number, d: number, e: number, f: number): void {
       // setTransform has two signature
       if (typeof a === "object" || typeof a === "undefined") {
-        const { a: aa, b, c, d, e, f } = a;
-        return CanvasRenderingContext2D.prototype.setTransform.call(this, aa, b, c, d, e, f);
+        const { a: aa, b: bb, c: cc, d: dd, e: ee, f: ff } = a;
+        return CanvasRenderingContext2D.prototype.setTransform.call(this, aa, bb, cc, dd, ee, ff);
       }
 
       this._t2stack[this._t2stack.length - 1] = { a, b, c, d, e, f };

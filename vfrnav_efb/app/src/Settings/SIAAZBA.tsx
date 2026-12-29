@@ -36,16 +36,27 @@ export type Azba = {
 
 let SIAAZBACache: Promise<Azba[]> | undefined = undefined;
 
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const DMS_MINUTE_END_OFFSET = 5;
+const DMS_SECOND_END_OFFSET = 3;
+const DMS_DEGREE_FRACTION_OFFSET = 4;
+const DMS_FLOAT_OFFSET = 3;
+const DMS_SIGN_LENGTH = 1;
+const DMS_FLOAT_LENGTH = 9;
+const DMS_LAST_SECOND = 1;
+const DMS_LAST_DAY_OF_MONTH = 31;
+
 const dmsToDD = (value: string) => {
-  const float = value.slice(-4, -3) === '.';
-  const pos = float ? 3 : 0;
+  const float = value.slice(-DMS_DEGREE_FRACTION_OFFSET, -DMS_SECOND_END_OFFSET) === '.';
+  const pos = float ? DMS_FLOAT_OFFSET : 0;
 
-  const direction = value.slice(-1)
-  const degrees = +value.slice(0, value.length - (5 + pos))
-  const minutes = +value.slice(-(5 + pos), -(3 + pos))
-  const seconds = +value.slice(-(3 + pos), -1)
+  const direction = value.slice(-DMS_SIGN_LENGTH)
+  const degrees = +value.slice(0, value.length - (DMS_MINUTE_END_OFFSET + pos))
+  const minutes = +value.slice(-(DMS_MINUTE_END_OFFSET + pos), -(DMS_SECOND_END_OFFSET + pos))
+  const seconds = +value.slice(-(DMS_SECOND_END_OFFSET + pos), -DMS_LAST_SECOND)
 
-  return ((direction === 'S' || direction === 'W') ? -1 : 1) * (degrees + minutes / 60 + seconds / 3600)
+  return ((direction === 'S' || direction === 'W') ? -1 : 1) * (degrees + minutes / SECONDS_PER_MINUTE + seconds / SECONDS_PER_HOUR)
 }
 
 export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth: string) => {
@@ -96,7 +107,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                   }[]
                 }[])) {
                   const toDate = (rawDate: string) => {
-                    const [date, time] = rawDate.substring(0, rawDate.length - 9).split('T');
+                    const [date, time] = rawDate.substring(0, rawDate.length - DMS_FLOAT_LENGTH).split('T');
 
                     const [year, month, day] = date.split('-');
                     const [hour, minutes] = time.split(':');
@@ -106,7 +117,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                       return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
                     } else if (+month === 3) {
                       const lastDay = new Date(year + '-03-31T00:00:00+00:00').getUTCDay();
-                      const lastSunday = 31 + lastDay - 6;
+                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - 6;
 
                       if (+day === lastSunday) {
                         if (+hour > 2) {
@@ -126,7 +137,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                       }
                     } else if (+month === 10) {
                       const lastDay = new Date(year + '-10-31T00:00:00+00:00').getUTCDay();
-                      const lastSunday = 31 + lastDay - 6;
+                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - 6;
 
 
                       if (+day === lastSunday) {

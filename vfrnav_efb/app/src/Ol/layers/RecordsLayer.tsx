@@ -64,6 +64,14 @@ const fetchRecord = (record: PlaneRecord, generation: number, fetchGeneration: R
       });
   });
 
+const FEET_PER_METER = 3.28084;
+const METERS_PER_FOOT = 0.30480;
+const PROFILE_CENTER_SPAN = 200;
+const PROFILE_LINE_WIDTH = 50;
+const PROFILE_TEXT_PADDING = [6, 10, 6, 10];
+const PROFILE_STROKE_WIDTH = 2;
+const PROFILE_SPEED_FACTOR = 60;
+
 export const RecordsLayer = memo(function RecordsLayer({
   opacity,
   order,
@@ -105,7 +113,7 @@ export const RecordsLayer = memo(function RecordsLayer({
 
   const center = useMemo(() => {
     if (mapSize) {
-      return map.getCoordinateFromPixel([mapSize[0] * (0.5 + (recordsCenter.x - 0.5) * 200), mapSize[1] * (0.5 + (recordsCenter.y - 0.5) * 200)]);
+      return map.getCoordinateFromPixel([mapSize[0] * (0.5 + (recordsCenter.x - 0.5) * PROFILE_CENTER_SPAN), mapSize[1] * (0.5 + (recordsCenter.y - 0.5) * PROFILE_CENTER_SPAN)]);
     } else {
       return undefined;
     }
@@ -142,18 +150,18 @@ export const RecordsLayer = memo(function RecordsLayer({
     }), [currentRecord]);
 
   const profile = useMemo(() => currentRecord
-    .reduce((result, data) => {
-      const features = (() => {
-        const res = 0.30480 / profileScale;
+    .reduce((profiles, record) => {
+      const profileFeatures = (() => {
+        const res = METERS_PER_FOOT / profileScale;
 
-        const coords = data
+        const coords = record
           .filter((_coord, index) =>
-            (index >= profileRange.min * data.length)
-            && (index < profileRange.max * data.length)
+            (index >= profileRange.min * record.length)
+            && (index < profileRange.max * record.length)
           ).map(elem => [
             ...fromLonLat([elem.lon, elem.lat]),
-            Math.max(0, ((withGround ? elem.altitude : elem.altitude - elem.ground) - profileOffset) * res) / 3.28084,
-            Math.max(0, (elem.ground - profileOffset) * res) / 3.28084,
+            Math.max(0, ((withGround ? elem.altitude : elem.altitude - elem.ground) - profileOffset) * res) / FEET_PER_METER,
+            Math.max(0, (elem.ground - profileOffset) * res) / FEET_PER_METER,
             elem.verticalSpeed,
             elem.windVelocity,
             elem.windDirection,
@@ -162,7 +170,7 @@ export const RecordsLayer = memo(function RecordsLayer({
             elem.groundVelocity ?? -1,
             elem.heading,
           ]);
-        const features: Feature[] = [];
+        const profileFeatures: Feature[] = [];
         const polygonStyle = new Style({
           fill: new Fill({
             color: 'rgba(0, 153, 255, 0.4)',
@@ -172,7 +180,7 @@ export const RecordsLayer = memo(function RecordsLayer({
         });
 
         if (!center || (coords.length === 0)) {
-          return features;
+          return profileFeatures;
         }
 
         const getVec = (coord: Coordinate, height: number) => {
@@ -209,7 +217,7 @@ export const RecordsLayer = memo(function RecordsLayer({
               segment.push(segment[0].toSpliced(2))
               const feature = new Feature(new Polygon([segment]))
               feature.setStyle(polygonStyle);
-              features.push(feature)
+              profileFeatures.push(feature)
 
               segment = [last.toSpliced(2)];
               begIndex = i - 1;
@@ -235,7 +243,7 @@ export const RecordsLayer = memo(function RecordsLayer({
 
             const feature = new Feature(new Polygon([segment]))
             feature.setStyle(polygonStyle);
-            features.push(feature)
+            profileFeatures.push(feature)
           }
 
           // Draw bounds
@@ -254,14 +262,14 @@ export const RecordsLayer = memo(function RecordsLayer({
               width: 1,
             })
           }))
-          features.push(feature)
+          profileFeatures.push(feature)
         }
 
-        const fullDistance = coords.reduce((result, coord, index) =>
-          result + (
+        const fullDistance = coords.reduce((total, pointCoord, index) =>
+          total + (
             index === 0
               ? 0
-              : Math.sqrt(Math.pow(coords[index - 1][0] - coord[0], 2) + Math.pow(coords[index - 1][1] - coord[1], 2))
+              : Math.sqrt(Math.pow(coords[index - 1][0] - pointCoord[0], 2) + Math.pow(coords[index - 1][1] - pointCoord[1], 2))
           ), 0)
 
 
@@ -283,9 +291,9 @@ export const RecordsLayer = memo(function RecordsLayer({
 
             segment.push([coord[0] + vec[0], coord[1] + vec[1]])
 
-            const addPoint = (coord: [number, number]) => {
+            const addPoint = (pointCoord: [number, number]) => {
               const point = new Feature({
-                geometry: new Circle([coord[0], coord[1]], 50)
+                geometry: new Circle([pointCoord[0], pointCoord[1]], PROFILE_LINE_WIDTH)
               });
               point.setStyle(new Style({
                 fill: new Fill({
@@ -295,7 +303,7 @@ export const RecordsLayer = memo(function RecordsLayer({
                   width: 1.5,
                 })
               }))
-              features.push(point)
+              profileFeatures.push(point)
             }
 
             if ((lastDist < 0) && (dist >= 0)) {
@@ -307,8 +315,8 @@ export const RecordsLayer = memo(function RecordsLayer({
                 geometry: new Point([coord[0] + vec2[0], coord[1] + vec2[1]])
               });
 
-              const groundAlt = coord[3] * 3.28084 / res + profileOffset;
-              const alt = coord[2] * 3.28084 / res + profileOffset + (withGround ? 0 : groundAlt);
+              const groundAlt = coord[3] * FEET_PER_METER / res + profileOffset;
+              const alt = coord[2] * FEET_PER_METER / res + profileOffset + (withGround ? 0 : groundAlt);
               textFeature.setStyle(
                 new Style({
                   text: new Text({
@@ -318,16 +326,16 @@ export const RecordsLayer = memo(function RecordsLayer({
                       hdg: coord[10].toFixed(0),
                       wind: coord[5].toFixed(0),
                       windDir: coord[6].toFixed(0),
-                      vspeed: (coord[4] * 60).toFixed(0),
+                      vspeed: (coord[4] * PROFILE_SPEED_FACTOR).toFixed(0),
                     })
                       + (coord[7] !== -1 ? translate('layers.records.profileIas', { ias: coord[7].toFixed(0) }) : '')
                       + (coord[8] !== -1 ? translate('layers.records.profileTas', { tas: coord[8].toFixed(0) }) : '')
                       + (coord[9] !== -1 ? translate('layers.records.profileGs', { gs: coord[9].toFixed(0) }) : ''),
                     font: '16px Calibri,sans-serif',
                     fill: new Fill({ color: '#FFF' }),
-                    padding: [6, 10, 6, 10],
+                    padding: PROFILE_TEXT_PADDING,
                     backgroundFill: new Fill({ color: `rgba(${color}, 0.5)` }),
-                    backgroundStroke: new Stroke({ color: `rgba(${color}, 0.8)`, width: 2 }),
+                    backgroundStroke: new Stroke({ color: `rgba(${color}, 0.8)`, width: PROFILE_STROKE_WIDTH }),
                     textAlign: 'left',
                     textBaseline: 'bottom',
 
@@ -336,7 +344,7 @@ export const RecordsLayer = memo(function RecordsLayer({
                   })
                 })
               );
-              features.push(textFeature);
+              profileFeatures.push(textFeature);
 
             };
 
@@ -350,16 +358,16 @@ export const RecordsLayer = memo(function RecordsLayer({
               width: 2,
             })
           }))
-          features.push(feature)
+          profileFeatures.push(feature)
         }
 
-        drawRule('255, 0, 0', profileSlopeOffset1, profileSlope1, profileRule1 / 3.28084);
-        drawRule('0, 255, 0', profileSlopeOffset2, profileSlope2, profileRule2 / 3.28084);
+        drawRule('255, 0, 0', profileSlopeOffset1, profileSlope1, profileRule1 / FEET_PER_METER);
+        drawRule('0, 255, 0', profileSlopeOffset2, profileSlope2, profileRule2 / FEET_PER_METER);
 
-        return features;
+        return profileFeatures;
       })();
 
-      return [...result, features] as Feature[][];
+      return [...profiles, profileFeatures] as Feature[][];
     }, [] as Feature[][]), [currentRecord, profileScale, center, profileRange.min, profileRange.max, withGround, profileOffset, zoom, profileSlopeOffset1, profileSlope1, profileRule1, profileSlopeOffset2, profileSlope2, profileRule2]);
 
   const projectionSource = useMemo(() => new VectorSource<Feature<Geometry>>({}), []);
@@ -375,8 +383,8 @@ export const RecordsLayer = memo(function RecordsLayer({
     if (size) {
       if (size[0] !== mapSize?.[0] || size[1] !== mapSize?.[1]) {
         setMapSize([size[0], size[1]]);
-        const zoom = getLength(new LineString([map.getCoordinateFromPixel([0, 0]), map.getCoordinateFromPixel([size[0], size[1]])])) * 4;
-        setZoom(zoom);
+        const nextZoom = getLength(new LineString([map.getCoordinateFromPixel([0, 0]), map.getCoordinateFromPixel([size[0], size[1]])])) * 4;
+        setZoom(nextZoom);
       }
     } else {
       setMapSize(undefined);
@@ -407,7 +415,7 @@ export const RecordsLayer = memo(function RecordsLayer({
           ctx.fillStyle = "rgba(0, 153, 255, 0.4)"
           ctx.strokeStyle = "#FFFFFF"
           ctx.lineWidth = 2
-          ctx.arc(x, y, 50, 0, 2 * Math.PI);
+          ctx.arc(x, y, PROFILE_LINE_WIDTH, 0, 2 * Math.PI);
           ctx.fill();
           ctx.stroke();
 

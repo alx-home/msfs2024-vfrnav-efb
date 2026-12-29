@@ -96,7 +96,7 @@ const OverlayItem = ({ menu, setMenu, setOpen, image, alt, currentMenu }: {
   </button>;
 };
 
-const Overlay = memo(function Overlay({ menu, setMenu, setOpen }: {
+const Overlay = memo(function OverlayComponent({ menu, setMenu, setOpen }: {
   menu: Menu,
   setMenu: Dispatch<SetStateAction<Menu>>,
   setOpen: Dispatch<SetStateAction<boolean>>
@@ -123,7 +123,7 @@ const Overlay = memo(function Overlay({ menu, setMenu, setOpen }: {
   </div>;
 });
 
-const SpinAnimation = memo(function SpinAnimation() {
+const SpinAnimation = memo(function SpinAnimationComponent() {
   const { t } = useTranslation();
   const { triggerFlash, flash, flashKey } = useMapSubSettings(settings => ({ triggerFlash: settings.triggerFlash, flash: settings.flash, flashKey: settings.flashKey }));
   const onAnimationEnd = useEvent(() => triggerFlash(false));
@@ -169,10 +169,10 @@ const openFlightMapUrl = (() => {
   return "https://nwy-tiles-api.prod.newaydata.com/tiles/{z}/{x}/{y}.png?path=" + id;
 })()
 
-export const MapPage = memo(function MapPage() {
+export const MapPage = memo(function MapPageComponent() {
   const { t } = useTranslation();
   const map = useMapSettings(settings => settings.map);
-  const settings = useSettings(useShallow((settings): LayerSettings => ({
+  const layerSettings = useSettings(useShallow((settings): LayerSettings => ({
     plane: settings.plane,
     airports: settings.airports,
     azba: settings.azba,
@@ -310,8 +310,8 @@ export const MapPage = memo(function MapPage() {
   const [suggestIndex, setSuggestIndex] = useState(0);
 
   const onLayerChange = useEvent<OnLayerChange>(values =>
-    setLayers(layers => {
-      const newLayers = [...layers];
+    setLayers(currentLayers => {
+      const newLayers = [...currentLayers];
 
       for (const elem of values) {
         if (elem.order !== undefined) {
@@ -324,22 +324,22 @@ export const MapPage = memo(function MapPage() {
 
   const olLayers = useMemo(() =>
     layers.map(layer => {
-      const layerSettings = layer.getSettings(settings);
-      return { ...layer.olLayer, props: { ...layer.olLayer.props, order: layers.length - 1 - layer.order, active: layerSettings.active, enabled: layerSettings.enabled, minZoom: layerSettings.minZoom, maxZoom: layerSettings.maxZoom } }
+      const currentSettings = layer.getSettings(layerSettings);
+      return { ...layer.olLayer, props: { ...layer.olLayer.props, order: layers.length - 1 - layer.order, active: currentSettings.active, enabled: currentSettings.enabled, minZoom: currentSettings.minZoom, maxZoom: currentSettings.maxZoom } }
     }),
-    [layers, settings]);
+    [layers, layerSettings]);
 
   const [icao, setIcao] = useState("");
-  const updateIcao = useEvent((icao?: string) => {
-    if (icao) {
-      setIcao(icao);
+  const updateIcao = useEvent((nextIcao?: string) => {
+    if (nextIcao) {
+      setIcao(nextIcao);
       setSuggestIndex(0);
     }
   })
-  const searchIcao = useEvent((icao: string) => {
-    updateIcao(icao);
+  const searchIcao = useEvent((search: string) => {
+    updateIcao(search);
 
-    window.getIcaos(icao.toUpperCase()).then(result => {
+    window.getIcaos(search.toUpperCase()).then(result => {
       setIcaos(result.map(value => value.toUpperCase()));
     }).catch(() => { });
   });
@@ -420,8 +420,8 @@ export const MapPage = memo(function MapPage() {
                   }>
                     <div className="transition-all suggests flex absolute flex-col left-0 right-0 max-h-0 overflow-hidden hocus-within:overflow-visible opacity-0">
                       <div className="transition-all flex flex-col bg-gray-700 hocus:bg-gray-800 p-2 rounded-sm border-x-2 border-b-2 border-msfs ">
-                        {filteredIcaos.map((icao, index) =>
-                          <button key={icao} className={
+                        {filteredIcaos.map((suggestion, index) =>
+                          <button key={suggestion} className={
                             "flex flex-row border-2 border-transparent hover:border-msfs p-2 cursor-pointer h-max"
                             + (suggestIndex === index ? ' border-msfs' : '')
                           }
@@ -429,7 +429,7 @@ export const MapPage = memo(function MapPage() {
                             // eslint-disable-next-line jsx-a11y/mouse-events-have-key-events
                             onMouseOver={onSuggestHover}
                             onClick={setSuggestIcao}
-                          >{icao}</button>)}
+                          >{suggestion}</button>)}
                       </div>
                     </div>
                   </div>

@@ -151,8 +151,8 @@ export const getDatasets = ({ fuelCurve, oat }: {
    fuelCurve: [number, FuelPoint[]][]
    oat: Temp
 }) => {
-   return fuelCurve.map(elem => {
-      const [, curve] = elem;
+   return fuelCurve.map(curveEntry => {
+      const [, curve] = curveEntry;
 
       return curve.map((points): [Alt, Fuel, boolean] => {
          const [alt, point] = points;
