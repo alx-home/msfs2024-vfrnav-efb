@@ -74,7 +74,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   const ok = useMemo((): boolean =>
     (!exportDev || devValid)
     && (!exportFuel || fuelValid)
-    && (exportDev || exportFuel || (exportNav.find(elem => elem) !== undefined))
+    && (exportDev || exportFuel || (exportNav.some(elem => elem) !== undefined))
     , [devValid, exportDev, exportFuel, exportNav, fuelValid])
 
   // Stable validators for the two name fields: they only report validity.
@@ -271,7 +271,7 @@ export const NavLogPage = memo(function NavLogPage() {
     input.multiple = false
     input.type = 'file';
 
-    input.onchange = (e) => {
+    input.onchange = e => {
       document.body.removeChild(input);
 
       const target = e.target as HTMLInputElement | null
@@ -466,8 +466,8 @@ export const NavLogPage = memo(function NavLogPage() {
         link: data.link
       })),
       deviationCurve: deviationPreset === 'custom' ? deviationCurve : [],
-      deviationPreset: deviationPreset,
-      fuelUnit: fuelUnit,
+      deviationPreset,
+      fuelUnit,
       fuelCurve: fuelPreset === 'custom' ? fuelCurve.map(elem => ({
         thrust: elem[0],
         curves: elem[1].map(curve => ({
@@ -475,7 +475,7 @@ export const NavLogPage = memo(function NavLogPage() {
           values: curve[1]
         }))
       })) : [],
-      fuelPreset: fuelPreset
+      fuelPreset
     })
 
     setTimeout(() => setUploading(false), 1000);

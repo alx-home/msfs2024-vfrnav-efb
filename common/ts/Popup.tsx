@@ -23,7 +23,7 @@ export type State = {
 export const PopupContext = createContext<State | undefined>(undefined);
 
 
-let popupRef: Dispatch<SetStateAction<ReactElement | undefined>> | undefined = undefined;
+let popupRef: Dispatch<SetStateAction<ReactElement | undefined>> | undefined = null;
 
 
 const currentPopup: {
@@ -55,7 +55,7 @@ export const addPopup = (elem_: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
 
    ++proms.queue_size
    proms.ref = proms.ref.then(() =>
-      new Promise<void>((resolve) => {
+      new Promise<void>(resolve => {
          const popup = <elem_.type {...elem_.props} close={elem_.props.close ? (
             elem_.props.close !== 'steady'
                ? () => {
@@ -91,7 +91,7 @@ export const addPopup = (elem_: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
       let level = currentPopup.level!;
       const proms = popupProms[level];
 
-      if (--proms.queue_size || level == 0) {
+      if (--proms.queue_size || level === 0) {
          // Nothing to do there is other promise with equal priority as ours queued
       } else {
          // Check if a lower priority popup has been stacked
@@ -206,7 +206,7 @@ export const Popup = () => {
 
    useEffect(() => {
       popupRef = setPopup;
-      return () => popupRef = undefined
+      return () => popupRef = null
    }, []);
 
    return <div className={'absolute flex flex-col w-full h-full bg-opacity-80 bg-slate-600 z-50 justify-center'
@@ -226,8 +226,8 @@ export const PopupContextProvider = ({ children }: PropsWithChildren) => {
    const [installing, setInstalling] = useState(false);
 
    const PopupState = useMemo(() => ({
-      installing: installing,
-      setInstalling: setInstalling
+      installing,
+      setInstalling
    }), [installing]);
 
    return <PopupContext.Provider

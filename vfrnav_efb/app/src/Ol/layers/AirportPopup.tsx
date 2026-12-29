@@ -75,7 +75,7 @@ const FrequencyType = ({ type, groups }: {
 const Frequencies = ({ data }: {
    data: AirportFacility
 }) => {
-   const frequencies = useMemo(() => FrequencyTypeStr.filter((elem) => elem !== "Other").concat(...["Other"]).map(type => {
+   const frequencies = useMemo(() => FrequencyTypeStr.filter(elem => elem !== "Other").concat(...["Other"]).map(type => {
       const frequencies = data.frequencies.filter(frequency => FrequencyTypeStr[frequency.type] === type);
       const groups = new Map<string, Frequency[]>;
 
@@ -89,7 +89,7 @@ const Frequencies = ({ data }: {
          }
       })
 
-      return { type: type, groups: groups };
+      return { type, groups };
    }).filter(value => value !== undefined), [data.frequencies])
 
    const child = useMemo(() => frequencies.map(({ type, groups }) => {
@@ -204,10 +204,10 @@ const Charts = ({ data }: {
       setLoading(true);
 
       getSIAPDF(data.icao).then(src => {
-         addPdfRef.current?.(data.icao.toUpperCase(), { src: src, name: data.icao.toUpperCase(), id: sha256(src) });
+         addPdfRef.current?.(data.icao.toUpperCase(), { src, name: data.icao.toUpperCase(), id: sha256(src) });
          setPopup(emptyPopup);
          setPage('charts')
-      }).catch((e) => {
+      }).catch(e => {
          setError(true)
          setErrorMsg(e.message);
       });
@@ -371,7 +371,7 @@ export const AirportPopup = ({ data }: {
    const airportClass = useMemo(() => data.airspaceType === 0 ? '' : ` (${String.fromCharCode('A'.charCodeAt(0) + (data.airspaceType - 2))})`, [data]);
 
    useEffect(() => {
-      if (key == 'Escape') {
+      if (key === 'Escape') {
          setPopup(emptyPopup);
       }
    }, [emptyPopup, key, setPopup])

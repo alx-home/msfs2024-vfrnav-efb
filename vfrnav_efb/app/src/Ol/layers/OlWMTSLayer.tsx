@@ -55,12 +55,12 @@ export const OlWMTSLayer = memo(function OlWMTSLayer({
   wrapX?: boolean,
 } & OlLayerProp) {
   const source = useMemo<TileImage>(() => new WMTS({
-    url: url,
-    layer: layer,
+    url,
+    layer,
     matrixSet: matrixSet ?? 'PM',
-    version: version,
+    version,
     format: format ?? 'image/jpeg',
-    projection: projection,
+    projection,
     tileGrid: new WMTSTileGrid(tileGrid),
     style: style ?? 'normal',
     wrapX: wrapX ?? true,

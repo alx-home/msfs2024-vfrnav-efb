@@ -61,7 +61,7 @@ function isDOMElement(object) {
 }
 function addDocumentListener(ev, handler, passive) {
     if (passive === void 0) { passive = true; }
-    document.addEventListener(ev, handler, supportsPassive ? { passive: passive } : false);
+    document.addEventListener(ev, handler, supportsPassive ? { passive } : false);
 }
 function removeDocumentListener(ev, handler) {
     document.removeEventListener(ev, handler);
@@ -133,8 +133,8 @@ function translateElementToPoint(element, pnt, originalTransforms, offset, cente
         y += offset.y;
     }
     if (centerOnCoordinates) {
-        x -= (parseInt(element.offsetWidth, 10) / 2);
-        y -= (parseInt(element.offsetHeight, 10) / 2);
+        x -= (Number.parseInt(element.offsetWidth, 10) / 2);
+        y -= (Number.parseInt(element.offsetHeight, 10) / 2);
     }
     var translate = "translate3d(" + x + "px," + y + "px, 0)";
     for (var i = 0; i < TRANSFORM_CSS_VENDOR_PREFIXES.length; i++) {
@@ -150,7 +150,7 @@ function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transi
     }
     dragImage.classList.add(CLASS_DRAG_IMAGE_SNAPBACK);
     var csDragImage = getComputedStyle(dragImage);
-    var durationInS = parseFloat(csDragImage.transitionDuration);
+    var durationInS = Number.parseFloat(csDragImage.transitionDuration);
     if (isNaN(durationInS) || durationInS === 0) {
         transitionEndCb();
         return;
@@ -162,9 +162,9 @@ function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transi
     };
     pnt.x += (document.body.scrollLeft || document.documentElement.scrollLeft);
     pnt.y += (document.body.scrollTop || document.documentElement.scrollTop);
-    pnt.x -= parseInt(cs.marginLeft, 10);
-    pnt.y -= parseInt(cs.marginTop, 10);
-    var delayInS = parseFloat(csDragImage.transitionDelay);
+    pnt.x -= Number.parseInt(cs.marginLeft, 10);
+    pnt.y -= Number.parseInt(cs.marginTop, 10);
+    var delayInS = Number.parseFloat(csDragImage.transitionDelay);
     var durationInMs = Math.round((durationInS + delayInS) * 1000);
     translateElementToPoint(dragImage, pnt, dragImageTransforms, undefined, false);
     setTimeout(transitionEndCb, durationInMs);
@@ -294,7 +294,7 @@ function createDragEventFromTouch(targetElement, e, type, cancelable, window, da
     if (relatedTarget === void 0) { relatedTarget = null; }
     var dndEvent = new Event(type, {
         bubbles: true,
-        cancelable: cancelable
+        cancelable
     });
     dndEvent.dataTransfer = dataTransfer;
     dndEvent.relatedTarget = relatedTarget;
@@ -374,7 +374,7 @@ var DragOperationController = (function () {
         this._currentDragOperation = DROP_EFFECTS[0];
         this._dragDataStore = {
             data: {},
-            effectAllowed: undefined,
+            effectAllowed: null,
             mode: 3,
             types: [],
         };
@@ -423,16 +423,16 @@ var DragOperationController = (function () {
             else if (this._config.dragImageCenterOnTouch) {
                 var cs = getComputedStyle(dragImageSrc);
                 this._dragImageOffset = {
-                    x: 0 - parseInt(cs.marginLeft, 10),
-                    y: 0 - parseInt(cs.marginTop, 10)
+                    x: 0 - Number.parseInt(cs.marginLeft, 10),
+                    y: 0 - Number.parseInt(cs.marginTop, 10)
                 };
             }
             else {
                 var targetRect = dragImageSrc.getBoundingClientRect();
                 var cs = getComputedStyle(dragImageSrc);
                 this._dragImageOffset = {
-                    x: targetRect.left - this._initialEvent.clientX - parseInt(cs.marginLeft, 10) + targetRect.width / 2,
-                    y: targetRect.top - this._initialEvent.clientY - parseInt(cs.marginTop, 10) + targetRect.height / 2
+                    x: targetRect.left - this._initialEvent.clientX - Number.parseInt(cs.marginLeft, 10) + targetRect.width / 2,
+                    y: targetRect.top - this._initialEvent.clientY - Number.parseInt(cs.marginTop, 10) + targetRect.height / 2
                 };
             }
         }
@@ -643,9 +643,9 @@ var DragOperationController = (function () {
 
 var config = {
     iterationInterval: 150,
-    tryFindDraggableTarget: tryFindDraggableTarget,
+    tryFindDraggableTarget,
     dragImageSetup: createDragImage,
-    elementFromPoint: elementFromPoint
+    elementFromPoint
 };
 var activeDragOperation;
 function onTouchstart(e) {
@@ -671,7 +671,7 @@ function createEvent(type, originalEvent, params, bubbles) {
     const pointerEventProperties = 'screenX screenY clientX clientY pageX pageY ctrlKey shiftKey altKey metaKey relatedTarget detail button buttons pointerId pointerType width height pressure tiltX tiltY isPrimary'.split(' ');
     var pointerEvent, i;
 
-    pointerEvent = new UIEvent(type, { view: window, bubbles: bubbles });
+    pointerEvent = new UIEvent(type, { view: window, bubbles });
 
     i = pointerEventProperties.length;
     while (i--) {

@@ -58,7 +58,7 @@ export function createSearchDocuments(language: Language): SearchDocument[] {
     ...text.notes[2].map(([title, body]) => ({ id: "notes", title, body, section: labels.notes })),
     ...getReleaseNotes(language).map((release, index) => ({
       id: releaseTopics[index].id, title: release.version, section: labels.releases,
-      body: [release.date, ...release.groups.flatMap((group) => group.categories.flatMap((category) => category.items))].join(" ")
+      body: [release.date, ...release.groups.flatMap(group => group.categories.flatMap(category => category.items))].join(" ")
     })),
     { id: "antivirus", title: antivirusText[language].title, section: labels.antivirus,
       body: [antivirusText[language].subtitle, antivirusText[language].packing, antivirusText[language].installed, antivirusText[language].hash].join(" ") },
@@ -74,18 +74,18 @@ function normalize(value: string) {
 
 export function searchHelp(documents: readonly SearchDocument[], query: string) {
   const normalizedQuery = normalize(query.trim());
-  if (!normalizedQuery) return [];
+  if (!normalizedQuery) { return []; }
   const terms = normalizedQuery.split(/\s+/);
 
-  return documents.flatMap((document) => {
+  return documents.flatMap(document => {
     const title = normalize(document.title);
     const body = normalize(document.body);
     const searchable = `${title} ${normalize(document.section)} ${body}`;
-    if (!terms.every((term) => searchable.includes(term))) return [];
+    if (!terms.every(term => searchable.includes(term))) { return []; }
 
-    const score = terms.filter((term) => title.includes(term)).length * 5
+    const score = terms.filter(term => title.includes(term)).length * 5
       + (title.includes(normalizedQuery) ? 10 : 0);
-    const match = terms.map((term) => body.indexOf(term)).find((index) => index >= 0) ?? 0;
+    const match = terms.map(term => body.indexOf(term)).find(index => index >= 0) ?? 0;
     const start = Math.max(0, match - 60);
     const end = Math.min(document.body.length, start + 180);
     const snippet = `${start ? "..." : ""}${document.body.slice(start, end).trim()}${end < document.body.length ? "..." : ""}`;

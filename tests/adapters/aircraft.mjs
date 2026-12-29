@@ -20,7 +20,7 @@ const { blocksCareerMode, matchesAircraft, pendingAircraftChanges, selectedCaree
   await tsImport(pathToFileURL(process.argv[3]).href, import.meta.url);
 
 const observations = [];
-const observe = (value) => observations.push(JSON.stringify(value));
+const observe = value => observations.push(JSON.stringify(value));
 const aircraft = {
   id: "test", name: "", container: "", presetCount: 1, presetNames: [],
   status: "available", efb: "none", reason: "", warnings: []

@@ -50,7 +50,7 @@ const canvasPolyfill = () => {
     CanvasRenderingContext2D.prototype.getTransform = function (): DOMMatrix {
       console.assert(this._t2stack !== undefined, "getTransform: _t2stack not initialized, context created before canvasPolyfill()");
       const m = new DOMMatrix();
-      const t = this._t2stack[this._t2stack.length - 1];
+      const t = this._t2stack.at(-1)!;
       m.a = t.a;
       m.b = t.b;
       m.c = t.c;
@@ -79,7 +79,7 @@ const canvasPolyfill = () => {
         this._t2stack.push({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
       }
 
-      const t = this._t2stack[this._t2stack.length - 1];
+      const t = this._t2stack.at(-1)!;
       restore.call(this);
       setTransform.call(this, t.a, t.b, t.c, t.d, t.e, t.f);
     };
@@ -104,7 +104,7 @@ const canvasPolyfill = () => {
         return CanvasRenderingContext2D.prototype.setTransform.call(this, aa, b, c, d, e, f);
       }
 
-      this._t2stack[this._t2stack.length - 1] = { a: a, b: b, c: c, d: d, e: e, f: f };
+      this._t2stack[this._t2stack.length - 1] = { a, b, c, d, e, f };
       setTransform.call(this, a, b, c, d, e, f);
     };
 

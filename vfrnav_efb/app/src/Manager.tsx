@@ -112,7 +112,7 @@ export class Manager {
       const state = {
          done: false
       };
-      this.socket.onmessage = (event) => {
+      this.socket.onmessage = event => {
          const data = (JSON.parse(event.data) as {
             id: number,
             content: MessageType

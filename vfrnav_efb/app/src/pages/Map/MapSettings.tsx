@@ -341,13 +341,13 @@ const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoor
   const seconds = Math.floor(fseconds);
 
   const result = {
-    ...props, TC: TC, CH: CH, dev: dev, MH: MH, dur: {
-      days: days,
-      hours: hours,
-      minutes: minutes,
-      seconds: seconds,
+    ...props, TC, CH, dev, MH, dur: {
+      days,
+      hours,
+      minutes,
+      seconds,
       full: dur
-    }, tas: tas, GS: GS, dist: dist
+    }, tas, GS, dist
   };
   return fuelCurve ? updateFuel(fuelCurve, result) : result
 }
@@ -376,12 +376,12 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     };
 
     const map = new olMap({
-      layers: layers,
+      layers,
       interactions: defaults({ doubleClickZoom: false })
     });
 
     const handleDrag = (event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent> | MapEvent) => {
-      map.getAllLayers().forEach(async (layer) => {
+      map.getAllLayers().forEach(async layer => {
         if (!layer.isVisible?.()) {
           return false;
         }
@@ -413,7 +413,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       dragging.current = true;
     })
 
-    map.on('moveend', (event) => {
+    map.on('moveend', event => {
       dragging.current = true;
 
       handleDrag(event)
@@ -423,7 +423,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       mouseEndCallbacks.current.forEach(callback => callback(coord));
     });
 
-    map.on('pointermove', (event) => {
+    map.on('pointermove', event => {
       const coords = event.coordinate;
 
       map.getTargetElement().style.cursor = '';
@@ -451,7 +451,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
       if (!map.getAllLayers()
         .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
-        .find(layer => {
+        .some(layer => {
           const iLayer = (layer as unknown as Interactive);
 
           const features = getFeaturesAtPixel(map, layer, coords, event);
@@ -474,7 +474,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       }
     })
 
-    map.on('click', (event) => {
+    map.on('click', event => {
       const coords = event.coordinate;
       map.getAllLayers()
         .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
@@ -774,7 +774,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         const active = activeRecords.get(value.id) ?? false;
 
         newActiveRecords.set(value.id, active);
-        return { ...value, active: active };
+        return { ...value, active };
       });
       setActiveRecords(newActiveRecords);
       setRecords(newRecords);
@@ -798,7 +798,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
           return elem;
         }
 
-        if (oldNavData.find(elem1 => elem1.id === +elem.link)) {
+        if (oldNavData.some(elem1 => elem1.id === +elem.link)) {
           return elem;
         }
 
@@ -843,7 +843,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         return elem;
       })
 
-      if (change || newNavData.find((elem, index) => (elem.departureTime !== navData[index].departureTime) || (elem.loadedFuel !== navData[index].loadedFuel))) {
+      if (change || newNavData.some((elem, index) => (elem.departureTime !== navData[index].departureTime) || (elem.loadedFuel !== navData[index].loadedFuel))) {
         return newNavData;
       } else {
         return oldNavData;
@@ -865,7 +865,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const removeNav = useEvent((id: number) => {
     setNavData(items => {
       const newItems = [...items];
-      const deleteIndex = newItems.findIndex((item) => item.id === id);
+      const deleteIndex = newItems.findIndex(item => item.id === id);
       const deleteOrder = newItems[deleteIndex].order;
       newItems.splice(deleteIndex, 1);
       return newItems.map(elem => {
@@ -879,18 +879,18 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const activeNav = useEvent((id: number, active: boolean) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
 
-      return items.toSpliced(index, 1, { ...items[index], active: active })
+      return items.toSpliced(index, 1, { ...items[index], active })
     });
   });
 
   const editNav = useEvent((id: number, newName: string) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -901,7 +901,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const setLoadedFuel = useEvent((id: number, value: number) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -912,7 +912,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const setDepartureTime = useEvent((id: number, value: number) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -925,7 +925,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const setTaxiTime = useEvent((id: number, value: number) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -936,7 +936,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const setTaxiConso = useEvent((id: number, value: number) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -947,7 +947,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const setLink = useEvent((id: number, value: string) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -959,7 +959,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const editNavProperties = useEvent((id: number, properties: ((Properties[]) | ((_props: Properties[]) => (Properties[])))) => {
     setNavData(items => {
       const newItems = items.map(item => ({ ...item }));
-      const item = newItems.find((item) => item.id === id);
+      const item = newItems.find(item => item.id === id);
       if (item) {
         const { coords } = item;
         if (typeof properties === 'function') {
@@ -975,7 +975,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const updateWaypoints = useEvent((id: number, names: string[]) => {
     setNavData(items => {
-      const index = items.findIndex((item) => item.id === id);
+      const index = items.findIndex(item => item.id === id);
       if (index === -1) {
         return items;
       }
@@ -986,7 +986,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const reorderNav = useEvent((orders: number[]) => {
     setNavData(data => {
-      return orders.map((order, index) => ({ ...data[index], order: order }))
+      return orders.map((order, index) => ({ ...data[index], order }))
     });
   });
 

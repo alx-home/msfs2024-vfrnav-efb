@@ -60,7 +60,7 @@ export const Graph = ({ datasets: baseDatasets, datasetLegend, xUnit, yUnit, xMa
       for (let i = 2; (drawWidth / divs[0] < 40) && (divs[0] > 1); ++i) {
          const div = Math.ceil(base[0] / i);
 
-         if (div != divs[0]) {
+         if (div !== divs[0]) {
             divs[0] = div
             step[0] = baseStep[0] * i;
          }
@@ -69,7 +69,7 @@ export const Graph = ({ datasets: baseDatasets, datasetLegend, xUnit, yUnit, xMa
       for (let i = 1; (drawHeight / divs[1] < 40) && (divs[1] > 1); ++i) {
          const div = Math.ceil(base[1] / i);
 
-         if (div != divs[1]) {
+         if (div !== divs[1]) {
             divs[1] = div
             step[1] = baseStep[1] * i;
          }

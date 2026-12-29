@@ -26,14 +26,14 @@ const callbacks = new Map();
 function visit(node) {
   if (ts.isVariableDeclaration(node) && node.initializer) {
     const callback = ts.isCallExpression(node.initializer) ? node.initializer.arguments[0] : node.initializer;
-    if (callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) callbacks.set(node.name.getText(ast), callback);
+    if (callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) { callbacks.set(node.name.getText(ast), callback); }
   }
   ts.forEachChild(node, visit);
 }
 visit(ast);
 function loadCallback(name, globals) {
   const callback = callbacks.get(name);
-  if (!callback) throw new Error(`Production callback not found: ${name}`);
+  if (!callback) { throw new Error(`Production callback not found: ${name}`); }
   const compiled = ts.transpileModule(`(${callback.getText(ast)});`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React }
   }).outputText;
@@ -62,7 +62,7 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
   const context = {
     save() { saved.push([...matrix]); },
     restore() {
-      if (!saved.length) throw new Error("Unbalanced navigation canvas state");
+      if (!saved.length) { throw new Error("Unbalanced navigation canvas state"); }
       matrix = saved.pop();
     },
     scale(x, y) { multiply(matrix, [x, 0, 0, y, 0, 0]); },
@@ -124,14 +124,14 @@ switch (process.argv[2]) {
       useTranslation: () => ({ t: key => key }),
       donationImg: "", paypalImg: "", buymeaCoffeeImg: "", liberpayImg: "",
       window: { openDonationLink: async url => {
-        if (!allowed.has(url)) throw new Error("Invalid donation link.");
-        if (fail) throw new Error("Browser unavailable");
+        if (!allowed.has(url)) { throw new Error("Invalid donation link."); }
+        if (fail) { throw new Error("Browser unavailable"); }
         opened = url;
       } }
     };
     const Donation = loadCallback("Donation", globals);
     const elements = (node, type) => {
-      if (!node || typeof node !== "object") return [];
+      if (!node || typeof node !== "object") { return []; }
       return [...(node.type === type ? [node] : []), ...node.children.flatMap(child => elements(child, type))];
     };
     const anchors = elements(Donation(), "a");
@@ -162,7 +162,7 @@ switch (process.argv[2]) {
   case "button-focus":
   case "shared-button-focus": {
     let focused, clicks = 0;
-    const button = { blur() { focused = undefined; } };
+    const button = { blur() { focused = null; } };
     class Element {
       constructor(button) { this.button = button; }
       closest() { return this.button; }
@@ -228,7 +228,7 @@ switch (process.argv[2]) {
       let userWidth = 35, defaultWidth = 35, open = true, active = 0, cursor = "";
       const globals = {
         closeWidth: 10, reduceWidth: 35, minWidth: 120, maxWidth: 250,
-        widthRef: { current: userWidth }, resize: { current: undefined }, unsubscribe: { current: undefined },
+        widthRef: { current: userWidth }, resize: { current: null }, unsubscribe: { current: null },
         handleRef: { current: { blur() {} } },
         setUserWidth: value => userWidth = value, setDefaultWidth: value => defaultWidth = value,
         setOpen: value => open = value, cursorChangeHandler: value => cursor = value,
@@ -293,8 +293,8 @@ switch (process.argv[2]) {
       let time = 1000, active = 0;
       const calls = [];
       const globals = {
-        lastTap: { current: undefined }, press: { current: undefined },
-        unsubscribe: { current: undefined }, dataset_index: 0, index: 1,
+        lastTap: { current: null }, press: { current: undefined },
+        unsubscribe: { current: null }, dataset_index: 0, index: 1,
         Date: { now: () => time }, setPointCount() {},
         editPoint: () => calls.push("edit"), removePoint: () => calls.push("remove"),
         listenPointerGesture: () => { ++active; return () => --active; }

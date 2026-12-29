@@ -40,8 +40,8 @@ function UsagePage({ language, locationHash, onSelectTopic }: {
     { id: "efb-modes", label: efbModes[language].title },
     { id: "controls", label: text.controls[0] }
   ];
-  const selectedId = topics.find((topic) => `#${topic.id}` === locationHash)?.id ?? usageTopicIds[0];
-  const groupIndex = usageTopicIds.findIndex((id) => id === selectedId);
+  const selectedId = topics.find(topic => `#${topic.id}` === locationHash)?.id ?? usageTopicIds[0];
+  const groupIndex = usageTopicIds.findIndex(id => id === selectedId);
   const group = screenshotGroups[groupIndex];
 
   return (

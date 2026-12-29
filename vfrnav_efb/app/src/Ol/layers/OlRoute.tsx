@@ -220,7 +220,7 @@ const useMap = () => {
 
    useEffect(() => {
       const layer = new VectorLayer({
-         source: source
+         source
       });
 
       layer.setRenderOrder((a, b) => {
@@ -233,11 +233,11 @@ const useMap = () => {
       setLayer(layer);
 
       const modify = new Modify({
-         source: source,
+         source,
          deleteCondition: doubleClick,
       });
 
-      modify.on('modifystart', (e) => {
+      modify.on('modifystart', e => {
          const draggedFeatures = e.features.getArray() as Feature<MultiLineString>[];
          for (const feature of draggedFeatures) {
             const listener = () => {
@@ -249,14 +249,14 @@ const useMap = () => {
          }
       })
 
-      modify.on('modifyend', (e) => {
+      modify.on('modifyend', e => {
          modifyFeatures(e.features.getArray() as Feature<MultiLineString>[]);
       })
 
       map.addInteraction(modify);
       setModify(modify);
 
-      const snap = new Snap({ source: source });
+      const snap = new Snap({ source });
       map.addInteraction(snap);
       setSnap(snap);
 

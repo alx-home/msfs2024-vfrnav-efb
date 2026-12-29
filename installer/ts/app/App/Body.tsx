@@ -41,7 +41,7 @@ const Path = ({ onClick, path, defaultValue, placeholder, onChange, validate: _v
       checkParent ?
          window.parentExists(path) :
          window.exists(path))
-      .then((value) => value ? (_validate?.(path) ?? true) : false
+      .then(value => value ? (_validate?.(path) ?? true) : false
       ), [_validate, checkParent]);
 
    return <div className='flex flex-col grow justify-center'>
@@ -95,7 +95,7 @@ const useFolder = ({ placeholder, initPath, autoSub }: {
 
 
    return {
-      path: path, valid: pathValid, setValid: setPathValid, ask: askPath, set: forcePath, elem:
+      path, valid: pathValid, setValid: setPathValid, ask: askPath, set: forcePath, elem:
          <Path onClick={askPath} onChange={setPath} path={path} defaultValue=''
             placeholder={placeholder} setIsValid={setPathValid} checkParent={!!autoSub} />
    };
@@ -261,7 +261,7 @@ const RunCleanPathPopup = ({ resolve, path, close }: {
 
 window.start_program = async (): Promise<boolean> => {
    let resolve: ((_: boolean | PromiseLike<boolean>) => void) | null = null;
-   const promise = new Promise<boolean>((resolve_) => {
+   const promise = new Promise<boolean>(resolve_ => {
       resolve = resolve_;
    });
 
@@ -272,7 +272,7 @@ window.start_program = async (): Promise<boolean> => {
 
 window.clean_path = async (path: string): Promise<boolean> => {
    let resolve: ((_: boolean | PromiseLike<boolean>) => void) | null = null;
-   const promise = new Promise<boolean>((resolve_) => {
+   const promise = new Promise<boolean>(resolve_ => {
       resolve = resolve_;
    });
 

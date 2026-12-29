@@ -34,17 +34,17 @@ export const publishedReleases = releaseManifest.filter(release => !release.draf
 
 export function getReleaseNotes(language: Language): ReleaseNote[] {
   const changes = releaseChanges[language];
-  return publishedReleases.map((release) => ({
+  return publishedReleases.map(release => ({
     version: release.version,
     date: release.date,
-    groups: release.groups.map((group) => ({
+    groups: release.groups.map(group => ({
       component: group.component,
-      categories: (["improvements", "fixes"] as const).flatMap((kind) => {
+      categories: (["improvements", "fixes"] as const).flatMap(kind => {
         const ids = group[kind];
-        return ids?.length ? [{ kind, items: ids.map((id) => changes[id]) }] : [];
+        return ids?.length ? [{ kind, items: ids.map(id => changes[id]) }] : [];
       })
     }))
   }));
 }
 
-export const releaseTopics = publishedReleases.map((release) => ({ id: `release-${release.version}`, label: release.version }));
+export const releaseTopics = publishedReleases.map(release => ({ id: `release-${release.version}`, label: release.version }));

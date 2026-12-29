@@ -21,15 +21,15 @@ const otherHash = "b".repeat(64);
 const categories = ["malicious", "suspicious", "harmless", "undetected", "timeout", "confirmed-timeout", "failure", "type-unsupported"];
 const report = (id = hash) => ({ data: { id, attributes: {
   last_analysis_date: 1_794_610_000,
-  last_analysis_stats: Object.fromEntries(categories.map((category) => [category, 1])),
+  last_analysis_stats: Object.fromEntries(categories.map(category => [category, 1])),
   last_analysis_results: Object.fromEntries(categories.map((category, index) => [`engine-${index}`, {
     category, engine_name: `Vendor ${index}`, result: category === "malicious" ? "Trojan.Test" : null
   }]))
 } } });
 const manifest = [{ scans: [{ sha256: hash }, { sha256: otherHash }, { sha256: hash }] }];
 const observations = [];
-const observe = (value) => observations.push(JSON.stringify(value));
-const failure = async (action) => {
+const observe = value => observations.push(JSON.stringify(value));
+const failure = async action => {
   try {
     await action();
     return { name: "", message: "", syntaxError: false };
@@ -64,7 +64,7 @@ switch (process.argv[2]) {
         calls.push({ url, options });
         return Response.json(report(url.split("/").at(-1)));
       },
-      pause: async (milliseconds) => pauses.push(milliseconds),
+      pause: async milliseconds => pauses.push(milliseconds),
       now: () => new Date("2026-11-13T23:00:00.000Z")
     });
     observe(calls.length);

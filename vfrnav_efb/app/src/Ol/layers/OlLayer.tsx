@@ -42,7 +42,7 @@ const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
   const id = useId();
   const layer = useMemo<Source>(() => source instanceof TileImage ? new TileLayer({
     className: id,
-    source: source,
+    source,
     visible: false,
   }) : source, [id, source]);
 
@@ -67,7 +67,7 @@ const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
     });
 
 
-    layer.on('prerender', (event) => {
+    layer.on('prerender', event => {
       const vectorContext = getVectorContext(event);
       const ctx = (event.context as CanvasRenderingContext2D);
 
@@ -79,7 +79,7 @@ const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
       ctx.clip();
     });
 
-    layer.on('postrender', (event) => {
+    layer.on('postrender', event => {
       const ctx = (event.context as CanvasRenderingContext2D);
       ctx.restore();
     });

@@ -45,7 +45,7 @@ const useFileDialog = () => {
       input.multiple = false
       input.type = 'file';
 
-      input.onchange = (e) => {
+      input.onchange = e => {
         // @todo fix this issue
         // eslint-disable-next-line react-hooks/globals 
         file = undefined;
@@ -72,8 +72,8 @@ const useFileDialog = () => {
     file = undefined;
     const promise = new Promise<string>((resolve, reject) => {
       resolver.current = {
-        resolve: resolve,
-        reject: reject
+        resolve,
+        reject
       };
     })
     input!.click();
@@ -220,7 +220,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   }, [enable, globalRef, path, setResult, validator])
 
   const fileBrowser = useMemo(() => {
-    return sourceType == "Local" ? <EndSlot>
+    return sourceType === "Local" ? <EndSlot>
       <div className='[&>*]:border-0 [&>*]:hover:border-l-2 [&>*]:bg-slate-600 [&>*]:hover:bg-slate-700 [&>*]:h-full'>
         <Button active={true} className='px-4'
           onClick={openFile}>...</Button>
@@ -366,7 +366,7 @@ export const ChartsPopup = ({ setSrcs }: {
     , [disabled, download, loading, sourceType]);
 
   useEffect(() => {
-    if (key == 'Escape') {
+    if (key === 'Escape') {
       if (!loading) {
         setPopup(emptyPopup);
       }
@@ -378,7 +378,7 @@ export const ChartsPopup = ({ setSrcs }: {
       let file_name = result.substring(result.lastIndexOf('\\') + 1);
       file_name = file_name.substring(0, file_name.lastIndexOf("."));
 
-      const icao_or_name = sourceType == "Local" ? file_name : result.toUpperCase();
+      const icao_or_name = sourceType === "Local" ? file_name : result.toUpperCase();
 
       setPopup(emptyPopup);
       setSrcs(srcs => {
@@ -433,7 +433,7 @@ export const ChartsPopup = ({ setSrcs }: {
       <Button active={ready} disabled={!ready} className='px-2'
         onClick={download}>{t('charts.popup.download')}</Button>
     </div>
-    <div className={"px-8 absolute -top-4 flex h-full w-full pointer-events-none" + ((displayError || (sourceType !== 'SIA' && sourceType != 'Local')) ? '' : ' hidden')}>
+    <div className={"px-8 absolute -top-4 flex h-full w-full pointer-events-none" + ((displayError || (sourceType !== 'SIA' && sourceType !== 'Local')) ? '' : ' hidden')}>
       <div className="w-full flex flex-row m-auto justify-center">
         <div className={`flex flex-row grow text-sm justify-center shrink p-2`
           + ` text-rose-600 border-slate-900 border-1 shadow-smd bg-slate-800${displayError ? '' : ' hidden'}`}>

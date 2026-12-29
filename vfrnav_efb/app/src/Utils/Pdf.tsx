@@ -92,7 +92,7 @@ const usePdf = (src: Uint8Array, id: string) => {
     const pdf = pdfRef.current;
     if (pdf) {
       const getPage = (pageNumber: number): Promise<(_scale: number) => Promise<void>> => {
-        return pdf.getPage(pageNumber + 1).then((page) => {
+        return pdf.getPage(pageNumber + 1).then(page => {
           const promise = { ref: Promise.resolve() };
           return (scale: number) => {
             const renderIndex = ++ref[pageNumber].renderIndex;
@@ -104,7 +104,7 @@ const usePdf = (src: Uint8Array, id: string) => {
                   const realCanvas = ref[pageNumber].canvas.current!;
                   const container = ref[pageNumber].container.current!;
 
-                  const viewport = page.getViewport({ scale: scale });
+                  const viewport = page.getViewport({ scale });
 
                   const ctx = canvas.getContext('2d')!;
 
@@ -125,8 +125,8 @@ const usePdf = (src: Uint8Array, id: string) => {
 
                   const renderContext = {
                     canvasContext: ctx,
-                    transform: transform,
-                    viewport: viewport
+                    transform,
+                    viewport
                   };
 
                   timeouts.current[pageNumber] = setTimeout(() => {
@@ -183,7 +183,7 @@ const usePdf = (src: Uint8Array, id: string) => {
     }
   }, [ref]);
 
-  return { pages: canvas, renderers: renderers };
+  return { pages: canvas, renderers };
 };
 
 const Page = ({ hidden, children, renderer }: PropsWithChildren<{
@@ -202,7 +202,7 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
 
   useEffect(() => {
     renderer(zoom).then(() => {
-      if (!ref.current || zoomRef.current !== zoom) return;
+      if (!ref.current || zoomRef.current !== zoom) { return; }
       if (oldZoom.current !== zoom) {
         const delta = oldZoom.current > 0 ? zoom / oldZoom.current - 1 : 0;
         const client = oldClient.current ?? { width: ref.current!.clientWidth, height: ref.current!.clientHeight };
