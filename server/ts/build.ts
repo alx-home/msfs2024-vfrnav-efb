@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 
 import { AppConfig, lint } from '@alx-home/build';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const currentFile = fileURLToPath(import.meta.url);
+const currentDir = path.dirname(currentFile);
 
 // Watch-mode ports must match server/Window/template/Window.inl and server/Main/Main.cpp.
 const DEV_SERVER_PORTS = {
@@ -55,8 +55,8 @@ const buildProject = async (name: string, port: number) => {
             host: 'localhost',
             fs: {
                allow: [
-                  searchForWorkspaceRoot(__dirname),
-                  path.resolve(__dirname, "../../submodules/ts-utils/src/fonts")
+                  searchForWorkspaceRoot(currentDir),
+                  path.resolve(currentDir, "../../submodules/ts-utils/src/fonts")
                ]
             }
          }

@@ -375,15 +375,15 @@ export const ChartsPopup = ({ setSrcs }: {
 
   useEffect(() => {
     if (pdf) {
-      let file_name = result.substring(result.lastIndexOf('\\') + 1);
-      file_name = file_name.substring(0, file_name.lastIndexOf("."));
+      let fileName = result.substring(result.lastIndexOf('\\') + 1);
+      fileName = fileName.substring(0, fileName.lastIndexOf("."));
 
-      const icao_or_name = sourceType === "Local" ? file_name : result.toUpperCase();
+      const icaoOrName = sourceType === "Local" ? fileName : result.toUpperCase();
 
       setPopup(emptyPopup);
       setSrcs(srcs => {
         const newSrcs = new Map<string, Src>(srcs);
-        newSrcs.set(icao_or_name, { src: pdf, name: name.length ? name : icao_or_name, id: sha256(pdf) });
+        newSrcs.set(icaoOrName, { src: pdf, name: name.length ? name : icaoOrName, id: sha256(pdf) });
         return newSrcs;
       });
     }

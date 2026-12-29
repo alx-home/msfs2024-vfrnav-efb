@@ -59,24 +59,24 @@ export const OpenAip = ({
     style: feature => {
       const properties = feature.getProperties();
 
-      const is_prohibited = properties['type'] === 'prohibited'
-      const is_restricted = properties['type'] === 'restricted'
-      const is_danger = properties['type'] === 'danger'
-      const is_ctr = properties['type'] === 'ctr'
-      const is_tma = properties['type'] === 'tma'
-      const is_fir = properties['type'] === 'fir'
-      const is_siv = properties['type'] === 'fis_sector'
-      const is_rmz = properties['type'] === 'rmz'
-      const is_matz = (properties['type'] === 'atz' || properties['type'] === 'matz')
-      const is_overflight = properties['type'] === 'overflight_restriction'
-      const is_ctr_tma = is_ctr || is_tma
-      const is_wind_turbine = properties['type'] === "wind_turbine"
-      const is_tower = !!['building', "tower", 'chimney', "obstacle"].includes(properties['type'])
-      const is_border = properties['layer'] === 'airspaces_border_offset_2x';
+      const isProhibited = properties['type'] === 'prohibited'
+      const isRestricted = properties['type'] === 'restricted'
+      const isDanger = properties['type'] === 'danger'
+      const isCtr = properties['type'] === 'ctr'
+      const isTma = properties['type'] === 'tma'
+      const isFir = properties['type'] === 'fir'
+      const isSiv = properties['type'] === 'fis_sector'
+      const isRmz = properties['type'] === 'rmz'
+      const isMatz = (properties['type'] === 'atz' || properties['type'] === 'matz')
+      const isOverflight = properties['type'] === 'overflight_restriction'
+      const isCtrTma = isCtr || isTma
+      const isWindTurbine = properties['type'] === "wind_turbine"
+      const isTower = !!['building', "tower", 'chimney', "obstacle"].includes(properties['type'])
+      const isBorder = properties['layer'] === 'airspaces_border_offset_2x';
 
-      if (is_prohibited || is_restricted || is_danger || is_ctr_tma || is_fir || is_siv || is_rmz || is_overflight || is_matz || is_wind_turbine || is_tower) {
+      if (isProhibited || isRestricted || isDanger || isCtrTma || isFir || isSiv || isRmz || isOverflight || isMatz || isWindTurbine || isTower) {
         return new Style({
-          renderer: (coords_, state) => {
+          renderer: (coordsParam, state) => {
             const view = map.getView();
             const resolution = 1000 / view.getResolution()!;
 
@@ -84,10 +84,10 @@ export const OpenAip = ({
 
 
             const setStyle = (ctx: CanvasRenderingContext2D) => {
-              if (is_ctr_tma) {
+              if (isCtrTma) {
                 const classType = properties['icao_class'];
 
-                if (is_ctr) {
+                if (isCtr) {
                   ctx.setLineDash([60 * zRatio, 10 * zRatio]);
                 }
 
@@ -97,17 +97,17 @@ export const OpenAip = ({
                   ctx.fillStyle = `rgba(180, 204, 232, 0.6)`
                 }
                 ctx.strokeStyle = `rgba(14, 72, 131, 1)`
-              } else if (is_fir) {
+              } else if (isFir) {
                 ctx.strokeStyle = `rgba(0, 0, 0, 1)`
-              } else if (is_siv) {
+              } else if (isSiv) {
                 ctx.strokeStyle = `rgba(0, 92, 32, 1)`
                 ctx.setLineDash([4 * zRatio, 10 * zRatio]);
-              } else if (is_overflight) {
+              } else if (isOverflight) {
                 ctx.strokeStyle = `rgba(255, 0, 0, 1)`
-              } else if (is_rmz) {
+              } else if (isRmz) {
                 ctx.strokeStyle = `rgba(0, 0, 0, 1)`
                 ctx.setLineDash([40 * zRatio, 10 * zRatio, 10 * zRatio, 10 * zRatio]);
-              } else if (is_matz) {
+              } else if (isMatz) {
                 ctx.strokeStyle = `rgba(14, 72, 131, 1)`
                 ctx.setLineDash([8 * zRatio, 25 * zRatio]);
               } else {
@@ -118,14 +118,14 @@ export const OpenAip = ({
 
             const ctx = state.context;
 
-            if (is_wind_turbine) {
-              const coords1 = coords_ as Coordinate
+            if (isWindTurbine) {
+              const coords1 = coordsParam as Coordinate
               const ratio = zRatio * (properties['zIndex'] > 12 ? 0.2 : 1);
               const width = 40 * ratio;
               const height = 70 * ratio;
               ctx.drawImage(windTurbine.current!, coords1[0] - width / 2, coords1[1] - height, width, height)
-            } else if (is_tower) {
-              const coords1 = coords_ as Coordinate
+            } else if (isTower) {
+              const coords1 = coordsParam as Coordinate
               const ratio = zRatio * (properties['zIndex'] > 12 ? 0.2 : 1);
               const width = 40 * ratio;
               const height = 55 * ratio;
@@ -138,10 +138,10 @@ export const OpenAip = ({
 
               ctx.save()
               {
-                if ((is_ctr_tma || is_siv || is_rmz || is_prohibited || is_restricted || is_danger) && properties['layer'] === 'airspaces' && properties['zIndex'] > 9) {
+                if ((isCtrTma || isSiv || isRmz || isProhibited || isRestricted || isDanger) && properties['layer'] === 'airspaces' && properties['zIndex'] > 9) {
                   ctx.save()
-                  const coords__ = (() => {
-                    const coords1 = (coords_ as Coordinate[][]);
+                  const coordsResult = (() => {
+                    const coords1 = (coordsParam as Coordinate[][]);
                     for (const element of coords1) {
                       const coords = element;
 
@@ -164,9 +164,9 @@ export const OpenAip = ({
                     return undefined;
                   })()
 
-                  if (coords__) {
-                    const coords = coords__[0] as number[];
-                    const way = coords__[2] as number;
+                  if (coordsResult) {
+                    const coords = coordsResult[0] as number[];
+                    const way = coordsResult[2] as number;
                     const texts = properties['texts'];
                     const key = `${Math.floor(coords[0] / 100)} ${Math.floor(coords[1] / 100)} ${way.toString()}`;
 
@@ -185,7 +185,7 @@ export const OpenAip = ({
                       }
                     })()
 
-                    const firstText = properties['name'] + (is_ctr_tma ? ' / ' + properties['icao_class'].toUpperCase() : '');
+                    const firstText = properties['name'] + (isCtrTma ? ' / ' + properties['icao_class'].toUpperCase() : '');
                     if (!text.some(value => value[0] === firstText)) {
                       text.push([firstText, (() => {
                         const lowerText = (() => {
@@ -211,8 +211,8 @@ export const OpenAip = ({
                     }
 
                     if (owner) {
-                      const angle = coords__[1] as number
-                      const way = coords__[2] as number
+                      const angle = coordsResult[1] as number
+                      const way = coordsResult[2] as number
 
                       ctx.lineWidth = Math.floor(textSettings.borderSize);
                       ctx.font = `900 ${textSettings.minSize * zRatio}px Inter-bold, sans-serif`;
@@ -248,9 +248,9 @@ export const OpenAip = ({
 
                 setStyle(ctx);
 
-                if (is_border) {
+                if (isBorder) {
                   ctx.beginPath();
-                  for (const coords of (coords_ as Coordinate[][])) {
+                  for (const coords of (coordsParam as Coordinate[][])) {
                     ctx.moveTo(coords[0][0], coords[0][1]);
                     for (let index = 1; index < coords.length; ++index) {
                       const coord = coords[index];
@@ -260,7 +260,7 @@ export const OpenAip = ({
                   ctx.clip('evenodd');
 
                   if (properties['zIndex'] > 8) {
-                    if (is_prohibited || is_danger || is_restricted || is_ctr_tma) {
+                    if (isProhibited || isDanger || isRestricted || isCtrTma) {
                       const tileWidth = (tileExtent[2] - tileExtent[0]);
                       const tileHeight = (tileExtent[3] - tileExtent[1]);
 
@@ -272,14 +272,14 @@ export const OpenAip = ({
                         const ctx = canvas.getContext('2d')!;
                         setStyle(ctx);
 
-                        if (is_danger || is_ctr_tma) {
+                        if (isDanger || isCtrTma) {
                           ctx.fillRect(0, 0, tileWidth, tileHeight);
                         }
 
-                        if (is_prohibited || is_restricted || is_danger) {
+                        if (isProhibited || isRestricted || isDanger) {
                           const length = Norm([tileWidth, tileHeight])
 
-                          const size = is_prohibited ? 4 : 2;
+                          const size = isProhibited ? 4 : 2;
                           let numStep = Math.floor(length / (2 * size));
                           if (1 === (numStep & 1)) {
                             numStep -= 1;
@@ -295,7 +295,7 @@ export const OpenAip = ({
                             ctx.lineTo(0, tileHeight * 2 * pos);
                             ctx.stroke()
 
-                            if (is_prohibited) {
+                            if (isProhibited) {
                               ctx.beginPath()
                               ctx.moveTo(tileWidth * (1 - 2 * pos), 0);
                               ctx.lineTo(tileWidth, tileHeight * 2 * pos);
@@ -311,8 +311,8 @@ export const OpenAip = ({
                     }
                   }
                 } else if (properties['layer'] === 'airspaces') {
-                  if (is_prohibited) {
-                    for (const coords of (coords_ as Coordinate[][])) {
+                  if (isProhibited) {
+                    for (const coords of (coordsParam as Coordinate[][])) {
                       ctx.beginPath();
                       ctx.moveTo(coords[0][0], coords[0][1]);
                       for (let index = 1; index < coords.length; ++index) {
@@ -325,8 +325,8 @@ export const OpenAip = ({
                   }
 
                   ///v4/mapbox.mapbox-terrain-v2,mapbox.mapbox-streets-v8/13/4086/2854.vector.pbf
-                  ctx.lineWidth = Math.min(30, ((is_ctr || is_rmz || is_overflight) ? 8 : is_matz ? 15 : 3) * zRatio)
-                  for (const coords of (coords_ as Coordinate[][])) {
+                  ctx.lineWidth = Math.min(30, ((isCtr || isRmz || isOverflight) ? 8 : isMatz ? 15 : 3) * zRatio)
+                  for (const coords of (coordsParam as Coordinate[][])) {
                     ctx.beginPath();
                     ctx.moveTo(coords[0][0], coords[0][1]);
                     for (let index = 1; index < coords.length; ++index) {
@@ -351,8 +351,8 @@ export const OpenAip = ({
         maxZoom: 19
       }),
       url,
-      tileLoadFunction: (tile_, url) => {
-        const tile = (tile_ as VectorTile<Feature>);
+      tileLoadFunction: (tileParam, url) => {
+        const tile = (tileParam as VectorTile<Feature>);
         tile.setLoader(async (extent, _, projection) => {
           const response = await fetch(url, {
             headers: [
@@ -402,8 +402,8 @@ export const OpenAip = ({
               };
               const coords = (feature as unknown as Flat).flatCoordinates_ as Coordinate;
 
-              const new_feature = new Feature();
-              new_feature.setProperties({
+              const newFeature = new Feature();
+              newFeature.setProperties({
                 ...properties,
                 geometry: new Point(coords),
                 tileExtent: tile.extent,
@@ -412,7 +412,7 @@ export const OpenAip = ({
                 yTile: tile.getTileCoord()[2],
               });
 
-              return new_feature;
+              return newFeature;
             } else {
               type Flat = {
                 flatCoordinates_: number[],
@@ -434,8 +434,8 @@ export const OpenAip = ({
                 return result;
               }, [] as Coordinate[][]);
 
-              const new_feature = new Feature();
-              new_feature.setProperties({
+              const newFeature = new Feature();
+              newFeature.setProperties({
                 ...properties,
                 geometry: new MultiLineString(coords),
                 tileExtent: tile.extent,
@@ -445,7 +445,7 @@ export const OpenAip = ({
                 texts,
               });
 
-              return new_feature;
+              return newFeature;
             }
           });
 

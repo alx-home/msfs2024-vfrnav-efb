@@ -261,8 +261,8 @@ const RunCleanPathPopup = ({ resolve, path, close }: {
 
 window.start_program = async (): Promise<boolean> => {
    let resolve: ((_: boolean | PromiseLike<boolean>) => void) | null = null;
-   const promise = new Promise<boolean>(resolve_ => {
-      resolve = resolve_;
+   const promise = new Promise<boolean>(resolver => {
+      resolve = resolver;
    });
 
    addPopup(<RunClosePopup resolve={resolve!} />, 1)
@@ -272,8 +272,8 @@ window.start_program = async (): Promise<boolean> => {
 
 window.clean_path = async (path: string): Promise<boolean> => {
    let resolve: ((_: boolean | PromiseLike<boolean>) => void) | null = null;
-   const promise = new Promise<boolean>(resolve_ => {
-      resolve = resolve_;
+   const promise = new Promise<boolean>(resolver => {
+      resolve = resolver;
    });
 
    addPopup(<RunCleanPathPopup resolve={resolve!} path={path} />, 1)

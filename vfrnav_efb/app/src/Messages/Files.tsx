@@ -83,14 +83,14 @@ export const createFilesMessages = () => {
       return (name: string): Promise<string> => {
          return new Promise<string>((resolve, reject) => {
             id.next += 1;
-            const my_id = id.next;
+            const myId = id.next;
 
             const timeoutCB = () => {
                reject(new Error(translate('app.error.fileRetrievalTimedOut')));
             };
             const timeout = setTimeout(timeoutCB, 15_000);
 
-            resolvers.set(my_id, {
+            resolvers.set(myId, {
                resolve,
                reject,
                resolveBlob: [],
@@ -102,7 +102,7 @@ export const createFilesMessages = () => {
                __GET_FILE__: true,
 
                path: name,
-               id: my_id
+               id: myId
             });
          });
       }
