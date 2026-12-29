@@ -57,7 +57,7 @@ const { readNotificationIds, notificationCookie, notificationIds, notificationHa
 
 if (scenario === "0") {
   matched = true;
-  await (() => {
+  (() => {
     const content = JSON.stringify({ title: "News", body: "New feature", link: "#release-1.5.0" });
     const saved = readNotificationIds(notificationCookie([notificationHash(content)], "/", true).split(";")[0]);
     evidence.ok(saved.includes(notificationHash(content)));
@@ -69,12 +69,12 @@ if (scenario === "0") {
       evidence.ok(!saved.includes(notificationHash(JSON.stringify(change))));
     }
     evidence.notEqual(notificationIds.survey, notificationIds.version);
-  })({ after });
+  })();
 }
 
 if (scenario === "1") {
   matched = true;
-  await (() => {
+  (() => {
     const ids = Object.values(notificationIds);
     evidence.deepEqual(readNotificationIds("other=value"), []);
     const cookie = notificationCookie(ids, "/msfs2024-vfrnav-efb/index.html", true);
@@ -86,13 +86,13 @@ if (scenario === "1") {
     evidence.deepEqual(readNotificationIds("vfrnav-read-news=%broken,<invalid>"), []);
     evidence.match(notificationCookie(ids, "/", false), /Path=\/;/);
     evidence.ok(!notificationCookie(ids, "/", false).includes("; Secure"));
-  })({ after });
+  })();
 }
 const { formatReportVersion } = await server.ssrLoadModule("/src/content/antivirus.ts");
 
 if (scenario === "2") {
   matched = true;
-  await (() => {
+  (() => {
     evidence.equal(formatReportVersion("v1.4.0 (latest)", "fr"), "v1.4.0 (dernière version)");
     evidence.equal(formatReportVersion("v1.5.0 (under testing)", "fr"), "v1.5.0 (en cours de test)");
     for (const language of languages) {
@@ -106,12 +106,12 @@ if (scenario === "2") {
       evidence.equal(formatReportVersion("alpha-1.5.0", language), "alpha-1.5.0");
       evidence.equal(formatReportVersion("v1.5.0 (preview)", language), "v1.5.0 (preview)");
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "3") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const documents = createSearchDocuments(language);
       for (const document of documents) {
@@ -119,12 +119,12 @@ if (scenario === "3") {
           result.id === document.id && result.title === document.title), `${language}: ${document.title}`);
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "4") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const html = renderToStaticMarkup(createElement(EfbModesGuide, { language }));
       const documents = createSearchDocuments(language);
@@ -139,12 +139,12 @@ if (scenario === "4") {
         evidence.ok(searchHelp(documents, aircraft).some(result => result.id === "efb-modes"), language);
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "5") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const limitations = translations[language].notes[2];
       const [careerTitle, careerBody] = limitations[3];
@@ -156,21 +156,21 @@ if (scenario === "5") {
       evidence.ok(searchHelp(documents, careerTitle).some(result => result.id === "notes"), language);
       evidence.ok(searchHelp(documents, patchTitle).some(result => result.id === "notes"), language);
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "6") {
   matched = true;
-  await (() => {
+  (() => {
     const documents = createSearchDocuments("fr");
     evidence.ok(searchHelp(documents, "  DEVIATION   compas ").some(result => result.id === "install"));
     evidence.deepEqual(searchHelp(documents, "DEVIATION compas nonexistent-word-xyz"), []);
-  })({ after });
+  })();
 }
 
 if (scenario === "7") {
   matched = true;
-  await (() => {
+  (() => {
     const results = searchHelp([
       { id: "body", title: "Other", section: "Usage", body: `${"Intro ".repeat(50)}map instructions` },
       { id: "title", title: "Map", section: "Usage", body: "Navigation" }
@@ -178,22 +178,22 @@ if (scenario === "7") {
     evidence.equal(results[0].id, "title");
     evidence.ok(results[1].snippet.includes("map instructions"));
     evidence.ok(results[1].snippet.startsWith("..."));
-  })({ after });
+  })();
 }
 
 if (scenario === "8") {
   matched = true;
-  await (() => {
+  (() => {
     const documents = createSearchDocuments("en");
     for (const [index, id] of [[11, "charts-guide"], [8, "navlog-guide"]]) {
       evidence.ok(searchHelp(documents, screenshotWalkthrough.en.items[index]).some(result => result.id === id));
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "9") {
   matched = true;
-  await (() => {
+  (() => {
     const documents = createSearchDocuments("en");
     for (const [query, id] of [
       ["Windows login", "install"],
@@ -206,12 +206,12 @@ if (scenario === "9") {
     ]) {
       evidence.ok(searchHelp(documents, query).some(result => result.id === id), query);
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "10") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const documents = createSearchDocuments(language);
       for (const [title, body, shortcut] of efbModes[language].panelSteps) {
@@ -220,53 +220,53 @@ if (scenario === "10") {
         }
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "11") {
   matched = true;
-  await (() => {
+  (() => {
     const documents = createSearchDocuments("en");
     for (const query of ["", " \t ", "nonexistent-word-xyz", "[.*]"]) {
       evidence.deepEqual(searchHelp(documents, query), []);
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "12") {
   matched = true;
-  await (() => {
+  (() => {
     const text = "Ctrl+Maj+clic droit ; Ctrl + T ; Alt/Maj+molette ; Alt + Maj + glisser.";
     const html = renderToStaticMarkup(createElement(KeyboardText, { children: text }));
     evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]),
       ["Ctrl", "Maj", "Ctrl", "T", "Alt", "Maj", "Alt", "Maj"]);
     evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
-  })({ after });
+  })();
 }
 
 if (scenario === "13") {
   matched = true;
-  await (() => {
+  (() => {
     const text = "按Ctrl+T显示。Altitude Controls Shifted Major PreCtrl.";
     const html = renderToStaticMarkup(createElement(KeyboardText, { children: text }));
     evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]), ["Ctrl", "T"]);
     evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
-  })({ after });
+  })();
 }
 
 if (scenario === "14") {
   matched = true;
-  await (() => {
+  (() => {
     const text = "PDF: +/- or + / - to zoom; 95 + 5 = 100.";
     const html = renderToStaticMarkup(createElement(KeyboardText, { children: text }));
     evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]), ["+", "-", "+", "-"]);
     evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
-  })({ after });
+  })();
 }
 
 if (scenario === "15") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const labels = ["gallery", "workflow", "features"].map(targetId => {
         const html = renderToStaticMarkup(createElement(NextSectionButton, { language, targetId }));
@@ -277,12 +277,12 @@ if (scenario === "15") {
       evidence.equal(new Set(labels).size, 3, language);
       evidence.ok(labels.every(label => label.trim().length > 0), language);
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "16") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const html = renderToStaticMarkup(createElement(Notifications, { language, onSelectTopic: () => { } }));
       evidence.equal([...html.matchAll(/<article\b/g)].length, 2, language);
@@ -295,7 +295,7 @@ if (scenario === "16") {
       evidence.ok(!html.includes("<li"), language);
       evidence.ok(!html.includes("/releases/"), language);
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "17") {
@@ -327,7 +327,7 @@ if (scenario === "17") {
 
 if (scenario === "18") {
   matched = true;
-  await (() => {
+  (() => {
     const keys = Object.keys(releaseChanges.en).sort();
     for (const language of languages) {
       const changes = releaseChanges[language];
@@ -340,12 +340,12 @@ if (scenario === "18") {
         }
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "19") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const notes = getReleaseNotes(language);
       for (const release of [notes[0], notes[notes.length - 1]]) {
@@ -386,12 +386,12 @@ if (scenario === "19") {
         }
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "20") {
   matched = true;
-  await (() => {
+  (() => {
     const html = renderToStaticMarkup(createElement(TabNavigation, {
       activeTab: "overview", labels: tabLabels.en, label: "Navigation", onSelect: () => { }
     }));
@@ -407,12 +407,12 @@ if (scenario === "20") {
         evidence.match(button, /<svg[^>]*aria-hidden="true"/);
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "21") {
   matched = true;
-  await (() => {
+  (() => {
     for (const language of languages) {
       const documents = createSearchDocuments(language);
       for (const release of getReleaseNotes(language)) {
@@ -421,7 +421,7 @@ if (scenario === "21") {
           `${language}: ${release.version}`);
       }
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "22") {
@@ -433,7 +433,7 @@ if (scenario === "22") {
     evidence.equal(scoreTone("0 / 71"), "green");
     evidence.equal(scoreTone("3 / 71"), "yellow");
     evidence.equal(scoreTone("4 / 71"), "red");
-  })({ after });
+  })();
 }
 
 const scan = {
@@ -447,17 +447,17 @@ const releases = [
 
 if (scenario === "23") {
   matched = true;
-  await (() => {
+  (() => {
     evidence.deepEqual(filterReleases(releases, "Alpha", "  INSTALLER  ")[0].scans, [scan]);
     evidence.deepEqual(filterReleases(releases, "", "BETA"), [releases[1]]);
     evidence.deepEqual(filterReleases(releases, "", "COMMUNITY.ZIP")[0].scans, [releases[0].scans[1]]);
     evidence.deepEqual(filterReleases(releases, "Alpha", "server"), []);
-  })({ after });
+  })();
 }
 
 if (scenario === "24") {
   matched = true;
-  await (() => {
+  (() => {
     const stable = { ...releases[0], version: "v1.5.0 (under testing)" };
     const alpha = { ...releases[0], version: "alpha-1.5.0" };
     const reports = [stable, alpha, { ...releases[0], version: "v1.5.1 (latest)" }];
@@ -468,12 +468,12 @@ if (scenario === "24") {
     evidence.equal(findVersionReport([{ ...stable, scans: [] }], "1.5.0"), undefined);
     evidence.equal(getTabFromHash("#antivirus-1.5.0"), "antivirus");
     evidence.deepEqual(filterReleases(reports, findVersionReport(reports, "1.5.0").version, ""), [stable]);
-  })({ after });
+  })();
 }
 
 if (scenario === "25") {
   matched = true;
-  await (() => {
+  (() => {
     evidence.throws(() => parseReleases({}), /array/);
     for (const change of [
       { sha256: "invalid" },
@@ -481,12 +481,12 @@ if (scenario === "25") {
     ]) {
       evidence.throws(() => parseReleases([{ ...releases[0], scans: [{ ...scan, ...change }] }]));
     }
-  })({ after });
+  })();
 }
 
 if (scenario === "26") {
   matched = true;
-  await (() => {
+  (() => {
     const analysis = {
       analyzedAt: "2026-11-13T21:00:00.000Z", score: "1 / 70",
       vendors: [{ name: "Vendor", category: "malicious", label: "Trojan.Test" }]
@@ -499,12 +499,12 @@ if (scenario === "26") {
       evidence.throws(() => parseVirusTotalSnapshot({ ...snapshot, files: { [scan.sha256]: { ...analysis, ...change } } }));
     }
     evidence.throws(() => parseVirusTotalSnapshot({ ...snapshot, checkedAt: null }));
-  })({ after });
+  })();
 }
 
 if (scenario === "27") {
   matched = true;
-  await (() => {
+  (() => {
     const analysis = {
       analyzedAt: "2026-11-13T21:00:00.000Z", score: "1 / 70",
       vendors: [{ name: "Test vendor", category: "suspicious", label: "<script>unsafe</script>" }]
@@ -522,7 +522,7 @@ if (scenario === "27") {
       evidence.ok(clear.includes(escaped(antivirusUpdates[language].none)), language);
       evidence.ok(!clear.includes(escaped(antivirusUpdates[language].pending)), language);
     }
-  })({ after });
+  })();
 }
 
 if (!matched) { throw new Error(`Unknown help scenario: ${scenario}`); }
