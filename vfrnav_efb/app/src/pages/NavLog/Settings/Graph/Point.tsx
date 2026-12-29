@@ -49,7 +49,7 @@ const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated
 
    const onPointerEnd = useEvent((event: PointerEvent) => {
       const start = press.current;
-      if (!start || start.id !== event.pointerId) {
+      if (start?.id !== event.pointerId) {
          return;
       }
 

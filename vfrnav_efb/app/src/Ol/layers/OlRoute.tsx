@@ -645,11 +645,11 @@ export const OlRouteLayer = memo(function OlRouteLayer({
          context.strokeStyle = `rgb(255, 255, 255)`;
          context.beginPath()
          context.moveTo(fullCoords[0][0], fullCoords[0][1])
-         fullCoords.forEach((coord, index) => {
+         for (const [index, coord] of fullCoords.entries()) {
             if (index > 0) {
                context.lineTo(coord[0], coord[1])
             }
-         });
+         }
          context.stroke();
 
          // Draw lines Foreground
@@ -682,19 +682,17 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             const size = mapSettings.markerSize;
 
             context.save();
-            {
-               context.translate(coord[0], coord[1]);
-               context.rotate(-map.getView().getRotation())
-               if (index === 0) {
-                  // First Coord
-                  context.drawImage(greenMarkerImg.current!, -size / 2, -size, size, size);
-               } else if (index === fullCoords.length - 1) {
-                  // Last Coord
-                  context.drawImage(redMarkerImg.current!, -size / 2, -size, size, size);
-               } else {
-                  // Coord in between
-                  context.drawImage(blueMarkerImg.current!, -size / 2, -size, size, size);
-               }
+            context.translate(coord[0], coord[1]);
+            context.rotate(-map.getView().getRotation())
+            if (index === 0) {
+               // First Coord
+               context.drawImage(greenMarkerImg.current!, -size / 2, -size, size, size);
+            } else if (index === fullCoords.length - 1) {
+               // Last Coord
+               context.drawImage(redMarkerImg.current!, -size / 2, -size, size, size);
+            } else {
+               // Coord in between
+               context.drawImage(blueMarkerImg.current!, -size / 2, -size, size, size);
             }
             context.restore()
          }

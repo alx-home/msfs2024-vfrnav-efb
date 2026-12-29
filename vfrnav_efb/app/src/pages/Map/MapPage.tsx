@@ -63,13 +63,13 @@ import type { MouseEvent, PointerEvent } from "react";
 const projection = getProjection('EPSG:3857')!;
 const projectionExtent = projection.getExtent();
 const size = projectionExtent ? getWidth(projectionExtent) / 256 : 1;
-const resolutions = new Array(19);
-const matrixIds = new Array(19);
+const resolutions: number[] = [];
+const matrixIds: string[] = [];
 
 for (let z = 0; z < 19; ++z) {
   // generate resolutions and matrixIds arrays for this WMTS
-  resolutions[z] = size / Math.pow(2, Math.min(11, z + 6)) + (11 - z) * 0.0000000000001;
-  matrixIds[z] = Math.min(11, z + 6);
+  resolutions.push(size / Math.pow(2, Math.min(11, z + 6)) + (11 - z) * 0.0000000000001);
+  matrixIds.push(`${Math.min(11, z + 6)}`);
 }
 
 const OverlayItem = ({ menu, setMenu, setOpen, image, alt, currentMenu }: {
@@ -313,11 +313,11 @@ export const MapPage = memo(function MapPage() {
     setLayers(layers => {
       const newLayers = [...layers];
 
-      values.forEach(elem => {
+      for (const elem of values) {
         if (elem.order !== undefined) {
           newLayers[elem.index].order = elem.order;
         }
-      });
+      }
 
       return newLayers;
     }));

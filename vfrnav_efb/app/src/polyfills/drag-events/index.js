@@ -57,7 +57,7 @@ export function supportsPassiveEventListener() {
 
 var supportsPassive = supportsPassiveEventListener();
 function isDOMElement(object) {
-    return object && object.tagName;
+    return object?.tagName;
 }
 function addDocumentListener(ev, handler, passive) {
     if (passive === void 0) { passive = true; }
@@ -262,8 +262,7 @@ function tryFindDraggableTarget(event) {
             if (el.draggable === true) {
                 return el;
             }
-            if (el.getAttribute
-                && el.getAttribute("draggable") === "true") {
+            if (el.getAttribute?.("draggable") === "true") {
                 return el;
             }
         } while ((el = el.parentNode) && el !== document.body);
@@ -756,9 +755,9 @@ function dragOperationEnded(_config, event, state) {
 }
 export function polyfill(override) {
     if (override) {
-        Object.keys(override).forEach(function (key) {
+        for (const key of Object.keys(override)) {
             config[key] = override[key];
-        });
+        }
     }
     if (!config.forceApply) {
         var detectedFeatures = detectFeatures();

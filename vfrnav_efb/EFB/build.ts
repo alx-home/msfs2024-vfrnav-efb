@@ -144,9 +144,8 @@ const GetConfig = (): UserConfig => ({
     output_dir,
     target: 'es2017',
     with_tailwindcss: false
-  }), ...{
-    root: "."
-  },
+  }),
+  root: ".",
 } as UserConfig);
 
 const buildProject = async () => {

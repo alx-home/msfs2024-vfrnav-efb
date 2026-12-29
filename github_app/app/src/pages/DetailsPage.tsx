@@ -33,7 +33,7 @@ function DetailsPage({ language, locationHash, onSelectTopic }: {
   const details = detailedGuide[language];
   const topics = details.items.map(([heading], index) => ({ id: detailTopicIds[index], label: heading }));
   const selectedIndex = topics.findIndex(topic => `#${topic.id}` === locationHash);
-  const index = selectedIndex < 0 ? 0 : selectedIndex;
+  const index = Math.max(0, selectedIndex);
   const [heading, body] = details.items[index];
   const paragraphs = Array.from(new Intl.Segmenter(language, { granularity: "sentence" }).segment(body),
     ({ segment }) => segment.trim());

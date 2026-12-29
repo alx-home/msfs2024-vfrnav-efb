@@ -20,7 +20,7 @@ export const createServerStateMessages = () => {
       const state = {
          current: false
       }
-      const resolvers = new Array<(_: boolean) => void>();
+      const resolvers: ((_: boolean) => void)[] = [];
 
       messageHandler.subscribe("__SERVER_STATE__", message => {
          state.current = message.state;
