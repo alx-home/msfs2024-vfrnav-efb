@@ -32,17 +32,17 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
    sync?: readonly string[]
 }>) => {
    const { t } = useTranslation();
-   const setRed = useEvent((value: number) => {
-      setColor(old => ({ ...old, red: value }))
+   const setRed = useEvent((component: number) => {
+      setColor(old => ({ ...old, red: component }))
    });
-   const setGreen = useEvent((value: number) => {
-      setColor(old => ({ ...old, green: value }))
+   const setGreen = useEvent((component: number) => {
+      setColor(old => ({ ...old, green: component }))
    });
-   const setBlue = useEvent((value: number) => {
-      setColor(old => ({ ...old, blue: value }))
+   const setBlue = useEvent((component: number) => {
+      setColor(old => ({ ...old, blue: component }))
    });
-   const setAlpha = useEvent((value: number) => {
-      setColor(old => ({ ...old, alpha: value }))
+   const setAlpha = useEvent((component: number) => {
+      setColor(old => ({ ...old, alpha: component }))
    });
 
    // The sliders below are raw widgets, so the group reset is applied here instead of

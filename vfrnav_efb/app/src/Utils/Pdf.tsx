@@ -103,31 +103,31 @@ const usePdf = (src: Uint8Array, id: string) => {
             promise.ref = promise.ref.catch(() => { }).then(() => {
               const render = new Promise<void>((resolve, reject) => {
                 if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
-                  const canvas = document.createElement("canvas");
-                  const realCanvas = ref[pageNumber].canvas.current!;
+                  const renderCanvas = document.createElement("canvas");
+                  const displayedCanvas = ref[pageNumber].canvas.current!;
                   const container = ref[pageNumber].container.current!;
 
                   const viewport = page.getViewport({ scale });
 
-                  const ctx = canvas.getContext('2d')!;
+                  const renderCtx = renderCanvas.getContext('2d')!;
 
                   const outputScale = window.devicePixelRatio || 1;
-                  canvas.width = Math.floor(viewport.width * outputScale);
-                  canvas.height = Math.floor(viewport.height * outputScale);
+                  renderCanvas.width = Math.floor(viewport.width * outputScale);
+                  renderCanvas.height = Math.floor(viewport.height * outputScale);
 
-                  const scaleX = canvas.width / realCanvas.width;
-                  const scaleY = canvas.height / realCanvas.height;
-                  realCanvas.style.transform = `scale(${scaleX}, ${scaleY})`
-                    + ` translate(${(canvas.width - realCanvas.width) / (2 * scaleX)}px, ${(canvas.height - realCanvas.height) / (2 * scaleY)}px)`;
+                  const scaleX = renderCanvas.width / displayedCanvas.width;
+                  const scaleY = renderCanvas.height / displayedCanvas.height;
+                  displayedCanvas.style.transform = `scale(${scaleX}, ${scaleY})`
+                    + ` translate(${(renderCanvas.width - displayedCanvas.width) / (2 * scaleX)}px, ${(renderCanvas.height - displayedCanvas.height) / (2 * scaleY)}px)`;
 
-                  container.style.width = canvas.width + 'px';
-                  container.style.height = canvas.height + 'px';
+                  container.style.width = renderCanvas.width + 'px';
+                  container.style.height = renderCanvas.height + 'px';
                   resolve();
 
                   const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
 
                   const renderContext = {
-                    canvasContext: ctx,
+                    canvasContext: renderCtx,
                     transform,
                     viewport
                   };
@@ -147,12 +147,12 @@ const usePdf = (src: Uint8Array, id: string) => {
                           console.assert(tasks.current[pageNumber] === task);
                           tasks.current[pageNumber] = undefined;
 
-                          realCanvas.width = canvas.width;
-                          realCanvas.height = canvas.height;
-                          realCanvas.style.transform = "";
+                          displayedCanvas.width = renderCanvas.width;
+                          displayedCanvas.height = renderCanvas.height;
+                          displayedCanvas.style.transform = "";
 
-                          const ctx = realCanvas.getContext('2d')!;
-                          ctx.drawImage(canvas, 0, 0);
+                          const displayCtx = displayedCanvas.getContext('2d')!;
+                          displayCtx.drawImage(renderCanvas, 0, 0);
                           // const textContent = await page.getTextContent();
                           // const textLayer = new TextLayer({
                           //    textContentSource: textContent,

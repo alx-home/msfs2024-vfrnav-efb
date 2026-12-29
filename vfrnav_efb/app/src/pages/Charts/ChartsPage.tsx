@@ -86,8 +86,8 @@ export const ChartsPage = () => {
   const removeDocument = useEvent(() => {
     const src = srcs.entries().find((_src, index) => index === activeDocument)!;
 
-    setSrcs(srcs => {
-      const newSrcs = new Map<string, Src>(srcs);
+    setSrcs(currentSrcs => {
+      const newSrcs = new Map<string, Src>(currentSrcs);
       newSrcs.delete(src[0]);
       return newSrcs;
     })
@@ -173,9 +173,9 @@ export const ChartsPage = () => {
           return;
         }
 
-        const callback = pendingBlobs[message.document][message.id];
-        if (callback) {
-          callback(message.data);
+        const blobResolver = pendingBlobs[message.document][message.id];
+        if (blobResolver) {
+          blobResolver(message.data);
         } else {
           console.error(`Received blob with id ${message.id} but no pending callback was found`);
         }
@@ -189,10 +189,10 @@ export const ChartsPage = () => {
 
         pendingPdf.current = message.id!;
 
-        const error = { current: false };
+        const exportError = { current: false };
 
         timeoutCB.current = () => {
-          error.current = true;
+          exportError.current = true;
           console.error("Did not receive all blobs for pdf export after 15 seconds");
         };
         timeout.current = setTimeout(timeoutCB.current, 15_000);
@@ -210,7 +210,7 @@ export const ChartsPage = () => {
             return new Promise<string>(resolve => pendingBlobs[pdfIndex][blobId] = resolve);
           }))
             .then(data => {
-              if (error.current) {
+              if (exportError.current) {
                 throw new Error("Received blobs after timeout for pdf " + pdf.name);
               }
 
@@ -228,8 +228,8 @@ export const ChartsPage = () => {
             });
         })).then(() => {
           setSrcs(newSrcs);
-        }).catch(error => {
-          console.error("Error while loading pdfs", error);
+        }).catch(exportError => {
+          console.error("Error while loading pdfs", exportError);
         }).finally(() => {
           clearTimeout(timeout.current);
           timeout.current = -1;
@@ -251,8 +251,8 @@ export const ChartsPage = () => {
 
   useEffect(() => {
     addPdfRef.current = (name: string, pdf: Src) => {
-      setSrcs(srcs => {
-        const newSrcs = new Map<string, Src>(srcs);
+      setSrcs(currentSrcs => {
+        const newSrcs = new Map<string, Src>(currentSrcs);
         newSrcs.set(name, pdf);
         return newSrcs;
       })

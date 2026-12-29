@@ -54,28 +54,28 @@ export const Graph = ({ datasets: baseDatasets, datasetLegend, xUnit, yUnit, xMa
    const [graphWidth, graphHeight] = useMemo(() => [(graphResize?.width ?? 0), (graphResize?.height ?? 0)], [graphResize])
    const [divs, step] = useMemo(() => {
       const base = [Math.ceil((bounds[0][1] - bounds[0][0]) / baseStep[0]), Math.ceil((bounds[1][1] - bounds[1][0]) / baseStep[1])]
-      const divs = [...base]
-      const step = [...baseStep]
+      const resultDivs = [...base]
+      const resultStep = [...baseStep]
 
-      for (let i = 2; (drawWidth / divs[0] < 40) && (divs[0] > 1); ++i) {
+      for (let i = 2; (drawWidth / resultDivs[0] < 40) && (resultDivs[0] > 1); ++i) {
          const div = Math.ceil(base[0] / i);
 
-         if (div !== divs[0]) {
-            divs[0] = div
-            step[0] = baseStep[0] * i;
+         if (div !== resultDivs[0]) {
+            resultDivs[0] = div
+            resultStep[0] = baseStep[0] * i;
          }
       }
 
-      for (let i = 1; (drawHeight / divs[1] < 40) && (divs[1] > 1); ++i) {
+      for (let i = 1; (drawHeight / resultDivs[1] < 40) && (resultDivs[1] > 1); ++i) {
          const div = Math.ceil(base[1] / i);
 
-         if (div !== divs[1]) {
-            divs[1] = div
-            step[1] = baseStep[1] * i;
+         if (div !== resultDivs[1]) {
+            resultDivs[1] = div
+            resultStep[1] = baseStep[1] * i;
          }
       }
 
-      return [divs, step]
+      return [resultDivs, resultStep]
    }, [bounds, baseStep, drawWidth, drawHeight])
 
    const lastRatio = useMemo((): [number, number] => {
