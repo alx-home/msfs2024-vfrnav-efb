@@ -319,19 +319,13 @@ export const ChartsPopup = ({ setSrcs }: {
 
         case "Local": {
           if (window.__WEB_SERVER__) {
-            const reader = new FileReader();
-            reader.readAsArrayBuffer(file!);
-
-            if (reader) {
-              reader.onload = e => {
-                if (e.target) {
-                  setLoading(false);
-                  setPdf(new Uint8Array(e.target.result as ArrayBuffer));
-                }
-              }
-            }
-
-            setLoading(false);
+            file!.arrayBuffer().then(buffer => {
+              setLoading(false);
+              setPdf(new Uint8Array(buffer));
+            }).catch((e: Error) => {
+              setLoading(false);
+              setError(e.message);
+            });
           } else {
             window.getFile(result).then(base64 => {
               const binaryString = atob(base64);

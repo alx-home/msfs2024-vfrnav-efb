@@ -55,16 +55,19 @@ export class RecordManager {
          let start = 0;
 
          // Recursively delete records in batches until all leaked records are deleted
-         do {
-            for (let id = start; id <= max; ++id) {
+         const deleteLeakedRecords = (fromId: number, toId: number) => {
+            for (let id = fromId; id <= toId; ++id) {
                if (GetStoredData(`record-${id}`)) {
                   DeleteStoredData(`record-${id}`);
                }
             }
-
+         };
+         deleteLeakedRecords(start, max);
+         while ((SearchStoredData("record-") as string[]).length) {
             start = max + 1;
             max += 100;
-         } while ((SearchStoredData("record-") as string[]).length);
+            deleteLeakedRecords(start, max);
+         }
 
          DeleteStoredData("flights");
          console.log("Cloud error fix applied");
