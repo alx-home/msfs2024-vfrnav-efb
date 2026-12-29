@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const DEGREES_PER_HALF_TURN = 180;
+
 import { OlLayer, OlLayerProp } from "./OlLayer";
 import { useEffect, useMemo, useRef, useState, memo } from 'react';
 import { useMapSubSettings, Interactive } from "@pages/Map/MapSettings";
@@ -75,7 +77,7 @@ export const PlaneLayer = memo(function PlaneLayer({
 
       ctx.save()
       ctx.translate(x, y)
-      ctx.rotate(angle * Math.PI / 180)
+      ctx.rotate(angle * Math.PI / DEGREES_PER_HALF_TURN)
       ctx.drawImage(PlaneIcon.current!, - radius, - radius, 2 * radius, 2 * radius)
       ctx.restore();
     }
@@ -102,7 +104,7 @@ export const PlaneLayer = memo(function PlaneLayer({
       }
 
       if (followMode.heading) {
-        view.setRotation(-heading * Math.PI / 180);
+        view.setRotation(-heading * Math.PI / DEGREES_PER_HALF_TURN);
       }
     }
   });

@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const SLIDE_INTERVAL_MS = 5000;
+
 import { useEffect, useState } from "react";
 import type { Language } from "../content";
 import { galleryText } from "../content/gallery";
@@ -45,7 +47,7 @@ export default function ScreenshotGallery({ language }: { readonly language: Lan
       setReady(false);
       setError(false);
       setSlide(value => ({ previous: value.current, current: (value.current + 1) % images.length }));
-    }, 5000);
+    }, SLIDE_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [playing, ready, slide.current]);
 
