@@ -18,9 +18,9 @@ function SectionHeading({
   description,
   id
 }: {
-  title: string;
-  description: string;
-  id?: string;
+  readonly title: string;
+  readonly description: string;
+  readonly id?: string;
 }) {
   return (
     <div className="mb-[1.7rem] max-w-[760px] scroll-mt-24 max-[900px]:scroll-mt-4" id={id}>

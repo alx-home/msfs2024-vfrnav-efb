@@ -159,9 +159,7 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
       <div className='absolute -z-10 inset-y-0 right-0 w-[44px] pointer-events-auto' />
     </div>
 
-    <div className={'overflow-hidden shrink-0 border-l border-gray-700 pointer-events-auto'
-      + ' flex flex-col bg-gray-800 text-center text-white'
-      + (width > 0 ? '' : ' hidden')}>
+    <div className={`overflow-hidden shrink-0 border-l border-gray-700 pointer-events-auto flex flex-col bg-gray-800 text-center text-white${width > 0 ? '' : ' hidden'}`}>
       {layer}
     </div>
   </>

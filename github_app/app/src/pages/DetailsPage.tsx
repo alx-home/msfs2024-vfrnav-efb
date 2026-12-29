@@ -26,9 +26,9 @@ import { KeyboardText } from "../components/KeyboardShortcut";
 const detailIcons = ["panel", "images", "route", "keyboard", "book", "weather", "review", "code"] as const;
 
 function DetailsPage({ language, locationHash, onSelectTopic }: {
-  language: Language;
-  locationHash: string;
-  onSelectTopic: (topic: string) => void;
+  readonly language: Language;
+  readonly locationHash: string;
+  readonly onSelectTopic: (topic: string) => void;
 }) {
   const details = detailedGuide[language];
   const topics = details.items.map(([heading], index) => ({ id: detailTopicIds[index], label: heading }));

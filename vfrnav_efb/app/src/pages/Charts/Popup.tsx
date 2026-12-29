@@ -230,7 +230,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   }, [openFile, sourceType]);
 
 
-  return <div className={"flex flex-col grow transition-all" + (enable ? "" : " hidden") + (partialValid ? "" : " -mt-4 mb-4")}>
+  return <div className={`flex flex-col grow transition-all${enable ? "" : " hidden"}${partialValid ? "" : " -mt-4 mb-4"}`}>
     <div className="flex flex-row justify-end">
       <Input active={active} ref={inputRef} placeholder={sourceMessage} inputMode="text" value={path}
         validate={partialValidator}

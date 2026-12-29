@@ -31,7 +31,7 @@ import coffeeIcon from "../assets/buymeacoffee.svg";
 const resourceIcons = ["download", "book", "issue", "community", "code", "feedback"] as const;
 const donationIcons = [liberapayIcon, paypalIcon, coffeeIcon];
 
-function SupportPage({ language }: { language: Language }) {
+function SupportPage({ language }: { readonly language: Language }) {
   const text = translations[language];
   const donations = donationText[language];
   const details = donationDetails[language];

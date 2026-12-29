@@ -26,7 +26,7 @@ const images = Object.entries(import.meta.glob<string>("../assets/gallery/*.{jpg
 })).sort(([first], [second]) => first.localeCompare(second)).map(([, url]) => url);
 if (!images.length) { throw new Error("The Flightsim.to gallery contains no images."); }
 
-export default function ScreenshotGallery({ language }: { language: Language }) {
+export default function ScreenshotGallery({ language }: { readonly language: Language }) {
   const text = galleryText[language];
   const { ref, paused, setPaused, playing, interactions } = useAutoplay<HTMLElement>();
   const [slide, setSlide] = useState<{ current: number; previous: number | null }>({ current: 0, previous: null });

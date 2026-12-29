@@ -29,21 +29,15 @@ const GridComp = ({ xValues, yValues, lastRatio }: {
          } inert={true} >
          {
             xValues.toSpliced(0, 1).map((colValue, col) =>
-               <div key={`content-${col}-${row}`} className={
-                  "flex flex-col grow"
-                  + ((rowValue === 0)
+               <div key={`content-${col}-${row}`} className={`flex flex-col grow${(rowValue === 0)
                      ? " [border-top-style:solid] border-t-2 border-t-white"
-                     : ((row === 0)
+                     : `${(row === 0)
                         ? " [border-top-style:solid]"
-                        : " [border-top-style:dashed]")
-                     + " border-t-[1px] border-t-slate-600")
-                  + (colValue === 0
+                        : " [border-top-style:dashed]"} border-t-[1px] border-t-slate-600`}${colValue === 0
                      ? " border-r-2 border-r-white"
-                     : ((col === xValues.length - 2)
+                     : `${(col === xValues.length - 2)
                         ? " [border-right-style:solid]"
-                        : " [border-right-style:dashed]")
-                     + " border-r-[1px] border-r-slate-600")
-               }
+                        : " [border-right-style:dashed]"} border-r-[1px] border-r-slate-600`}`}
                   style={
                      (col === xValues.length - 2)
                         ? { flexGrow: lastRatio[0] }

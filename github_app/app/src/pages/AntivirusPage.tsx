@@ -23,7 +23,7 @@ import SectionHeading from "../components/SectionHeading";
 import SupportIcon from "../components/SupportIcon";
 import VirusTotalAnalysis from "../components/VirusTotalAnalysis";
 
-export default function AntivirusPage({ language, locationHash }: { language: Language; locationHash: string }) {
+export default function AntivirusPage({ language, locationHash }: { readonly language: Language; readonly locationHash: string }) {
   const text = antivirusText[language];
   const { state, retry } = useAntivirusReports();
   const results = useVirusTotalResults();

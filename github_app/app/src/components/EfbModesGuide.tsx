@@ -24,10 +24,10 @@ const editingIcons = ["mouse", "move", "rotate", "resize", "check"] as const;
 const panelIcons = ["panel", "move", "resize", "rotate"] as const;
 
 function GuideSteps({ steps, icons, color, heading: Heading }: {
-  steps: readonly (readonly [title: string, body: string, shortcut?: string])[];
-  icons: readonly ComponentProps<typeof SupportIcon>["name"][];
-  color: "sky" | "accent";
-  heading: "h5" | "h6";
+  readonly steps: readonly (readonly [title: string, body: string, shortcut?: string])[];
+  readonly icons: readonly ComponentProps<typeof SupportIcon>["name"][];
+  readonly color: "sky" | "accent";
+  readonly heading: "h5" | "h6";
 }) {
   return (
     <ol className="space-y-8">
@@ -46,7 +46,7 @@ function GuideSteps({ steps, icons, color, heading: Heading }: {
   );
 }
 
-export default function EfbModesGuide({ language }: { language: Language }) {
+export default function EfbModesGuide({ language }: { readonly language: Language }) {
   const modes = efbModes[language];
   const editing = efbEditing[language];
   return (

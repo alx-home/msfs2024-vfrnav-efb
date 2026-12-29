@@ -16,7 +16,7 @@
 export const featureIllustrations = ["map", "charts", "planning", "review", "weather", "vr"] as const;
 type Feature = typeof featureIllustrations[number];
 
-export default function FeatureIllustration({ feature }: { feature: Feature }) {
+export default function FeatureIllustration({ feature }: { readonly feature: Feature }) {
   const drawings = {
     map: (
       <>
