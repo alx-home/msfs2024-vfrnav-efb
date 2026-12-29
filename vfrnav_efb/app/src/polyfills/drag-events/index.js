@@ -44,7 +44,7 @@ export function supportsPassiveEventListener() {
     var supportsPassiveEventListeners = false;
     try {
         var opts = Object.defineProperty({}, "passive", {
-            get: function () {
+            get() {
                 supportsPassiveEventListeners = true;
             }
         });
@@ -177,10 +177,10 @@ var DataTransfer = (function () {
         this._dropEffect = DROP_EFFECTS[0];
     }
     Object.defineProperty(DataTransfer.prototype, "dropEffect", {
-        get: function () {
+        get() {
             return this._dropEffect;
         },
-        set: function (value) {
+        set(value) {
             if (this._dataStore.mode !== 0
                 && ALLOWED_EFFECTS.indexOf(value) > -1) {
                 this._dropEffect = value;
@@ -190,7 +190,7 @@ var DataTransfer = (function () {
         configurable: true
     });
     Object.defineProperty(DataTransfer.prototype, "types", {
-        get: function () {
+        get() {
             if (this._dataStore.mode !== 0) {
                 return Object.freeze(this._dataStore.types);
             }
@@ -199,10 +199,10 @@ var DataTransfer = (function () {
         configurable: true
     });
     Object.defineProperty(DataTransfer.prototype, "effectAllowed", {
-        get: function () {
+        get() {
             return this._dataStore.effectAllowed;
         },
-        set: function (value) {
+        set(value) {
             if (this._dataStore.mode === 2
                 && ALLOWED_EFFECTS.indexOf(value) > -1) {
                 this._dataStore.effectAllowed = value;

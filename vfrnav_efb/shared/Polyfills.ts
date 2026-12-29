@@ -41,7 +41,7 @@ const globalScope = ((typeof globalThis === 'undefined')
  * @param name Member to add.
  * @param value Implementation.
  */
-const define = (target: AnyRecord, name: string, value: unknown) => {
+const defineMember = (target: AnyRecord, name: string, value: unknown) => {
    if (name in target) {
       return;
    }
@@ -103,13 +103,13 @@ const clone = <T,>(value: T): T => {
 // (the vendored polyfills included): a missing member cannot even be referenced, so it is
 // defined before anything else.
 if ('globalThis' in globalScope === false) {
-   define(globalScope, 'globalThis', globalScope);
+   defineMember(globalScope, 'globalThis', globalScope);
 }
 
-define(Object as unknown as AnyRecord, 'hasOwn', hasOwn);
+defineMember(Object as unknown as AnyRecord, 'hasOwn', hasOwn);
 
 if ('structuredClone' in globalScope === false) {
-   define(globalScope, 'structuredClone', clone);
+   defineMember(globalScope, 'structuredClone', clone);
 }
 
 /**
@@ -124,8 +124,8 @@ const at = function at(this: { length: number } & AnyRecord, index: number) {
    return this[(actual < 0) ? length + actual : actual];
 };
 
-define(Array.prototype as unknown as AnyRecord, 'at', at);
-define(String.prototype as unknown as AnyRecord, 'at', at);
+defineMember(Array.prototype as unknown as AnyRecord, 'at', at);
+defineMember(String.prototype as unknown as AnyRecord, 'at', at);
 
 /**
  * @brief `Array.prototype.toSpliced`, added by ES2022: `splice` without mutating.
@@ -297,13 +297,13 @@ const flatMap = function flatMap(
    return flatten(mapped, 1);
 };
 
-define(Array.prototype as unknown as AnyRecord, 'toSpliced', toSpliced);
-define(Array.prototype as unknown as AnyRecord, 'toSorted', toSorted);
-define(Array.prototype as unknown as AnyRecord, 'toReversed', toReversed);
-define(Array.prototype as unknown as AnyRecord, 'findLast', findLast);
-define(Array.prototype as unknown as AnyRecord, 'findLastIndex', findLastIndex);
-define(Array.prototype as unknown as AnyRecord, 'flat', flat);
-define(Array.prototype as unknown as AnyRecord, 'flatMap', flatMap);
+defineMember(Array.prototype as unknown as AnyRecord, 'toSpliced', toSpliced);
+defineMember(Array.prototype as unknown as AnyRecord, 'toSorted', toSorted);
+defineMember(Array.prototype as unknown as AnyRecord, 'toReversed', toReversed);
+defineMember(Array.prototype as unknown as AnyRecord, 'findLast', findLast);
+defineMember(Array.prototype as unknown as AnyRecord, 'findLastIndex', findLastIndex);
+defineMember(Array.prototype as unknown as AnyRecord, 'flat', flat);
+defineMember(Array.prototype as unknown as AnyRecord, 'flatMap', flatMap);
 
 /** Syntax a regular expression reads as an instruction rather than as a character. */
 const REGEXP_SPECIALS = String.raw`\^$.*+?()[]{}|`;
@@ -361,7 +361,7 @@ const replaceAll = function replaceAll(
    return this.replace(pattern, replacement);
 };
 
-define(String.prototype as unknown as AnyRecord, 'replaceAll', replaceAll);
+defineMember(String.prototype as unknown as AnyRecord, 'replaceAll', replaceAll);
 
 /**
  * @brief Marker making this module a module.
