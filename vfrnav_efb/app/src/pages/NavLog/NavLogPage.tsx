@@ -294,85 +294,76 @@ export const NavLogPage = memo(function NavLogPageComponent() {
       if (target?.files?.length) {
         const file = target.files[0];
 
-        const reader = new FileReader();
-        reader.readAsText(file);
+        file.text().then(text => {
+          if (text) {
+            const result = JSON.parse(text);
 
-        if (reader) {
-          reader.onload = loadEvent => {
-            if (loadEvent.target?.result) {
-              const result = JSON.parse(loadEvent.target.result as string);
-
-              if (result['navs'] !== undefined) {
-                importNav((result['navs'] as {
-                  id?: number,
-                  name: string,
-                  data: {
-                    order: number,
-                    active?: boolean,
-                    shortName: string,
-                    coords: Coordinate[],
-                    properties: Properties[],
-                    waypoints: string[],
-                    loadedFuel: number,
-                    departureTime: number,
-                    link?: string,
-                    taxiTime?: number,
-                    taxiConso?: number,
-                  }
-                }[]).map(elem => ({
-                  name: elem.name,
-                  // Retro-compatibility
-                  id: elem.id ?? 0,
-                  taxiTime: 15,
-                  taxiConso: 30,
-                  link: 'None',
-                  ...elem.data,
-                })))
-              }
-
-              if (result['dev'] !== undefined) {
-                const dev = result['dev'] as {
-                  name: string,
-                  data: [number, number][]
-                };
-
-                setSavedDeviationCurves(saved => {
-                  const index = saved.findIndex(value => value.name === dev.name)
-                  const preset = { name: dev.name, curve: dev.data };
-
-                  return (index === -1)
-                    ? [...saved, preset]
-                    : saved.toSpliced(index, 1, preset)
-                })
-
-                setTimeout(() => updateDeviationPreset(dev.name), 100);
-              }
-
-              if (result['fuel'] !== undefined) {
-                const fuel = result['fuel'] as {
-                  name: string,
-                  data: [number, FuelPoint[]][]
-                };
-
-                setSavedFuelCurves(saved => {
-                  const index = saved.findIndex(value => value.name === fuel.name)
-                  const preset = { name: fuel.name, curve: fuel.data };
-
-                  return (index === -1)
-                    ? [...saved, preset]
-                    : saved.toSpliced(index, 1, preset)
-                })
-
-                setTimeout(() => updateFuelPreset(fuel.name), 100);
-              }
-
-            } else {
-              diplayError()
+            if (result['navs'] !== undefined) {
+              importNav((result['navs'] as {
+                id?: number,
+                name: string,
+                data: {
+                  order: number,
+                  active?: boolean,
+                  shortName: string,
+                  coords: Coordinate[],
+                  properties: Properties[],
+                  waypoints: string[],
+                  loadedFuel: number,
+                  departureTime: number,
+                  link?: string,
+                  taxiTime?: number,
+                  taxiConso?: number,
+                }
+              }[]).map(elem => ({
+                name: elem.name,
+                id: elem.id ?? 0,
+                taxiTime: 15,
+                taxiConso: 30,
+                link: 'None',
+                ...elem.data,
+              })))
             }
+
+            if (result['dev'] !== undefined) {
+              const dev = result['dev'] as {
+                name: string,
+                data: [number, number][]
+              };
+
+              setSavedDeviationCurves(saved => {
+                const index = saved.findIndex(value => value.name === dev.name)
+                const preset = { name: dev.name, curve: dev.data };
+
+                return (index === -1)
+                  ? [...saved, preset]
+                  : saved.toSpliced(index, 1, preset)
+              })
+
+              setTimeout(() => updateDeviationPreset(dev.name), 100);
+            }
+
+            if (result['fuel'] !== undefined) {
+              const fuel = result['fuel'] as {
+                name: string,
+                data: [number, FuelPoint[]][]
+              };
+
+              setSavedFuelCurves(saved => {
+                const index = saved.findIndex(value => value.name === fuel.name)
+                const preset = { name: fuel.name, curve: fuel.data };
+
+                return (index === -1)
+                  ? [...saved, preset]
+                  : saved.toSpliced(index, 1, preset)
+              })
+
+              setTimeout(() => updateFuelPreset(fuel.name), 100);
+            }
+          } else {
+            diplayError();
           }
-        } else {
-          diplayError()
-        }
+        }).catch(diplayError)
       } else {
         diplayError()
       }

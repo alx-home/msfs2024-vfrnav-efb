@@ -245,6 +245,28 @@ export class Manager {
       this.messageHandler = null;
    }
 
+   private handleHello(requestId: number) {
+      console.assert(requestId === 1);
+      this.serverMessageHandler = (id: number, message: MessageType) => {
+         this.socket?.send(JSON.stringify({ id, content: message }));
+      };
+
+      this.messageHandler?.({ "__SERVER_STATE__": true, state: true });
+
+      // On reconnect, push stored language for newest-selection arbitration.
+      const storedLang = GetStoredSetting("Language", LANGUAGE_RECORD);
+      if (storedLang) {
+         this.serverMessageHandler?.(1, {
+            "__SET_LANG__": true,
+            value: storedLang,
+            date: this.getLangDate()
+         });
+      }
+
+      this.recordManager.onGetPlaneRecords(1);
+      this.publishSyncedSettings();
+   }
+
    private connectToServer() {
       if (this.socketTimeout) {
          clearTimeout(this.socketTimeout);
@@ -297,39 +319,7 @@ export class Manager {
                // Which may cause stuttering
                setTimeout(() => {
                   if (isMessage("__HELLO_WORLD__", data.content)) {
-                     console.assert(data.id === 1);
-                     // Message sent by the Server
-
-                     this.serverMessageHandler = (id: number, message: MessageType) => {
-                        this.socket?.send(JSON.stringify({
-                           id,
-                           content: message
-                        }))
-                     };
-
-                     this.messageHandler?.({
-                        "__SERVER_STATE__": true,
-
-                        state: true
-                     });
-
-                     // Reconnection: push our stored language so the server can adopt
-                     // it when it is the newest selection (last-write-wins by date).
-                     const storedLang = GetStoredSetting("Language", LANGUAGE_RECORD);
-                     if (storedLang) {
-                        this.serverMessageHandler?.(1, {
-                           "__SET_LANG__": true,
-
-                           value: storedLang,
-                           date: this.getLangDate()
-                        });
-                     }
-
-                     this.recordManager.onGetPlaneRecords(1);
-
-                     // Reconnection: share the settings changed here while the server
-                     // could not be reached, then let it arbitrate by timestamp.
-                     this.publishSyncedSettings();
+                     this.handleHello(data.id);
                   } else if (isMessage("__SYNCED_SETTINGS__", data.content)) {
                      this.onSyncedSettings(data.content);
                   } else if (isMessage("__SETTINGS__", data.content)) {
