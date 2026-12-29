@@ -215,6 +215,7 @@ const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event:
             return geom.containsXY(coords[0], coords[1]);
           }
         }
+        return false;
       })
     }
   }

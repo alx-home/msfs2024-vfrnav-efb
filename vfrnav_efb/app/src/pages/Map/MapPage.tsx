@@ -373,19 +373,20 @@ export const MapPage = memo(function MapPage() {
   });
 
   useEffect(() => {
-    if (icaoValid) {
-      let ended = false;
-
-      window.getLatLon(icao.toUpperCase()).then(result => {
-        if (!ended) {
-          map.getView().animate({ center: fromLonLat([result.lon, result.lat]) })
-        }
-      }).catch(() => { });
-
-      return () => {
-        ended = true;
-      };
+    if (!icaoValid) {
+      return undefined;
     }
+    let ended = false;
+
+    window.getLatLon(icao.toUpperCase()).then(result => {
+      if (!ended) {
+        map.getView().animate({ center: fromLonLat([result.lon, result.lat]) })
+      }
+    }).catch(() => { });
+
+    return () => {
+      ended = true;
+    };
   }, [icao, icaoValid, map])
 
   return <div className={'z-0 transition transition-std relative grow h-full'} >

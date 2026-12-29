@@ -34,7 +34,7 @@ export default function BenefitCard({ language, titles, descriptions }: {
   const count = descriptions.length;
 
   useEffect(() => {
-    if (!playing) { return; }
+    if (!playing) { return undefined; }
     const timer = window.setInterval(() => setIndex(value => (value + 1) % count), 6500);
     return () => window.clearInterval(timer);
   }, [playing, count]);
