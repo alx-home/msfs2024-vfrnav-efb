@@ -319,7 +319,7 @@ export const SettingsPage = () => {
             <NavigationSettings />
             <Group name={t('settings.groups.general')}>
                <OptionsItem category={t('settings.categories.general')} name={t('settings.general.language')} value={lang} defaultValue={system} onChange={setLang}>
-                  {LANGUAGES.map(lang => <SelectOption id={lang.id} key={lang.id}>{lang.label}</SelectOption>)}
+                  {LANGUAGES.map(option => <SelectOption id={option.id} key={option.id}>{option.label}</SelectOption>)}
                </OptionsItem>
                {/* The choices are stored per row: clearing them hands every row back its
                    default, which is what this button does. */}

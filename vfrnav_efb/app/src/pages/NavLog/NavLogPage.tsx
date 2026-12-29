@@ -32,7 +32,7 @@ import { useEvent } from 'react-use-event-hook';
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
-const ExportNavRow = memo(function ExportNavRow({ index, selected, name, setExportNav, setExportNavName, validate }: {
+const ExportNavRow = memo(function ExportNavRowComponent({ index, selected, name, setExportNav, setExportNavName, validate }: {
   index: number,
   selected: boolean,
   name: string,
@@ -119,7 +119,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
 
       (async () => {
 
-        const result = {
+        const exportPayload = {
           ...(navs.length ? { navs } : {}),
           ...(exportDev ? {
             dev: {
@@ -139,7 +139,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
         const devPart = exportDev ? `${navs.length ? "+" : ""}${exportDevName}` : '';
         const fuelPart = exportFuel ? `${(navs.length || exportDev) ? "+" : ""}${exportFuelName}` : '';
         const exportName = `${navNames}${devPart}${fuelPart}.json`;
-        const blob = new Blob([JSON.stringify(result, undefined, "   ")], { type: "application/json" });
+        const blob = new Blob([JSON.stringify(exportPayload, undefined, "   ")], { type: "application/json" });
         if (window.showSaveFilePicker) {
           const handle = await window.showSaveFilePicker({
             suggestedName: exportName,
@@ -223,7 +223,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   </div >;
 }
 
-export const NavLogPage = memo(function NavLogPage() {
+export const NavLogPage = memo(function NavLogPageComponent() {
   const { t } = useTranslation();
   const {
     navData, deviationCurve, fuelUnit, fuelCurve, importNav,
@@ -296,9 +296,9 @@ export const NavLogPage = memo(function NavLogPage() {
         reader.readAsText(file);
 
         if (reader) {
-          reader.onload = e => {
-            if (e.target?.result) {
-              const result = JSON.parse(e.target.result as string);
+          reader.onload = loadEvent => {
+            if (loadEvent.target?.result) {
+              const result = JSON.parse(loadEvent.target.result as string);
 
               if (result['navs'] !== undefined) {
                 importNav((result['navs'] as {
@@ -386,17 +386,17 @@ export const NavLogPage = memo(function NavLogPage() {
 
   // The tab list is computed first; the elements are then built for the effective tab,
   // which falls back to the first one when the selected tab no longer exists.
-  const [tabs, buildTabElems, tabNames] = useMemo(() => {
-    const tabs: string[] = [];
+  const [availableTabs, buildTabElems, namesByTab] = useMemo(() => {
+    const tabIds: string[] = [];
     const entries: NavData[] = [];
-    const tabNames = {} as Record<string, string>;
+    const names: Record<string, string> = {};
 
     const addTab = (data: NavData) => {
       const id = data.id.toFixed(0)
 
       entries.push(data)
-      tabs.push(id)
-      tabNames[id] = data.name
+      tabIds.push(id)
+      names[id] = data.name
     }
 
     for (const data of navData.toSorted((a, b) => a.order - b.order)) {
@@ -404,11 +404,11 @@ export const NavLogPage = memo(function NavLogPage() {
     }
 
     if (navData.length) {
-      tabs.push('Settings')
-      tabNames['Settings'] = t('navlog.tabs.settings')
+      tabIds.push('Settings')
+      names['Settings'] = t('navlog.tabs.settings')
     }
 
-    return [tabs, (currentTab: string) => {
+    return [tabIds, (currentTab: string) => {
       const elems: ReactElement[] = entries.map(data => {
         const id = data.id.toFixed(0)
         return <Navlog edit={editMode} key={id} tab={id} currentTab={currentTab} coords={data.coords} navData={data} />
@@ -435,12 +435,12 @@ export const NavLogPage = memo(function NavLogPage() {
       }
 
       return elems
-    }, tabNames] as const
+    }, names] as const
   }, [editMode, navData, t]);
 
-  const activeTab = tabs.find(value => value === tab) ?? tabs.at(0)!;
+  const activeTab = availableTabs.find(value => value === tab) ?? availableTabs.at(0)!;
   const tabElems = useMemo(() => buildTabElems(activeTab), [activeTab, buildTabElems]);
-  const tabsArray = useMemo(() => Array.from(tabs), [tabs]);
+  const tabsArray = useMemo(() => Array.from(availableTabs), [availableTabs]);
 
   const switchEdit = useEvent(() => {
     setEdit(edit => !edit)
@@ -522,7 +522,7 @@ export const NavLogPage = memo(function NavLogPage() {
           <div className='flex flex-col overflow-hidden grow m-4 mt-5 mb-0 h-full'>
             <div className="pl-4 min-w-0 shrink-0">
               <Scroll className="[&>div]:shrink-0 [&_button]:shrink-0 [&_button]:whitespace-nowrap">
-                <Tabs tabs={tabsArray} activeTab={activeTab} names={tabNames} switchTab={setTab} className="hidden" />
+                <Tabs tabs={tabsArray} activeTab={activeTab} names={namesByTab} switchTab={setTab} className="hidden" />
               </Scroll>
             </div>
             <div className='relative grow overflow-hidden h-full hi'>

@@ -64,21 +64,21 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
     }
   });
 
-  const updateWidth = useEvent((width: number) => {
-    if (width < closeWidth) {
-      width = 0;
-    } else if (width <= reduceWidth) {
-      width = reduceWidth;
-    } else if (width < minWidth) {
-      width = minWidth;
-    } else if (width > maxWidth) {
-      width = maxWidth;
+  const updateWidth = useEvent((nextWidth: number) => {
+    if (nextWidth < closeWidth) {
+      nextWidth = 0;
+    } else if (nextWidth <= reduceWidth) {
+      nextWidth = reduceWidth;
+    } else if (nextWidth < minWidth) {
+      nextWidth = minWidth;
+    } else if (nextWidth > maxWidth) {
+      nextWidth = maxWidth;
     }
 
-    setOpen(width > 0);
+    setOpen(nextWidth > 0);
     // Kept in sync immediately so pointer handlers never read a stale width.
-    widthRef.current = width;
-    setUserWidth(width);
+    widthRef.current = nextWidth;
+    setUserWidth(nextWidth);
   });
 
   const onPointerMove = useEvent((event: globalThis.PointerEvent) => {

@@ -64,11 +64,11 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
          // The text is brought back to what the settings hold: the value a peer sent while
          // the field had the focus, or the value this client typed once the settings have
          // normalised it (a cleared number is replaced by its default, for instance).
-         const value = pending.current ?? latest.current;
+         const blurValue = pending.current ?? latest.current;
          pending.current = undefined;
 
-         if (input.value !== value) {
-            input.value = value;
+         if (input.value !== blurValue) {
+            input.value = blurValue;
          }
       };
 
