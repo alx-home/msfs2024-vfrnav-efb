@@ -475,7 +475,7 @@ var DragOperationController = (function () {
                     startDrag = this._config.dragStartConditionOverride(event);
                 }
                 catch (e) {
-                    console.error("dnd-poly: error in dragStartConditionOverride hook: " + e);
+                    console.error("dnd-poly: error in dragStartConditionOverride hook: " + e); // NOSONAR: diagnostic logging is intentional
                     startDrag = false;
                 }
             }
@@ -515,7 +515,7 @@ var DragOperationController = (function () {
                 }
             }
             catch (e) {
-                console.log("dnd-poly: error in dragImageTranslateOverride hook: " + e);
+                console.log("dnd-poly: error in dragImageTranslateOverride hook: " + e); // NOSONAR: diagnostic logging is intentional
             }
         }
         translateElementToPoint(this._dragImage, this._dragImagePageCoordinates, this._dragImageTransforms, this._dragImageOffset, this._config.dragImageCenterOnTouch);
@@ -527,7 +527,7 @@ var DragOperationController = (function () {
                 });
             }
             catch (e) {
-                console.log("dnd-poly: error in dragImageTranslateOverride hook: " + e);
+                console.log("dnd-poly: error in dragImageTranslateOverride hook: " + e); // NOSONAR: diagnostic logging is intentional
             }
         }
         if (this._dragOperationState === 0) {
@@ -751,7 +751,7 @@ function dragOperationEnded(_config, event, state) {
             }
         }
         catch (e) {
-            console.log("dnd-poly: error in defaultActionOverride: " + e);
+            console.log("dnd-poly: error in defaultActionOverride: " + e); // NOSONAR: diagnostic logging is intentional
         }
     }
     activeDragOperation = null;

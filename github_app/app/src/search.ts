@@ -13,6 +13,9 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const TITLE_MATCH_WEIGHT = 5;
+const SNIPPET_LENGTH = 180;
+
 import { translations, detailedGuide, donationText, type Language } from "./content";
 import { donationDetails } from "./content/support";
 import { efbModes } from "./content/efbModes";
@@ -83,11 +86,11 @@ export function searchHelp(documents: readonly SearchDocument[], query: string) 
     const searchable = `${title} ${normalize(document.section)} ${body}`;
     if (!terms.every(term => searchable.includes(term))) { return []; }
 
-    const score = terms.filter(term => title.includes(term)).length * 5
+    const score = terms.filter(term => title.includes(term)).length * TITLE_MATCH_WEIGHT
       + (title.includes(normalizedQuery) ? 10 : 0);
     const match = terms.map(term => body.indexOf(term)).find(index => index >= 0) ?? 0;
     const start = Math.max(0, match - 60);
-    const end = Math.min(document.body.length, start + 180);
+    const end = Math.min(document.body.length, start + SNIPPET_LENGTH);
     const snippet = `${start ? "..." : ""}${document.body.slice(start, end).trim()}${end < document.body.length ? "..." : ""}`;
     return [{ ...document, score, snippet }];
   }).sort((a, b) => b.score - a.score);

@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const MIN_GRAPH_STEP_WIDTH = 40;
+
 import { useMemo, SetStateAction, Dispatch } from 'react';
 import { useResize } from "@alx-home/Events";
 import { Origin } from './Origin';
@@ -57,7 +59,7 @@ export const Graph = ({ datasets: baseDatasets, datasetLegend, xUnit, yUnit, xMa
       const resultDivs = [...base]
       const resultStep = [...baseStep]
 
-      for (let i = 2; (drawWidth / resultDivs[0] < 40) && (resultDivs[0] > 1); ++i) {
+      for (let i = 2; (drawWidth / resultDivs[0] < MIN_GRAPH_STEP_WIDTH) && (resultDivs[0] > 1); ++i) {
          const div = Math.ceil(base[0] / i);
 
          if (div !== resultDivs[0]) {
@@ -66,7 +68,7 @@ export const Graph = ({ datasets: baseDatasets, datasetLegend, xUnit, yUnit, xMa
          }
       }
 
-      for (let i = 1; (drawHeight / resultDivs[1] < 40) && (resultDivs[1] > 1); ++i) {
+      for (let i = 1; (drawHeight / resultDivs[1] < MIN_GRAPH_STEP_WIDTH) && (resultDivs[1] > 1); ++i) {
          const div = Math.ceil(base[1] / i);
 
          if (div !== resultDivs[1]) {

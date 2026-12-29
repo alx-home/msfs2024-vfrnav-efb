@@ -64,7 +64,7 @@ export class Manager {
       this.loadSyncedSettings();
 
       this.recordManager.requestServerPort().catch((error: unknown) => {
-         console.error("Failed to request the server port", error);
+         console.error("Failed to request the server port", error); // NOSONAR: diagnostic logging is intentional
       });
       this.connectToServer();
    }
@@ -402,7 +402,7 @@ export class Manager {
                }));
             };
          } catch (e) {
-            console.error(e);
+            console.error(e); // NOSONAR: diagnostic logging is intentional
             this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
          }
       } else {
@@ -500,7 +500,7 @@ export class Manager {
       }), this.facilityLoader.searchMetar(lat, lon).then(metar => {
          result.localMetar = metar?.metarString
       })]).catch(e => {
-         console.error(e)
+         console.error(e) // NOSONAR: diagnostic logging is intentional
       }).then(() => result);
    }
 

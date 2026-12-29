@@ -13,6 +13,10 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const DST_MARCH_MONTH = 3;
+const DST_OCTOBER_MONTH = 10;
+const WEEKDAY_COUNT_BEFORE_SUNDAY = 6;
+
 import { useCallback } from "react";
 import { getSIAAuth } from "./SIA";
 
@@ -112,12 +116,12 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                     const [year, month, day] = date.split('-');
                     const [hour, minutes] = time.split(':');
 
-                    if (+month > 3 && +month < 10) {
+                    if (+month > DST_MARCH_MONTH && +month < DST_OCTOBER_MONTH) {
                       // Summer
                       return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
-                    } else if (+month === 3) {
+                    } else if (+month === DST_MARCH_MONTH) {
                       const lastDay = new Date(year + '-03-31T00:00:00+00:00').getUTCDay();
-                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - 6;
+                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - WEEKDAY_COUNT_BEFORE_SUNDAY;
 
                       if (+day === lastSunday) {
                         if (+hour > 2) {
@@ -137,7 +141,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                       }
                     } else if (+month === 10) {
                       const lastDay = new Date(year + '-10-31T00:00:00+00:00').getUTCDay();
-                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - 6;
+                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - WEEKDAY_COUNT_BEFORE_SUNDAY;
 
 
                       if (+day === lastSunday) {

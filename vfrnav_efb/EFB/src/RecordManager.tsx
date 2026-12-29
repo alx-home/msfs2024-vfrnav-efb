@@ -47,7 +47,7 @@ export class RecordManager {
             DeleteStoredData("flights");
             return []
          }
-         console.log("Applying cloud error fix for plane records leaks");
+         console.log("Applying cloud error fix for plane records leaks"); // NOSONAR: diagnostic logging is intentional
 
          // Fix for cloud error due to plane records leaks on previous versions
          let max = flights.reduce((acc, record) => Math.max(acc, record.id), -1);
@@ -66,7 +66,7 @@ export class RecordManager {
          } while ((SearchStoredData("record-") as string[]).length);
 
          DeleteStoredData("flights");
-         console.log("Cloud error fix applied");
+         console.log("Cloud error fix applied"); // NOSONAR: diagnostic logging is intentional
       }
 
       return this.GetFlights();
@@ -90,7 +90,7 @@ export class RecordManager {
    private decodeBlobPayload(payload: string) {
       const sepIndex = payload.indexOf(":");
       if (sepIndex === -1) {
-         console.error(`Received malformed blob payload: ${payload}`);
+         console.error(`Received malformed blob payload: ${payload}`); // NOSONAR: diagnostic logging is intentional
          return undefined;
       }
 
@@ -131,7 +131,7 @@ export class RecordManager {
       await this.wasmComm
          .callWasm("VFRNAV_STORE_BLOB", this.encodePayload(key, data))
          .catch(error => {
-            console.error(`Cannot save blob to disk with key ${key}`, error);
+            console.error(`Cannot save blob to disk with key ${key}`, error); // NOSONAR: diagnostic logging is intentional
          });
    }
 
@@ -139,7 +139,7 @@ export class RecordManager {
       await this.wasmComm
          .callWasm("VFRNAV_DELETE_BLOB", this.encodePayload(key))
          .catch(error => {
-            console.error(`Cannot delete blob from disk with key ${key}`, error);
+            console.error(`Cannot delete blob from disk with key ${key}`, error); // NOSONAR: diagnostic logging is intentional
          });
    }
 
@@ -156,11 +156,11 @@ export class RecordManager {
                }
             }
 
-            console.error(`Received malformed blob response for key ${key}: ${response}`);
+            console.error(`Received malformed blob response for key ${key}: ${response}`); // NOSONAR: diagnostic logging is intentional
             return undefined;
          })
          .catch(error => {
-            console.error(`Cannot load blob from disk with key ${key}`, error);
+            console.error(`Cannot load blob from disk with key ${key}`, error); // NOSONAR: diagnostic logging is intentional
             return undefined;
          });
    }
@@ -362,7 +362,7 @@ export class RecordManager {
                const version = Number.parseInt(blob.substring(0, sep), 10);
 
                if (Number.isNaN(version) || (version !== 1 && version !== 2)) {
-                  console.error(`Received blob with unsupported version ${version} for blob id ${blobId}`);
+                  console.error(`Received blob with unsupported version ${version} for blob id ${blobId}`); // NOSONAR: diagnostic logging is intentional
                   this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blobId, value: encodePlaneBlob([]), version: 2 } });
                   return;
                }
@@ -371,7 +371,7 @@ export class RecordManager {
             }
 
 
-            console.error(`Blob with id ${blobId} not found on disk`);
+            console.error(`Blob with id ${blobId} not found on disk`); // NOSONAR: diagnostic logging is intentional
             this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blobId, value: encodePlaneBlob([]), version: 2 } });
          }
       });

@@ -69,21 +69,21 @@ const buildProject = async (name: string, port: number) => {
 for (const val of process.argv) {
    if (val === "taskbar") {
 
-      console.log("Building taskbar...")
+      console.log("Building taskbar...") // NOSONAR: diagnostic logging is intentional
 
       await lint("taskbar");
       await buildProject("taskbar", DEV_SERVER_PORTS.taskbar)
 
    } else if (val === "taskbar-tooltip") {
 
-      console.log("Building taskbar_tooltip...")
+      console.log("Building taskbar_tooltip...") // NOSONAR: diagnostic logging is intentional
 
       await lint("taskbar_tooltip");
       await buildProject("taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip)
 
    } else if (val === "app") {
 
-      console.log("Building app...")
+      console.log("Building app...") // NOSONAR: diagnostic logging is intentional
 
       await lint("app");
       await buildProject("app", DEV_SERVER_PORTS.app)

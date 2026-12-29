@@ -153,7 +153,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
         try {
           shortcut = await this.props.manager.getTabletShortcut();
         } catch (readError) {
-          console.info("Unable to read the current tablet shortcut", readError);
+          console.info("Unable to read the current tablet shortcut", readError); // NOSONAR: diagnostic logging is intentional
         }
         messageHandler?.send({
           shortcut, __TABLET_SHORTCUT__: true, action: "response",
@@ -201,7 +201,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       try {
         binding = await this.props.manager.tabletJoystick("get");
       } catch (readError) {
-        console.error("Unable to read the current tablet joystick binding", readError);
+        console.error("Unable to read the current tablet joystick binding", readError); // NOSONAR: diagnostic logging is intentional
       }
     }
 

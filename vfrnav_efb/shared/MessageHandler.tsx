@@ -186,7 +186,7 @@ export class MessageHandler {
       const index = this.callbacks[uuid].findIndex(value => value === callback);
 
       if (index === -1) {
-         console.error(`Unsubscribe: callback not registered for message ${uuid}`);
+         console.error(`Unsubscribe: callback not registered for message ${uuid}`); // NOSONAR: diagnostic logging is intentional
       } else {
          this.callbacks[uuid].splice(index, 1);
       }

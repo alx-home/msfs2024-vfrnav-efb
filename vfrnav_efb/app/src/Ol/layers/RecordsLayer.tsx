@@ -493,7 +493,7 @@ export const RecordsLayer = memo(function RecordsLayer({
         })
       );
     }).catch(error => {
-      console.error("Error fetching nav data", error);
+      console.error("Error fetching nav data", error); // NOSONAR: diagnostic logging is intentional
     }).finally(() => {
       --fetching.current;
     });

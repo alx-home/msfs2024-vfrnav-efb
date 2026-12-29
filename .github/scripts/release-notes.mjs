@@ -167,7 +167,7 @@ export function generate({ releaseNotes, brief, version }) {
 
 function main([notesPath, briefPath, outputPath, version] = []) {
   if (!notesPath || !briefPath || !outputPath || !version) {
-    console.error(
+    console.error( // NOSONAR: diagnostic logging is intentional
       "Usage: node release-notes.mjs <release-notes.json> <brief.md> <output.md> <version>"
     );
     process.exitCode = 1;

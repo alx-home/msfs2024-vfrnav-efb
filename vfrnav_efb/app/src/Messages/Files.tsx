@@ -55,7 +55,7 @@ export const createFilesMessages = () => {
          const resolver = resolvers.get(message.file_id);
 
          if (!resolver) {
-            console.error(`Received file blob for unknown request with id ${message.file_id}`);
+            console.error(`Received file blob for unknown request with id ${message.file_id}`); // NOSONAR: diagnostic logging is intentional
             return;
          }
          clearTimeout(resolver.timeout);
@@ -68,7 +68,7 @@ export const createFilesMessages = () => {
       messageHandler.subscribe("__GET_FILE_RESPONSE__", message => {
          const resolver = resolvers.get(message.id);
          if (!resolver) {
-            console.error(`Received file response for unknown request with id ${message.id}`);
+            console.error(`Received file response for unknown request with id ${message.id}`); // NOSONAR: diagnostic logging is intentional
             return;
          }
 
