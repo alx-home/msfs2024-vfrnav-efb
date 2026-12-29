@@ -85,7 +85,7 @@ const useFolder = ({ placeholder, initPath, autoSub }: {
       try {
          const result = await window.openFolder((autoSub && value.lastIndexOf('\\') > 0) ? value.substring(0, value.lastIndexOf('\\') + 1) : value)
          if (result && result !== '') {
-            setPath(autoSub ? result + '\\' + autoSub : result);
+            setPath(autoSub ? `${result}\\${autoSub}` : result);
             setPathValid(true);
          }
       } catch {

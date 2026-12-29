@@ -48,7 +48,7 @@ Icons by Font Awesome extracted with http://fontello.com
     border-radius: 1em;
     padding: 5px;
 
-    font-family: "dnd-poly-icons";
+    font-family: "dnd-poly-icons", monospace;
     font-style: normal;
     font-weight: bold;
     text-align: center;
