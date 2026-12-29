@@ -17,6 +17,10 @@ import { EditRecord, encodePlaneBlob, GetPlaneBlob, PlanePos, PlaneRecord, Plane
 import { WasmComm } from "./WasmComm";
 import { Manager } from "./Manager";
 import { fill } from "@shared/Types";
+const MAX_RECORDED_POSITIONS = 3000;
+const MIN_RECORD_DURATION_MS = 5000;
+const MAX_STORED_FLIGHTS = 15;
+
 
 
 export class RecordManager {
@@ -266,18 +270,18 @@ export class RecordManager {
             this.planePosBlob.push(info)
 
             // Save plane position every 5 minutes to avoid filling up storage with plane positions
-            if (this.planePosBlob.length > 3000) {
+            if (this.planePosBlob.length > MAX_RECORDED_POSITIONS) {
                await this.SaveBlob();
             }
          } else if (this.flighStartDate) {
             const touchDownSpeed = SimVar.GetSimVarValue('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per seconds') * 60;
             // Save record if flight lasted more than 5 seconds to avoid saving very short flights due to plane on ground vibrations
             // Also avoid saving records with 0 touchdown speed, as these are likely caused by the simulator just being launched (first on-ground position over sea)
-            if ((info.date - this.flighStartDate > 5000) && (touchDownSpeed !== 0)) {
+            if ((info.date - this.flighStartDate > MIN_RECORD_DURATION_MS) && (touchDownSpeed !== 0)) {
                const flights = await this.flights;
 
                // Keep only 15 last records to avoid filling up storage with plane records
-               if (flights.length === 15) {
+               if (flights.length === MAX_STORED_FLIGHTS) {
                   flights.splice(0, 1);
                }
 

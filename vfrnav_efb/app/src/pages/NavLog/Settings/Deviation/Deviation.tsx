@@ -19,6 +19,12 @@ import { Datasets, Graph } from "../Graph/Graph";
 import { Settings } from "./Settings";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { useTranslation } from "@shared/i18n/I18nContext";
+const DEG_AXIS_MAX = 360;
+const DEVIATION_MIN = -10;
+const DEVIATION_MAX = 10;
+const DEVIATION_STEP = 5;
+const ALT_STEP = 1;
+
 
 export const Deviation = ({ curentPage, active: parentActive }: {
    curentPage: SettingsTabs,
@@ -30,8 +36,8 @@ export const Deviation = ({ curentPage, active: parentActive }: {
       updateDeviationPreset: settings.updateDeviationPreset,
       setDeviationCurve: settings.setDeviationCurve
    }));
-   const bounds = useMemo(() => ([[0, 360], [-10, 10]] as [[number, number], [number, number]]), [])
-   const step = useMemo(() => ([5, 1] as [number, number]), [])
+   const bounds = useMemo(() => ([[0, DEG_AXIS_MAX], [DEVIATION_MIN, DEVIATION_MAX]] as [[number, number], [number, number]]), [])
+   const step = useMemo(() => ([DEVIATION_STEP, ALT_STEP] as [number, number]), [])
    const active = useMemo(() => (curentPage === 'Deviation') && parentActive, [curentPage, parentActive])
    const valueStr = useCallback((elem: number) => elem.toFixed(0) + '\u00b0', [])
 
