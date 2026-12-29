@@ -18,6 +18,11 @@ import type { LocaleMap } from "./content/types";
 export const tabIds = ["overview", "install", "using", "details", "notes", "releases", "antivirus", "support"] as const;
 export type TabId = typeof tabIds[number];
 
+export function isPlainLeftClick(event: { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }) {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) { return false; }
+  return !event.altKey;
+}
+
 export function scrollToSection(section: HTMLElement, behavior: ScrollBehavior = "auto") {
   const navigation = document.getElementById("site-navigation");
   if (!navigation) { throw new Error("The site navigation was not found."); }

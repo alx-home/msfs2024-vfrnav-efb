@@ -94,16 +94,20 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
 
    const toBounds = useCallback((dataset_index: number, index: number, coords: [number, number]): [number, number] => {
       const dataset = editMode ? baseDatasets[dataset_index].toSpliced(index, 1) : baseDatasets[dataset_index];
-      const minX = index === dataset.length && fullCoverMode !== 'None'
-         ? bounds[0][1]
-         : index === 0
-            ? bounds[0][0]
-            : dataset[index - 1][0] + (xMargin ?? 0);
-      const maxX = index === 0 && fullCoverMode !== 'None'
-         ? bounds[0][0]
-         : index === dataset.length
-            ? bounds[0][1]
-            : dataset[index][0] - (xMargin ?? 0);
+      let minX = dataset[index - 1][0] + (xMargin ?? 0);
+      if (index === 0) {
+         minX = bounds[0][0];
+      }
+      if (index === dataset.length && fullCoverMode !== 'None') {
+         minX = bounds[0][1];
+      }
+      let maxX = dataset[index][0] - (xMargin ?? 0);
+      if (index === dataset.length) {
+         maxX = bounds[0][1];
+      }
+      if (index === 0 && fullCoverMode !== 'None') {
+         maxX = bounds[0][0];
+      }
       const min: [number, number] = [minX, bounds[1][0]];
       const max: [number, number] = [maxX, bounds[1][1]];
 

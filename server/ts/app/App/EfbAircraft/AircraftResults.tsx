@@ -96,9 +96,12 @@ const AircraftRow = ({ item, checked, busy, onSelection }: {
    const [expanded, setExpanded] = useState(false);
    const detailsId = useId();
    const changeSelection = useEvent((value: boolean) => onSelection(item.id, value));
-   const warningSummary = item.warnings.length > 0
-      ? t(item.warnings.length === 1 ? 'aircraftResults.row.warningOne' : 'aircraftResults.row.warningMany', { count: item.warnings.length })
-      : "";
+   let warningSummary = "";
+   if (item.warnings.length === 1) {
+      warningSummary = t('aircraftResults.row.warningOne', { count: 1 });
+   } else if (item.warnings.length > 1) {
+      warningSummary = t('aircraftResults.row.warningMany', { count: item.warnings.length });
+   }
    const summary = [
       warningSummary,
       item.reason ? t('aircraftResults.row.reason') : ""
