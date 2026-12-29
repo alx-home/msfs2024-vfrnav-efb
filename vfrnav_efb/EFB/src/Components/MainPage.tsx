@@ -487,14 +487,14 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
             iframeRoot.style.setProperty('--font-size', mode === '2D' ? (this.dpiScale * 100).toFixed(0) + '%' : '100%');
           }
 
-          const firstChild: HTMLElement | null = document.body.querySelector('.panel-ui-actions');
+          const actionsElement: HTMLElement | null = document.body.querySelector('.panel-ui-actions');
           const lastChild: HTMLElement | null = document.body.querySelector('.panel-ui');
-          console.assert(firstChild !== null);
+          console.assert(actionsElement !== null);
           console.assert(lastChild !== null);
 
 
-          if (firstChild && lastChild) {
-            this.rememberResizeStyles(firstChild, ['display', 'margin-right', 'transform']);
+          if (actionsElement && lastChild) {
+            this.rememberResizeStyles(actionsElement, ['display', 'margin-right', 'transform']);
             this.rememberResizeStyles(lastChild, [
               '--border-width', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
               'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
@@ -503,13 +503,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
             const borderWidth = document.body.style.getPropertyValue('--border-width');
 
             if (this.captionBar) {
-              firstChild.style.display = '';
+              actionsElement.style.display = '';
             } else {
-              firstChild.style.display = 'none';
+              actionsElement.style.display = 'none';
             }
 
-            firstChild.style.marginRight = (viewportWidth - panelWidth).toFixed(0) + "px";
-            firstChild.style.transform = `translate(${panelOffsetX.toFixed(0)}px, ${panelOffsetY.toFixed(0)}px)`;
+            actionsElement.style.marginRight = (viewportWidth - panelWidth).toFixed(0) + "px";
+            actionsElement.style.transform = `translate(${panelOffsetX.toFixed(0)}px, ${panelOffsetY.toFixed(0)}px)`;
 
             lastChild.style.setProperty('--border-width', (this.borderScale * Number.parseInt(borderWidth, 10)).toFixed(2));
             lastChild.style.borderWidth = `calc(1px * ${this.borderScale} * var(--border-height)) calc(1px * var(--border-width))`;

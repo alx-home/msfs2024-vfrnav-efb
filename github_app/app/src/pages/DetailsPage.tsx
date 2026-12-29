@@ -31,7 +31,7 @@ function DetailsPage({ language, locationHash, onSelectTopic }: {
   readonly onSelectTopic: (topic: string) => void;
 }) {
   const details = detailedGuide[language];
-  const topics = details.items.map(([heading], index) => ({ id: detailTopicIds[index], label: heading }));
+  const topics = details.items.map(([heading], position) => ({ id: detailTopicIds[position], label: heading }));
   const selectedIndex = topics.findIndex(topic => `#${topic.id}` === locationHash);
   const index = Math.max(0, selectedIndex);
   const [heading, body] = details.items[index];

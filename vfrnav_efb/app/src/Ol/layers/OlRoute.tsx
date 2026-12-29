@@ -68,7 +68,7 @@ const useMap = () => {
 
       const newData: NavData[] = [];
 
-      const coords = feature.getGeometry()!.getCoordinates()[0].map(coords => ([...coords]));
+      const coords = feature.getGeometry()!.getCoordinates()[0].map(coord => ([...coord]));
       const date = new Date();
       counterRef.current += 1;
       const id = counterRef.current;
@@ -76,8 +76,8 @@ const useMap = () => {
       feature.set('order', newData.length);
 
       const props = coords.filter((_, index) => index).map((value, index) => {
-         const props = { ...PropertiesRecord.defaultValues, ias: cruiseSpeed, ata: -1 };
-         return updateNavProps(props, coords[index], value)
+         const defaultProps = { ...PropertiesRecord.defaultValues, ias: cruiseSpeed, ata: -1 };
+         return updateNavProps(defaultProps, coords[index], value)
       });
 
       newData.push({
@@ -120,13 +120,13 @@ const useMap = () => {
       });
    });
 
-   const modifyFeatures = useEvent((features: Feature<MultiLineString>[]) => {
+   const modifyFeatures = useEvent((changedFeatures: Feature<MultiLineString>[]) => {
       if (pending.current) {
          return;
       }
 
       // Snapshot the mutable OL geometries synchronously BEFORE setNavData!
-      const snapshots = features.map(feature => ({
+      const snapshots = changedFeatures.map(feature => ({
          id: feature.getId(),
          newCoords: (feature.getGeometry() as MultiLineString).getCoordinates()[0].map(c => [...c])
       }));
@@ -220,25 +220,25 @@ const useMap = () => {
    }, [addFeature, removeFeature]);
 
    useEffect(() => {
-      const layer = new VectorLayer({
+      const routeLayer = new VectorLayer({
          source
       });
 
-      layer.setRenderOrder((a, b) => {
+      routeLayer.setRenderOrder((a, b) => {
          const orderA = a.get('order') ?? 0;
          const orderB = b.get('order') ?? 0;
          return orderA - orderB;
       });
 
-      map.addLayer(layer);
-      setLayer(layer);
+      map.addLayer(routeLayer);
+      setLayer(routeLayer);
 
-      const modify = new Modify({
+      const modifyInteraction = new Modify({
          source,
          deleteCondition: doubleClick,
       });
 
-      modify.on('modifystart', e => {
+      modifyInteraction.on('modifystart', e => {
          const draggedFeatures = e.features.getArray() as Feature<MultiLineString>[];
          for (const feature of draggedFeatures) {
             const listener = () => {
@@ -250,21 +250,21 @@ const useMap = () => {
          }
       })
 
-      modify.on('modifyend', e => {
+      modifyInteraction.on('modifyend', e => {
          modifyFeatures(e.features.getArray() as Feature<MultiLineString>[]);
       })
 
-      map.addInteraction(modify);
-      setModify(modify);
+      map.addInteraction(modifyInteraction);
+      setModify(modifyInteraction);
 
-      const snap = new Snap({ source });
-      map.addInteraction(snap);
-      setSnap(snap);
+      const snapInteraction = new Snap({ source });
+      map.addInteraction(snapInteraction);
+      setSnap(snapInteraction);
 
       return () => {
-         map.removeInteraction(modify);
-         map.removeInteraction(snap);
-         map.removeLayer(layer);
+         map.removeInteraction(modifyInteraction);
+         map.removeInteraction(snapInteraction);
+         map.removeLayer(routeLayer);
       };
    }, [source, map, modifyFeatures]);
 
@@ -353,30 +353,30 @@ const useDraw = (source?: VectorSource<Feature>) => {
    }));
    const [draw, setDraw] = useState<Draw>();
 
-   const updateDraw = useEvent((draw: Draw | undefined) => {
+   const updateDraw = useEvent((nextDraw: Draw | undefined) => {
       setDraw(oldDraw => {
          if (oldDraw) {
             map.removeInteraction(oldDraw);
          }
 
-         if (draw) {
-            map.addInteraction(draw);
+         if (nextDraw) {
+            map.addInteraction(nextDraw);
          }
 
-         return draw;
+         return nextDraw;
       });
    });
 
    useEffect(() => {
       setAddNav(() => () => {
-         const draw = new Draw({
+         const createdDraw = new Draw({
             type: 'MultiLineString',
             source
          });
-         updateDraw(draw);
+         updateDraw(createdDraw);
          triggerFlash();
 
-         draw.on('drawend', () => {
+         createdDraw.on('drawend', () => {
             updateDraw(undefined);
          });
       });
@@ -423,7 +423,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
    const navRenderer = useEvent((coords: Coordinate[][], state: State, geom: MultiLineString) => {
       const context = state.context;
 
-      const data = navData.find(data => data.id === state.feature.getId());
+      const data = navData.find(item => item.id === state.feature.getId());
 
       if (!data) {
          return null;
@@ -503,14 +503,14 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             const bottomLeft = toCanvas([0, mapSize[1]])
 
             const getIntersection = (a: Coordinate, b: Coordinate, c: Coordinate, d: Coordinate) => {
-               const t = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0]))
+               const ratio = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0]))
                   / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]))
 
-               if (t >= 1 || t <= 0) {
+               if (ratio >= 1 || ratio <= 0) {
                   return undefined
                }
 
-               return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+               return [a[0] + ratio * (b[0] - a[0]), a[1] + ratio * (b[1] - a[1])]
             }
 
 
@@ -564,7 +564,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             const distance = Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1]);
 
 
-            const drawTextAt = (text: string[], background: boolean, bottom: boolean, index: number): boolean => {
+            const drawTextAt = (text: string[], background: boolean, bottom: boolean, textIndex: number): boolean => {
                context.save();
 
                context.lineJoin = 'round';
@@ -586,8 +586,8 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                      context.translate(center[0], center[1]);
                      context.rotate(angle * Math.PI / 180);
                      context.translate(offset, (bottom
-                        ? textSize + mapSettings.text.borderSize * 0.25 + index * maxSize
-                        : -mapSettings.text.borderSize * 0.25 - 5 - index * maxSize));
+                        ? textSize + mapSettings.text.borderSize * 0.25 + textIndex * maxSize
+                        : -mapSettings.text.borderSize * 0.25 - 5 - textIndex * maxSize));
 
                      if (background) {
                         context.strokeText(textString, 0, 0);
@@ -613,8 +613,8 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                return drawned;
             }
 
-            const drawText = (text: string[], background: boolean, bottom = false, index = 0) => {
-               drawTextAt(text, background, bottom, index)
+            const drawText = (text: string[], background: boolean, bottom = false, textIndex = 0) => {
+               drawTextAt(text, background, bottom, textIndex)
             }
 
 
@@ -720,28 +720,28 @@ export const OlRouteLayer = memo(function OlRouteLayer({
 
       const newNavData = data
          .toSorted((left, right) => left.order - right.order)
-         .map((data): NavData => {
+         .map((entry): NavData => {
             counterRef.current += 1;
             const id = counterRef.current;
 
             const result: NavData = {
                id,
-               order: data.order,
-               active: data.active ?? true,
-               name: data.name,
-               shortName: data.shortName,
-               coords: data.coords.map(coords => ([...coords])),
+               order: entry.order,
+               active: entry.active ?? true,
+               name: entry.name,
+               shortName: entry.shortName,
+               coords: entry.coords.map(coords => ([...coords])),
                layer: layer!,
-               departureTime: data.departureTime,
-               taxiTime: data.taxiTime,
-               taxiConso: data.taxiConso,
-               link: data.link,
-               loadedFuel: data.loadedFuel,
-               waypoints: data.waypoints,
-               properties: data.properties,
+               departureTime: entry.departureTime,
+               taxiTime: entry.taxiTime,
+               taxiConso: entry.taxiConso,
+               link: entry.link,
+               loadedFuel: entry.loadedFuel,
+               waypoints: entry.waypoints,
+               properties: entry.properties,
             }
 
-            idMap.set(data.id, result.id);
+            idMap.set(entry.id, result.id);
             return result;
          })
          .map(elem => elem.link === 'None' ? elem : {

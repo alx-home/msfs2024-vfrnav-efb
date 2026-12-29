@@ -94,23 +94,23 @@ export class WasmComm {
                settled = true;
                stopRetrying();
                this.nextRequestId = id;
-               listener.on("VFRNAV_WASM_RESPONSE", (data: string) => {
-                  const sepIndex = data.indexOf(":");
+               listener.on("VFRNAV_WASM_RESPONSE", (response: string) => {
+                  const sepIndex = response.indexOf(":");
 
                   if (sepIndex === -1) {
-                     console.error(`Received malformed response from WASM: ${data}`);
+                     console.error(`Received malformed response from WASM: ${response}`);
                      return;
                   }
 
-                  const responseId = +data.substring(0, sepIndex);
-                  const responseData = data.substring(sepIndex + 1);
+                  const responseId = +response.substring(0, sepIndex);
+                  const responseData = response.substring(sepIndex + 1);
 
                   const pending = this.pendingResponses.get(responseId);
                   if (pending) {
                      this.pendingResponses.delete(responseId);
                      if (responseData.startsWith("error:")) {
                         pending.reject(responseData.substring(6));
-                     } else if (responseData.startsWith("data:")) {
+                     } else if (responseData.startsWith("response:")) {
                         pending.resolve(responseData.substring(5));
                      } else {
                         pending.reject(`Received response with unexpected format: ${responseData}`);

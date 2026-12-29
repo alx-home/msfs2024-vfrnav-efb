@@ -37,11 +37,11 @@ const Path = ({ onClick, path, defaultValue, placeholder, onChange, validate: _v
    const { t } = useTranslation();
    const ref = useRef<HTMLInputElement>(null);
    const callback = useCallback(() => onClick(ref.current!.value.length ? ref.current!.value : (defaultValue ?? path)), [onClick, defaultValue, path]);
-   const validate = useCallback((path: string) => (
+   const validate = useCallback((value: string) => (
       checkParent ?
-         window.parentExists(path) :
-         window.exists(path))
-      .then(value => value ? (_validate?.(path) ?? true) : false
+         window.parentExists(value) :
+         window.exists(value))
+      .then(value => value ? (_validate?.(value) ?? true) : false
       ), [_validate, checkParent]);
 
    return <div className='flex flex-col grow justify-center'>
@@ -78,8 +78,8 @@ const useFolder = ({ placeholder, initPath, autoSub }: {
 ) => {
    const [path, setPath] = useState(initPath ?? '');
    const [pathValid, setPathValid] = useState(true);
-   const forcePath = useCallback((path: string) => {
-      setPath(path)
+   const forcePath = useCallback((newPath: string) => {
+      setPath(newPath)
    }, []);
    const askPath = useCallback(async (value: string) => {
       try {
@@ -124,9 +124,9 @@ export const Body = ({ setCanContinue, validateRef }: {
 
    useEffect(() => {
       (async () => {
-         const installPath = await window.defaultInstallPath();
-         if (installPath) {
-            setInstallPath(installPath);
+         const defaultInstallPath = await window.defaultInstallPath();
+         if (defaultInstallPath) {
+            setInstallPath(defaultInstallPath);
          }
       })()
    }, [setInstallPath])

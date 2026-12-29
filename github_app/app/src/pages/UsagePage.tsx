@@ -36,7 +36,7 @@ function UsagePage({ language, locationHash, onSelectTopic }: {
   const text = translations[language];
   const screenshotGroups = getUsageGroups(language);
   const topics = [
-    ...screenshotGroups.map((group, index) => ({ id: usageTopicIds[index], label: group.heading })),
+    ...screenshotGroups.map((screenshotGroup, index) => ({ id: usageTopicIds[index], label: screenshotGroup.heading })),
     { id: "efb-modes", label: efbModes[language].title },
     { id: "controls", label: text.controls[0] }
   ];

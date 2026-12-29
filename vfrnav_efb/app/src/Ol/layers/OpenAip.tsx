@@ -171,17 +171,17 @@ export const OpenAip = ({
                     const key = `${Math.floor(coords[0] / 100)} ${Math.floor(coords[1] / 100)} ${way.toString()}`;
 
                     const [owner, text] = (() => {
-                      const text = texts.get(key);
-                      if (text) {
-                        return [text.source_id === properties['source_id'], text.text as string[][]]
+                      const existingText = texts.get(key);
+                      if (existingText) {
+                        return [existingText.source_id === properties['source_id'], existingText.text as string[][]]
                       } else {
-                        const text = {
+                        const createdText = {
                           source_id: properties['source_id'],
-                          text: []
+                          text: [] as string[][]
                         }
 
-                        texts.set(key, text);
-                        return [true, text.text as string[][]]
+                        texts.set(key, createdText);
+                        return [true, createdText.text]
                       }
                     })()
 
@@ -212,7 +212,7 @@ export const OpenAip = ({
 
                     if (owner) {
                       const angle = coordsResult[1] as number
-                      const way = coordsResult[2] as number
+                      const labelWay = coordsResult[2] as number
 
                       ctx.lineWidth = Math.floor(textSettings.borderSize);
                       ctx.font = `900 ${textSettings.minSize * zRatio}px Inter-bold, sans-serif`;
@@ -220,7 +220,7 @@ export const OpenAip = ({
                       ctx.textAlign = "center";
                       ctx.translate(coords[0], coords[1]);
 
-                      const trans = -15 * zRatio * way;
+                      const trans = -15 * zRatio * labelWay;
 
                       ctx.rotate(angle)
                       ctx.translate(0, trans);
@@ -351,10 +351,10 @@ export const OpenAip = ({
         maxZoom: 19
       }),
       url,
-      tileLoadFunction: (tileParam, url) => {
+      tileLoadFunction: (tileParam, urlParam) => {
         const tile = (tileParam as VectorTile<Feature>);
         tile.setLoader(async (extent, _, projection) => {
-          const response = await fetch(url, {
+          const response = await fetch(urlParam, {
             headers: [
               ["x-openaip-api-key", "bf2df3ae9c5c969fe269d1418df194f2"]
             ]
@@ -424,11 +424,11 @@ export const OpenAip = ({
                   result.push([])
                 }
 
-                const coords = result.at(-1)!;
+                const lastCoords = result.at(-1)!;
                 if (index & 1) {
-                  coords.at(-1)![1] = value;
+                  lastCoords.at(-1)![1] = value;
                 } else {
-                  coords[coords.length] = [value, 0];
+                  lastCoords[lastCoords.length] = [value, 0];
                 }
 
                 return result;
