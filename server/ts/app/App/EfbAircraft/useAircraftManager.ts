@@ -115,11 +115,11 @@ const useVfsStatus = () => {
                const status: unknown = JSON.parse(json);
 
 
-               if (!record(status)
-                  || typeof status.available !== "boolean"
-                  || typeof status.detail !== "string"
-                  || typeof status.status !== "number"
-                  || !(status.status in VfsState)) {
+               const validStatus = record(status)
+                  && typeof status.available === "boolean"
+                  && typeof status.detail === "string"
+                  && typeof status.status === "number";
+               if (!validStatus || !(status.status in VfsState)) {
                   throw new Error("Invalid VFS monitoring response.");
                }
 
@@ -321,13 +321,11 @@ const formatOperationError = (reason: unknown, t: TranslateFn): string => {
    if (message.startsWith("VFS_STATUS:")) {
       try {
          const parsed: unknown = JSON.parse(message.slice("VFS_STATUS:".length));
-         if (
-            record(parsed)
-            && typeof parsed.status === "number"
-            && parsed.status !== VfsState.OK
-            && parsed.status in vfsStateKey
-            && typeof parsed.detail === "string"
-         ) {
+         const parsedStatus = record(parsed) && typeof parsed.status === "number"
+            ? parsed.status : VfsState.OK;
+         const hasStatusDetails = parsedStatus !== VfsState.OK
+            && parsedStatus in vfsStateKey && typeof parsed.detail === "string";
+         if (record(parsed) && hasStatusDetails) {
             return t(`aircraftResults.vfs.${vfsStateKey[parsed.status as Exclude<VfsState, VfsState.OK>]}`, {
                error: parsed.detail
             });

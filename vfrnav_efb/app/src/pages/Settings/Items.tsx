@@ -87,9 +87,10 @@ export const Items = ({ children, name, category, onReset, setting }: Props) => 
    // The hook always runs; an explicit setting simply wins over the deduced ones.
    const deduced = useMemo(() => syncOfChildren(children), [children]);
    const selectedSetting = setting as string | string[] | undefined;
-   const sync = selectedSetting === undefined
-      ? deduced
-      : (Array.isArray(selectedSetting) ? selectedSetting : [selectedSetting]);
+   let sync = deduced;
+   if (selectedSetting !== undefined) {
+      sync = Array.isArray(selectedSetting) ? selectedSetting : [selectedSetting];
+   }
    const childs = useMemo(() =>
       Children.toArray(children).filter(child => isItem(child)).map(child => {
          if (isLegend(child)) {

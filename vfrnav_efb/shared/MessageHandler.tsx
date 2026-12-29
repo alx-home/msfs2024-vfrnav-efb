@@ -102,9 +102,9 @@ export const isMessage = <Id extends MessageId,>(id: Id, message: MessageType): 
  * Their latest value is replayed to subscribers that arrive after the message, so a panel
  * opened late is not left stale: the settings merged with the other clients.
  */
-const REPLAYED_MESSAGES: MessageId[] = [
+const REPLAYED_MESSAGES = new Set<MessageId>([
    '__SYNCED_SETTINGS__'
-];
+]);
 
 export class MessageHandler {
    private readonly lastMessages: Partial<Record<MessageId, unknown>> = {};
@@ -123,7 +123,7 @@ export class MessageHandler {
 
                MessageIdValues.find(value => {
                   if (obj[value]) {
-                     if (REPLAYED_MESSAGES.includes(value)) {
+                     if (REPLAYED_MESSAGES.has(value)) {
                         this.lastMessages[value] = obj;
                      }
 
@@ -144,7 +144,7 @@ export class MessageHandler {
             MessageIdValues.find(value => {
                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                if ((obj as any)[value]) {
-                  if (REPLAYED_MESSAGES.includes(value)) {
+                  if (REPLAYED_MESSAGES.has(value)) {
                      this.lastMessages[value] = obj;
                   }
 
@@ -183,7 +183,7 @@ export class MessageHandler {
    }
 
    unsubscribe<T extends MessageId>(uuid: T, callback: Callback<T>) {
-      const index = this.callbacks[uuid].findIndex(value => value === callback);
+      const index = this.callbacks[uuid].indexOf(callback as (_: unknown) => void);
 
       if (index === -1) {
          console.error(`Unsubscribe: callback not registered for message ${uuid}`);

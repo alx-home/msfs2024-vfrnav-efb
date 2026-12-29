@@ -37,8 +37,11 @@ export default function AntivirusPage({ language, locationHash }: { readonly lan
   }, [locationHash]);
 
   const requestedVersion = locationHash.startsWith("#antivirus-") ? locationHash.slice("#antivirus-".length) : "";
-  const selectedVersion = version ?? (state.status === "ready" && requestedVersion
-    ? findVersionReport(state.releases, requestedVersion)?.version ?? requestedVersion : "");
+  let fallbackVersion = "";
+  if (state.status === "ready" && requestedVersion) {
+    fallbackVersion = findVersionReport(state.releases, requestedVersion)?.version ?? requestedVersion;
+  }
+  const selectedVersion = version ?? fallbackVersion;
   const releases = state.status === "ready" ? filterReleases(state.releases, selectedVersion, query) : [];
   return (
     <section id="antivirus" className="scroll-mt-24 py-[clamp(3.4rem,7vw,5rem)] max-[600px]:py-10">

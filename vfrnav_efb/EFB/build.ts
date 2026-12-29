@@ -52,10 +52,12 @@ if (dev) {
 }
 
 const msfsEmbedded = true;
-const __SIA_AUTH__ = process.env.__SIA_AUTH__;
-const __SIA_ADDR__ = process.env.__SIA_ADDR__;
-const __SIA_AZBA_ADDR__ = process.env.__SIA_AZBA_ADDR__;
-const __SIA_AZBA_DATE_ADDR__ = process.env.__SIA_AZBA_DATE_ADDR__;
+const {
+  __SIA_AUTH__,
+  __SIA_ADDR__,
+  __SIA_AZBA_ADDR__,
+  __SIA_AZBA_DATE_ADDR__
+} = process.env;
 
 let watch = false;
 for (const val of process.argv) {
@@ -122,7 +124,7 @@ const GetConfig = (): UserConfig => ({
       output: {
         manualChunks: undefined
       },
-      external: [...Object.keys(peerDependencies)],
+      external: Object.keys(peerDependencies),
     },
     empty_out: false,
     define: {

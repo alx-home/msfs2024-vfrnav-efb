@@ -43,6 +43,28 @@ const SECTION = /^\*\*\*[ \t]*(?<section>[^\n]*[^ \t\n])[ \t]*\*\*\*$/;
 const ENGLISH = /^[ \t]*-[ \t]+(?<text>[^ \t\n][^\n]*)$/;
 const FRENCH = /^ {2,}(?<text>[^-\s][^\n]*)$/;
 
+function addSection(area, title) {
+  if (!area) {
+    throw new Error(`Section "${title}" has no enclosing area.`);
+  }
+  const section = { title, items: [] };
+  area.sections.push(section);
+  return section;
+}
+
+function addNote(section, text, notes, index) {
+  if (!section) {
+    throw new Error(`Note "${text}" has no enclosing section.`);
+  }
+  const item = { en: text, fr: null };
+  const frenchMatch = FRENCH.exec(notes[index + 1]?.trimEnd() ?? "");
+  if (frenchMatch) {
+    item.fr = frenchMatch.groups.text.trim();
+  }
+  section.items.push(item);
+  return Boolean(frenchMatch);
+}
+
 /** Convert the flat note lines of a release entry into areas and sections. */
 export function parseNotes(notes) {
   const areas = [];
@@ -51,35 +73,19 @@ export function parseNotes(notes) {
 
   for (let index = 0; index < notes.length; index += 1) {
     const line = (notes[index] ?? "").trimEnd();
-    if (!line.trim()) {
-      // Blank lines separate areas and sections.
-    } else {
-      const areaMatch = AREA.exec(line.trim());
-      const sectionMatch = SECTION.exec(line.trim());
+    const trimmed = line.trim();
+    if (trimmed) {
+      const areaMatch = AREA.exec(trimmed);
+      const sectionMatch = SECTION.exec(trimmed);
       const englishMatch = ENGLISH.exec(line);
       if (areaMatch) {
         area = { title: areaMatch.groups.area.trim(), sections: [] };
         areas.push(area);
         section = null;
       } else if (sectionMatch) {
-        if (!area) {
-          throw new Error(`Section "${sectionMatch.groups.section}" has no enclosing area.`);
-        }
-        section = { title: sectionMatch.groups.section.trim(), items: [] };
-        area.sections.push(section);
-      } else if (englishMatch) {
-        if (!section) {
-          throw new Error(`Note "${englishMatch.groups.text}" has no enclosing section.`);
-        }
-
-        const item = { en: englishMatch.groups.text.trim(), fr: null };
-        const next = notes[index + 1]?.trimEnd() ?? "";
-        const frenchMatch = FRENCH.exec(next);
-        if (frenchMatch) {
-          item.fr = frenchMatch.groups.text.trim();
-          index += 1;
-        }
-        section.items.push(item);
+        section = addSection(area, sectionMatch.groups.section.trim());
+      } else if (englishMatch && addNote(section, englishMatch.groups.text.trim(), notes, index)) {
+        index += 1;
       }
     }
   }
@@ -88,33 +94,34 @@ export function parseNotes(notes) {
 }
 
 /** Render parsed notes as the "Detailed changes" markdown body. */
+function renderItems(items) {
+  const lines = [];
+  for (const item of items) {
+    let entry = `- ${item.en}`;
+    if (item.fr) { entry += "\\"; }
+    lines.push(entry);
+    if (item.fr) {
+      lines.push(`  ${item.fr}`);
+    }
+  }
+  return lines;
+}
+
 export function renderDetails(areas) {
   const blocks = [];
-
   for (const area of areas) {
     const lines = [`### ${area.title}`];
     for (const section of area.sections) {
-      lines.push("", `**${section.title}**`, "");
-      for (const item of section.items) {
-        let entry = `- ${item.en}`;
-        if (item.fr) {
-          entry += "\\";
-        }
-        lines.push(entry);
-        if (item.fr) {
-          lines.push(`  ${item.fr}`);
-        }
-      }
+      lines.push("", `**${section.title}**`, "", ...renderItems(section.items));
     }
     blocks.push(lines.join("\n"));
   }
-
   return blocks.join("\n\n");
 }
 
 /** Split brief.md into its title and the brief text. */
 export function parseBrief(content) {
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const lines = content.replaceAll("\r\n", "\n").split("\n");
   const titleIndex = lines.findIndex(line => line.trim());
   if (titleIndex === -1 || !lines[titleIndex].startsWith("# ")) {
     throw new Error("brief.md must start with a level-1 heading holding the release title.");
