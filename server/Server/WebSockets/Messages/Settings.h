@@ -24,10 +24,15 @@
 
 namespace ws::msg {
 
+/** @brief Color declaration. */
 struct Color {
+   /** @brief red declaration. */
    uint8_t red_{};
+   /** @brief green declaration. */
    uint8_t green_{};
+   /** @brief blue declaration. */
    uint8_t blue_{};
+   /** @brief alpha declaration. */
    uint8_t alpha_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -38,10 +43,15 @@ struct Color {
    };
 };
 
+/** @brief LayerSetting declaration. */
 struct LayerSetting {
+   /** @brief active declaration. */
    bool                  active_{};
+   /** @brief enabled declaration. */
    bool                  enabled_{};
+   /** @brief Member declaration. */
    std::optional<double> min_zoom_{};
+   /** @brief Member declaration. */
    std::optional<double> max_zoom_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -52,11 +62,17 @@ struct LayerSetting {
    };
 };
 
+/** @brief AirportsSetting declaration. */
 struct AirportsSetting : LayerSetting {
+   /** @brief hard_runway declaration. */
    bool hard_runway_{};
+   /** @brief soft_runway declaration. */
    bool soft_runway_{};
+   /** @brief water_runway declaration. */
    bool water_runway_{};
+   /** @brief private declaration. */
    bool private_{};
+   /** @brief helipads declaration. */
    bool helipads_{};
 
    static constexpr js::Proto PROTOTYPE{js::Extend{
@@ -74,7 +90,9 @@ struct AirportsSetting : LayerSetting {
 struct SyncChoice {
    /** @brief Setting or leaf path the choice applies to, such as `azba` or `azba.minZoom`. */
    std::string name_{};
+   /** @brief global declaration. */
    bool        global_{};
+   /** @brief local declaration. */
    bool        local_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -97,7 +115,9 @@ using FuelLine = std::tuple<double, std::vector<FuelPoint>>;
 
 /** @brief Consumption chart saved by the clients under a name the user chooses. */
 struct FuelPreset {
+   /** @brief Member declaration. */
    std::string           name_{};
+   /** @brief Member declaration. */
    std::vector<FuelLine> curve_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -108,7 +128,9 @@ struct FuelPreset {
 
 /** @brief Deviation chart saved by the clients under a name the user chooses. */
 struct DeviationPreset {
+   /** @brief Member declaration. */
    std::string                             name_{};
+   /** @brief Member declaration. */
    std::vector<std::tuple<double, double>> curve_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -117,36 +139,64 @@ struct DeviationPreset {
    };
 };
 
+/** @brief SettingsResult declaration. */
 struct SettingsResult {
+   /** @brief default_speed declaration. */
    double      default_speed_{};
+   /** @brief Member declaration. */
    std::string sia_auth_{};
+   /** @brief Member declaration. */
    std::string sia_addr_{};
+   /** @brief Member declaration. */
    std::string sia_azba_addr_{};
+   /** @brief Member declaration. */
    std::string sia_azba_date_addr_{};
 
+   /** @brief azba declaration. */
    LayerSetting    azba_{};
+   /** @brief plane declaration. */
    LayerSetting    plane_{};
+   /** @brief airports declaration. */
    AirportsSetting airports_{};
 
+   /** @brief oaci declaration. */
    LayerSetting oaci_{};
+   /** @brief germany declaration. */
    LayerSetting germany_{};
+   /** @brief openaipmaps declaration. */
    LayerSetting openaipmaps_{};
+   /** @brief openflightmaps declaration. */
    LayerSetting openflightmaps_{};
+   /** @brief openflightmaps_base declaration. */
    LayerSetting openflightmaps_base_{};
+   /** @brief us_sectional declaration. */
    LayerSetting us_sectional_{};
+   /** @brief us_ifr_high declaration. */
    LayerSetting us_ifr_high_{};
+   /** @brief us_ifr_low declaration. */
    LayerSetting us_ifr_low_{};
+   /** @brief opentopo declaration. */
    LayerSetting opentopo_{};
+   /** @brief mapforfree declaration. */
    LayerSetting mapforfree_{};
+   /** @brief googlemap declaration. */
    LayerSetting googlemap_{};
+   /** @brief openstreet declaration. */
    LayerSetting openstreet_{};
 
+   /** @brief Map declaration. */
    struct Map {
+      /** @brief Text declaration. */
       struct Text {
+         /** @brief max_size declaration. */
          double max_size_{};
+         /** @brief min_size declaration. */
          double min_size_{};
+         /** @brief border_size declaration. */
          double border_size_{};
+         /** @brief color declaration. */
          Color  color_{};
+         /** @brief border_color declaration. */
          Color  border_color_{};
 
          static constexpr js::Proto PROTOTYPE{
@@ -157,13 +207,20 @@ struct SettingsResult {
            js::_{"borderColor", &Text::border_color_},
          };
       };
+      /** @brief text declaration. */
       Text text_{};
 
+      /** @brief Azba declaration. */
       struct Azba {
+         /** @brief inactive_high_color declaration. */
          Color  inactive_high_color_{};
+         /** @brief inactive_low_color declaration. */
          Color  inactive_low_color_{};
+         /** @brief active_high_color declaration. */
          Color  active_high_color_{};
+         /** @brief active_low_color declaration. */
          Color  active_low_color_{};
+         /** @brief range declaration. */
          double range_{};
 
          static constexpr js::Proto PROTOTYPE{
@@ -174,8 +231,10 @@ struct SettingsResult {
            js::_{"range", &Azba::range_},
          };
       };
+      /** @brief azba declaration. */
       Azba azba_{};
 
+      /** @brief marker_size declaration. */
       double marker_size_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -185,16 +244,22 @@ struct SettingsResult {
       };
    };
 
+   /** @brief map declaration. */
    Map map_{};
 
    /* The charts of the aircraft, exchanged like the other settings. They are optional so a
     * settings document written by an older release, or sent by an older client, still
     * parses: the server only relays them, the clients own their meaning. */
    std::optional<std::vector<FuelPreset>>                 fuel_presets_{};
+   /** @brief Member declaration. */
    std::optional<std::string>                             fuel_preset_{};
+   /** @brief Member declaration. */
    std::optional<std::vector<FuelLine>>                   fuel_curve_{};
+   /** @brief Member declaration. */
    std::optional<std::vector<DeviationPreset>>            deviation_presets_{};
+   /** @brief Member declaration. */
    std::optional<std::string>                             deviation_preset_{};
+   /** @brief Member declaration. */
    std::optional<std::vector<std::tuple<double, double>>> deviation_curve_{};
 
    /* How each row travels, by setting or leaf path: always exchanged, so every client agrees
@@ -233,11 +298,15 @@ struct SettingsResult {
    };
 };
 
+/** @brief Settings declaration. */
 struct Settings {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief result declaration. */
    SettingsResult result_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -248,9 +317,12 @@ struct Settings {
    };
 };
 
+/** @brief SetSettings declaration. */
 struct SetSettings {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief value declaration. */
    SettingsResult value_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -260,9 +332,12 @@ struct SetSettings {
    };
 };
 
+/** @brief GetSettings declaration. */
 struct GetSettings {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -290,8 +365,11 @@ namespace ws::msg::settings {
  * wins.
  */
 struct Entry {
+   /** @brief Member declaration. */
    std::string name_{};
+   /** @brief Member declaration. */
    std::string value_{};
+   /** @brief Member declaration. */
    std::size_t date_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -310,8 +388,10 @@ struct Entry {
  * answer small enough to be sent on every reconnection.
  */
 struct SyncSettings {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::vector<Entry> entries_{};
 
    /** @brief Date of the last sync: only the leaves newer than it are sent back.
@@ -337,8 +417,10 @@ struct SyncSettings {
  * overwrite a more recent one.
  */
 struct SyncedSettings {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::vector<Entry> entries_{};
 
    static constexpr js::Proto PROTOTYPE{

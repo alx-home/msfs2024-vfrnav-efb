@@ -19,9 +19,12 @@
 
 namespace ws::msg {
 
+/** @brief GetDate declaration. */
 struct GetDate {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -31,13 +34,19 @@ struct GetDate {
    };
 };
 
+/** @brief Date declaration. */
 struct Date {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief Result declaration. */
    struct Result {
+      /** @brief Member declaration. */
       std::size_t date_{};
+      /** @brief timezone declaration. */
       int64_t     timezone_{};
 
       static constexpr js::Proto PROTOTYPE{

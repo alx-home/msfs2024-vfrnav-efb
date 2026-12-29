@@ -368,7 +368,7 @@ export const AirportPopup = ({ data }: {
    const key = useKeyUp();
 
    console.assert(data.airspaceType > 1 && data.airspaceType < 9 || data.airspaceType === 0)
-   const airportClass = useMemo(() => data.airspaceType === 0 ? '' : ` (${String.fromCharCode('A'.charCodeAt(0) + (data.airspaceType - 2))})`, [data]);
+   const airportClass = useMemo(() => data.airspaceType === 0 ? '' : ` (${String.fromCodePoint('A'.codePointAt(0)! + (data.airspaceType - 2))})`, [data]);
 
    useEffect(() => {
       if (key === 'Escape') {

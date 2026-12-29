@@ -22,5 +22,5 @@
          "@alx-home/types": ["../../submodules/ts-utils/src/env.d.ts"]
       }
    },
-   "include": ["./**/*.ts", "./**/*.tsx"]
+   "include": ["./**/*.ts", "./**/*.tsx", "./**/*.json"]
 }

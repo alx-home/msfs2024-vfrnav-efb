@@ -26,8 +26,11 @@
 
 namespace smc::facility {
 
+/** @brief AirportData declaration. */
 struct AirportData : ProcessorImpl<AirportData> {
+   /** @brief Runway declaration. */
    struct Runway : ProcessorImpl<Runway> {
+      /** @brief class declaration. */
       enum class Designator : int32_t {
          NONE   = 0,
          LEFT   = 1,
@@ -39,32 +42,48 @@ struct AirportData : ProcessorImpl<AirportData> {
          LAST   = 7
       };
 
+      /** @brief latitude declaration. */
       double latitude_{};
+      /** @brief longitude declaration. */
       double longitude_{};
+      /** @brief altitude declaration. */
       double altitude_{};
+      /** @brief length declaration. */
       float  length_{};
+      /** @brief heading declaration. */
       float  heading_{};
 
+      /** @brief prim_number declaration. */
       int32_t    prim_number_{};
+      /** @brief prim_designator declaration. */
       Designator prim_designator_{};
 
+      /** @brief sec_number declaration. */
       int32_t    sec_number_{};
+      /** @brief sec_designator declaration. */
       Designator sec_designator_{};
 
+      /** @brief Threshold declaration. */
       struct Threshold : ProcessorImpl<Threshold> {
+         /** @brief length declaration. */
          float   length_{};
+         /** @brief enabled declaration. */
          int32_t enabled_{};
 
          using ProcessorImpl::GetProcessor;
+         /** @brief MEMBERS declaration. */
          static constexpr auto MEMBERS = std::make_tuple(
            MemberEntry("LENGTH", &Threshold::length_),
            MemberEntry("ENABLE", &Threshold::enabled_)
          );
       };
 
+      /** @brief primary_threshold declaration. */
       Threshold primary_threshold_{};
+      /** @brief secondary_threshold declaration. */
       Threshold secondary_threshold_{};
 
+      /** @brief Member declaration. */
       [[nodiscard]] std::string_view GetDesignatorString(Designator designator) const {
          switch (designator) {
             using enum smc::facility::AirportData::Runway::Designator;
@@ -87,15 +106,18 @@ struct AirportData : ProcessorImpl<AirportData> {
          }
       }
 
+      /** @brief Member declaration. */
       [[nodiscard]] std::string GetPrimaryName() const {
          return std::to_string(prim_number_) + std::string{GetDesignatorString(prim_designator_)};
       }
 
+      /** @brief Member declaration. */
       [[nodiscard]] std::string GetSecondaryName() const {
          return std::to_string(sec_number_) + std::string{GetDesignatorString(sec_designator_)};
       }
 
       using ProcessorImpl::GetProcessor;
+      /** @brief MEMBERS declaration. */
       static constexpr auto MEMBERS = std::make_tuple(
         MemberEntry("LATITUDE", &Runway::latitude_),
         MemberEntry("LONGITUDE", &Runway::longitude_),
@@ -108,14 +130,18 @@ struct AirportData : ProcessorImpl<AirportData> {
         MemberEntry("SECONDARY_DESIGNATOR", &Runway::sec_designator_)
       );
 
+      /** @brief SECTIONS declaration. */
       static constexpr auto SECTIONS = std::make_tuple(
         MemberEntry("PRIMARY_THRESHOLD", &Runway::primary_threshold_),
         MemberEntry("SECONDARY_THRESHOLD", &Runway::secondary_threshold_)
       );
    };
+   /** @brief Member declaration. */
    std::vector<Runway> runways_{};
 
+   /** @brief TaxiPath declaration. */
    struct TaxiPath : ProcessorImpl<TaxiPath> {
+      /** @brief class declaration. */
       enum class Type : int32_t {
          NONE        = 0,
          TAXI        = 1,
@@ -128,15 +154,22 @@ struct AirportData : ProcessorImpl<AirportData> {
          PAINTEDLINE = 8
       };
 
+      /** @brief type declaration. */
       Type               type_{};
+      /** @brief runway_number declaration. */
       int32_t            runway_number_{};
+      /** @brief Runway declaration. */
       Runway::Designator runway_designator_{};
 
+      /** @brief start declaration. */
       int32_t start_{};
+      /** @brief end declaration. */
       int32_t end_{};
+      /** @brief name_index declaration. */
       int32_t name_index_{};
 
       using ProcessorImpl::GetProcessor;
+      /** @brief MEMBERS declaration. */
       static constexpr auto MEMBERS = std::make_tuple(
         MemberEntry("TYPE", &TaxiPath::type_),
         MemberEntry("RUNWAY_NUMBER", &TaxiPath::runway_number_),
@@ -146,18 +179,26 @@ struct AirportData : ProcessorImpl<AirportData> {
         MemberEntry("NAME_INDEX", &TaxiPath::name_index_)
       );
    };
+   /** @brief Member declaration. */
    std::vector<TaxiPath> taxi_paths_{};
 
+   /** @brief TaxiName declaration. */
    struct TaxiName : ProcessorImpl<TaxiName> {
+      /** @brief Member declaration. */
       static constexpr std::size_t  NAME_LENGTH = 32;
+      /** @brief Member declaration. */
       std::array<char, NAME_LENGTH> name_{};
 
       using ProcessorImpl::GetProcessor;
+      /** @brief MEMBERS declaration. */
       static constexpr auto MEMBERS = std::make_tuple(MemberEntry("NAME", &TaxiName::name_));
    };
+   /** @brief Member declaration. */
    std::vector<TaxiName> taxi_names_{};
 
+   /** @brief TaxiPoint declaration. */
    struct TaxiPoint : ProcessorImpl<TaxiPoint> {
+      /** @brief class declaration. */
       enum class Type : int32_t {
          NONE                   = 0,
          NORMAL                 = 1,
@@ -166,16 +207,22 @@ struct AirportData : ProcessorImpl<AirportData> {
          HOLD_SHORT_NO_DRAW     = 5,
          ILS_HOLD_SHORT_NO_DRAW = 6
       };
+      /** @brief type declaration. */
       Type type_{};
+      /** @brief class declaration. */
       enum class Orientation : int32_t {
          FORWARD = 0,
          REVERSE = 1,
       };
+      /** @brief orientation declaration. */
       Orientation orientation_{};
+      /** @brief x declaration. */
       float       x_{};  // meters offset from airport reference point
+      /** @brief y declaration. */
       float       y_{};  // meters offset from airport reference point
 
       using ProcessorImpl::GetProcessor;
+      /** @brief MEMBERS declaration. */
       static constexpr auto MEMBERS = std::make_tuple(
         MemberEntry("TYPE", &TaxiPoint::type_),
         MemberEntry("ORIENTATION", &TaxiPoint::orientation_),
@@ -183,9 +230,12 @@ struct AirportData : ProcessorImpl<AirportData> {
         MemberEntry("BIAS_Z", &TaxiPoint::y_)
       );
    };
+   /** @brief Member declaration. */
    std::vector<TaxiPoint> taxi_points_{};
 
+   /** @brief TaxiParking declaration. */
    struct TaxiParking : ProcessorImpl<TaxiParking> {
+      /** @brief class declaration. */
       enum class ParkingType : int32_t {
          NONE            = 0,
          RAMP_GA         = 1,
@@ -204,8 +254,10 @@ struct AirportData : ProcessorImpl<AirportData> {
          RAMP_GA_EXTRA   = 14,
          GATE_EXTRA      = 15
       };
+      /** @brief parking_type declaration. */
       ParkingType parking_type_{};
 
+      /** @brief class declaration. */
       enum class Type : int32_t {
          NONE                   = 0,
          NORMAL                 = 1,
@@ -214,23 +266,33 @@ struct AirportData : ProcessorImpl<AirportData> {
          HOLD_SHORT_NO_DRAW     = 5,
          ILS_HOLD_SHORT_NO_DRAW = 6
       };
+      /** @brief type declaration. */
       Type type_{};
 
+      /** @brief class declaration. */
       enum class Orientation : int32_t {
          FORWARD = 0,
          REVERSE = 1,
       };
+      /** @brief orientation declaration. */
       Orientation orientation_{};
 
+      /** @brief name declaration. */
       int32_t  name_{};
+      /** @brief suffix declaration. */
       int32_t  suffix_{};
+      /** @brief number declaration. */
       uint32_t number_{};
 
+      /** @brief heading declaration. */
       float heading_{};
+      /** @brief x declaration. */
       float x_{};  // meters offset from airport reference point
+      /** @brief y declaration. */
       float y_{};  // meters offset from airport reference point
 
       using ProcessorImpl::GetProcessor;
+      /** @brief MEMBERS declaration. */
       static constexpr auto MEMBERS = std::make_tuple(
         MemberEntry("TYPE", &TaxiParking::parking_type_),
         MemberEntry("TAXI_POINT_TYPE", &TaxiParking::type_),
@@ -243,14 +305,18 @@ struct AirportData : ProcessorImpl<AirportData> {
         MemberEntry("NUMBER", &TaxiParking::number_)
       );
    };
+   /** @brief Member declaration. */
    std::vector<TaxiParking> taxi_parkings_{};
 
+   /** @brief Member declaration. */
    [[nodiscard]] std::vector<TaxiPoint>::const_iterator FindClosestTaxiPoint(
      Coords<2> position
    ) const;
+   /** @brief Member declaration. */
    [[nodiscard]] std::vector<TaxiParking>::const_iterator FindClosestParkingPoint(
      Coords<2> position
    ) const;
+   /** @brief Member declaration. */
    [[nodiscard]] std::vector<Coords<2>> GetTaxiPath(
      std::vector<TaxiPoint>::const_iterator from,
      std::vector<TaxiPoint>::const_iterator to
@@ -258,15 +324,20 @@ struct AirportData : ProcessorImpl<AirportData> {
 
    using ProcessorImpl::GetProcessor;
 
+   /** @brief lat declaration. */
    double lat_{};
+   /** @brief lon declaration. */
    double lon_{};
+   /** @brief altitude declaration. */
    double altitude_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      MemberEntry("LATITUDE", &AirportData::lat_),
      MemberEntry("LONGITUDE", &AirportData::lon_),
      MemberEntry("ALTITUDE", &AirportData::altitude_)
    );
+   /** @brief SECTIONS declaration. */
    static constexpr auto SECTIONS = std::make_tuple(
      MemberEntry("RUNWAY", &AirportData::runways_),
      MemberEntry("TAXI_POINT", &AirportData::taxi_points_),
@@ -276,10 +347,13 @@ struct AirportData : ProcessorImpl<AirportData> {
    );
 };
 
+/** @brief Airport declaration. */
 struct Airport : ProcessorImpl<Airport> {
+   /** @brief data declaration. */
    AirportData data_{};
 
    using ProcessorImpl::GetProcessor;
+   /** @brief SECTIONS declaration. */
    static constexpr auto SECTIONS = std::make_tuple(MemberEntry("AIRPORT", &Airport::data_));
 };
 

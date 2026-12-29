@@ -23,10 +23,14 @@
 
 namespace smc {
 
+/** @brief Break declaration. */
 struct Break {
+   /** @brief left declaration. */
    int32_t left_{};  // 0 to 32 000
+   /** @brief right declaration. */
    int32_t right_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{
        &Break::left_,

@@ -23,9 +23,13 @@
 
 namespace ws::msg {
 
+/** @brief VorProperty declaration. */
 struct VorProperty {
+   /** @brief Member declaration. */
    std::string ident_{};
+   /** @brief freq declaration. */
    double      freq_{};
+   /** @brief obs declaration. */
    double      obs_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -35,8 +39,11 @@ struct VorProperty {
    };
 };
 
+/** @brief WindProperty declaration. */
 struct WindProperty {
+   /** @brief direction declaration. */
    double direction_{};
+   /** @brief speed declaration. */
    double speed_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -45,11 +52,17 @@ struct WindProperty {
    };
 };
 
+/** @brief Duration declaration. */
 struct Duration {
+   /** @brief days declaration. */
    double days_{};
+   /** @brief hours declaration. */
    double hours_{};
+   /** @brief minutes declaration. */
    double minutes_{};
+   /** @brief seconds declaration. */
    double seconds_{};
+   /** @brief full declaration. */
    double full_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -61,26 +74,46 @@ struct Duration {
    };
 };
 
+/** @brief NavProperties declaration. */
 struct NavProperties {
+   /** @brief active declaration. */
    bool active_{};
 
+   /** @brief altitude declaration. */
    double       altitude_{};
+   /** @brief vor declaration. */
    VorProperty  vor_{};
+   /** @brief wind declaration. */
    WindProperty wind_{};
+   /** @brief ias declaration. */
    double       ias_{};
+   /** @brief oat declaration. */
    double       oat_{};
+   /** @brief dist declaration. */
    double       dist_{};
+   /** @brief dur declaration. */
    Duration     dur_{};
+   /** @brief tc declaration. */
    double       tc_{};
+   /** @brief ch declaration. */
    double       ch_{};
+   /** @brief mh declaration. */
    double       mh_{};
+   /** @brief dev declaration. */
    double       dev_{};
+   /** @brief gs declaration. */
    double       gs_{};
+   /** @brief tas declaration. */
    double       tas_{};
+   /** @brief ata declaration. */
    double       ata_{};
+   /** @brief conso declaration. */
    double       conso_{};
+   /** @brief cur_fuel declaration. */
    double       cur_fuel_{};
+   /** @brief mag_var declaration. */
    double       mag_var_{};
+   /** @brief Member declaration. */
    std::string  remark_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -106,19 +139,33 @@ struct NavProperties {
    };
 };
 
+/** @brief NavData declaration. */
 struct NavData {
+   /** @brief Member declaration. */
    std::size_t                        id_{};
+   /** @brief Member declaration. */
    std::string                        name_{};
+   /** @brief Member declaration. */
    std::string                        short_name_{};
+   /** @brief Member declaration. */
    std::size_t                        order_{};
+   /** @brief Member declaration. */
    std::optional<bool>                active_{};
+   /** @brief Member declaration. */
    std::vector<std::array<double, 2>> coords_{};
+   /** @brief Member declaration. */
    std::vector<NavProperties>         properties_{};
+   /** @brief Member declaration. */
    std::vector<std::string>           waypoints_{};
+   /** @brief loaded_fuel declaration. */
    double                             loaded_fuel_{};
+   /** @brief departure_time declaration. */
    double                             departure_time_{};
+   /** @brief taxi_time declaration. */
    double                             taxi_time_{};
+   /** @brief taxi_conso declaration. */
    double                             taxi_conso_{};
+   /** @brief Member declaration. */
    std::string                        link_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -138,8 +185,11 @@ struct NavData {
    };
 };
 
+/** @brief FuelCurve declaration. */
 struct FuelCurve {
+   /** @brief alt declaration. */
    uint16_t                                  alt_{};
+   /** @brief Member declaration. */
    std::vector<std::pair<int16_t, uint16_t>> values_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -148,8 +198,11 @@ struct FuelCurve {
    };
 };
 
+/** @brief FuelCurves declaration. */
 struct FuelCurves {
+   /** @brief thrust declaration. */
    uint16_t               thrust_{};
+   /** @brief Member declaration. */
    std::vector<FuelCurve> curves_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -158,14 +211,22 @@ struct FuelCurves {
    };
 };
 
+/** @brief ExportNav declaration. */
 struct ExportNav {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::vector<NavData>               data_{};
+   /** @brief Member declaration. */
    std::vector<std::array<double, 2>> deviation_curve_{};
+   /** @brief Member declaration. */
    std::string                        deviation_preset_{};
+   /** @brief Member declaration. */
    std::vector<FuelCurves>            fuel_curve_{};
+   /** @brief Member declaration. */
    std::string                        fuel_preset_{};
+   /** @brief js declaration. */
    js::Enum<"gal", "liter">           fuel_unit_{"gal"};
 
    static constexpr js::Proto PROTOTYPE{
@@ -179,7 +240,9 @@ struct ExportNav {
    };
 };
 
+/** @brief ImportNav declaration. */
 struct ImportNav {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{

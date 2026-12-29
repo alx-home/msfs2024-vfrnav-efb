@@ -22,9 +22,12 @@
 
 namespace smc {
 
+/** @brief Flaps declaration. */
 struct Flaps {
+   /** @brief index declaration. */
    int index_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{&Flaps::index_, "FLAPS HANDLE INDEX", smc::_t<SIMCONNECT_DATATYPE_INT32>{}, "Number"}
    );

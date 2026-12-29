@@ -18,4 +18,5 @@
 #include <string>
 #include <string_view>
 
+/** @brief Member declaration. */
 std::string Base64Open(std::string_view path);

@@ -51,12 +51,12 @@ export class WasmComm {
             const stopRetrying = () => {
                if (retry !== undefined) {
                   clearTimeout(retry);
-                  retry = null;
+                  retry = undefined;
                }
 
                if (initTimeout !== undefined) {
                   clearTimeout(initTimeout);
-                  initTimeout = null;
+                  initTimeout = undefined;
                }
 
                listener.off("VFRNAV_WASM_INIT", onInit);
@@ -142,7 +142,7 @@ export class WasmComm {
                }
 
                retry = setTimeout(() => {
-                  retry = null;
+                  retry = undefined;
                   if (!settled) {
                      listener.off("VFRNAV_WASM_INIT", onInit);
                      sendInit();
@@ -162,7 +162,7 @@ export class WasmComm {
             }
          });
       }).catch((error: unknown) => {
-         this.commBusListener = null;
+         this.commBusListener = undefined;
          throw error;
       });
       return this.commBusListener;
@@ -196,7 +196,7 @@ export class WasmComm {
             settled = true;
             if (timeout !== undefined) {
                clearTimeout(timeout);
-               timeout = null;
+               timeout = undefined;
             }
 
             action();

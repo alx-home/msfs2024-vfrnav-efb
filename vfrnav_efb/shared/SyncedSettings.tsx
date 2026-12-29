@@ -302,7 +302,7 @@ export const SYNCED_SCHEMA_VERSION = (() => {
 
    for (const path of [...LOCAL_SCHEMA.keys()].sort((a, b) => a.localeCompare(b))) {
       for (let index = 0; index < path.length; ++index) {
-         hash ^= path.charCodeAt(index);
+         hash ^= path.codePointAt(index)!;
          hash = Math.imul(hash, 0x01000193) >>> 0;
       }
 

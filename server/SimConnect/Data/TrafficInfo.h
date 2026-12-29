@@ -23,47 +23,83 @@
 
 namespace smc {
 
+/** @brief TrafficInfo declaration. */
 struct TrafficInfo {
+   /** @brief altitude declaration. */
    double altitude_{};
+   /** @brief ground_altitude declaration. */
    double ground_altitude_{};
+   /** @brief lat declaration. */
    double lat_{};
+   /** @brief lon declaration. */
    double lon_{};
+   /** @brief ground_velocity declaration. */
    double ground_velocity_{};
 
+   /** @brief true_heading declaration. */
    double true_heading_{};
+   /** @brief pitch declaration. */
    double pitch_{};
+   /** @brief bank declaration. */
    double bank_{};
+   /** @brief incidence_alpha declaration. */
    double incidence_alpha_{};
 
+   /** @brief lateral_velocity declaration. */
    double lateral_velocity_{};
+   /** @brief yaw_rate declaration. */
    double yaw_rate_{};
 
+   /** @brief world_vertical_velocity declaration. */
    double world_vertical_velocity_{};
+   /** @brief world_lat_velocity declaration. */
    double world_lat_velocity_{};
+   /** @brief world_lon_velocity declaration. */
    double world_lon_velocity_{};
 
+   /** @brief sim_on_ground declaration. */
    int32_t sim_on_ground_{};
+   /** @brief gear_on_ground declaration. */
    int32_t gear_on_ground_{};
+   /** @brief gear_pressure declaration. */
    double  gear_pressure_{};
 
+   /** @brief contact1_pressure declaration. */
    double contact1_pressure_{};
+   /** @brief contact2_pressure declaration. */
    double contact2_pressure_{};
+   /** @brief contact3_pressure declaration. */
    double contact3_pressure_{};
+   /** @brief contact4_pressure declaration. */
    double contact4_pressure_{};
+   /** @brief contact5_pressure declaration. */
    double contact5_pressure_{};
+   /** @brief contact6_pressure declaration. */
    double contact6_pressure_{};
+   /** @brief contact7_pressure declaration. */
    double contact7_pressure_{};
+   /** @brief contact8_pressure declaration. */
    double contact8_pressure_{};
+   /** @brief contact9_pressure declaration. */
    double contact9_pressure_{};
+   /** @brief contact10_pressure declaration. */
    double contact10_pressure_{};
+   /** @brief contact11_pressure declaration. */
    double contact11_pressure_{};
+   /** @brief contact12_pressure declaration. */
    double contact12_pressure_{};
+   /** @brief contact13_pressure declaration. */
    double contact13_pressure_{};
+   /** @brief contact14_pressure declaration. */
    double contact14_pressure_{};
+   /** @brief contact15_pressure declaration. */
    double contact15_pressure_{};
+   /** @brief contact16_pressure declaration. */
    double contact16_pressure_{};
 
+   /** @brief Member declaration. */
    static constexpr std::size_t CONTACT_POINT_COUNT      = 16;
+   /** @brief GROUND_CONTACT_THRESHOLD declaration. */
    static constexpr double      GROUND_CONTACT_THRESHOLD = 1.e-5;
 
    std::array<double TrafficInfo::*, CONTACT_POINT_COUNT> contact_pressures_{
@@ -85,17 +121,22 @@ struct TrafficInfo {
      &TrafficInfo::contact16_pressure_,
    };
 
+   /** @brief TouchingGround declaration. */
    [[nodiscard]] bool TouchingGround() const {
       return std::ranges::any_of(contact_pressures_, [&](auto member) {
          return this->*member > GROUND_CONTACT_THRESHOLD;
       });
    }
 
+   /** @brief true_airspeed declaration. */
    double true_airspeed_{};
+   /** @brief vspeed declaration. */
    double vspeed_{};
 
+   /** @brief transponder declaration. */
    int32_t transponder_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
 
      smc::_m{

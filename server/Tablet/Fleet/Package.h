@@ -27,7 +27,9 @@ namespace tablet {
 
 /** JSON representation of an owned package file. */
 struct PackageFileJson {
+   /** @brief Member declaration. */
    std::string path_{};
+   /** @brief Member declaration. */
    std::string hash_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -38,9 +40,13 @@ struct PackageFileJson {
 
 /** JSON representation of captured stock source data. */
 struct PackageSourceJson {
+   /** @brief Member declaration. */
    std::string path_{};
+   /** @brief Member declaration. */
    std::string origin_{};
+   /** @brief Member declaration. */
    std::string hash_{};
+   /** @brief Member declaration. */
    std::string text_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -53,13 +59,21 @@ struct PackageSourceJson {
 
 /** JSON ownership marker stored in each generated package. */
 struct PackageOwnerJson {
+   /** @brief Member declaration. */
    std::string                                   owner_{};
+   /** @brief schema declaration. */
    unsigned                                      schema_{};
+   /** @brief Member declaration. */
    std::string                                   package_{};
+   /** @brief Member declaration. */
    std::optional<std::string>                    container_{};
+   /** @brief Member declaration. */
    std::optional<std::string>                    efb_{};
+   /** @brief Member declaration. */
    std::vector<PackageFileJson>                  files_{};
+   /** @brief Member declaration. */
    std::optional<std::vector<PackageSourceJson>> source_files_{};
+   /** @brief Member declaration. */
    std::optional<std::vector<PackageFileJson>>   generator_files_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -76,8 +90,11 @@ struct PackageOwnerJson {
 
 /** JSON representation of a package layout entry. */
 struct PackageLayoutItemJson {
+   /** @brief Member declaration. */
    std::string   path_{};
+   /** @brief Member declaration. */
    std::uint64_t size_{};
+   /** @brief Member declaration. */
    std::uint64_t date_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -89,6 +106,7 @@ struct PackageLayoutItemJson {
 
 /** JSON representation of a generated package layout. */
 struct PackageLayoutJson {
+   /** @brief Member declaration. */
    std::vector<PackageLayoutItemJson> content_{};
 
    static constexpr js::Proto PROTOTYPE{js::_{"content", &PackageLayoutJson::content_}};
@@ -96,8 +114,11 @@ struct PackageLayoutJson {
 
 /** JSON representation of the package manifest emitted by the fleet generator. */
 struct PackageManifestJson {
+   /** @brief NeutralReleaseNotes declaration. */
    struct NeutralReleaseNotes {
+      /** @brief Member declaration. */
       std::string last_update_{};
+      /** @brief Member declaration. */
       std::string older_history_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -105,24 +126,39 @@ struct PackageManifestJson {
         js::_{"OlderHistory", &NeutralReleaseNotes::older_history_}
       };
    };
+   /** @brief ReleaseNotes declaration. */
    struct ReleaseNotes {
+      /** @brief neutral declaration. */
       NeutralReleaseNotes neutral_{};
 
       static constexpr js::Proto PROTOTYPE{js::_{"neutral", &ReleaseNotes::neutral_}};
    };
 
+   /** @brief Member declaration. */
    std::vector<std::string> dependencies_{};
+   /** @brief Member declaration. */
    std::string              content_type_{};
+   /** @brief Member declaration. */
    std::string              title_{};
+   /** @brief Member declaration. */
    std::string              manufacturer_{};
+   /** @brief Member declaration. */
    std::string              creator_{};
+   /** @brief Member declaration. */
    std::string              package_version_{};
+   /** @brief Member declaration. */
    std::string              minimum_game_version_{};
+   /** @brief Member declaration. */
    std::string              minimum_compatibility_version_{};
+   /** @brief Member declaration. */
    std::string              export_type_{};
+   /** @brief Member declaration. */
    std::string              builder_{};
+   /** @brief Member declaration. */
    std::string              package_order_hint_{};
+   /** @brief release_notes declaration. */
    ReleaseNotes             release_notes_{};
+   /** @brief Member declaration. */
    std::string              total_package_size_{};
 
    static constexpr js::Proto PROTOTYPE{

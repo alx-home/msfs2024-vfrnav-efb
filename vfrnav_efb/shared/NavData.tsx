@@ -13,6 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+import h125CurveData from "./h125Curve.json";
 import { GenRecord } from './Types';
 
 export type Temp = number;
@@ -142,21 +143,9 @@ export const PropertiesRecord = GenRecord<Properties>({
 }, {
 });
 
-export const h125Curve: [number, FuelPoint[]][] = [
-   [100, [
-      [0, [[-40, 177], [17, 189], [30, 179], [40, 165], [50, 151]]],
-      [2000, [[-40, 173], [7, 184], [25, 170], [50, 139]]],
-      [4000, [[-40, 173], [-4, 180], [22, 160], [50, 126]]],
-      [6000, [[-40, 173], [-15, 177], [17, 151], [50, 122]]],
-      [8000, [[-40, 173], [-30, 177], [-10, 158], [15, 142], [50, 111]]],
-      [10000, [[-40, 173], [-15, 151], [10, 134], [50, 103]]],
-      [12000, [[-40, 158], [-20, 142], [5, 126], [50, 92]]],
-      [14000, [[-40, 146], [-20, 132], [0, 120], [50, 84]]],
-      [16000, [[-40, 135], [-25, 123], [-10, 116], [2, 110], [50, 75]]],
-      [25000, [[-40, 135], [-25, 123], [-10, 116], [2, 110], [50, 75]]],
-   ]],
-]
 
+
+export const h125Curve = h125CurveData as [number, FuelPoint[]][];
 
 export const getDatasets = ({ fuelCurve, oat }: {
    fuelCurve: [number, FuelPoint[]][]

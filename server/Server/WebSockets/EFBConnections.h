@@ -26,30 +26,40 @@
 #include <unordered_set>
 #include <vector>
 
+/** @brief Forward declaration. */
 template <class SOCKET>
 class EFBConnections {
 public:
+   /** @brief Connection declaration. */
    struct Connection {
+      /** @brief Member declaration. */
       std::size_t             id_;
+      /** @brief Member declaration. */
       std::shared_ptr<SOCKET> socket_;
    };
 
    auto const&        Sockets() const { return sockets_; }
+   /** @brief Empty declaration. */
    [[nodiscard]] bool Empty() const { return sockets_.empty(); }
+   /** @brief Contains declaration. */
    [[nodiscard]] bool Contains(std::size_t id) const {
       return std::ranges::any_of(sockets_, [id](auto const& item) {
          return item.id_ == id;
       });
    }
+   /** @brief Member declaration. */
    std::shared_ptr<SOCKET> Primary() const { return Empty() ? nullptr : sockets_.front().socket_; }
 
+   /** @brief Add declaration. */
    void Add(std::size_t id, std::shared_ptr<SOCKET> socket) {
       assert(!Contains(id));
       sockets_.push_back({id, std::move(socket)});
    }
 
+   /** @brief RemoveRequester declaration. */
    void RemoveRequester(std::size_t id) { uploads_.erase(id); }
 
+   /** @brief Remove declaration. */
    void Remove(std::size_t id) {
       std::erase_if(sockets_, [id](auto const& item) {
          return item.id_ == id;
@@ -70,6 +80,7 @@ public:
       }
    }
 
+   /** @brief Send declaration. */
    void Send(std::size_t requester, ws::Message message) {
       if (auto const nav = std::get_if<ws::msg::ExportNav>(&message)) {
          for (auto const& connection : sockets_) {
@@ -111,6 +122,7 @@ public:
       }
    }
 
+   /** @brief Member declaration. */
    std::optional<std::size_t> Processed(std::size_t connection, std::size_t token) {
       for (auto it = uploads_.begin(); it != uploads_.end(); ++it) {
          auto& upload = it->second;

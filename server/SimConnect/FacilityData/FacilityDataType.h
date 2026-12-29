@@ -25,12 +25,17 @@
 
 namespace smc::facility {
 
+/** @brief Forward declaration. */
 template <class CLASS, class T>
 struct Member {
+   /** @brief Member declaration. */
    std::string_view name_{};
+   /** @brief CLASS declaration. */
    T CLASS::* member_{};
 
+   /** @brief GetName declaration. */
    [[nodiscard]] constexpr auto const& GetName() const noexcept { return name_; }
+   /** @brief GetMember declaration. */
    [[nodiscard]] constexpr auto const& GetMember() const noexcept { return member_; }
 };
 
@@ -43,12 +48,15 @@ MemberEntry(std::string_view name, T CLASS::* member) {
 struct Processor;
 using ProcessorReturn = std::tuple<std::shared_ptr<Processor>, std::string>;
 
+/** @brief Processor declaration. */
 struct Processor : std::function<ProcessorReturn(SIMCONNECT_RECV_FACILITY_DATA const&)> {};
 
+/** @brief Forward declaration. */
 template <class SELF>
 struct ProcessorImpl {
 protected:
    std::shared_ptr<Processor>
+   /** @brief GetProcessor declaration. */
    GetProcessor(this SELF& self, std::shared_ptr<Processor> const& parent_processor = nullptr);
 
 private:

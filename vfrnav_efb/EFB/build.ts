@@ -14,15 +14,15 @@
  */
 
 import { UserConfig, build, createServer, searchForWorkspaceRoot } from "vite";
-import path from "path";
-import { fileURLToPath } from "url";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { lint, LibConfig, VitePlugin } from '@alx-home/build';
 
 import { transform } from "esbuild";
 
 import externalGlobals from 'rollup-plugin-external-globals';
-import { copyFile, mkdir } from 'fs';
+import { copyFile, mkdir } from 'node:fs';
 
 import Jpackage from "./package.json" with { type: "json" }; import { config } from "dotenv";
 

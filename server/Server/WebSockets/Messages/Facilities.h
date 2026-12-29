@@ -21,11 +21,16 @@
 
 namespace ws::msg {
 
+/** @brief GetFacilities declaration. */
 struct GetFacilities {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief lat declaration. */
    double      lat_{};
+   /** @brief lon declaration. */
    double      lon_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -37,10 +42,14 @@ struct GetFacilities {
    };
 };
 
+/** @brief GetIcaos declaration. */
 struct GetIcaos {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string icao_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -51,10 +60,14 @@ struct GetIcaos {
    };
 };
 
+/** @brief GetLatLon declaration. */
 struct GetLatLon {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string icao_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -65,9 +78,13 @@ struct GetLatLon {
    };
 };
 
+/** @brief LatLonResult declaration. */
 struct LatLonResult {
+   /** @brief Member declaration. */
    std::string icao_{};
+   /** @brief lat declaration. */
    double      lat_{};
+   /** @brief lon declaration. */
    double      lon_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -77,10 +94,14 @@ struct LatLonResult {
    };
 };
 
+/** @brief LatLon declaration. */
 struct LatLon {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t  id_{};
+   /** @brief result declaration. */
    LatLonResult result_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -91,10 +112,15 @@ struct LatLon {
    };
 };
 
+/** @brief Frequency declaration. */
 struct Frequency {
+   /** @brief Member declaration. */
    std::string name_{};
+   /** @brief Member declaration. */
    std::string icao_{};
+   /** @brief value declaration. */
    double      value_{};
+   /** @brief Member declaration. */
    std::size_t type_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -105,14 +131,23 @@ struct Frequency {
    };
 };
 
+/** @brief Runway declaration. */
 struct Runway {
+   /** @brief Member declaration. */
    std::string designation_{};
+   /** @brief length declaration. */
    double      length_{};
+   /** @brief width declaration. */
    double      width_{};
+   /** @brief direction declaration. */
    double      direction_{};
+   /** @brief elevation declaration. */
    double      elevation_{};
+   /** @brief Member declaration. */
    std::size_t surface_{};
+   /** @brief latitude declaration. */
    double      latitude_{};
+   /** @brief longitude declaration. */
    double      longitude_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -127,10 +162,14 @@ struct Runway {
    };
 };
 
+/** @brief GetFacility declaration. */
 struct GetFacility {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string icao_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -141,12 +180,16 @@ struct GetFacility {
    };
 };
 
+/** @brief Facility declaration. */
 struct Facility {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    std::string
+     /** @brief result declaration. */
      result_{};  //@todo improve json parser performance to avoid stringifying the whole object
 
    static constexpr js::Proto PROTOTYPE{
@@ -157,10 +200,14 @@ struct Facility {
    };
 };
 
+/** @brief Facilities declaration. */
 struct Facilities {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t              id_{};
+   /** @brief Member declaration. */
    std::vector<std::string> facilities_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -171,10 +218,14 @@ struct Facilities {
    };
 };
 
+/** @brief Icaos declaration. */
 struct Icaos {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t              id_{};
+   /** @brief Member declaration. */
    std::vector<std::string> result_{};
 
    static constexpr js::Proto PROTOTYPE{

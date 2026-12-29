@@ -19,9 +19,12 @@
 
 namespace ws::msg {
 
+/** @brief GetATCId declaration. */
 struct GetATCId {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{0};
 
    static constexpr js::Proto PROTOTYPE{
@@ -31,11 +34,15 @@ struct GetATCId {
    };
 };
 
+/** @brief ATCId declaration. */
 struct ATCId {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{0};
 
+   /** @brief Member declaration. */
    std::string value_{};
 
    static constexpr js::Proto PROTOTYPE{

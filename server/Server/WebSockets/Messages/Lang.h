@@ -19,9 +19,12 @@
 
 namespace ws::msg::lang {
 
+/** @brief GetLang declaration. */
 struct GetLang {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -31,9 +34,12 @@ struct GetLang {
    };
 };
 
+/** @brief WatchLang declaration. */
 struct WatchLang {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -42,10 +48,14 @@ struct WatchLang {
    };
 };
 
+/** @brief SetLang declaration. */
 struct SetLang {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::string value_{};
+   /** @brief Member declaration. */
    std::size_t date_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -56,11 +66,16 @@ struct SetLang {
    };
 };
 
+/** @brief GetLangResponse declaration. */
 struct GetLangResponse {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string result_{};
+   /** @brief Member declaration. */
    std::size_t date_{};
 
    static constexpr js::Proto PROTOTYPE{

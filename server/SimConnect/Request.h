@@ -18,6 +18,7 @@
 #include <Windows.h>
 #include <SimConnect.h>
 
+/** @brief Request declaration. */
 class Request {
 public:
    Request()                          = default;
@@ -27,5 +28,6 @@ public:
    Request(Request&&)                 = delete;
    Request& operator=(Request&&)      = delete;
 
+   /** @brief Handle declaration. */
    virtual void Handle(SIMCONNECT_RECV_SIMOBJECT_DATA const& data) = 0;
 };

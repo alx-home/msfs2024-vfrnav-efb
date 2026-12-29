@@ -23,18 +23,31 @@
 
 namespace ws::msg {
 
+/** @brief PlanePosContent declaration. */
 struct PlanePosContent {
+   /** @brief Member declaration. */
    std::size_t           date_{};
+   /** @brief lat declaration. */
    double                lat_{};
+   /** @brief lon declaration. */
    double                lon_{};
+   /** @brief altitude declaration. */
    double                altitude_{};
+   /** @brief ground declaration. */
    double                ground_{};
+   /** @brief heading declaration. */
    double                heading_{};
+   /** @brief vertical_speed declaration. */
    double                vertical_speed_{};
+   /** @brief wind_velocity declaration. */
    double                wind_velocity_{};
+   /** @brief wind_direction declaration. */
    double                wind_direction_{};
+   /** @brief Member declaration. */
    std::optional<double> indicated_air_speed_{};
+   /** @brief Member declaration. */
    std::optional<double> true_air_speed_{};
+   /** @brief Member declaration. */
    std::optional<double> ground_velocity_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -53,7 +66,9 @@ struct PlanePosContent {
    };
 };
 
+/** @brief PlanePos declaration. */
 struct PlanePos : PlanePosContent {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{js::Extend{
@@ -62,7 +77,9 @@ struct PlanePos : PlanePosContent {
    }};
 };
 
+/** @brief PlanePos2 declaration. */
 struct PlanePos2 : PlanePosContent {
+   /** @brief Member declaration. */
    std::optional<bool> header_{true};
 
    static constexpr js::Proto PROTOTYPE{js::Extend{
@@ -71,9 +88,13 @@ struct PlanePos2 : PlanePosContent {
    }};
 };
 
+/** @brief PlaneBlobResult declaration. */
 struct PlaneBlobResult {
+   /** @brief Member declaration. */
    std::size_t                blob_{};
+   /** @brief Member declaration. */
    std::string                value_{};
+   /** @brief Member declaration. */
    std::optional<std::size_t> version_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -83,10 +104,14 @@ struct PlaneBlobResult {
    };
 };
 
+/** @brief PlaneBlob declaration. */
 struct PlaneBlob {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t     id_{};
+   /** @brief result declaration. */
    PlaneBlobResult result_{};
 
    static constexpr js::Proto PROTOTYPE{
