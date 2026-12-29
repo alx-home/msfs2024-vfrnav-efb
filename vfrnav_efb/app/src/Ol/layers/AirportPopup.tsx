@@ -76,14 +76,14 @@ const Frequencies = ({ data }: {
    data: AirportFacility
 }) => {
    const frequencies = useMemo(() => FrequencyTypeStr.filter(elem => elem !== "Other").concat("Other").map(type => {
-      const frequencies = data.frequencies.filter(frequency => FrequencyTypeStr[frequency.type] === type);
+      const matchingFrequencies = data.frequencies.filter(frequency => FrequencyTypeStr[frequency.type] === type);
       const groups = new Map<string, Frequency[]>;
 
-      if (frequencies.length === 0) {
+      if (matchingFrequencies.length === 0) {
          return undefined
       }
 
-      for (const value of frequencies) {
+      for (const value of matchingFrequencies) {
          if (!groups.get(value.name)?.push(value)) {
             groups.set(value.name, [value])
          }
@@ -385,13 +385,13 @@ export const AirportPopup = ({ data }: {
 
    // The available tabs are computed once; the elements are then built for the
    // effective tab, which falls back to the first one when the selected tab is gone.
-   const [tabs, buildTabElems] = useMemo(() => {
+   const [availableTabs, buildTabElems] = useMemo(() => {
       const entries: [React.JSXElementConstructor<{ data: AirportFacility }>, Tab][] = [];
-      const tabs: Tab[] = [];
+      const tabList: Tab[] = [];
 
       const addTab = (Elem: React.JSXElementConstructor<{ data: AirportFacility }>, name: Tab) => {
          entries.push([Elem, name])
-         tabs.push(name)
+         tabList.push(name)
       }
 
       addTab(Metar, 'Metar')
@@ -416,14 +416,14 @@ export const AirportPopup = ({ data }: {
          addTab(Charts, 'Charts')
       }
 
-      return [tabs, (currentTab: Tab) => entries.map(([Elem, name]) =>
+      return [tabList, (currentTab: Tab) => entries.map(([Elem, name]) =>
          <TabElem key={name} tab={name} currentTab={currentTab}>
             <Elem data={data} />
          </TabElem>
       )] as const
    }, [data]);
 
-   const activeTab = tabs.find(value => value === tab) ?? tabs.at(0)!;
+   const activeTab = availableTabs.find(value => value === tab) ?? availableTabs.at(0)!;
    const tabElems = useMemo(() => buildTabElems(activeTab), [activeTab, buildTabElems]);
 
    const close = useEvent(() => {
@@ -437,7 +437,7 @@ export const AirportPopup = ({ data }: {
       </div>
       <div className='flex flex-col grow min-w-0 min-h-0 overflow-hidden'>
          <div className='shrink-0 overflow-x-auto'>
-            <Tabs tabs={Array.from(tabs)} names={tabNames} activeTab={activeTab} switchTab={setTab}
+            <Tabs tabs={Array.from(availableTabs)} names={tabNames} activeTab={activeTab} switchTab={setTab}
                className='[@media(max-height:600px)]:hidden' />
          </div>
          <div className='flex flex-col shrink min-h-0 overflow-hidden h-[60vh] [@media(max-height:600px)]:mt-1'>

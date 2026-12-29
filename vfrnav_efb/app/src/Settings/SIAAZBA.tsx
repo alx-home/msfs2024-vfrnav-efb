@@ -74,12 +74,12 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
             headers: {
               'Auth': getSIAAuth(SIAAuth, addr)
             }
-          }).then(async response => {
-            if (response.ok) {
-              return response.json().then(json => {
+          }).then(async azbaResponse => {
+            if (azbaResponse.ok) {
+              return azbaResponse.json().then(azbaJson => {
                 const result: Azba[] = [];
 
-                for (const elem of (json["hydra:member"] as {
+                for (const elem of (azbaJson["hydra:member"] as {
                   codeId: string,
                   txtRmk: string,
                   name: string,

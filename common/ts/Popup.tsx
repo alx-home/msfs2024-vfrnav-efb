@@ -77,9 +77,9 @@ export const addPopup = (element: ReactElement<any>, priority: 0 | 1 | 2 | 3) =>
             if (currentPopup.ref) {
                // There is already a lowest priority Popup : Get out !
                //  => it will be resumed later
-               const proms = popupProms[currentPopup.level!];
-               console.assert(!proms.stack);
-               proms.stack = currentPopup.ref;
+               const currentProms = popupProms[currentPopup.level!];
+               console.assert(!currentProms.stack);
+               currentProms.stack = currentPopup.ref;
             }
 
             // => let's be displayed !
@@ -91,24 +91,24 @@ export const addPopup = (element: ReactElement<any>, priority: 0 | 1 | 2 | 3) =>
       )
    ).then(() => {
       let level = currentPopup.level!;
-      const proms = popupProms[level];
+      const currentProms = popupProms[level];
 
-      proms.queue_size -= 1;
-      if (proms.queue_size || level === 0) {
+      currentProms.queue_size -= 1;
+      if (currentProms.queue_size || level === 0) {
          // Nothing to do there is other promise with equal priority as ours queued
       } else {
          // Check if a lower priority popup has been stacked
 
          level -= 1;
          for (; level >= 0; --level) {
-            const proms = popupProms[level];
+            const lowerProms = popupProms[level];
 
-            if (proms.stack) {
+            if (lowerProms.stack) {
                // Found one => display it
 
-               currentPopup.ref = proms.stack;
+               currentPopup.ref = lowerProms.stack;
                currentPopup.level = level as 0 | 1 | 2 | 3;
-               proms.stack = null;
+               lowerProms.stack = null;
                popupRef?.(currentPopup.ref)
                return;
             }
@@ -136,8 +136,8 @@ export const MessagePopup = ({ messages, close, title }: {
 
    const message = useMemo(() =>
       (Array.isArray(messages) ? messages : [messages])
-         .map((message, line) => <div className="flex flex-row grow" key={`${message}_${line}`}>
-            {message}
+         .map((line, index) => <div className="flex flex-row grow" key={`${line}_${index}`}>
+            {line}
          </div>)
       , [messages]);
 

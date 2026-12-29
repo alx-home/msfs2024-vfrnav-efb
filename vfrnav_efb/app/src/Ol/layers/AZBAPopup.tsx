@@ -62,10 +62,10 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
   }, [close, key])
 
   const slots = useMemo(() => {
-    const slots = data.timeslots.filter(slot => slot.endTime > new Date());
+    const activeSlots = data.timeslots.filter(slot => slot.endTime > new Date());
     const result = new Map<string, string[][]>();
 
-    for (const slot of slots) {
+    for (const slot of activeSlots) {
       const startTime = `${slot.startTime.getHours().toString().padStart(2, '0')}:${slot.startTime.getMinutes().toString().padStart(2, '0')}`;
       const endTime = `${slot.endTime.getHours().toString().padStart(2, '0')}:${slot.endTime.getMinutes().toString().padStart(2, '0')}`;
       const startDate = slot.startTime.toLocaleDateString("en-US", { month: 'long', year: 'numeric', day: 'numeric' });

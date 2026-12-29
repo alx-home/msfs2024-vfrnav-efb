@@ -105,8 +105,8 @@ export const Settings = () => {
             <div className='m-auto mr-5 grow min-w-0'>{t('settings.general.language')}</div>
             <div className='shrink'>
                <Select value={lang} active={true} className='min-w-40' onChange={setLang}>
-                  {LANGUAGES.map(lang => (
-                     <SelectOption<Language> key={lang.id} id={lang.id}>{lang.label}</SelectOption>
+                  {LANGUAGES.map(option => (
+                     <SelectOption<Language> key={option.id} id={option.id}>{option.label}</SelectOption>
                   ))}
                </Select>
             </div>
