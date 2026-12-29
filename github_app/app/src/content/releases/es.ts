@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Se ha mejorado el comportamiento de las barras de desplazamiento.",
   siaV3: "La integración de cartas SIA es compatible con la API v3. (#321)",
   desktopFontSize: "Se han corregido los tamaños de fuente en el modo de escritorio.",
-  movable2dPanel: "El panel del EFB se puede mover cuando está activado el ajuste de tamaño 2D. (#317)"
+  movable2dPanel: "El panel del EFB se puede mover cuando está activado el ajuste de tamaño 2D. (#317)",
+  settingsSync: "Los ajustes se comparten ahora entre el EFB integrado, el EFB web y la aplicación de escritorio: cada ajuste puede viajar entre tus dispositivos o solo entre las ventanas del mismo dispositivo. (#75)",
+  perSettingSharing: "Cada ajuste tiene un botón de uso compartido, las elecciones se pueden restablecer y todos los ajustes se pueden devolver a su valor predeterminado desde el encabezado. (#75)",
+  settingsSearch: "La página de ajustes incluye un buscador y títulos de sección fijos. (#75)",
+  chartsAsSettings: "Las curvas de consumo y de desviación del compás son ahora ajustes: sus preajustes y la curva en uso se comparten, y el preajuste seleccionado se restaura al iniciar. (#334)",
+  storageNamespace: "Los ajustes se guardan en su propio espacio de nombres y se migran desde las claves anteriores, por lo que ya no chocan con otros complementos. (#75)",
+  syncConvergence: "Corregido: los ajustes no convergían cuando el mismo ajuste se editaba en dos clientes con su uso compartido desactivado. (#75)",
+  syncBandwidth: "La sincronización de ajustes solo transfiere lo que cambió desde la última sincronización. (#75)",
+  donationLinks: "Corregidos los enlaces de la página de donaciones.",
+  navlogCruiseSpeed: "El registro de navegación sigue la velocidad de crucero predeterminada de la aeronave.",
+  navlogFixes: "Corregidos los valores no válidos (NaN) en el registro de navegación y en el mapa cuando faltaba la velocidad o una curva; una velocidad borrada usa el valor predeterminado y la curva de desviación se usa fuera de los rumbos medidos."
 } satisfies ChangeTranslations;

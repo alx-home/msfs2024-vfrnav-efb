@@ -23,7 +23,7 @@ import { config } from "dotenv";
 import legacy from '@vitejs/plugin-legacy';
 
 /** Port the development server listens on. */
-const DEV_SERVER_PORT = 4003;
+const DEV_SERVER_PORT = 4013;
 /** Minimum Chrome version the legacy chunks are transpiled for. */
 const LEGACY_CHROME_TARGET = "49";
 
@@ -158,12 +158,14 @@ const SYSTEM_GUARD_TAIL = `
 const transformScript = async (key: string, code: string): Promise<string> => {
   let result = transpileIteratorHelpers(rewriteAssets(code));
 
-  if (!key.includes("polyfills-legacy")) {
-    result = `${SYSTEM_GUARD_HEAD}${result}${SYSTEM_GUARD_TAIL}`;
-  }
-
   if (key.includes("-legacy")) {
     result = await transpileLegacyChunk(result);
+  }
+
+  // Babel hoists its helpers above the transformed module. Wrap the output, not its input, so
+  // those helpers stay scoped to this chunk instead of colliding across classic scripts.
+  if (!key.includes("polyfills-legacy")) {
+    result = `${SYSTEM_GUARD_HEAD}${result}${SYSTEM_GUARD_TAIL}`;
   }
 
   return result;
@@ -252,6 +254,7 @@ const buildProject = async (): Promise<void> => {
       ...GetConfig(),
       server: {
         port: DEV_SERVER_PORT,
+        strictPort: true,
         host: 'localhost',
         fs: {
           allow: [

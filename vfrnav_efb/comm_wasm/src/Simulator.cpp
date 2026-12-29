@@ -28,7 +28,7 @@ using namespace std::chrono;
 using namespace std::literals;
 
 WasmHandler::Simulator::Simulator(WasmHandler& handler)
-   : handler_{handler} {}
+   : handler_{&handler} {}
 
 void
 WasmHandler::Simulator::Initialize() {
@@ -59,12 +59,12 @@ WasmHandler::Simulator::Update() {
 
       if (!SaveShortcut(pending.requested_)) {
          RestoreShortcut(pending.previous_);
-         handler_.SendResponse(pending.request_id_, "error:Unable to save the tablet shortcut");
+         handler_->SendResponse(pending.request_id_, "error:Unable to save the tablet shortcut");
          return;
       }
-      handler_.shortcut_ = pending.requested_;
+      handler_->shortcut_ = pending.requested_;
       initial_mapping_send_ids_.clear();
-      handler_.SendResponse(pending.request_id_, "data:" + pending.requested_);
+      handler_->SendResponse(pending.request_id_, "data:" + pending.requested_);
    }
 }
 
@@ -118,11 +118,11 @@ WasmHandler::Simulator::SetShortcut(std::string_view request_id, std::string_vie
       return "error:Use Ctrl, Shift, or Alt plus one letter or digit (for example Ctrl+T)";
    }
 
-   if (parsed->label_ == handler_.shortcut_) {
+   if (parsed->label_ == handler_->shortcut_) {
       return "data:" + parsed->label_;
    }
 
-   auto const         previous{handler_.shortcut_};
+   auto const         previous{handler_->shortcut_};
    std::string        error{};
    std::vector<DWORD> send_ids{};
    if (!MapShortcut(*parsed, send_ids, error)) {
@@ -147,22 +147,35 @@ WasmHandler::Simulator::Dispatch(SIMCONNECT_RECV* data, DWORD, void* context) {
 
    switch (data->dwID) {
       case SIMCONNECT_RECV_ID_EVENT_FRAME:
-         if (static_cast<SIMCONNECT_RECV_EVENT_FRAME const&>(*data).uEventID == FRAME_EVENT) {
+         if (
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+             SIMCONNECT_RECV_EVENT_FRAME const&>(*data)
+             .uEventID
+           == FRAME_EVENT
+         ) {
             self.Update();
          }
          break;
 
       case SIMCONNECT_RECV_ID_CONTROLLERS_LIST:
-         self.OnControllers(static_cast<SIMCONNECT_RECV_CONTROLLERS_LIST const&>(*data));
+         self.OnControllers(
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+             SIMCONNECT_RECV_CONTROLLERS_LIST const&>(*data)
+         );
          break;
 
       case SIMCONNECT_RECV_ID_SYSTEM_STATE:
-         self.OnAircraftState(static_cast<SIMCONNECT_RECV_SYSTEM_STATE const&>(*data));
+         self.OnAircraftState(
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+             SIMCONNECT_RECV_SYSTEM_STATE const&>(*data)
+         );
          break;
 
       case SIMCONNECT_RECV_ID_EVENT_FILENAME:
          if (
-           static_cast<SIMCONNECT_RECV_EVENT_FILENAME const&>(*data).uEventID
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+             SIMCONNECT_RECV_EVENT_FILENAME const&>(*data)
+             .uEventID
            == AIRCRAFT_LOADED_EVENT
          ) {
             self.ChangeAircraft();
@@ -170,7 +183,8 @@ WasmHandler::Simulator::Dispatch(SIMCONNECT_RECV* data, DWORD, void* context) {
          break;
 
       case SIMCONNECT_RECV_ID_EVENT: {
-         auto const& event{static_cast<SIMCONNECT_RECV_EVENT const&>(*data)};
+         auto const& event{static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+           SIMCONNECT_RECV_EVENT const&>(*data)};
          switch (event.uEventID) {
             case static_cast<DWORD>(TABLET_TOGGLE_EVENT):
                self.WriteVariable(self.toggle_request_variable_, 1.0);
@@ -212,7 +226,10 @@ WasmHandler::Simulator::Dispatch(SIMCONNECT_RECV* data, DWORD, void* context) {
       } break;
 
       case SIMCONNECT_RECV_ID_EXCEPTION: {
-         auto const& exception{static_cast<SIMCONNECT_RECV_EXCEPTION const&>(*data)};
+         auto const& exception{
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+             SIMCONNECT_RECV_EXCEPTION const&>(*data)
+         };
          self.OnException(exception);
       } break;
 
@@ -223,7 +240,7 @@ WasmHandler::Simulator::Dispatch(SIMCONNECT_RECV* data, DWORD, void* context) {
          if (self.pending_) {
             auto pending = std::move(*self.pending_);
             self.pending_.reset();
-            self.handler_.SendResponse(pending.request_id_, "error:SimConnect disconnected");
+            self.handler_->SendResponse(pending.request_id_, "error:SimConnect disconnected");
          }
 
          SimConnect_Close(self.connection_);
@@ -433,14 +450,14 @@ WasmHandler::Simulator::MapShortcut(
 
 void
 WasmHandler::Simulator::ConfigureInitialShortcut() {
-   auto parsed{ParseShortcut(handler_.shortcut_)};
+   auto parsed{ParseShortcut(handler_->shortcut_)};
    if (!parsed) {
       parsed = ParseShortcut(DEFAULT_TABLET_SHORTCUT);
    }
 
    std::string error{};
    if (!parsed || !MapShortcut(*parsed, initial_mapping_send_ids_, error)) {
-      handler_.shortcut_ = DEFAULT_TABLET_SHORTCUT;
+      handler_->shortcut_ = DEFAULT_TABLET_SHORTCUT;
       initial_mapping_send_ids_.clear();
 
       parsed = ParseShortcut(DEFAULT_TABLET_SHORTCUT);
@@ -476,8 +493,8 @@ WasmHandler::Simulator::RestoreShortcut(std::string const& label) {
       MapShortcut(*fallback, restoration_send_ids, error);
       initial_mapping_send_ids_ = std::move(restoration_send_ids);
 
-      handler_.shortcut_ = DEFAULT_TABLET_SHORTCUT;
-      SaveShortcut(handler_.shortcut_);
+      handler_->shortcut_ = DEFAULT_TABLET_SHORTCUT;
+      SaveShortcut(handler_->shortcut_);
    }
 
    std::cerr << "WASM: Unable to restore tablet shortcut: " << error << std::endl;
@@ -603,7 +620,7 @@ WasmHandler::Simulator::OnException(SIMCONNECT_RECV_EXCEPTION const& exception) 
 
       RestoreShortcut(pending.previous_);
 
-      handler_.SendResponse(
+      handler_->SendResponse(
         pending.request_id_,
         "error:" + SimConnectExceptionMessage(exception) + " (packet "
           + std::to_string(exception.dwSendID) + ", parameter " + std::to_string(exception.dwIndex)
@@ -619,10 +636,10 @@ WasmHandler::Simulator::OnException(SIMCONNECT_RECV_EXCEPTION const& exception) 
           ) != initial_mapping_send_ids_.end()) {
       initial_mapping_send_ids_.clear();
 
-      if (handler_.shortcut_ != DEFAULT_TABLET_SHORTCUT) {
-         handler_.shortcut_ = DEFAULT_TABLET_SHORTCUT;
+      if (handler_->shortcut_ != DEFAULT_TABLET_SHORTCUT) {
+         handler_->shortcut_ = DEFAULT_TABLET_SHORTCUT;
 
-         if (RestoreShortcut(DEFAULT_TABLET_SHORTCUT) && !SaveShortcut(handler_.shortcut_)) {
+         if (RestoreShortcut(DEFAULT_TABLET_SHORTCUT) && !SaveShortcut(handler_->shortcut_)) {
             std::cerr << "WASM: Unable to persist the default tablet shortcut" << std::endl;
          }
       }
@@ -685,10 +702,12 @@ WasmHandler::Simulator::ParseShortcut(std::string_view value) {
 
          alt = true;
       } else {
-         if (
-           !key.empty() || token.size() != 1
-           || !((token[0] >= 'A' && token[0] <= 'Z') || (token[0] >= '0' && token[0] <= '9'))
-         ) {
+         if (!key.empty() || token.size() != 1) {
+            return std::nullopt;
+         }
+
+         char const key_char = token.front();
+         if (!((key_char >= 'A' && key_char <= 'Z') || (key_char >= '0' && key_char <= '9'))) {
             return std::nullopt;
          }
 

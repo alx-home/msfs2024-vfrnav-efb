@@ -48,7 +48,11 @@ struct WasmHandler::Simulator {
     *
     * @param value Shortcut label to parse.
     *
-    * @return Parsed shortcut, or an empty optional if invalid. */
+    * @return Parsed shortcut, or an empty optional if invalid.
+    *
+    * @throws std::bad_alloc If token or definition string allocation fails.
+    * @note The WASM target is built with exceptions disabled (`-fno-exceptions`); the parsing
+    *       logic avoids throwing container access and returns std::nullopt for invalid input. */
    static std::optional<ParsedShortcut> ParseShortcut(std::string_view value);
 
    static std::string SimConnectExceptionMessage(SIMCONNECT_RECV_EXCEPTION const& exception);
@@ -125,8 +129,11 @@ private:
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10008)
    };
 
+   static constexpr std::size_t TABLET_POSE_VALUES = 8;
+   static constexpr DWORD       DEFAULT_POSE_REQUEST_ID{0x30000};
+
    /** @brief Serialized tablet placement values associated with an aircraft identity. */
-   using TabletPose = std::array<double, 8>;
+   using TabletPose = std::array<double, TABLET_POSE_VALUES>;
 
    static bool SaveSettings(char const* path, std::string_view contents, std::string& error);
    static bool MissingSettingsFile(std::string_view path, int error);
@@ -143,23 +150,23 @@ private:
    void OnAircraftState(SIMCONNECT_RECV_SYSTEM_STATE const& state);
    bool ReadPoseVariable(FsLVarId id, double& value);
 
-   std::array<FsLVarId, 8>               pose_variables_{};
-   FsLVarId                              pose_instance_variable_{FS_VAR_INVALID_ID};
-   FsLVarId                              pose_ready_variable_{FS_VAR_INVALID_ID};
-   FsLVarId                              pose_mode_variable_{FS_VAR_INVALID_ID};
-   FsLVarId                              pose_cancel_variable_{FS_VAR_INVALID_ID};
-   std::map<std::string, TabletPose>     poses_{};
-   std::string                           pose_aircraft_{};
-   TabletPose                            pose_current_{};
-   double                                pose_instance_{-1};
-   bool                                  pose_restored_{false};
-   bool                                  pose_dirty_{false};
-   bool                                  pose_storage_writable_{true};
-   bool                                  pose_read_error_{false};
-   DWORD                                 pose_request_id_{0x30000};
-   bool                                  pose_request_pending_{false};
-   std::chrono::steady_clock::time_point pose_request_deadline_{};
-   std::chrono::steady_clock::time_point pose_save_at_{};
+   std::array<FsLVarId, TABLET_POSE_VALUES> pose_variables_{};
+   FsLVarId                                 pose_instance_variable_{FS_VAR_INVALID_ID};
+   FsLVarId                                 pose_ready_variable_{FS_VAR_INVALID_ID};
+   FsLVarId                                 pose_mode_variable_{FS_VAR_INVALID_ID};
+   FsLVarId                                 pose_cancel_variable_{FS_VAR_INVALID_ID};
+   std::map<std::string, TabletPose>        poses_{};
+   std::string                              pose_aircraft_{};
+   TabletPose                               pose_current_{};
+   double                                   pose_instance_{-1};
+   bool                                     pose_restored_{false};
+   bool                                     pose_dirty_{false};
+   bool                                     pose_storage_writable_{true};
+   bool                                     pose_read_error_{false};
+   DWORD                                    pose_request_id_{DEFAULT_POSE_REQUEST_ID};
+   bool                                     pose_request_pending_{false};
+   std::chrono::steady_clock::time_point    pose_request_deadline_{};
+   std::chrono::steady_clock::time_point    pose_save_at_{};
 
    static constexpr char const*  JOYSTICK_FILE{"/work/tablet-joystick.txt"};
    static constexpr unsigned int JOYSTICK_BUTTON_COUNT{128};
@@ -194,9 +201,9 @@ private:
       std::chrono::steady_clock::time_point  deadline_{};
    };
 
-   std::string JoystickLabel() const;
-   void        LoadJoystick();
-   bool        SaveJoystick(std::optional<JoystickBinding> const& binding, std::string& error);
+   [[nodiscard]] std::string JoystickLabel() const;
+   void                      LoadJoystick();
+   bool SaveJoystick(std::optional<JoystickBinding> const& binding, std::string& error);
    bool MapJoystick(std::optional<JoystickBinding> const& binding, std::vector<DWORD>& send_ids);
    bool TrackJoystickCall(HRESULT result, std::vector<DWORD>& send_ids);
    /** @brief Remove temporary controller input mappings and report cleanup failure.
@@ -209,13 +216,13 @@ private:
    /** @brief Accept a captured button only after the scan is armed and the button is released.
     *
     * @param value Encoded button event identifying the button and transition. */
-   void OnJoystickButton(DWORD value);
-   bool OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exception);
-   void RestoreJoystick();
-   bool EnumerateJoysticks();
-   bool StartJoystickScan();
-   bool ArmJoystickScan();
-   bool HasJoystickScanButtons(SIMCONNECT_INPUT_GROUP_ID group) const;
+   void               OnJoystickButton(DWORD value);
+   bool               OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exception);
+   void               RestoreJoystick();
+   bool               EnumerateJoysticks();
+   bool               StartJoystickScan();
+   bool               ArmJoystickScan();
+   [[nodiscard]] bool HasJoystickScanButtons(SIMCONNECT_INPUT_GROUP_ID group) const;
 
    /** @brief Route SimConnect events and exceptions to the owning simulator instance.
     *
@@ -242,7 +249,7 @@ private:
 
    void OnException(SIMCONNECT_RECV_EXCEPTION const& exception);
 
-   WasmHandler&                            handler_;
+   WasmHandler*                            handler_;
    HANDLE                                  connection_{0};
    FsLVarId                                toggle_request_variable_{FS_VAR_INVALID_ID};
    FsLVarId                                shift_variable_{FS_VAR_INVALID_ID};

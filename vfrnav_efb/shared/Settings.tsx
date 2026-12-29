@@ -13,7 +13,31 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+import { Alt, FuelPoint, h125Curve } from "./NavData";
 import { GenRecord } from "./Types";
+
+/**
+ * @brief Consumption of an aircraft at one thrust level.
+ *
+ * Each entry is the thrust percentage and its table, giving the consumption for an altitude
+ * and a temperature.
+ */
+export type FuelCurve = [number, FuelPoint[]][];
+
+/** @brief Magnetic deviation against the indicated heading, in degrees. */
+export type DeviationCurve = [Alt, number][];
+
+/** @brief Saved consumption chart, kept under a name the user chooses. */
+export interface FuelPreset {
+  name: string,
+  curve: FuelCurve
+}
+
+/** @brief Saved deviation chart, kept under a name the user chooses. */
+export interface DeviationPreset {
+  name: string,
+  curve: DeviationCurve
+}
 
 export interface LayerSetting {
   active: boolean,
@@ -37,15 +61,27 @@ export interface Color {
   alpha: number
 };
 
+export interface SyncChoice {
+  /** @brief Setting or leaf path this choice applies to, such as `azba` or `azba.minZoom`.
+   *
+   * A path covers the leaves below it, so `azba` drives `azba.enabled` unless a row declares
+   * that leaf itself, see `azba.minZoom` and the visibility rows. */
+  name: string,
+
+  /** @brief Exchange this setting with the other clients through the server. */
+  global: boolean,
+
+  /** @brief Share this setting with the other instances of the same client type. */
+  local: boolean
+}
+
 export interface SyncedSettings {
   defaultSpeed: number,
   SIAAuth: string,
   SIAAddr: string,
   SIAAZBAAddr: string,
   SIAAZBADateAddr: string,
-};
 
-export interface SharedSettings extends SyncedSettings {
   azba: LayerSetting,
   plane: LayerSetting,
   airports: LayerSetting & AirportLayerOptions,
@@ -62,6 +98,23 @@ export interface SharedSettings extends SyncedSettings {
   googlemap: LayerSetting,
   openstreet: LayerSetting,
 
+  /* The charts of the aircraft travel like the other settings: the presets themselves, so a
+   * client installed later finds the ones the others saved, the chart in use — saved preset or
+   * not — and the preset selected, which is restored on start-up. */
+  fuelPresets: FuelPreset[],
+  fuelPreset: string,
+  fuelCurve: FuelCurve,
+  deviationPresets: DeviationPreset[],
+  deviationPreset: string,
+  deviationCurve: DeviationCurve,
+
+  /* How each row travels, by setting or leaf path. Always exchanged, so that every client
+   * agrees on what is shared, including these choices themselves. An entry is only written
+   * for a row the user touched, the others falling back to `defaultChoiceOf`. */
+  sync: SyncChoice[],
+};
+
+export interface SharedSettings extends SyncedSettings {
   map: {
     text: {
       maxSize: number,
@@ -179,6 +232,33 @@ const LayerRecord = GenRecord<LayerSetting>({
   minZoom: { optional: true, record: 'number' },
 })
 
+const SyncChoiceRecord = GenRecord<SyncChoice>({
+  name: '',
+  global: true,
+  local: true
+}, {})
+
+/**
+ * @brief Record of a saved chart.
+ *
+ * The curve itself is a table of pairs whose inner layout the record never rebuilds: it is
+ * carried as it is, only the boundaries of the arrays are described. That is enough for the
+ * transport (`reduce`) and for the synchronisation, which treats the whole list as one leaf.
+ */
+const FuelPresetRecord = GenRecord<FuelPreset>({
+  name: '',
+  curve: []
+}, {
+  curve: { array: true, record: { array: true, record: 'number' } }
+})
+
+const DeviationPresetRecord = GenRecord<DeviationPreset>({
+  name: '',
+  curve: []
+}, {
+  curve: { array: true, record: { array: true, record: 'number' } }
+})
+
 export const SharedSettingsRecord = GenRecord<SharedSettings>({
   defaultSpeed: 95,
   SIAAuth: __SIA_AUTH__,
@@ -257,6 +337,18 @@ export const SharedSettingsRecord = GenRecord<SharedSettings>({
     active: false
   },
 
+  fuelPresets: [
+    {
+      name: 'real h125',
+      curve: h125Curve
+    }
+  ],
+  fuelPreset: 'real h125',
+  fuelCurve: h125Curve,
+  deviationPresets: [],
+  deviationPreset: 'none',
+  deviationCurve: [[0, 0], [360, 0]],
+
   map: {
     azba: {
       inactiveHighColor: {
@@ -303,7 +395,9 @@ export const SharedSettingsRecord = GenRecord<SharedSettings>({
       },
     },
     markerSize: 50
-  }
+  },
+
+  sync: []
 }, {
   azba: LayerRecord,
   plane: LayerRecord,
@@ -320,7 +414,44 @@ export const SharedSettingsRecord = GenRecord<SharedSettings>({
   mapforfree: LayerRecord,
   googlemap: LayerRecord,
   openstreet: LayerRecord,
+
+  fuelPresets: { array: true, record: FuelPresetRecord },
+  deviationPresets: { array: true, record: DeviationPresetRecord },
+
+  // A chart is carried whole, as one leaf: its points are never merged one by one.
+  fuelCurve: { array: true, record: { array: true, record: 'number' } },
+  deviationCurve: { array: true, record: { array: true, record: 'number' } },
+
+  sync: { array: true, record: SyncChoiceRecord }
 })
+
+/**
+ * @brief Cruise speed a route is flown at, from the speed setting.
+ *
+ * An unset speed — a cleared field, or a `0` written by an older release — means "the default
+ * of a new route": a route flown at 0 kn would have no true airspeed, no wind correction and no
+ * nav log at all. The setting itself keeps what the user typed, so the field can stay empty and
+ * show its placeholder.
+ *
+ * @param value Speed held by the settings.
+ *
+ * @returns The speed to fly a route at.
+ */
+export const usableSpeed = (value: number) =>
+  (Number.isFinite(value) && (value > 0))
+    ? value
+    : SharedSettingsRecord.defaultValues.defaultSpeed;
+
+/**
+ * @brief A fresh copy of the default settings.
+ *
+ * Copied down to the arrays, so the defaults themselves can never be modified by whoever
+ * writes the returned object: the settings are edited in place by reference.
+ *
+ * @returns The default value of every setting.
+ */
+export const defaultSharedSettings = (): SharedSettings =>
+  structuredClone(SharedSettingsRecord.defaultValues) as SharedSettings;
 
 export interface Settings {
   __SETTINGS__: true,

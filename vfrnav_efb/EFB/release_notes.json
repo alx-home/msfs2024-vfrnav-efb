@@ -752,6 +752,39 @@
             "     - Fixed EFB panel not movable when 2D EFB resizing tweak is enabled. (#317)",
             "       Correction du déplacement du panneau EFB lorsque l'ajustement de redimensionnement de l'EFB 2D est activé. (#317)"
          ]
+      },
+      {
+         "version": "1.5.1",
+         "date": "DEC 13, 2026",
+         "notes": [
+            "### ALL ###",
+            "***🔧 Improvements / Améliorations:***",
+            "     - Settings are now shared between the in-sim EFB, the web EFB and the desktop app: each setting can travel between devices or only between the windows of the same device. (#75)",
+            "       Les paramètres sont désormais partagés entre l'EFB intégré, l'EFB web et l'application de bureau : chaque paramètre peut circuler entre les appareils ou seulement entre les fenêtres d'un même appareil. (#75)",
+            "     - Added a sharing toggle on every setting, a reset of the sharing choices, and a reset of every setting to its default value in the settings header. (#75)",
+            "       Ajout d'un bouton de partage sur chaque paramètre, d'une réinitialisation des choix de partage et d'une réinitialisation de tous les paramètres à leur valeur par défaut dans l'en-tête. (#75)",
+            "     - Added a search box and pinned section titles to the settings page. (#75)",
+            "       Ajout d'une recherche et d'en-têtes de section fixes sur la page des paramètres. (#75)",
+            "     - Fuel consumption and compass deviation charts are now settings: their presets and the chart in use are shared like any other setting, and the selected preset is restored on start-up. (#334)",
+            "       Les courbes de consommation de carburant et de déviation du compas sont désormais des paramètres : leurs préréglages et la courbe utilisée sont partagés comme les autres paramètres, et le préréglage sélectionné est restauré au démarrage. (#334)",
+            "     - Settings are stored under their own namespace and migrated from the previous keys, so they no longer collide with other add-ons. (#75)",
+            "       Les paramètres sont stockés dans leur propre espace de noms et migrés depuis les anciennes clés, ils n'entrent plus en conflit avec d'autres modules. (#75)",
+            "",
+            "***🐞 Fixes / Corrections:***",
+            "     - Fixed settings not converging when the same setting was edited on two clients while its sharing was off. (#75)",
+            "       Correction de la convergence des paramètres lorsque le même paramètre était modifié sur deux clients alors que son partage était désactivé. (#75)",
+            "     - Reduced the bandwidth used by the settings synchronisation: a client only asks for what changed since its last sync. (#75)",
+            "       Réduction de la bande passante utilisée par la synchronisation des paramètres : un client ne demande que ce qui a changé depuis sa dernière synchronisation. (#75)",
+            "",
+            "### EFB ###",
+            "***🐞 Fixes / Corrections:***",
+            "     - A cleared cruise speed now falls back to the default instead of zero.",
+            "       Une vitesse de croisière effacée reprend la valeur par défaut au lieu de zéro.",
+            "     - Fixed invalid values (NaN) displayed in the navigation log and on the map when the speed or a chart was missing.",
+            "       Correction de valeurs invalides (NaN) affichées dans le journal de navigation et sur la carte lorsque la vitesse ou une courbe était absente.",
+            "     - Fixed the compass deviation chart when a heading lies outside the headings it was measured on.",
+            "       Correction de la courbe de déviation du compas lorsqu'un cap se situe en dehors des caps mesurés."
+         ]
       }
    ]
 }

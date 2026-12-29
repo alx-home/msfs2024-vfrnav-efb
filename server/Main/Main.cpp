@@ -21,6 +21,7 @@
 #include "Window/template/Window.h"
 #include "windows/Process.h"
 #include "windows/Registry/impl/Registry.h"
+#include "windows/Resources.h"
 #include "windows/SystemTray.h"
 
 #include <windows/Lock.h>
@@ -56,30 +57,46 @@ using namespace std::chrono_literals;
 AppStopping::AppStopping()
    : std::runtime_error("App is stopping !") {}
 
-static uint32_t const MF_MOUSE_EVENT = ::RegisterWindowMessage("MainFrameMouseEvent");
+namespace {
+
+constexpr int  MAIN_POOL_SIZE{50};
+constexpr auto MOUSE_POLL_INTERVAL{50ms};
+#ifdef WATCH_MODE
+constexpr WORD WATCH_MODE_PORT{4013};
+#endif
+constexpr UINT HIGH_BIT_MASK{0x8000};
+
+uint32_t
+MouseEventId() {
+   static auto const MOUSE_EVENT_ID = ::RegisterWindowMessage("MainFrameMouseEvent");
+   return MOUSE_EVENT_ID;
+}
+
+}  // namespace
+
 Main::Main(bool minimized, bool configure, bool open_efb, bool open_web)
    : win32::SystemTray("MSFS2024 VFRNav' Server", "MSFS2024 VFRNav' Server")
-   , promise::Pool<50>{"Main Pool"}
+   , promise::Pool<MAIN_POOL_SIZE>{"Main Pool"}
    , mouse_watcher_([this](std::stop_token stop_token) {
       bool was_l_down{false};
       bool was_r_down{false};
 
       while (!stop_token.stop_requested()) {
-         auto const l_down = GetAsyncKeyState(VK_LBUTTON) & 0x8000;
-         auto const r_down = GetAsyncKeyState(VK_RBUTTON) & 0x8000;
+         auto const l_down = GetAsyncKeyState(VK_LBUTTON) & HIGH_BIT_MASK;
+         auto const r_down = GetAsyncKeyState(VK_RBUTTON) & HIGH_BIT_MASK;
 
          if (!l_down && was_l_down) {
-            PostMessage(GetHandle(), MF_MOUSE_EVENT, WM_LBUTTONUP, 0);
+            PostMessage(GetHandle(), MouseEventId(), WM_LBUTTONUP, 0);
          }
 
          if (!r_down && was_r_down) {
-            PostMessage(GetHandle(), MF_MOUSE_EVENT, WM_RBUTTONUP, 0);
+            PostMessage(GetHandle(), MouseEventId(), WM_RBUTTONUP, 0);
          }
 
          was_l_down = l_down;
          was_r_down = r_down;
 
-         std::this_thread::sleep_for(50ms);
+         std::this_thread::sleep_for(MOUSE_POLL_INTERVAL);
       }
    }) {
    SetStandardIcon(IDI_ICON1);
@@ -118,17 +135,17 @@ Main::Main(bool minimized, bool configure, bool open_efb, bool open_web)
    }
 }
 
-Main::~Main() {
+Main::~Main() noexcept {
    mouse_watcher_.request_stop();
-   server_.Stop();
+   server_.Shutdown();
 }
 
-WPromise<void>
+Promise<void>
 Main::Wait(Pool::duration timeout) const {
    return promise::Race(*terminate_promise_, Pool::Dispatch(timeout));
 }
 
-WPromise<void>
+Promise<void>
 Main::Wait(Pool::time_point until) const {
    return promise::Race(*terminate_promise_, Pool::Dispatch(until));
 }
@@ -184,7 +201,7 @@ LRESULT
 Main::OnMessageImpl(HWND handle, UINT msg, WPARAM wParam, LPARAM lParam) {
    POINT cpos;
    GetCursorPos(&cpos);
-   if (msg == MF_MOUSE_EVENT && (wParam == WM_LBUTTONUP || wParam == WM_RBUTTONUP)) {
+   if (msg == MouseEventId() && (wParam == WM_LBUTTONUP || wParam == WM_RBUTTONUP)) {
       webview::Pos const pos{.x_ = cpos.x, .y_ = cpos.y};
 
       if (auto const bounds = taskbar_.GetBounds(); !bounds.Contains(pos)) {
@@ -277,7 +294,7 @@ Main::HasLang() const {
    }
 }
 
-WPromise<LangUpdate>
+Promise<LangUpdate>
 Main::WatchLang() {
    auto [promise, resolve, reject] = Promise<LangUpdate>::Create();
 
@@ -367,7 +384,7 @@ Main::OpenWebEFB() {
      ("http://localhost:"
       + std::to_string(
 #ifdef WATCH_MODE
-        4003ui16
+        WATCH_MODE_PORT
 #else
         server_.GetPort()
 #endif
@@ -408,7 +425,9 @@ Main::Terminate() {
    sim_connect_.Stop();
    terminate_promise_.Reject<AppStopping>();
    server_.RejectAll();
-   SystemTray::Dispatch([]() { PostQuitMessage(0); });
+   SystemTray::Dispatch([]() {
+      PostQuitMessage(0);
+   });
 }
 
 void

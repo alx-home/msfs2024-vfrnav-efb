@@ -26,13 +26,17 @@
 namespace smc::facility {
 
 template <class CLASS, class T>
-struct Member : std::tuple<std::string_view, T CLASS::*> {
-   using std::tuple<std::string_view, T CLASS::*>::tuple;
+struct Member {
+   std::string_view name_{};
+   T CLASS::* member_{};
+
+   [[nodiscard]] constexpr auto const& GetName() const noexcept { return name_; }
+   [[nodiscard]] constexpr auto const& GetMember() const noexcept { return member_; }
 };
 
 template <class CLASS, class T>
 constexpr auto
-_m(std::string_view name, T CLASS::* member) {
+MemberEntry(std::string_view name, T CLASS::* member) {
    return Member<CLASS, T>{name, member};
 }
 
@@ -59,26 +63,3 @@ private:
 };
 
 }  // namespace smc::facility
-
-namespace std {
-template <class CLASS, class T>
-struct tuple_size<smc::facility::Member<CLASS, T>> : std::integral_constant<size_t, 2> {};
-
-template <size_t INDEX, class CLASS, class T>
-constexpr auto&
-get(smc::facility::Member<CLASS, T>& member) noexcept {
-   return std::get<INDEX>(static_cast<std::tuple<std::string_view, T CLASS::*> const&>(member));
-}
-
-template <size_t INDEX, class CLASS, class T>
-constexpr auto const&
-get(smc::facility::Member<CLASS, T> const& member) noexcept {
-   return std::get<INDEX>(static_cast<std::tuple<std::string_view, T CLASS::*> const&>(member));
-}
-
-template <size_t INDEX, class CLASS, class T>
-struct tuple_element<INDEX, smc::facility::Member<CLASS, T>> {
-   using type =
-     std::remove_cvref_t<decltype(get<INDEX>(std::declval<smc::facility::Member<CLASS, T>&>()))>;
-};
-}  // namespace std

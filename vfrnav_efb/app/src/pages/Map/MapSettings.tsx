@@ -28,7 +28,8 @@ import VectorSource from "ol/source/Vector";
 import { Cluster } from "ol/source";
 import { PlanePosContent, PlaneRecord, PlaneRecords } from '@shared/PlanPos';
 import { useSettings } from '@Settings/SettingsStore';
-import { Deviation, ExportNavRecord, FuelUnit, getFuelConsumption, h125Curve, FuelPoint, Properties, Alt } from '@shared/NavData';
+import { Deviation, ExportNavRecord, FuelUnit, getFuelConsumption, FuelPoint, Properties } from '@shared/NavData';
+import { DeviationCurve, DeviationPreset, FuelCurve, FuelPreset, usableSpeed } from '@shared/Settings';
 import { getLength } from 'ol/sphere';
 import { PresetPopup } from '@pages/NavLog/Settings/Fuel/PresetPopup';
 import { useEvent } from 'react-use-event-hook';
@@ -126,22 +127,22 @@ export interface MapSettings {
   fuelUnit: FuelUnit,
   setFuelUnit: Dispatch<SetStateAction<FuelUnit>>,
 
-  savedFuelCurves: [string, number, [number, FuelPoint[]][]][]
-  setSavedFuelCurves: Dispatch<SetStateAction<[string, number, [number, FuelPoint[]][]][]>>,
+  savedFuelCurves: FuelPreset[]
+  setSavedFuelCurves: Dispatch<SetStateAction<FuelPreset[]>>,
   fuelSettingsOat: number,
   setFuelSettingsOat: Dispatch<SetStateAction<number>>,
 
-  fuelCurve: [number, FuelPoint[]][]
-  setFuelCurve: Dispatch<SetStateAction<[number, FuelPoint[]][]>>,
-  updateFuelPreset: (_name: string, _user?: boolean) => void,
+  fuelCurve: FuelCurve
+  setFuelCurve: Dispatch<SetStateAction<FuelCurve>>,
+  updateFuelPreset: (_name: string) => void,
   fuelPreset: string,
 
-  savedDeviationCurves: [string, number, [Alt, number][]][]
-  setSavedDeviationCurves: Dispatch<SetStateAction<[string, number, [Alt, number][]][]>>,
+  savedDeviationCurves: DeviationPreset[]
+  setSavedDeviationCurves: Dispatch<SetStateAction<DeviationPreset[]>>,
 
-  deviationCurve: [Alt, number][]
-  setDeviationCurve: Dispatch<SetStateAction<[Alt, number][]>>,
-  updateDeviationPreset: (_name: string, _user?: boolean) => void,
+  deviationCurve: DeviationCurve
+  setDeviationCurve: Dispatch<SetStateAction<DeviationCurve>>,
+  updateDeviationPreset: (_name: string) => void,
   deviationPreset: string,
 
   importNavRef: RefObject<((_data: {
@@ -219,20 +220,78 @@ const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event:
   return [];
 }
 
+/**
+ * @brief Value to compute with, falling back when the one at hand cannot be.
+ *
+ * A route leg carries the altitude, the temperature, the wind and the true airspeed it is
+ * flown at. A missing or corrupted one of them would otherwise turn every value derived from
+ * it into `NaN`, and a single bad field would leave the whole leg blank: the fallback keeps the
+ * leg usable and limits the damage to the field that was lost.
+ *
+ * @param value Value read from the leg.
+ * @param fallback Value to use when it is not a finite number.
+ *
+ * @returns A usable number.
+ */
+const finite = (value: number, fallback: number) =>
+  Number.isFinite(value) ? value : fallback;
+
 const updateFuel = (fuelCurve: [number, FuelPoint[]][], props: Properties): Properties => {
   const fuelConsumption = getFuelConsumption({ fuelCurve, oat: props.oat, altitude: props.altitude })
 
   return {
     ...props, vor: { ...props.vor }, wind: { ...props.wind },
     dur: { ...props.dur },
-    conso: fuelConsumption / 3600 * props.dur.full,
+    conso: finite(fuelConsumption, 0) / 3600 * finite(props.dur.full, 0),
   }
 }
 
+/** @brief Preset names that are not saved charts: the unsaved one, and a flat compass. */
+const CUSTOM_PRESET = 'custom';
+const NONE_PRESET = 'none';
+
+/** @brief Chart of a compass without deviation, which is the one `none` selects. */
+const flatDeviationCurve = (): DeviationCurve => [[0, 0], [360, 0]];
+
+/**
+ * @brief Deviation a chart gives at one heading.
+ *
+ * A saved chart only covers the headings it was measured on, so a heading below or above it
+ * takes the nearest end of the curve: that is what makes a chart that does not span the whole
+ * compass usable instead of leaving the leg without a deviation. A chart holding fewer than two
+ * points cannot be interpolated and yields its only value, or none at all.
+ *
+ * @param curve Deviation chart, sorted by heading.
+ * @param value Heading to look up, in degrees.
+ *
+ * @returns The deviation to apply, in degrees.
+ */
+const deviationAt = (curve: Deviation[], value: number): number => {
+  const index = curve.findIndex(elem => elem[0] > value);
+
+  if (curve.length < 2) {
+    return curve.length ? curve[0][1] : 0;
+  }
+
+  if (index === -1) {
+    // Above the last heading of the chart.
+    return curve.at(-1)![1];
+  }
+
+  if (index === 0) {
+    // Below the first heading of the chart.
+    return curve[0][1];
+  }
+
+  const [min, max] = [curve[index - 1], curve[index]];
+
+  return min[1] + (max[1] - min[1]) * (value - min[0]) / (max[0] - min[0]);
+};
+
 const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoords: Coordinate, coords: Coordinate, fuelCurve?: [number, FuelPoint[]][]): Properties => {
-  const { ias, oat, altitude, wind, magVar } = props;
-  const { direction, speed: windVel } = wind;
-  const windDir = direction > 180 ? direction - 180 : direction + 180;
+  const { wind, magVar } = props;
+  const windVel = finite(wind.speed, 0);
+  const windDir = finite(wind.direction, 0) > 180 ? finite(wind.direction, 0) - 180 : finite(wind.direction, 0) + 180;
 
   const vector = [coords[0] - prevCoords[0], coords[1] - prevCoords[1]];
   const angle = Math.atan2(vector[1], vector[0]) * 180 / Math.PI;
@@ -244,10 +303,14 @@ const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoor
 
   const dist = getLength(new LineString([prevCoords, coords])) * 0.0005399568;
 
-  const tas = ias * Math.sqrt(0.945085118 + altitude * 4.635453591185e-5 + oat / 273.15)
+  const tas = finite(props.ias, 0) * Math.sqrt(0.945085118 + finite(props.altitude, 0) * 4.635453591185e-5 + finite(props.oat, 15) / 273.15)
 
-  const WCA = Math.asin(Math.max(-1, Math.min(1, windVel * Math.sin((TC - windDir) * (Math.PI / 180)) / tas))) * (180 / Math.PI)
-  const MH = (TC + magVar) % 360;
+  // Without an airspeed there is no wind correction angle to speak of: dividing by it would
+  // turn every heading of the leg into `NaN`.
+  const WCA = (tas > 0)
+    ? Math.asin(Math.max(-1, Math.min(1, windVel * Math.sin((TC - windDir) * (Math.PI / 180)) / tas))) * (180 / Math.PI)
+    : 0;
+  const MH = (TC + finite(magVar, 0)) % 360;
   const [CH, dev] = (() => {
     const value = (() => {
       const value = (MH + WCA) % 360
@@ -257,28 +320,16 @@ const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoor
 
       return value;
     })();
-    const devIndex = deviationCurve.findIndex(elem => elem[0] > value)
+    const deviation = deviationAt(deviationCurve, value);
 
-    if (devIndex === -1) {
-      if (value === deviationCurve[0][0]) {
-        return [(value + deviationCurve[0][1]) % 360, deviationCurve[0][1]];
-      } else {
-        console.assert(value === deviationCurve[deviationCurve.length - 1][0])
-        return [(value + deviationCurve[deviationCurve.length - 1][1]) % 360, deviationCurve[deviationCurve.length - 1][1]];
-      }
-    } else {
-      const index = devIndex - 1;
-      console.assert(index >= 0);
-
-      const x = value - deviationCurve[index][0]
-      const slope = (deviationCurve[index + 1][1] - deviationCurve[index][1]) / (deviationCurve[index + 1][0] - deviationCurve[index][0])
-      const dev = slope * x + deviationCurve[index][1];
-      return [(value + dev) % 360, dev];
-    }
+    return [(value + deviation) % 360, deviation];
   })()
 
   const GS = tas * Math.cos(WCA * (Math.PI / 180)) + windVel * Math.cos((TC - windDir) * (Math.PI / 180));
-  const dur = dist * 3600 / GS;
+
+  // A leg flown at no ground speed has no duration: reporting `Infinity` would reach the
+  // table and the map labels as a value nobody can use.
+  const dur = (GS > 0) ? dist * 3600 / GS : 0;
 
   const fdays = dur / 86400;
   const days = Math.floor(fdays);
@@ -491,43 +542,69 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const [fuelUnit, setFuelUnit] = useState<FuelUnit>(ExportNavRecord.defaultValues.fuelUnit)
 
-  const [savedFuelCurves, setSavedFuelCurves] = useState<[string, number, [number, FuelPoint[]][]][]>([
-    ['real h125', 0, h125Curve]
-  ])
-  const [fuelCurve, setFuelCurve] = useState<[number, FuelPoint[]][]>(
-    savedFuelCurves.length
-      ? savedFuelCurves[0][2]
-      : [[100, [
-        [0, [[20, 145]]],
-        [25000, [[20, 145]]]
-      ]]])
+  // The charts are settings: the presets, the chart in use and the preset selected all follow
+  // the other clients, so the graph of one window is the graph of every window.
+  const savedFuelCurves = useSettings(settings => settings.fuelPresets);
+  const fuelPreset = useSettings(settings => settings.fuelPreset);
+  const fuelCurve = useSettings(settings => settings.fuelCurve);
+  const savedDeviationCurves = useSettings(settings => settings.deviationPresets);
+  const deviationPreset = useSettings(settings => settings.deviationPreset);
+  const deviationCurve = useSettings(settings => settings.deviationCurve);
+  const setSharedSettings = useSettings(settings => settings.setSharedSettings);
 
-  const [fuelPreset, setFuelPreset] = useState(savedFuelCurves.length ? savedFuelCurves[0][0] : 'custom')
-  const [nextFuelPreset, setNextFuelPreset] = useState<{
-    value: string,
-    user?: boolean
-  } | undefined>(undefined)
-  const updateFuelPreset = useEvent((value: string, user?: boolean) => {
-    setNextFuelPreset({ value, user })
+  // Cruise speed of a new leg. Every leg that was never given a speed of its own is flown at
+  // it, so changing the setting re-flies the route instead of leaving the nav log behind.
+  const cruiseSpeed = usableSpeed(useSettings(settings => settings.defaultSpeed));
+  const previousSpeed = useRef(cruiseSpeed);
+
+  const setSavedFuelCurves = useEvent((value: SetStateAction<FuelPreset[]>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      fuelPresets: (typeof value === 'function') ? value(settings.fuelPresets) : value
+    }));
+  });
+
+  const setSavedDeviationCurves = useEvent((value: SetStateAction<DeviationPreset[]>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      deviationPresets: (typeof value === 'function') ? value(settings.deviationPresets) : value
+    }));
+  });
+
+  const setFuelCurve = useEvent((value: SetStateAction<FuelCurve>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      fuelCurve: (typeof value === 'function') ? value(settings.fuelCurve) : value
+    }));
+  });
+
+  const setDeviationCurve = useEvent((value: SetStateAction<DeviationCurve>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      deviationCurve: (typeof value === 'function') ? value(settings.deviationCurve) : value
+    }));
+  });
+
+  const setFuelPreset = useEvent((value: string) => {
+    setSharedSettings(settings => ({ ...settings, fuelPreset: value }));
+  });
+
+  const setDeviationPreset = useEvent((value: string) => {
+    setSharedSettings(settings => ({ ...settings, deviationPreset: value }));
+  });
+
+  // A selection is queued and applied by the effects below, which wait for the preset list
+  // when it has not arrived yet.
+  const [nextFuelPreset, setNextFuelPreset] = useState<string | undefined>(undefined)
+  const updateFuelPreset = useEvent((value: string) => {
+    setNextFuelPreset(value)
   })
 
   const [fuelSettingsOat, setFuelSettingsOat] = useState(20)
 
-  const [savedDeviationCurves, setSavedDeviationCurves] = useState<[string, number, [number, number][]][]>([])
-  const [deviationCurve, setDeviationCurve] = useState<[number, number][]>(
-    savedDeviationCurves.length
-      ? savedDeviationCurves[0][2]
-      : [
-        [0, 0],
-        [360, 0]
-      ])
-  const [deviationPreset, setDeviationPreset] = useState(savedDeviationCurves.length ? savedDeviationCurves[0][0] : 'none')
-  const [nextDeviationPreset, setNextDeviationPreset] = useState<{
-    value: string,
-    user?: boolean
-  } | undefined>(undefined)
-  const updateDeviationPreset = useEvent((value: string, user?: boolean) => {
-    setNextDeviationPreset({ value, user });
+  const [nextDeviationPreset, setNextDeviationPreset] = useState<string | undefined>(undefined)
+  const updateDeviationPreset = useEvent((value: string) => {
+    setNextDeviationPreset(value);
   })
 
 
@@ -570,23 +647,46 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     updateNavProps(deviationCurve, props, prevCoords, coords, fuelCurve)
   )
 
+  /**
+   * @brief Re-fly the legs that were never given a speed of their own.
+   *
+   * A leg carries the speed it is flown at, so that one leg can fly faster than the rest. Until
+   * it is changed by hand it holds the cruise speed it was created with, and it follows that
+   * setting: the nav log, the map labels and the fuel of the route are recomputed instead of
+   * keeping the speed the route was created at.
+   */
+  useEffect(() => {
+    const previous = previousSpeed.current;
+    previousSpeed.current = cruiseSpeed;
+
+    if (previous === cruiseSpeed) {
+      return;
+    }
+
+    setNavData(navData => navData.map(elem => ({
+      ...elem,
+      properties: elem.properties.map((props, index) => updateNavPropsCB(
+        // A hand-set speed is left alone, only the default is replaced.
+        (props.ias === previous) ? { ...props, ias: cruiseSpeed } : props,
+        elem.coords[index], elem.coords[index + 1]
+      ))
+    })));
+  }, [cruiseSpeed, setNavData, updateNavPropsCB]);
+
   useEffect(() => {
     if (nextDeviationPreset) {
-      const { value, user } = nextDeviationPreset;
+      const value = nextDeviationPreset;
 
-      if (value === 'custom') {
+      if (value === CUSTOM_PRESET) {
+        // An unsaved chart keeps the points being edited: only the name changes.
         setNextDeviationPreset(undefined);
-        setDeviationPreset('custom')
-      } else if (value === 'none') {
+        setDeviationPreset(CUSTOM_PRESET)
+      } else if (value === NONE_PRESET) {
         setNextDeviationPreset(undefined);
-        setDeviationCurve([[0, 0], [360, 0]])
-        setDeviationPreset('none')
-
-        if ((user ?? true)) {
-          window.setDefaultDeviationPreset(value, (new Date()).getTime())
-        }
+        setDeviationCurve(flatDeviationCurve())
+        setDeviationPreset(NONE_PRESET)
       } else {
-        const curve = savedDeviationCurves.find(e => e[0] === value);
+        const curve = savedDeviationCurves.find(e => e.name === value);
 
         // See the fuel preset: the list may arrive after the selected preset.
         if (!curve) {
@@ -595,17 +695,13 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
         setNextDeviationPreset(undefined);
 
-        if (curve[2].length) {
-          setDeviationCurve(curve[2])
+        if (curve.curve.length) {
+          setDeviationCurve(curve.curve)
           setDeviationPreset(value)
-
-          if ((user ?? true)) {
-            window.setDefaultDeviationPreset(value, (new Date()).getTime())
-          }
         }
       }
     }
-  }, [nextDeviationPreset, savedDeviationCurves])
+  }, [nextDeviationPreset, savedDeviationCurves, setDeviationCurve, setDeviationPreset])
 
   // Stable handler for the "simple" fuel preset popup.
   const createFuelPreset = useEvent((fuel: number) => {
@@ -621,16 +717,17 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   useEffect(() => {
     if (nextFuelPreset) {
-      const { value, user } = nextFuelPreset
+      const value = nextFuelPreset
 
-      if (value === 'custom') {
+      if (value === CUSTOM_PRESET) {
+        // An unsaved chart keeps the points being edited: only the name changes.
         setNextFuelPreset(undefined);
-        setFuelPreset('custom')
+        setFuelPreset(CUSTOM_PRESET)
       } else if (value === 'simple') {
         setNextFuelPreset(undefined);
         setPopup(<PresetPopup validate={createFuelPreset} />)
       } else {
-        const curve = savedFuelCurves.find(e => e[0] === value);
+        const curve = savedFuelCurves.find(e => e.name === value);
 
         // The preset list may arrive after the selected preset: wait for it instead of
         // dropping the selection, the effect re-runs when the list changes.
@@ -640,17 +737,13 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
         setNextFuelPreset(undefined);
 
-        if (curve[2].length) {
-          setFuelCurve(curve[2])
+        if (curve.curve.length) {
+          setFuelCurve(curve.curve)
           setFuelPreset(value)
-
-          if ((user ?? true)) {
-            window.setDefaultFuelPreset(value, (new Date()).getTime())
-          }
         }
       }
     }
-  }, [createFuelPreset, nextFuelPreset, savedFuelCurves, setPopup])
+  }, [createFuelPreset, nextFuelPreset, savedFuelCurves, setFuelCurve, setFuelPreset, setPopup])
 
   useEffect(() => {
     setNavData(navData => navData.map(elem => ({

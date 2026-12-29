@@ -18,7 +18,9 @@
 #include "FacilityDataType.h"
 #include "utils/Scoped.h"
 #include <cassert>
+#include <cstring>
 #include <memory>
+#include <span>
 #include <tuple>
 #include <type_traits>
 
@@ -64,26 +66,28 @@ ProcessorImpl<SELF>::ProcessMembers(this SELF& self, SIMCONNECT_RECV_FACILITY_DA
 
    std::size_t remaining_size =
      data.dwSize + sizeof(data.Data) - sizeof(SIMCONNECT_RECV_FACILITY_DATA);
-   auto it = reinterpret_cast<std::byte const*>(&data.Data);
+   auto const* const begin =
+     reinterpret_cast<  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+       std::byte const*>(&data.Data);
+   auto remaining = std::span{begin, remaining_size};
    std::apply(
-     [&self, &error, &it, &remaining_size](auto const&... members) constexpr {
+     [&self, &error, &remaining](auto const&... members) constexpr {
         return (
-          [&self, &error, &it, &remaining_size](auto const& member) constexpr {
-             auto& member_ref = self.*std::get<1>(member);
+          [&self, &error, &remaining](auto const& member) constexpr {
+             auto& member_ref = self.*member.GetMember();
              if constexpr (
                std::is_arithmetic_v<std::remove_cvref_t<decltype(member_ref)>>
                || std::is_enum_v<std::remove_cvref_t<decltype(member_ref)>>
              ) {
-                if (remaining_size < sizeof(member_ref)) {
-                   error = "Received data size " + std::to_string(remaining_size)
+                if (remaining.size() < sizeof(member_ref)) {
+                   error = "Received data size " + std::to_string(remaining.size())
                            + " is smaller than expected size for facility data member "
-                           + std::string{std::get<0>(member)};
+                           + std::string{member.GetName()};
                    return false;
                 }
 
-                std::copy(it, it + sizeof(member_ref), reinterpret_cast<std::byte*>(&member_ref));
-                it += sizeof(member_ref);
-                remaining_size -= sizeof(member_ref);
+                std::memcpy(&member_ref, remaining.data(), sizeof(member_ref));
+                remaining = remaining.subspan(sizeof(member_ref));
 
                 return true;
              } else if constexpr (requires {
@@ -95,20 +99,17 @@ ProcessorImpl<SELF>::ProcessMembers(this SELF& self, SIMCONNECT_RECV_FACILITY_DA
                                   }) {
                 using value_type = typename std::remove_cvref_t<decltype(member_ref)>::value_type;
 
-                if (remaining_size < member_ref.size() * sizeof(value_type)) {
-                   error = "Received data size " + std::to_string(remaining_size)
+                if (remaining.size() < member_ref.size() * sizeof(value_type)) {
+                   error = "Received data size " + std::to_string(remaining.size())
                            + " is smaller than expected size for facility data member "
-                           + std::string{std::get<0>(member)};
+                           + std::string{member.GetName()};
                    return false;
                 }
 
-                std::copy(
-                  it,
-                  it + member_ref.size() * sizeof(value_type),
-                  reinterpret_cast<std::byte*>(member_ref.data())
+                std::memcpy(
+                  member_ref.data(), remaining.data(), member_ref.size() * sizeof(value_type)
                 );
-                it += member_ref.size() * sizeof(value_type);
-                remaining_size -= member_ref.size() * sizeof(value_type);
+                remaining = remaining.subspan(member_ref.size() * sizeof(value_type));
 
                 return true;
              } else {
@@ -123,7 +124,7 @@ ProcessorImpl<SELF>::ProcessMembers(this SELF& self, SIMCONNECT_RECV_FACILITY_DA
      SELF::MEMBERS
    );
 
-   assert(error.size() || (remaining_size == 0));
+   assert(error.size() || remaining.empty());
    return error;
 }
 
@@ -159,8 +160,10 @@ ProcessorImpl<SELF>::MakeSectionProcessor(
            }
         };
 
-        auto const& [section_name, section_member] = std::get<INDEX>(SELF::SECTIONS);
-        using SECTION_TYPE = std::remove_cvref_t<decltype(self.*section_member)>;
+        auto const& section        = std::get<INDEX>(SELF::SECTIONS);
+        auto const& section_name   = section.GetName();
+        auto const  section_member = section.GetMember();
+        using SECTION_TYPE         = std::remove_cvref_t<decltype(self.*section_member)>;
         if constexpr (requires(SECTION_TYPE& t, typename SECTION_TYPE::value_type v) {
                          t.emplace_back(v);
                          t.back();

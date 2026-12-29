@@ -17,6 +17,8 @@
 
 #include "Server.h"
 
+#include <jspronet/server/Server.h>
+
 #include "Resources.h"
 #include "Exceptions.h"
 

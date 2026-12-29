@@ -53,7 +53,7 @@ public:
     * @param key Normalized key to find.
     *
     * @return Trimmed value, or an empty string if the key is absent. */
-   std::string Get(std::string const& key) const {
+   [[nodiscard]] std::string Get(std::string const& key) const {
       for (auto const& line : lines_) {
          auto equals{line.find('=')};
          if (
@@ -93,11 +93,11 @@ public:
          auto comment{std::string::npos};
 
          for (auto i{start}; i < line.size(); ++i) {
-            if (line[i] == '"') {
+            if (line.at(i) == '"') {
                quoted = !quoted;
             }
 
-            if (!quoted && line[i] == ';') {
+            if (!quoted && line.at(i) == ';') {
                comment = i;
                break;
             }
@@ -196,7 +196,7 @@ public:
    /** @brief Serialize the edited document with simulator-compatible CRLF endings.
     *
     * @return Serialized INI document. */
-   std::string Text() const {
+   [[nodiscard]] std::string Text() const {
       std::string result{};
 
       for (auto const& section : sections_) {

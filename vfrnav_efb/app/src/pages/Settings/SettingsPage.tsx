@@ -18,7 +18,7 @@ import { Button, SelectOption, useBatch } from "@alx-home/Utils";
 import { useCallback, useEffect, useState } from 'react';
 import { useEvent } from "react-use-event-hook";
 
-import { SetPanelSize } from "@shared/Settings";
+import { SetPanelSize, defaultSharedSettings } from "@shared/Settings";
 
 import { messageHandler } from "@shared/MessageHandler";
 import { useSettings } from "@Settings/SettingsStore";
@@ -40,8 +40,12 @@ import { MarkerSizeSetting } from "./MarkerSizeSetting";
 import { NavigationSettings } from "./NavigationSettings";
 import { TextColorSetting } from "./TextColorSetting";
 import { TextSizeSetting } from "./TextSizeSetting";
+import { GlobalSyncBadges } from "./SyncBadges";
+import { SettingSearch } from "./Search";
 import { LANGUAGES, useTranslation } from "@shared/i18n/I18nContext";
 import { OptionsItem } from "./OptionsItem";
+
+import undoImg from "@alx-home/images/undo.svg";
 
 
 export const WarnPopup = ({ resolve }: {
@@ -103,6 +107,51 @@ export const CleanupRecordsPopup = ({ resolve }: {
    </div >
 };
 
+
+/**
+ * @brief Ask before every setting of the page goes back to its default value.
+ *
+ * The values are reset, not the way they are shared: sharing is a preference with its own row
+ * below, and losing it by accident would silently change what the other clients receive.
+ *
+ * @param resolve Called once the user answered, whatever the answer.
+ */
+export const ResetSettingsPopup = ({ resolve }: {
+   resolve: () => void
+}) => {
+   const { t } = useTranslation();
+   const setPopup = useSettings(settings => settings.setPopup);
+   const emptyPopup = useSettings(settings => settings.emptyPopup);
+   const setSharedSettings = useSettings(settings => settings.setSharedSettings);
+
+   const close = useEvent(() => {
+      setPopup(emptyPopup);
+      resolve();
+   });
+
+   const reset = useEvent(() => {
+      setSharedSettings(settings => ({
+         ...defaultSharedSettings(),
+         sync: settings.sync
+      }));
+      close();
+   });
+
+   return <div className='flex flex-col grow'>
+      <div className='text-2xl text-yellow-500'>{t('settings.warnings.title')}</div>
+      <div className='text-sm overflow-hidden my-5 mb-8'>
+         <div className="flex flex-col m-auto">
+            <div>{t('settings.general.resetAllDescription')}</div>
+         </div>
+      </div>
+      <div className='flex flex-row grow'>
+         <Button active={true} onClick={reset}>{t('settings.warnings.confirm')}</Button>
+         <div className='ml-1 flex flex-row grow [&>*]:bg-red-800 [&>*]:hover:bg-red-500 [&>*]:hover:border-white'>
+            <Button className='px-4' active={true} onClick={close}>{t('settings.warnings.cancel')}</Button>
+         </div>
+      </div>
+   </div >;
+};
 
 export const SettingsPage = () => {
    const setPopup = useSettings(settings => settings.setPopup);
@@ -207,6 +256,18 @@ export const SettingsPage = () => {
       await promise;
    });
 
+   // Sync choices are stored per row, so clearing them hands every row back its default.
+   const setSharedSettings = useSettings(settings => settings.setSharedSettings);
+   const resetSyncSettings = useEvent(() =>
+      setSharedSettings(settings => ({ ...settings, sync: [] })));
+
+   // Every value goes back to its default, the sharing choices are kept.
+   const resetAllSettings = useEvent(() => {
+      void new Promise<void>(resolve => {
+         setPopup(<ResetSettingsPopup resolve={resolve} />);
+      });
+   });
+
 
    useEffect(() => {
       const callback = (msg: SetPanelSize) => {
@@ -234,9 +295,25 @@ export const SettingsPage = () => {
       <div className={"transition transition-std p-2 sm:p-4 min-w-0 min-h-0 overflow-hidden max-w-[1280px] h-full m-auto flex text-left flex-col "
          + " hocus:border-msfs"
       }>
-         <div className="flex flex-row shrink-0 min-w-0 pl-4 pb-[32px]">
-            <div className="flex flex-row grow min-h-12 items-center justify-between p-4 text-2xl border-b-2 border-gray-700 mb-4">
-               {t('settings.title')}
+         <div className="flex flex-row shrink-0 min-w-0 items-center gap-4 pl-4 pb-[32px]">
+            <div className="flex flex-row grow min-w-0 min-h-12 items-center justify-between gap-4 p-4 text-2xl border-b-2 border-gray-700 mb-4">
+               <div className="shrink-0">{t('settings.title')}</div>
+               {/* Reaches any row of the page by name, the page being far too long to scroll. */}
+               <SettingSearch className="grow basis-0 max-w-md" />
+               {/* Every row at once: switching these writes the choice covering every path, so
+                   each row of the page follows and shows the state it now has. */}
+               <div className="flex flex-row shrink-0 grow-0 items-center">
+                  <GlobalSyncBadges />
+                  {/* Every value at once. The confirmation is there because it also reaches the
+                      other clients: the reset is published like any other change. */}
+                  <div className="flex w-8 shrink-0 grow-0 items-center justify-center">
+                     <button className="flex items-center justify-center p-1 bg-transparent" tabIndex={-1}
+                        onClick={resetAllSettings} title={t('settings.general.resetAll')}>
+                        <img className="block w-6 h-6 shrink-0 invert hover:filter-msfs cursor-pointer"
+                           src={undoImg} alt={t('settings.general.resetAll')} />
+                     </button>
+                  </div>
+               </div>
             </div>
          </div>
          <List>
@@ -245,6 +322,19 @@ export const SettingsPage = () => {
                <OptionsItem category={t('settings.categories.general')} name={t('settings.general.language')} value={lang} defaultValue={system} onChange={setLang}>
                   {LANGUAGES.map(lang => <SelectOption id={lang.id} key={lang.id}>{lang.label}</SelectOption>)}
                </OptionsItem>
+               {/* The choices are stored per row: clearing them hands every row back its
+                   default, which is what this button does. */}
+               <Item category={t('settings.categories.sync')} name={t('settings.general.syncReset')}
+                  onReset={resetSyncSettings} sync={[]}>
+                  <div>
+                     {t('settings.general.syncResetDescription')}
+                  </div>
+                  <div className="flex flex-row">
+                     <Button active={true} onClick={resetSyncSettings}>
+                        {t('settings.general.syncResetButton')}
+                     </Button>
+                  </div>
+               </Item>
             </Group>
             {
                __MSFS_EMBEDED__ &&
@@ -432,7 +522,7 @@ export const SettingsPage = () => {
                <MarkerSizeSetting />
             </Group>
             {__MSFS_EMBEDED__ && <Group name={t('settings.groups.data')}>
-               <Item name={t('settings.data.cleanup')} category={t('settings.categories.record')} onReset={cleanupPlaneRecords} >
+               <Item name={t('settings.data.cleanup')} category={t('settings.categories.record')} onReset={cleanupPlaneRecords} sync={[]} >
                   <div>
                      {t('settings.data.cleanupDescription')}
                   </div>

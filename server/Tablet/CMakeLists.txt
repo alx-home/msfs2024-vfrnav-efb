@@ -49,6 +49,13 @@ win32_library(TARGET_NAME tablet_templates
         Templates.cpp
         "${CMAKE_CURRENT_BINARY_DIR}/TemplateResources.cpp"
 )
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.27)
+    set_source_files_properties(
+        "${CMAKE_CURRENT_BINARY_DIR}/TemplateResources.cpp"
+        TARGET_DIRECTORY tablet_templates
+        PROPERTIES SKIP_LINTING ON
+    )
+endif()
 target_link_libraries(tablet_templates PUBLIC alx-home::json PRIVATE tablet_template_resources)
 
 win32_library(TARGET_NAME tablet_vfs

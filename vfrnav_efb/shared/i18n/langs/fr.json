@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "Carte",
          "mapDisplay": "Affichage de la carte",
-         "data": "Données"
+         "data": "Données",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "Général",
@@ -16,7 +17,8 @@
          "marker": "Marqueur",
          "tablet": "Tablette",
          "layers": "Calques",
-         "record": "Enregistrement"
+         "record": "Enregistrement",
+         "sync": "Synchro"
       },
       "warnings": {
          "title": "Attention !",
@@ -29,7 +31,12 @@
          "cancel": "Annuler"
       },
       "general": {
-         "language": "Langue"
+         "language": "Langue",
+         "syncReset": "Réinitialiser le partage",
+         "syncResetDescription": "Redonne à chaque ligne de cette page le mode de partage par défaut de son paramètre.",
+         "syncResetButton": "Réinitialiser",
+         "resetAll": "Réinitialiser tous les paramètres",
+         "resetAllDescription": "Remet chaque paramètre de cette page à sa valeur par défaut. Le mode de partage de chaque paramètre est conservé."
       },
       "navigation": {
          "margin": "Marge",
@@ -167,6 +174,20 @@
          "cleanup": "Nettoyage",
          "cleanupDescription": "Nettoyage des données stockées. Utilisez cette option pour effacer toutes les données d'enregistrement de vol stockées dans le simulateur. Utilisez cette option en cas de problème lié aux données d'enregistrement de vol (comme un enregistrement corrompu ou une « Cloud save error » due à une version précédente n'ayant pas correctement nettoyé les données).",
          "cleanupButton": "Effacer les enregistrements de vol"
+      },
+      "search": {
+         "placeholder": "Rechercher un paramètre...",
+         "noResults": "Aucun paramètre trouvé"
+      },
+      "sync": {
+         "global": "Synchroniser avec les autres clients EFB (global)",
+         "local": "Synchroniser avec les autres instances de cet EFB (local)",
+         "on": "activé",
+         "off": "désactivé",
+         "same": "Synchroniser entre les fenêtres ou onglets de cet EFB (même type d'appareil)",
+         "between": "Synchroniser entre les différents clients EFB (tablette, web, bureau)",
+         "allSame": "Synchroniser toutes les options entre les fenêtres ou onglets de cet EFB (même type d'appareil)",
+         "allBetween": "Synchroniser toutes les options entre les différents clients EFB (tablette, web, bureau)"
       }
    },
    "app": {

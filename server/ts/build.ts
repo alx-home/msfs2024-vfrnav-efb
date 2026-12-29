@@ -22,6 +22,13 @@ import { AppConfig, lint } from '@alx-home/build';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Watch-mode ports must match server/Window/template/Window.inl and server/Main/Main.cpp.
+const DEV_SERVER_PORTS = {
+   app: 4010,
+   taskbar: 4011,
+   taskbar_tooltip: 4012,
+};
+
 let watch = false;
 process.argv.forEach(function (val) {
    if (val == "--watch") {
@@ -45,6 +52,7 @@ const buildProject = async (name: string, port: number) => {
          ...GetConfig(name),
          server: {
             port: port,
+            strictPort: true,
             host: 'localhost',
             fs: {
                allow: [
@@ -65,21 +73,21 @@ process.argv.forEach(async (val) => {
       console.log("Building taskbar...")
 
       await lint("taskbar");
-      buildProject("taskbar", 4001)
+      buildProject("taskbar", DEV_SERVER_PORTS.taskbar)
 
    } else if (val == "taskbar-tooltip") {
 
       console.log("Building taskbar_tooltip...")
 
       await lint("taskbar_tooltip");
-      buildProject("taskbar_tooltip", 4002)
+      buildProject("taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip)
 
    } else if (val == "app") {
 
       console.log("Building app...")
 
       await lint("app");
-      buildProject("app", 4000)
+      buildProject("app", DEV_SERVER_PORTS.app)
 
    }
 });

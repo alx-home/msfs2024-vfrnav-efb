@@ -56,7 +56,10 @@ WasmHandler::OnStoreFlightsEvent(std::string_view request_id, std::string_view b
       return "error:Could not open file for writing";
    }
 
-   stream.write(buffer.data(), buffer.size());
+   stream.write(
+     buffer.data(),
+     static_cast<std::streamsize>(buffer.size())  // NOLINT(*-narrowing-conversions)
+   );
    if (!stream.good()) {
       return "error:Could not write data to file";
    }
@@ -91,7 +94,10 @@ WasmHandler::OnStoreCurrentBlobIdEvent(std::string_view, std::string_view buffer
       return "error:Could not open file for writing";
    }
 
-   stream.write(buffer.data(), buffer.size());
+   stream.write(
+     buffer.data(),
+     static_cast<std::streamsize>(buffer.size())  // NOLINT(*-narrowing-conversions)
+   );
    if (!stream.good()) {
       return "error:Could not write data to file";
    }
@@ -115,7 +121,10 @@ WasmHandler::OnStoreLastSavedBlobIdEvent(std::string_view request_id, std::strin
       return "error:Could not open file for writing";
    }
 
-   stream.write(buffer.data(), buffer.size());
+   stream.write(
+     buffer.data(),
+     static_cast<std::streamsize>(buffer.size())  // NOLINT(*-narrowing-conversions)
+   );
    if (!stream.good()) {
       return "error:Could not write data to file";
    }

@@ -21,6 +21,24 @@
 #include <MSFS/MSFS_WindowsTypes.h>
 #include <SimConnect.h>
 
+namespace {
+
+constexpr std::size_t      ERROR_PREFIX_LENGTH{6};
+constexpr std::string_view ERROR_RESPONSE_PREFIX{"error:"};
+
+std::unique_ptr<WasmHandler>&
+Handler() {
+   static std::unique_ptr<WasmHandler> s__handler{};
+   return s__handler;
+}
+
+std::size_t
+ParseRequestId(std::string_view key) {
+   return std::stoull(std::string{key});
+}
+
+}  // namespace
+
 WasmHandler::WasmHandler() {
    {
       std::ifstream input{WasmHandler::Simulator::TABLET_SHORTCUT_FILE};
@@ -39,9 +57,9 @@ WasmHandler::WasmHandler() {
       std::cout << "Deleting leftover blob file with id " << id << std::endl;
       auto const result = DeleteBlobEntry("blob-" + std::to_string(id));
 
-      if (result.starts_with("error:")) {
+      if (result.starts_with(ERROR_RESPONSE_PREFIX)) {
          std::cerr << "Warning: Failed to delete leftover blob file with id " << id << ": "
-                   << result.substr(6) << std::endl;
+                   << result.substr(ERROR_PREFIX_LENGTH) << std::endl;
       }
    }
 
@@ -181,7 +199,7 @@ OnEvent(char const* buffer, unsigned int size, void* ctx) {
 
    if (auto const payload = handler->ParsePayload(data); payload.has_value()) {
       handler->request_id_counter_ =
-        std::max<std::size_t>(handler->request_id_counter_, std::stoull(payload->key_.data()));
+        std::max<std::size_t>(handler->request_id_counter_, ParseRequestId(payload->key_));
 
       auto const response = (handler->*pointer)(payload->key_, payload->data_);
 
@@ -201,7 +219,7 @@ OnWasmInit(char const* buffer, unsigned int size, void* ctx) {
 
    if (auto const payload = handler->ParsePayload(data); payload.has_value()) {
       handler->request_id_counter_ =
-        std::max<std::size_t>(handler->request_id_counter_, std::stoull(payload->key_.data()));
+        std::max<std::size_t>(handler->request_id_counter_, ParseRequestId(payload->key_));
 
       auto const response = (handler->*pointer)(payload->key_, payload->data_);
 
@@ -211,15 +229,13 @@ OnWasmInit(char const* buffer, unsigned int size, void* ctx) {
    }
 }
 
-static std::unique_ptr<WasmHandler> handler{};
-
 extern "C" MSFS_CALLBACK void
 module_init(void) {
-   handler = std::make_unique<WasmHandler>();
-   handler->InitializeSimulator();
+   Handler() = std::make_unique<WasmHandler>();
+   Handler()->InitializeSimulator();
 }
 
 extern "C" MSFS_CALLBACK void
 module_deinit(void) {
-   handler.reset();
+   Handler().reset();
 }

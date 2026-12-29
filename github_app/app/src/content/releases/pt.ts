@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "O comportamento das barras de deslocamento foi melhorado.",
   siaV3: "A integração de cartas SIA suporta a API v3. (#321)",
   desktopFontSize: "Os tamanhos das fontes foram corrigidos no modo de ambiente de trabalho.",
-  movable2dPanel: "O painel EFB pode ser movido quando o ajuste de redimensionamento 2D está ativado. (#317)"
+  movable2dPanel: "O painel EFB pode ser movido quando o ajuste de redimensionamento 2D está ativado. (#317)",
+  settingsSync: "As definições são agora partilhadas entre o EFB integrado, o EFB web e a aplicação de ambiente de trabalho: cada definição pode viajar entre dispositivos ou apenas entre janelas do mesmo dispositivo. (#75)",
+  perSettingSharing: "Cada definição tem um botão de partilha, as escolhas podem ser reiniciadas e todas as definições podem voltar ao valor predefinido a partir do cabeçalho. (#75)",
+  settingsSearch: "A página das definições tem uma pesquisa e títulos de secção fixos. (#75)",
+  chartsAsSettings: "As curvas de consumo e de desvio da bússola são agora definições: os seus predefinidos e a curva em uso são partilhados, e o predefinido selecionado é restaurado ao iniciar. (#334)",
+  storageNamespace: "As definições ficam no seu próprio espaço de nomes e são migradas das chaves anteriores, pelo que já não colidem com outros add-ons. (#75)",
+  syncConvergence: "Corrigida a falta de convergência quando a mesma definição era editada em dois clientes com a partilha desligada. (#75)",
+  syncBandwidth: "A sincronização transfere apenas o que mudou desde a última sincronização. (#75)",
+  donationLinks: "Corrigidos os links da página de donativos.",
+  navlogCruiseSpeed: "O registo de navegação segue a velocidade de cruzeiro predefinida da aeronave.",
+  navlogFixes: "Corrigidos valores inválidos (NaN) no registo de navegação e no mapa quando faltava a velocidade ou uma curva; uma velocidade apagada usa o valor predefinido e a curva de desvio é usada fora dos rumos medidos."
 } satisfies ChangeTranslations;

@@ -17,6 +17,10 @@
  * App definition to be injected into EFB
  */
 
+// First: this panel only ever runs in the simulator, whose engine lacks the language features
+// the shared modules use as soon as they are evaluated. A dynamic import would run after them.
+import "@shared/Polyfills";
+
 import { Efb } from "@alx-home/efb-api";
 import { VfrNavApp } from "./App";
 import { startTabletToolbarSync } from "./TabletToolbarSync";

@@ -96,7 +96,7 @@ RemoveFromExeXml(std::string_view data) {
       if (*it == ' ' || *it == '\t' || *it == '\r' || *it == '\n') {
          skip_space();
          if (it == data.end()) {
-            return data.data();
+            return std::string{data};
          }
       }
 
@@ -118,8 +118,9 @@ RemoveFromExeXml(std::string_view data) {
 
                         if (auto const name_end = find_end("Name"); name_end != data.end()) {
                            if (std::distance(it, launch_end) > 0) {
-                              if (std::string_view{name_beg, name_end}
-                                  == "MSFS2024 VFRNav' Server") {
+                              if (
+                                std::string_view{name_beg, name_end} == "MSFS2024 VFRNav' Server"
+                              ) {
                                  // FOUND :)
                                  it = end;
                                  skip_space();
@@ -146,7 +147,7 @@ RemoveFromExeXml(std::string_view data) {
       }
    }
 
-   return data.data();
+   return std::string{data};
 }
 
 std::string
@@ -198,7 +199,10 @@ StartupImpl(bool clean) {
          content.resize(file.tellg());
          file.seekg(0, std::ios::beg);
 
-         file.read(content.data(), content.size());
+         file.read(
+           content.data(),
+           static_cast<std::streamsize>(content.size())  // NOLINT(*-narrowing-conversions)
+         );
          content = content.data();
 
          content = RemoveFromExeXml(content);
@@ -209,7 +213,10 @@ StartupImpl(bool clean) {
       }
 
       std::ofstream file{exePath, std::ios::ate};
-      file.write(content.data(), content.size());
+      file.write(
+        content.data(),
+        static_cast<std::streamsize>(content.size())  // NOLINT(*-narrowing-conversions)
+      );
 
       settings->launch_mode_ = "Startup";
    } else {

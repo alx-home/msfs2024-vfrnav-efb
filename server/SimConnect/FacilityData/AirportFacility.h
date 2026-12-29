@@ -19,6 +19,8 @@
 #include "Coords.h"
 
 #include <array>
+#include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -54,14 +56,16 @@ struct AirportData : ProcessorImpl<AirportData> {
          int32_t enabled_{};
 
          using ProcessorImpl::GetProcessor;
-         static constexpr auto MEMBERS =
-           std::make_tuple(_m("LENGTH", &Threshold::length_), _m("ENABLE", &Threshold::enabled_));
+         static constexpr auto MEMBERS = std::make_tuple(
+           MemberEntry("LENGTH", &Threshold::length_),
+           MemberEntry("ENABLE", &Threshold::enabled_)
+         );
       };
 
       Threshold primary_threshold_{};
       Threshold secondary_threshold_{};
 
-      std::string GetDesignatorString(Designator designator) const {
+      [[nodiscard]] std::string_view GetDesignatorString(Designator designator) const {
          switch (designator) {
             using enum smc::facility::AirportData::Runway::Designator;
             case NONE:
@@ -83,30 +87,30 @@ struct AirportData : ProcessorImpl<AirportData> {
          }
       }
 
-      std::string GetPrimaryName() const {
-         return std::to_string(prim_number_) + GetDesignatorString(prim_designator_);
+      [[nodiscard]] std::string GetPrimaryName() const {
+         return std::to_string(prim_number_) + std::string{GetDesignatorString(prim_designator_)};
       }
 
-      std::string GetSecondaryName() const {
-         return std::to_string(sec_number_) + GetDesignatorString(sec_designator_);
+      [[nodiscard]] std::string GetSecondaryName() const {
+         return std::to_string(sec_number_) + std::string{GetDesignatorString(sec_designator_)};
       }
 
       using ProcessorImpl::GetProcessor;
       static constexpr auto MEMBERS = std::make_tuple(
-        _m("LATITUDE", &Runway::latitude_),
-        _m("LONGITUDE", &Runway::longitude_),
-        _m("ALTITUDE", &Runway::altitude_),
-        _m("LENGTH", &Runway::length_),
-        _m("HEADING", &Runway::heading_),
-        _m("PRIMARY_NUMBER", &Runway::prim_number_),
-        _m("PRIMARY_DESIGNATOR", &Runway::prim_designator_),
-        _m("SECONDARY_NUMBER", &Runway::sec_number_),
-        _m("SECONDARY_DESIGNATOR", &Runway::sec_designator_)
+        MemberEntry("LATITUDE", &Runway::latitude_),
+        MemberEntry("LONGITUDE", &Runway::longitude_),
+        MemberEntry("ALTITUDE", &Runway::altitude_),
+        MemberEntry("LENGTH", &Runway::length_),
+        MemberEntry("HEADING", &Runway::heading_),
+        MemberEntry("PRIMARY_NUMBER", &Runway::prim_number_),
+        MemberEntry("PRIMARY_DESIGNATOR", &Runway::prim_designator_),
+        MemberEntry("SECONDARY_NUMBER", &Runway::sec_number_),
+        MemberEntry("SECONDARY_DESIGNATOR", &Runway::sec_designator_)
       );
 
       static constexpr auto SECTIONS = std::make_tuple(
-        _m("PRIMARY_THRESHOLD", &Runway::primary_threshold_),
-        _m("SECONDARY_THRESHOLD", &Runway::secondary_threshold_)
+        MemberEntry("PRIMARY_THRESHOLD", &Runway::primary_threshold_),
+        MemberEntry("SECONDARY_THRESHOLD", &Runway::secondary_threshold_)
       );
    };
    std::vector<Runway> runways_{};
@@ -134,21 +138,22 @@ struct AirportData : ProcessorImpl<AirportData> {
 
       using ProcessorImpl::GetProcessor;
       static constexpr auto MEMBERS = std::make_tuple(
-        _m("TYPE", &TaxiPath::type_),
-        _m("RUNWAY_NUMBER", &TaxiPath::runway_number_),
-        _m("RUNWAY_DESIGNATOR", &TaxiPath::runway_designator_),
-        _m("START", &TaxiPath::start_),
-        _m("END", &TaxiPath::end_),
-        _m("NAME_INDEX", &TaxiPath::name_index_)
+        MemberEntry("TYPE", &TaxiPath::type_),
+        MemberEntry("RUNWAY_NUMBER", &TaxiPath::runway_number_),
+        MemberEntry("RUNWAY_DESIGNATOR", &TaxiPath::runway_designator_),
+        MemberEntry("START", &TaxiPath::start_),
+        MemberEntry("END", &TaxiPath::end_),
+        MemberEntry("NAME_INDEX", &TaxiPath::name_index_)
       );
    };
    std::vector<TaxiPath> taxi_paths_{};
 
    struct TaxiName : ProcessorImpl<TaxiName> {
-      std::array<char, 32> name_{};
+      static constexpr std::size_t  NAME_LENGTH = 32;
+      std::array<char, NAME_LENGTH> name_{};
 
       using ProcessorImpl::GetProcessor;
-      static constexpr auto MEMBERS = std::make_tuple(_m("NAME", &TaxiName::name_));
+      static constexpr auto MEMBERS = std::make_tuple(MemberEntry("NAME", &TaxiName::name_));
    };
    std::vector<TaxiName> taxi_names_{};
 
@@ -172,10 +177,10 @@ struct AirportData : ProcessorImpl<AirportData> {
 
       using ProcessorImpl::GetProcessor;
       static constexpr auto MEMBERS = std::make_tuple(
-        _m("TYPE", &TaxiPoint::type_),
-        _m("ORIENTATION", &TaxiPoint::orientation_),
-        _m("BIAS_X", &TaxiPoint::x_),
-        _m("BIAS_Z", &TaxiPoint::y_)
+        MemberEntry("TYPE", &TaxiPoint::type_),
+        MemberEntry("ORIENTATION", &TaxiPoint::orientation_),
+        MemberEntry("BIAS_X", &TaxiPoint::x_),
+        MemberEntry("BIAS_Z", &TaxiPoint::y_)
       );
    };
    std::vector<TaxiPoint> taxi_points_{};
@@ -227,22 +232,26 @@ struct AirportData : ProcessorImpl<AirportData> {
 
       using ProcessorImpl::GetProcessor;
       static constexpr auto MEMBERS = std::make_tuple(
-        _m("TYPE", &TaxiParking::parking_type_),
-        _m("TAXI_POINT_TYPE", &TaxiParking::type_),
-        _m("ORIENTATION", &TaxiParking::orientation_),
-        _m("HEADING", &TaxiParking::heading_),
-        _m("BIAS_X", &TaxiParking::x_),
-        _m("BIAS_Z", &TaxiParking::y_),
-        _m("NAME", &TaxiParking::name_),
-        _m("SUFFIX", &TaxiParking::suffix_),
-        _m("NUMBER", &TaxiParking::number_)
+        MemberEntry("TYPE", &TaxiParking::parking_type_),
+        MemberEntry("TAXI_POINT_TYPE", &TaxiParking::type_),
+        MemberEntry("ORIENTATION", &TaxiParking::orientation_),
+        MemberEntry("HEADING", &TaxiParking::heading_),
+        MemberEntry("BIAS_X", &TaxiParking::x_),
+        MemberEntry("BIAS_Z", &TaxiParking::y_),
+        MemberEntry("NAME", &TaxiParking::name_),
+        MemberEntry("SUFFIX", &TaxiParking::suffix_),
+        MemberEntry("NUMBER", &TaxiParking::number_)
       );
    };
    std::vector<TaxiParking> taxi_parkings_{};
 
-   std::vector<TaxiPoint>::const_iterator   FindClosestTaxiPoint(Coords<2> position) const;
-   std::vector<TaxiParking>::const_iterator FindClosestParkingPoint(Coords<2> position) const;
-   std::vector<Coords<2>>                   GetTaxiPath(
+   [[nodiscard]] std::vector<TaxiPoint>::const_iterator FindClosestTaxiPoint(
+     Coords<2> position
+   ) const;
+   [[nodiscard]] std::vector<TaxiParking>::const_iterator FindClosestParkingPoint(
+     Coords<2> position
+   ) const;
+   [[nodiscard]] std::vector<Coords<2>> GetTaxiPath(
      std::vector<TaxiPoint>::const_iterator from,
      std::vector<TaxiPoint>::const_iterator to
    ) const;
@@ -254,16 +263,16 @@ struct AirportData : ProcessorImpl<AirportData> {
    double altitude_{};
 
    static constexpr auto MEMBERS = std::make_tuple(
-     _m("LATITUDE", &AirportData::lat_),
-     _m("LONGITUDE", &AirportData::lon_),
-     _m("ALTITUDE", &AirportData::altitude_)
+     MemberEntry("LATITUDE", &AirportData::lat_),
+     MemberEntry("LONGITUDE", &AirportData::lon_),
+     MemberEntry("ALTITUDE", &AirportData::altitude_)
    );
    static constexpr auto SECTIONS = std::make_tuple(
-     _m("RUNWAY", &AirportData::runways_),
-     _m("TAXI_POINT", &AirportData::taxi_points_),
-     _m("TAXI_PARKING", &AirportData::taxi_parkings_),
-     _m("TAXI_NAME", &AirportData::taxi_names_),
-     _m("TAXI_PATH", &AirportData::taxi_paths_)
+     MemberEntry("RUNWAY", &AirportData::runways_),
+     MemberEntry("TAXI_POINT", &AirportData::taxi_points_),
+     MemberEntry("TAXI_PARKING", &AirportData::taxi_parkings_),
+     MemberEntry("TAXI_NAME", &AirportData::taxi_names_),
+     MemberEntry("TAXI_PATH", &AirportData::taxi_paths_)
    );
 };
 
@@ -271,7 +280,7 @@ struct Airport : ProcessorImpl<Airport> {
    AirportData data_{};
 
    using ProcessorImpl::GetProcessor;
-   static constexpr auto SECTIONS = std::make_tuple(_m("AIRPORT", &Airport::data_));
+   static constexpr auto SECTIONS = std::make_tuple(MemberEntry("AIRPORT", &Airport::data_));
 };
 
 }  // namespace smc::facility

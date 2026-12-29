@@ -20,7 +20,6 @@
 
 #include <cassert>
 #include <cstddef>
-#include <chrono>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -66,16 +65,16 @@ main() {
          if (pos == std::string::npos) {
             return cmd;
          }
-         return {cmd.begin(), cmd.begin() + pos};
+         return cmd.substr(0, pos);
       };
 
       auto constexpr next = [](std::string_view cmd) constexpr -> std::string_view {
          auto const pos = cmd.find_first_of(' ');
 
          if (pos == std::string::npos) {
-            return {cmd.end(), cmd.end()};
+            return cmd.substr(cmd.size());
          }
-         return {cmd.begin() + pos + 1, cmd.end()};
+         return cmd.substr(pos + 1);
       };
 
       for (std::string_view value = split(cmd); cmd.size(); cmd = next(cmd), value = split(cmd)) {
@@ -241,9 +240,9 @@ std::unordered_map<std::string, std::span<std::byte const>> const {0} {{)_",
       }
 
       for (auto const& [resource_tag, resource_data] : resources) {
-         auto const& [resource__, should_zip] = resource_data;
+         auto const& [resourcePath, should_zip] = resource_data;
 
-         std::filesystem::path resource = resource__;
+         std::filesystem::path resource = resourcePath;
 
          if (should_zip) {
             std::vector<char> data{};
@@ -254,7 +253,10 @@ std::unordered_map<std::string, std::span<std::byte const>> const {0} {{)_",
                file.seekg(0, std::ios::beg);
 
                data.resize(size);
-               file.read(data.data(), data.size());
+               file.read(
+                 data.data(),
+                 static_cast<std::streamsize>(data.size())  // NOLINT(*-narrowing-conversions)
+               );
             }
 
             auto const        hash = std::hash<std::string_view>{}({data.data(), data.size()});
@@ -280,8 +282,11 @@ std::unordered_map<std::string, std::span<std::byte const>> const {0} {{)_",
                std::vector<char> compressed(compressed_size);
 
                int const compress_status = compress2(
-                 reinterpret_cast<Bytef*>(compressed.data()),
+                 reinterpret_cast<Bytef*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+                   compressed.data()
+                 ),
                  &compressed_size,
+                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
                  reinterpret_cast<Bytef const*>(data.data()),
                  static_cast<uLong>(data.size()),
                  Z_BEST_COMPRESSION
@@ -289,7 +294,7 @@ std::unordered_map<std::string, std::span<std::byte const>> const {0} {{)_",
 
                if (compress_status != Z_OK) {
                   throw std::runtime_error(
-                    std::format("zlib compression failed for {}: {}", resource__, compress_status)
+                    std::format("zlib compression failed for {}: {}", resourcePath, compress_status)
                   );
                }
 
@@ -297,7 +302,7 @@ std::unordered_map<std::string, std::span<std::byte const>> const {0} {{)_",
             }
          }
 
-         std::cout << "Generating " << resource << " (" << resource__ << "): " << resource_tag
+         std::cout << "Generating " << resource << " (" << resourcePath << "): " << resource_tag
                    << std::endl;
 
          header_out << std::format(

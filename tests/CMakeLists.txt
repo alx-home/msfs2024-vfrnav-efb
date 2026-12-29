@@ -27,6 +27,7 @@ add_executable(vfrnav_js_integration JsIntegration.cpp)
 target_compile_features(vfrnav_js_integration PRIVATE cxx_std_17)
 target_link_libraries(vfrnav_js_integration PRIVATE Catch2::Catch2WithMain)
 target_compile_definitions(vfrnav_js_integration PRIVATE
+  CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT
   VFRNAV_NODE_EXECUTABLE="${VFRNAV_NODE_EXECUTABLE}"
   VFRNAV_VT_ADAPTER="${VFRNAV_VT_ADAPTER}"
   VFRNAV_JS_SCRATCH="${CMAKE_CURRENT_BINARY_DIR}")

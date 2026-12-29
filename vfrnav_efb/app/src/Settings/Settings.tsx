@@ -64,6 +64,9 @@ export type GlobalSettings = Settings & LayerSettings & SharedSettings & {
   setAdjustHeading: (_enable: boolean) => void,
   setAdjustTime: (_enable: boolean) => void,
 
+  /** @brief Apply a settings change, persisting and synchronising the leaves it touched. */
+  setSharedSettings: Dispatch<SetStateAction<SharedSettings>>,
+
   getSIAPDF: (_icao: string) => Promise<Uint8Array>,
   getSIAAZBA: () => Promise<Azba[]>,
   setPopup: Dispatch<SetStateAction<ReactElement<unknown, string | JSXElementConstructor<unknown>>>>

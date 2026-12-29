@@ -15,9 +15,11 @@
 
 #pragma once
 
-#include "Messages.h"
-
 #include <json/json.h>
+
+#include <cstddef>
+#include <optional>
+#include <string>
 
 namespace ws::msg {
 

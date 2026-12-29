@@ -31,11 +31,11 @@ Window<WINDOW>::OpenDonationLink(std::string url) {
       throw std::runtime_error("Invalid donation link.");
    }
 
-   auto result{reinterpret_cast<std::intptr_t>(
-     ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)
-   )};
+   auto const result = reinterpret_cast<  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+     std::intptr_t>(ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
 
-   if (result <= 32) {
+   constexpr std::intptr_t SHELL_EXECUTE_SUCCESS_THRESHOLD = 32;
+   if (result <= SHELL_EXECUTE_SUCCESS_THRESHOLD) {
       throw std::runtime_error(
         "Cannot open the donation link in your default browser (Windows error "
         + std::to_string(result) + ")."
@@ -48,35 +48,35 @@ Window<WINDOW>::OpenDonationLink(std::string url) {
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::HideTaskbar() {
-   co_return main_.CloseTaskbar();
+   co_return main_->CloseTaskbar();
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::ShowTaskbar() {
-   co_return main_.OpenTaskbar();
+   co_return main_->OpenTaskbar();
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::HideToolTip() {
-   co_return main_.CloseToolTip();
+   co_return main_->CloseToolTip();
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::OpenEFB() {
-   co_return main_.OpenEFB();
+   co_return main_->OpenEFB();
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::OpenWebEFB() {
-   co_return main_.OpenWebEFB();
+   co_return main_->OpenWebEFB();
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::ShowToolTip() {
-   co_return main_.OpenToolTip();
+   co_return main_->OpenToolTip();
 }
