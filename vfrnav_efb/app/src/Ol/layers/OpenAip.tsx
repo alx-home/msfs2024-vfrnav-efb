@@ -259,8 +259,7 @@ export const OpenAip = ({
                   }
                   ctx.clip('evenodd');
 
-                  if (properties['zIndex'] > 8) {
-                    if (isProhibited || isDanger || isRestricted || isCtrTma) {
+                  if ((properties['zIndex'] > 8) && (isProhibited || isDanger || isRestricted || isCtrTma)) {
                       const tileWidth = (tileExtent[2] - tileExtent[0]);
                       const tileHeight = (tileExtent[3] - tileExtent[1]);
 
@@ -308,7 +307,6 @@ export const OpenAip = ({
                       })()
 
                       ctx.drawImage(borderCanvas, tileExtent[0], tileExtent[1]);
-                    }
                   }
                 } else if (properties['layer'] === 'airspaces') {
                   if (isProhibited) {

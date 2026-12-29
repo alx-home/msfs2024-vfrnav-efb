@@ -319,20 +319,16 @@ function determineDragOperation(effectAllowed, dropEffect) {
     if (!effectAllowed || effectAllowed === ALLOWED_EFFECTS[7]) {
         return dropEffect;
     }
-    if (dropEffect === DROP_EFFECTS[1]) {
-        if (effectAllowed.indexOf(DROP_EFFECTS[1]) === 0) {
-            return DROP_EFFECTS[1];
-        }
+    if (dropEffect === DROP_EFFECTS[1] && effectAllowed.indexOf(DROP_EFFECTS[1]) === 0) {
+        return DROP_EFFECTS[1];
     }
-    else if (dropEffect === DROP_EFFECTS[3]) {
-        if (effectAllowed.indexOf(DROP_EFFECTS[3]) === 0 || effectAllowed.includes("Link")) {
-            return DROP_EFFECTS[3];
-        }
+    else if (dropEffect === DROP_EFFECTS[3]
+        && (effectAllowed.indexOf(DROP_EFFECTS[3]) === 0 || effectAllowed.includes("Link"))) {
+        return DROP_EFFECTS[3];
     }
-    else if (dropEffect === DROP_EFFECTS[2]) {
-        if (effectAllowed.indexOf(DROP_EFFECTS[2]) === 0 || effectAllowed.includes("Move")) {
-            return DROP_EFFECTS[2];
-        }
+    else if (dropEffect === DROP_EFFECTS[2]
+        && (effectAllowed.indexOf(DROP_EFFECTS[2]) === 0 || effectAllowed.includes("Move"))) {
+        return DROP_EFFECTS[2];
     }
     return DROP_EFFECTS[0];
 }
@@ -739,16 +735,14 @@ function onDelayTouchstart(_evt) {
 }
 
 function dragOperationEnded(_config, event, state) {
-    if (state === 0) {
-        if (_config.defaultActionOverride) {
-            try {
-                _config.defaultActionOverride(event);
-                if (event.defaultPrevented) {
-                }
+    if (state === 0 && _config.defaultActionOverride) {
+        try {
+            _config.defaultActionOverride(event);
+            if (event.defaultPrevented) {
             }
-            catch (e) {
-                console.log("dnd-poly: error in defaultActionOverride: " + e);
-            }
+        }
+        catch (e) {
+            console.log("dnd-poly: error in defaultActionOverride: " + e);
         }
     }
     activeDragOperation = null;

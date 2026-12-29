@@ -165,10 +165,8 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) { return -2147467259; }
          if (entry.name === "SimConnect_MapInputEventToClientEvent_EX1") {
             inputGroups.add(args[1]);
-         } else if (entry.name === "SimConnect_ClearInputGroup") {
-            if (!inputGroups.delete(args[1])) {
-               pendingExceptions.push({ packet, code: 3, parameter: 1 });
-            }
+         } else if (entry.name === "SimConnect_ClearInputGroup" && !inputGroups.delete(args[1])) {
+            pendingExceptions.push({ packet, code: 3, parameter: 1 });
          }
          return 0;
       };
@@ -211,7 +209,9 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
    instance.exports.module_init();
    t.after(() => {
       instance.exports.module_deinit();
-      for (const file of readdirSync(folder)) unlinkSync(join(folder, file));
+      for (const file of readdirSync(folder)) {
+         unlinkSync(join(folder, file));
+      }
       rmdirSync(folder);
    });
 
@@ -672,11 +672,15 @@ if (scenario === "17") {
 
 const poseFields = ["X", "Y", "Z", "PITCH", "BANK", "HEADING", "WIDTH", "HEIGHT"];
 const defaultPose = [0, .35, 1.2, 0, 0, 0, 1, 1];
-const aircraftA = "SimObjects\\Airplanes\\Test\\presets\\Vendor\\A\\config\\aircraft.cfg";
+const aircraftA = String.raw`SimObjects\Airplanes\Test\presets\Vendor\A\config\aircraft.cfg`;
 const aircraftB = aircraftA.replace("\\A\\", "\\B\\");
 const poseFile = (path, values) => `VFRNAV_TABLET_POSES 1\n${JSON.stringify(path.toLowerCase())} ${values.join(" ")}\n`;
 const readPose = h => poseFields.map(field => h.getLvar(`VFRNAV_EFB_${field}`));
-const setPose = (h, pose) => { for (const [index, field] of poseFields.entries()) h.setLvar(`VFRNAV_EFB_${field}`, pose[index]); };
+const setPose = (h, pose) => {
+   for (const [index, field] of poseFields.entries()) {
+      h.setLvar(`VFRNAV_EFB_${field}`, pose[index]);
+   }
+};
 function loadAircraft(h, path = aircraftA, instance = 1) {
    h.setLvar("VFRNAV_EFB_INSTANCE", instance);
    h.setLvar("VFRNAV_EFB_READY", 1);
@@ -899,7 +903,9 @@ if (scenario === "26") {
    ), sandbox);
    const comm = new sandbox.exports.WasmComm();
    const emit = (name, ...args) => {
-      for (const callback of [...(listener.handlers.get(name) ?? [])]) callback(...args);
+      for (const callback of [...(listener.handlers.get(name) ?? [])]) {
+         callback(...args);
+      }
    };
    const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
    const until = async (predicate, message) => {
@@ -945,5 +951,7 @@ if (scenario === "26") {
 }
 
 if (!matched) { throw new Error(`Unknown joystick scenario: ${scenario}`); }
-for (const callback of cleanup.reverse()) await callback();
+for (const callback of cleanup.reverse()) {
+   await callback();
+}
 writeEvidence();
