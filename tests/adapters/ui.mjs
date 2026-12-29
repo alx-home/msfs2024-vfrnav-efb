@@ -152,7 +152,7 @@ switch (process.argv[2]) {
     break;
   }
   case "dpi":
-    for (const ratio of [1, 2, 3]) await renderFrame(ratio);
+    for (const ratio of [1, 2, 3]) { await renderFrame(ratio); }
     break;
   case "motion":
     await renderFrame(2, [50, 20]);

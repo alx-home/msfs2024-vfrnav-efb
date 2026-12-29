@@ -31,11 +31,11 @@ switch (process.argv[2]) {
       event => events.push(event.type),
       event => events.push(event.type)
     );
-    for (const type of ["pointermove", "pointerup", "pointercancel"]) document.dispatchEvent(new Event(type));
+    for (const type of ["pointermove", "pointerup", "pointercancel"]) { document.dispatchEvent(new Event(type)); }
     observe([...events]);
     stop();
     stop();
-    for (const type of ["pointermove", "pointerup", "pointercancel"]) document.dispatchEvent(new Event(type));
+    for (const type of ["pointermove", "pointerup", "pointercancel"]) { document.dispatchEvent(new Event(type)); }
     observe(events);
     break;
   }

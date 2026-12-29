@@ -177,9 +177,7 @@ const usePdf = (src: Uint8Array, id: string) => {
         });
       }
 
-      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => {
-        return getPage(index);
-      })).then(renderers => setRenderers(renderers));
+      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => getPage(index))).then(renderers => setRenderers(renderers));
     }
   }, [ref]);
 
@@ -369,9 +367,7 @@ export const Pdf = ({ src, alt, id, className }: {
     }
     return 0;
   }), [numPages]);
-  const prev = useCallback(() => setCurrentPage(page => {
-    return Math.max(0, page - 1);
-  }), []);
+  const prev = useCallback(() => setCurrentPage(page => Math.max(0, page - 1)), []);
 
   return <div className={"relative flex flex-col grow justify-start max-h-full max-w-full " + className}>
     <div className="flex flex-row justify-begin min-h-max h-max">

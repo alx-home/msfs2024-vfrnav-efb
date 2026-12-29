@@ -147,9 +147,7 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    }, [baseDatasets, fullCoverMode, setBaseDatasets, setBaseDatasetsWeak])
 
 
-   const getBoundedPointFromPixels = useCallback((dataset_index: number, index: number, coords: [number, number]): [number, number] => {
-      return toBounds(dataset_index, index, getPointFromPixels(coords));
-   }, [getPointFromPixels, toBounds])
+   const getBoundedPointFromPixels = useCallback((dataset_index: number, index: number, coords: [number, number]): [number, number] => toBounds(dataset_index, index, getPointFromPixels(coords)), [getPointFromPixels, toBounds])
 
 
    const datasets = useMemo(() => baseDatasets.map((dataset, dataset_index) =>
