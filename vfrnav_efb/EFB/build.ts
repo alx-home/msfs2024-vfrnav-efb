@@ -32,11 +32,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let dev = false;
-process.argv.forEach(function (val) {
+for (const val of process.argv) {
   if (val === "--dev") {
     dev = true;
   }
-});
+}
 
 
 if (dev) {
@@ -56,11 +56,11 @@ const __SIA_AZBA_ADDR__ = process.env.__SIA_AZBA_ADDR__;
 const __SIA_AZBA_DATE_ADDR__ = process.env.__SIA_AZBA_DATE_ADDR__;
 
 let watch = false;
-process.argv.forEach(function (val) {
+for (const val of process.argv) {
   if (val === "--watch") {
     watch = true;
   }
-});
+}
 
 const output_dir = "../../build/vfrnav_efb/dist/"
 
@@ -118,7 +118,7 @@ const GetConfig = (): UserConfig => ({
     },
     rollupOptions: {
       output: {
-        manualChunks: null
+        manualChunks: undefined
       },
       external: [...Object.keys(peerDependencies)],
     },
