@@ -75,7 +75,7 @@ const FrequencyType = ({ type, groups }: {
 const Frequencies = ({ data }: {
    data: AirportFacility
 }) => {
-   const frequencies = useMemo(() => FrequencyTypeStr.filter(elem => elem !== "Other").concat(...["Other"]).map(type => {
+   const frequencies = useMemo(() => FrequencyTypeStr.filter(elem => elem !== "Other").concat("Other").map(type => {
       const frequencies = data.frequencies.filter(frequency => FrequencyTypeStr[frequency.type] === type);
       const groups = new Map<string, Frequency[]>;
 
@@ -83,11 +83,11 @@ const Frequencies = ({ data }: {
          return undefined
       }
 
-      frequencies.forEach(value => {
+      for (const value of frequencies) {
          if (!groups.get(value.name)?.push(value)) {
             groups.set(value.name, [value])
          }
-      })
+      }
 
       return { type, groups };
    }).filter(value => value !== undefined), [data.frequencies])
@@ -142,11 +142,11 @@ const Runways = ({ data }: {
    const groups = useMemo(() => {
       const result = new Map<string, Runway[]>();
 
-      data.runways.forEach(value => {
+      for (const value of data.runways) {
          if (!result.get(RunwaySurfaceTypeStr[value.surface])?.push(value)) {
             result.set(RunwaySurfaceTypeStr[value.surface], [value])
          }
-      });
+      }
 
       return result
    }, [data.runways])

@@ -97,10 +97,10 @@ const LineComp = ({
    });
 
    return <>
-      <Point pos={[left, bottom - (height > 0 ? 0 : height)]} dataset_index={dataset_index} interpolated={from[2]}
+      <Point pos={[left, bottom - Math.min(0, height)]} dataset_index={dataset_index} interpolated={from[2]}
          editIndex={editIndex} editPoint={editPoint} removePoint={removePoint} index={index} setPointCount={setPointCount}
          parentRef={parentRef} setSelector={setSelector} />
-      <Point pos={[left + width, bottom + (height > 0 ? height : 0)]} dataset_index={dataset_index} interpolated={to[2]}
+      <Point pos={[left + width, bottom + Math.max(0, height)]} dataset_index={dataset_index} interpolated={to[2]}
          editIndex={editIndex} editPoint={editPoint} removePoint={removePoint} index={index + 1} setPointCount={setPointCount}
          parentRef={parentRef} setSelector={setSelector} />
       <div className="absolute flex pointer-events-none overflow-visible"

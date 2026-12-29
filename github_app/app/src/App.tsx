@@ -103,7 +103,7 @@ export default function App() {
 
     const hash = locationHash.slice(1);
     const target = document.getElementById(hash);
-    if (target && !tabIds.some(tab => tab === hash)) {
+    if (target && !(tabIds as readonly string[]).includes(hash)) {
       const scrollTarget = target.closest(".documentation-layout") ?? target;
       if (scrollTarget instanceof HTMLElement) { scrollToSection(scrollTarget); }
     } else {

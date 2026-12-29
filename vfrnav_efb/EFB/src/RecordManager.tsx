@@ -28,7 +28,7 @@ export class RecordManager {
    private currentRecord: PlaneRecord | undefined = undefined;
    private flighStartDate: number | undefined = undefined;
    private blob_id = this.GetCurrentBlobID();
-   private flying: boolean = false;
+   private flying = false;
 
    private readonly flights: Promise<PlaneRecord[]> = (async () => {
       const flightsStr = GetStoredData("flights");
@@ -46,7 +46,7 @@ export class RecordManager {
          console.log("Applying cloud error fix for plane records leaks");
 
          // Fix for cloud error due to plane records leaks on previous versions
-         let max = flights.reduce((max, record) => record.id > max ? record.id : max, -1);
+         let max = flights.reduce((acc, record) => record.id > acc ? record.id : acc, -1);
          let start = 0;
 
          // Recursively delete records in batches until all leaked records are deleted
@@ -79,7 +79,7 @@ export class RecordManager {
       return this.wasm_comm.callWasm("VFRNAV_GET_PORT", "");
    }
 
-   private encodePayload(key: string, data: string = "") {
+   private encodePayload(key: string, data = "") {
       return `${key}:${data}`;
    }
 

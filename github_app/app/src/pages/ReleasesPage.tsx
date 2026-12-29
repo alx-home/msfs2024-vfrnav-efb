@@ -47,7 +47,7 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
   const text = releasesText[language];
   const releaseNotes = getReleaseNotes(language);
   const selectedIndex = releaseTopics.findIndex(topic => `#${topic.id}` === locationHash);
-  const index = selectedIndex < 0 ? 0 : selectedIndex;
+  const index = Math.max(0, selectedIndex);
   const release = releaseNotes[index];
   const { state, retry } = useAntivirusReports();
   const report = state.status === "ready" ? findVersionReport(state.releases, release.version) : undefined;

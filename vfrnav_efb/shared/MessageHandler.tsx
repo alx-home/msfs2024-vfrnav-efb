@@ -148,7 +148,7 @@ export class MessageHandler {
                      this.lastMessages[value] = obj;
                   }
 
-                  this.callbacks[value].forEach(callback => callback(obj));
+                  for (const callback of this.callbacks[value]) callback(obj);
                   return true
                }
 
