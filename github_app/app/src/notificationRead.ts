@@ -27,14 +27,14 @@ export function notificationHash(content: string): string {
 }
 
 export const notificationIds = {
-  survey: notificationHash(JSON.stringify([resourceUrls[5], ...Object.values(notificationText).map((text) => text.survey)])),
-  version: notificationHash(JSON.stringify(["#release-1.5.0", ...Object.values(notificationText).map((text) => text.version)]))
+  survey: notificationHash(JSON.stringify([resourceUrls[5], ...Object.values(notificationText).map(text => text.survey)])),
+  version: notificationHash(JSON.stringify(["#release-1.5.0", ...Object.values(notificationText).map(text => text.version)]))
 };
 
 export function readNotificationIds(cookies: string): string[] {
-  const value = cookies.split(";").map((cookie) => cookie.trim())
-    .find((cookie) => cookie.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
-  return value ? value.split(",").filter((id) => /^[a-z0-9.-]+$/.test(id)) : [];
+  const value = cookies.split(";").map(cookie => cookie.trim())
+    .find(cookie => cookie.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+  return value ? value.split(",").filter(id => /^[a-z0-9.-]+$/.test(id)) : [];
 }
 
 export function notificationCookie(ids: readonly string[], pathname: string, secure: boolean): string {

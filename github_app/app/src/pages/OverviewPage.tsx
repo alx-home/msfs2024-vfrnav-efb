@@ -55,8 +55,8 @@ function OverviewPage({ language, onSelectTopic }: {
             <p className="mb-4 max-w-[610px] text-[clamp(1.05rem,2vw,1.2rem)] text-muted">{text.hero[2]}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-[.8rem] max-[600px]:flex-col max-[600px]:items-stretch">
               <a className="inline-flex min-h-[46px] items-center justify-center gap-[.55rem] rounded-[9px] border border-accent bg-accent px-[1.05rem] py-[.7rem] text-center font-bold text-[#06201d] no-underline transition-[transform,background] duration-[180ms] hover:-translate-y-0.5 hover:bg-[#8be6d8]" href={downloadUrl}>{text.hero[3]}</a>
-              <a className="inline-flex min-h-[46px] items-center justify-center gap-[.55rem] rounded-[9px] border border-line px-[1.05rem] py-[.7rem] text-center font-bold text-ink no-underline transition-[transform,background] duration-[180ms] hover:-translate-y-0.5" href="#using" onClick={(event) => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              <a className="inline-flex min-h-[46px] items-center justify-center gap-[.55rem] rounded-[9px] border border-line px-[1.05rem] py-[.7rem] text-center font-bold text-ink no-underline transition-[transform,background] duration-[180ms] hover:-translate-y-0.5" href="#using" onClick={event => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
                 event.preventDefault();
                 onSelectTopic("using");
               }}>{text.hero[4]}</a>
@@ -93,14 +93,14 @@ function OverviewPage({ language, onSelectTopic }: {
           {featureItems.map((item, index) => {
             const illustration = featureIllustrations[index];
             const guideId = featureGuideIds[index];
-            if (!illustration) throw new Error(`Missing illustration for feature ${index + 1}.`);
-            if (!guideId) throw new Error(`Missing documentation link for feature ${index + 1}.`);
+            if (!illustration) { throw new Error(`Missing illustration for feature ${index + 1}.`); }
+            if (!guideId) { throw new Error(`Missing documentation link for feature ${index + 1}.`); }
             return (
               <article className="feature-card flex min-w-0 flex-col items-start rounded-[13px] border border-line bg-[linear-gradient(145deg,rgba(23,36,55,.9),rgba(17,28,44,.9))] p-[1.2rem] text-muted" key={item}>
                 <FeatureIllustration feature={illustration} />
                 <p>{item}</p>
-                <a className="mt-auto inline-flex min-h-11 items-center pt-2 text-accent underline underline-offset-[.2em] hover:text-[#a4f3e7]" href={`#${guideId}`} onClick={(event) => {
-                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                <a className="mt-auto inline-flex min-h-11 items-center pt-2 text-accent underline underline-offset-[.2em] hover:text-[#a4f3e7]" href={`#${guideId}`} onClick={event => {
+                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
                   event.preventDefault();
                   onSelectTopic(guideId);
                 }}>{featureGuideLabels[index]}</a>

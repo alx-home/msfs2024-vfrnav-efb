@@ -27,7 +27,7 @@ export default function Notifications({ language, onSelectTopic }: {
   const text = notificationText[language];
   const [readIds, setReadIds] = useState(() => typeof document === "undefined" ? [] : readNotificationIds(document.cookie));
   const currentIds = Object.values(notificationIds);
-  const unreadCount = currentIds.filter((id) => !readIds.includes(id)).length;
+  const unreadCount = currentIds.filter(id => !readIds.includes(id)).length;
   return (
     <>
       <button type="button" popoverTarget="important-messages" aria-label={`${text.title} (${unreadCount})`}
@@ -36,12 +36,12 @@ export default function Notifications({ language, onSelectTopic }: {
         {unreadCount > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-page bg-accent text-[11px] leading-none font-bold text-[#06201d]">{unreadCount}</span>}
       </button>
       <div id="important-messages" popover="auto" role="dialog" aria-labelledby="notification-title"
-        onToggle={(event) => {
-          if (event.newState !== "open") return;
+        onToggle={event => {
+          if (event.newState !== "open") { return; }
           setReadIds(currentIds);
           document.cookie = notificationCookie(currentIds, window.location.pathname, window.location.protocol === "https:");
           const savedIds = readNotificationIds(document.cookie);
-          if (currentIds.some((id) => !savedIds.includes(id))) {
+          if (currentIds.some(id => !savedIds.includes(id))) {
             console.warn("Read notification IDs could not be saved. Browser cookies may be disabled.");
           }
         }}
@@ -72,11 +72,11 @@ export default function Notifications({ language, onSelectTopic }: {
             </div>
             <a href="#release-1.5.0"
               className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent no-underline hover:text-[#a4f3e7]"
-              onClick={(event) => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              onClick={event => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
                 event.preventDefault();
                 const panel = document.getElementById("important-messages");
-                if (!panel) throw new Error("The notification popover was not found.");
+                if (!panel) { throw new Error("The notification popover was not found."); }
                 panel.hidePopover();
                 onSelectTopic("release-1.5.0");
               }}>

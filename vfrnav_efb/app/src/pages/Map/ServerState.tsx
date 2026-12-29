@@ -30,7 +30,7 @@ const State = ({ state, name, icon }: {
    >
       <div className={'flex transition-colors group-hocus:opacity-100 duration-1000' + (state ? " bg-msfs" : " bg-gray-700")}>
          <div className='relative transition-all opacity-0 group-hocus:opacity-100 text-nowrap whitespace-nowrap px-[0.5em]'>
-            {state ? t('map.server.connected', { name: name }) : t('map.server.disconnected', { name: name })}
+            {state ? t('map.server.connected', { name }) : t('map.server.disconnected', { name })}
          </div>
          <div className='absolute flex flex-col transition-all opacity-100 group-hocus:opacity-0 w-full h-full'>
             <div className='relative flex flex-col w-full h-full'>

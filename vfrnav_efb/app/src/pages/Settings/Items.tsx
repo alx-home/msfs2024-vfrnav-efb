@@ -92,7 +92,7 @@ export const Items = ({ children, name, category, onReset, setting }: Props) => 
       ? (Array.isArray(setting) ? setting : [setting as string])
       : deduced;
    const childs = useMemo(() =>
-      Children.toArray(children).filter(child => isItem(child)).map((child) => {
+      Children.toArray(children).filter(child => isItem(child)).map(child => {
          if (isLegend(child)) {
             return child
          } else {

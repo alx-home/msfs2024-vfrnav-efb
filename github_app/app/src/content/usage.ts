@@ -37,11 +37,11 @@ export function getUsageGroups(language: Language) {
 
   return topics.map(([heading, description], index) => {
     const indices = screenshotTopicIndices[index];
-    if (!indices) throw new Error(`Missing screenshot group for topic ${index + 1}.`);
+    if (!indices) { throw new Error(`Missing screenshot group for topic ${index + 1}.`); }
 
-    const items = indices.map((itemIndex) => {
+    const items = indices.map(itemIndex => {
       const item = descriptions[itemIndex];
-      if (!item) throw new Error(`Missing screenshot description ${itemIndex + 1}.`);
+      if (!item) { throw new Error(`Missing screenshot description ${itemIndex + 1}.`); }
       return item;
     });
     return { heading, description, items };

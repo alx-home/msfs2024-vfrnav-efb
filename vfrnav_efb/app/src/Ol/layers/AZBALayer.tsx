@@ -119,7 +119,7 @@ export const AZBALayer = memo(function AZBALayer({
         )])) as (Feature<Polygon> & Interactive);
 
         let layer: VectorLayer | undefined = undefined;
-        if (elem.timeslots.find(slot => {
+        if (elem.timeslots.some(slot => {
           const start = new Date(slot.startTime)
           const end = slot.endTime
           start.setTime(start.getTime() - azba.range * 60000);

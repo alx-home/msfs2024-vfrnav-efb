@@ -154,7 +154,7 @@ export const Records = ({ className, style, reduced }: {
 }) => {
   const { t } = useTranslation();
   const records = useMapSettings(settings => settings.records);
-  const childs = useMemo(() => records.map((record) => {
+  const childs = useMemo(() => records.map(record => {
     return <div key={record.id} className='flex min-h-max'>
       <RecordItem reduced={reduced} key={record.id} active={record.active} name={record.name} shortName={record.id.toFixed(0)} id={record.id} />
     </div>
@@ -249,7 +249,7 @@ export const RecordsToolbar = () => {
     }));
 
   const setProfileRanges = useCallback((min: number, max: number) => {
-    setProfileRange({ min: min, max: max })
+    setProfileRange({ min, max })
   }, [setProfileRange]);
 
   const rule1 = useMemo(() => profileRule1, [profileRule1]);

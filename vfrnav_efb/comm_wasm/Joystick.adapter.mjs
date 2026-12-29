@@ -57,7 +57,7 @@ if (scenario === "0") {
    records.wasm_comm = {
       async callWasm(event, action) {
          calls.push({ event, action });
-         if (failure && action !== "get") throw failure;
+         if (failure && action !== "get") { throw failure; }
          return action === "clear" ? "" : "Test Joystick - Button 4";
       }
    };
@@ -97,10 +97,10 @@ if (scenario === "0") {
 
 function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = false, unreadablePoses = false, failPortTransmit = false } = {}) {
    const folder = mkdtempSync(join(process.argv[4], "vfrnav-joystick-"));
-   if (saved !== null) writeFileSync(join(folder, "tablet-joystick.txt"), saved);
-   if (backup !== undefined) writeFileSync(join(folder, "tablet-joystick.txt.bak"), backup);
-   if (poses !== undefined) writeFileSync(join(folder, "tablet-poses.txt"), poses);
-   if (posesBackup !== undefined) writeFileSync(join(folder, "tablet-poses.txt.bak"), posesBackup);
+   if (saved !== null) { writeFileSync(join(folder, "tablet-joystick.txt"), saved); }
+   if (backup !== undefined) { writeFileSync(join(folder, "tablet-joystick.txt.bak"), backup); }
+   if (poses !== undefined) { writeFileSync(join(folder, "tablet-poses.txt"), poses); }
+   if (posesBackup !== undefined) { writeFileSync(join(folder, "tablet-poses.txt.bak"), posesBackup); }
    const wasi = new WASI({ version: "preview1", preopens: { "/work": folder }, returnOnExit: true });
    let instance;
    let dispatch;
@@ -140,7 +140,7 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       fsCommBusUnregisterAll() { return 0; },
       fsVarsRegisterLVar(name) {
          const key = text(name);
-         if (!lvarIds.has(key)) lvarIds.set(key, lvarIds.size + 1);
+         if (!lvarIds.has(key)) { lvarIds.set(key, lvarIds.size + 1); }
          return lvarIds.get(key);
       },
       fsVarsGetUnitId() { return 1; },
@@ -154,14 +154,14 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       SimConnect_GetLastSentPacketID(_handle, ptr) { memory().setUint32(ptr, packet, true); return 0; },
    };
    for (const entry of WebAssembly.Module.imports(module)) {
-      if (entry.module !== "env" || entry.name in env) continue;
+      if (entry.module !== "env" || entry.name in env) { continue; }
       evidence.match(entry.name, /^(SimConnect_|__wasm_eac_reserved_import_slot)/,
          `Unexpected unresolved project import: ${entry.name}`);
       env[entry.name] = (...args) => {
          calls.push({ name: entry.name, args, packet: ++packet,
             definition: (entry.name === "SimConnect_MapInputEventToClientEvent_EX1"
                || entry.name === "SimConnect_MapClientEventToSimEvent") && args[2] ? text(args[2]) : undefined });
-         if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) return -2147467259;
+         if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) { return -2147467259; }
          if (entry.name === "SimConnect_MapInputEventToClientEvent_EX1") {
             inputGroups.add(args[1]);
          } else if (entry.name === "SimConnect_ClearInputGroup") {
@@ -178,27 +178,27 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          ...wasi.wasiImport,
          commit_pages() { return 0; },
          path_open(...args) {
-            if (failSave && text(args[2]).startsWith("tablet-joystick.txt")) return 2;
+            if (failSave && text(args[2]).startsWith("tablet-joystick.txt")) { return 2; }
             const path = text(args[2]);
-            if (unreadablePoses && path === "tablet-poses.txt") return 29;
-            if (missingFileIO && !existsSync(join(folder, path)) && !(args[4] & 1)) return 29;
+            if (unreadablePoses && path === "tablet-poses.txt") { return 29; }
+            if (missingFileIO && !existsSync(join(folder, path)) && !(args[4] & 1)) { return 29; }
             return wasi.wasiImport.path_open(...args);
          },
          path_unlink_file(...args) {
-            if (missingFileIO && !existsSync(join(folder, text(args[1])))) return 29;
+            if (missingFileIO && !existsSync(join(folder, text(args[1])))) { return 29; }
             return wasi.wasiImport.path_unlink_file(...args);
          },
          path_rename(...args) {
             const from = text(args[1]);
             const to = text(args[4]);
             renameCalls.push({ from, to });
-            if ((failCommit && from.endsWith(".tmp")) || (failRestore && from.endsWith(".bak"))) return 2;
+            if ((failCommit && from.endsWith(".tmp")) || (failRestore && from.endsWith(".bak"))) { return 2; }
             // MSFS uses a Windows-backed filesystem: rename must not assume replacement.
-            if (existsSync(join(folder, to))) return 20;
+            if (existsSync(join(folder, to))) { return 20; }
             return wasi.wasiImport.path_rename(...args);
          },
          fd_write(...args) {
-            if (failWrite && args[0] > 2) return 2;
+            if (failWrite && args[0] > 2) { return 2; }
             return wasi.wasiImport.fd_write(...args);
          },
          clock_time_get(_id, _precision, ptr) { memory().setBigUint64(ptr, clock, true); return 0; }
@@ -901,7 +901,7 @@ if (scenario === "26") {
    const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
    const until = async (predicate, message) => {
       for (let attempt = 0; attempt < 100; ++attempt) {
-         if (predicate()) return;
+         if (predicate()) { return; }
          await delay(50);
       }
       throw new Error(message);
@@ -941,6 +941,6 @@ if (scenario === "26") {
   })();
 }
 
-if (!matched) throw new Error(`Unknown joystick scenario: ${scenario}`);
+if (!matched) { throw new Error(`Unknown joystick scenario: ${scenario}`); }
 for (const callback of cleanup.reverse()) await callback();
 writeEvidence();

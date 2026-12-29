@@ -57,5 +57,5 @@ export const useServer = () => {
       return () => { stop = true; }
    }, []);
 
-   return { serverState: serverState, switchServer: switchServer, serverStateStr: serverStateStr, serverLock: serverLock };
+   return { serverState, switchServer, serverStateStr, serverLock };
 }

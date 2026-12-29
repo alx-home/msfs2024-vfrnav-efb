@@ -162,12 +162,12 @@ const openFlightMapUrl = (() => {
     cDate.setDate(cDate.getDate() + 28);
   }
 
-  if (counter == 0) {
+  if (counter === 0) {
     year -= 1;
     counter = lastCount;
   }
 
-  const id = parseFloat(year.toString().substring(2, 4)) * 100 + counter;
+  const id = Number.parseFloat(year.toString().substring(2, 4)) * 100 + counter;
 
   return "https://nwy-tiles-api.prod.newaydata.com/tiles/{z}/{x}/{y}.png?path=" + id;
 })()
@@ -224,8 +224,8 @@ export const MapPage = memo(function MapPage() {
         clipAera={OACIBoundaries}
         tileGrid={{
           origin: getTopLeft(projectionExtent),
-          resolutions: resolutions,
-          matrixIds: matrixIds,
+          resolutions,
+          matrixIds,
           extent: [...fromLonLat([-5.99644, 40.3893]), ...fromLonLat([11.146, 51.4441])]
         }}
       />,

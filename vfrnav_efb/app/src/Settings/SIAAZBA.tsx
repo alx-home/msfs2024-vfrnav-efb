@@ -74,7 +74,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
             headers: {
               'Auth': getSIAAuth(SIAAuth, addr)
             }
-          }).then(async (response) => {
+          }).then(async response => {
             if (response.ok) {
               return response.json().then(json => {
                 const result: Azba[] = [];

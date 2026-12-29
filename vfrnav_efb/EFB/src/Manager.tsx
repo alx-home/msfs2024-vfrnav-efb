@@ -238,14 +238,14 @@ export class Manager {
    }
 
    closeEFB() {
-      this.messageHandler = undefined;
+      this.messageHandler = null;
    }
 
    private connectToServer() {
       if (this.socketTimeout) {
          clearTimeout(this.socketTimeout);
       }
-      this.socketTimeout = undefined;
+      this.socketTimeout = null;
 
       if (this.socket) {
          this.socket.close();
@@ -264,14 +264,14 @@ export class Manager {
             const onClose = () => {
                if (!state.done) {
                   state.done = true;
-                  this.serverMessageHandler = undefined;
+                  this.serverMessageHandler = null;
                   this.messageHandler?.({
                      "__SERVER_STATE__": true,
 
                      state: false
                   });
 
-                  this.socket = undefined;
+                  this.socket = null;
                   if (this.socketTimeout) {
                      clearTimeout(this.socketTimeout)
                   }
@@ -283,7 +283,7 @@ export class Manager {
                done: false
             };
 
-            this.socket.onmessage = (event) => {
+            this.socket.onmessage = event => {
                const data = (JSON.parse(event.data) as {
                   id: number,
                   content: MessageType
@@ -298,7 +298,7 @@ export class Manager {
 
                      this.serverMessageHandler = (id: number, message: MessageType) => {
                         this.socket?.send(JSON.stringify({
-                           id: id,
+                           id,
                            content: message
                         }))
                      };
@@ -416,7 +416,7 @@ export class Manager {
          }
 
          result[result.length] = {
-            capacity: capacity,
+            capacity,
             value: SimVar.GetSimVarValue(`FUELSYSTEM TANK TOTAL QUANTITY:${index}`, 'gallons')
          };
       }
@@ -710,7 +710,7 @@ export class Manager {
 
    onExportPdfs(id: number, message: ExportPdfs) {
       // Save the id to be able to send the acknowledgment back to the correct requester
-      this.messageHandler?.({ ...message, id: id });
+      this.messageHandler?.({ ...message, id });
    }
 
    onPdfBlob(id: number, message: PdfBlob) {

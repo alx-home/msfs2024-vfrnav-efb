@@ -68,7 +68,7 @@ export const decodePlaneBlob = (blob: string, version: number): PlanePosContent[
     }
 
     values.push({
-      date: date,
+      date,
       lat: poses[index + 1],
       lon: poses[index + 2],
       altitude: poses[index + 3],

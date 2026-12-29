@@ -170,7 +170,7 @@ export const getDatasets = ({ fuelCurve, oat }: {
          const maxTempIndex = point.findIndex(elem => elem[0] >= oat);
 
          if (maxTempIndex === -1) {
-            return [alt, point[point.length - 1][1], true]
+            return [alt, point.at(-1)![1], true]
          } else {
             const maxTemp = point[maxTempIndex]
 
@@ -208,7 +208,7 @@ export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
       const maxOatIndex = data.findIndex(elem => elem[0] >= oat)
 
       if (maxOatIndex === -1) {
-         return data[data.length - 1][1];
+         return data.at(-1)![1];
       } else {
          const maxOat = data[maxOatIndex];
 
@@ -225,12 +225,12 @@ export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
    }
 
    if (maxAltIndex === -1) {
-      const minAlt = fuelCurve[0][1][fuelCurve[0][1].length - 1];
+      const minAlt = fuelCurve[0][1].at(-1)!;
 
       const maxOatIndex = minAlt[1].findIndex(elem => elem[0] >= oat)
 
       if (maxOatIndex === -1) {
-         return minAlt[1][minAlt[1].length - 1][1];
+         return minAlt[1].at(-1)![1];
       } else {
          const maxOat = minAlt[1][maxOatIndex];
 

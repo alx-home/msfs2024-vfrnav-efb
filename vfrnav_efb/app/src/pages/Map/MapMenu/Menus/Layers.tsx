@@ -71,13 +71,13 @@ export const Layers = ({ layers, onLayerChange, className, style, reduced }: {
   reduced: boolean
 }) => {
   const { t } = useTranslation();
-  const childs = useMemo(() => layers.map((layer) =>
+  const childs = useMemo(() => layers.map(layer =>
     <LayerComp order={layer.order} key={layer.labelKey} src={layer.src} labelKey={layer.labelKey}
       getSettings={layer.getSettings} reduced={reduced} />
   ), [layers, reduced]);
 
   const onOrdersChange = useCallback((orders: number[]) => {
-    onLayerChange(orders.map((order, index) => ({ index: index, order: order })));
+    onLayerChange(orders.map((order, index) => ({ index, order })));
   }, [onLayerChange]);
 
   return <div className={'flex flex-col h-full overflow-hidden' + (reduced ? ' pt-24' : ' pt-8')} style={style}>

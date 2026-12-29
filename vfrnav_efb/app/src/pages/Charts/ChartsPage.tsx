@@ -142,8 +142,8 @@ export const ChartsPage = () => {
           })));
 
           return {
-            name: name,
-            id: id,
+            name,
+            id,
             num_blobs: chunks.length
           }
         })
@@ -226,7 +226,7 @@ export const ChartsPage = () => {
             });
         })).then(() => {
           setSrcs(newSrcs);
-        }).catch((error) => {
+        }).catch(error => {
           console.error("Error while loading pdfs", error);
         }).finally(() => {
           clearTimeout(timeout.current);

@@ -19,26 +19,26 @@ import { join } from "node:path";
 const records = [];
 const identities = new WeakMap();
 let nextIdentity = 0;
-const identity = (value) => {
+const identity = value => {
   if ((typeof value === "object" && value !== null) || typeof value === "function") {
-    if (!identities.has(value)) identities.set(value, ++nextIdentity);
+    if (!identities.has(value)) { identities.set(value, ++nextIdentity); }
     return `identity:${identities.get(value)}`;
   }
   return canonical(value);
 };
-const canonicalValue = (value) => {
-  if (value === undefined) return ["undefined"];
+const canonicalValue = value => {
+  if (value === undefined) { return ["undefined"]; }
   if (typeof value === "number") {
-    if (Number.isNaN(value)) return ["number", "NaN"];
-    if (Object.is(value, -0)) return ["number", "-0"];
+    if (Number.isNaN(value)) { return ["number", "NaN"]; }
+    if (Object.is(value, -0)) { return ["number", "-0"]; }
     return ["number", String(value)];
   }
-  if (value === null || typeof value !== "object") return [typeof value, value];
-  if (Array.isArray(value)) return ["array", value.map(canonicalValue)];
+  if (value === null || typeof value !== "object") { return [typeof value, value]; }
+  if (Array.isArray(value)) { return ["array", value.map(canonicalValue)]; }
   return ["object", Object.keys(value).sort().map(key => [key, canonicalValue(value[key])])];
 };
-const canonical = (value) => JSON.stringify(canonicalValue(value));
-const text = (value) => Buffer.from(String(value), "utf8").toString("hex");
+const canonical = value => JSON.stringify(canonicalValue(value));
+const text = value => Buffer.from(String(value), "utf8").toString("hex");
 const emit = (kind, actual, expected, message = "", flags = "") => {
   const location = new Error().stack.split("\n").slice(2, 5).join("\n");
   records.push([kind, text(actual), text(expected), text(message || location), text(flags)].join("\t"));
@@ -57,7 +57,7 @@ export const evidence = {
     let message = "";
     try { action(); } catch (error) { thrown = true; message = String(error); }
     emit("eq", String(thrown), "true");
-    if (pattern instanceof RegExp) emit("match", message, pattern.source, "", pattern.flags);
+    if (pattern instanceof RegExp) { emit("match", message, pattern.source, "", pattern.flags); }
   }
 };
 export function writeEvidence() {

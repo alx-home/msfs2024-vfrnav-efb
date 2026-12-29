@@ -31,7 +31,7 @@ export const useSIAPDF = (SIAAddr: string, SIAAuth: string) => {
           headers: {
             'Auth': getSIAAuth(SIAAuth, addr)
           }
-        }).then(async (response) => {
+        }).then(async response => {
           if (response.ok) {
             return new Uint8Array(await response.arrayBuffer())
           } else {

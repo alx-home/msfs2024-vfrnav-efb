@@ -138,7 +138,7 @@ export const App = () => {
           <div key='home' className='flex flex-row w-full h-full min-w-0 min-h-0 overflow-hidden' inert={popup !== empty} onClickCapture={onClickCapture}>
             <Menu pages={pages} setPage={setPage} activePage={page} />
             {pages.map(elem =>
-              <div className='flex grow max-w-full min-w-0 min-h-0 overflow-hidden' key={elem.name} style={{ display: elem.name == page ? '' : 'none' }}>
+              <div className='flex grow max-w-full min-w-0 min-h-0 overflow-hidden' key={elem.name} style={{ display: elem.name === page ? '' : 'none' }}>
                 <Suspense fallback={<PageLoadingPlaceholder />}>
                   {elem.elem}
                 </Suspense>

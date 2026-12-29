@@ -220,7 +220,7 @@ const Item = ({ children, className, setDraggable }: PropsWithChildren<{
       return {
         ...child, props: {
           ...child.props,
-          setDraggable: setDraggable
+          setDraggable
         }
       };
     }
@@ -288,8 +288,8 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
         link: data.link
       })),
       deviationCurve: deviationPreset === 'custom' ? deviationCurve : [],
-      deviationPreset: deviationPreset,
-      fuelUnit: fuelUnit,
+      deviationPreset,
+      fuelUnit,
       fuelCurve: fuelPreset === 'custom' ? fuelCurve.map(elem => ({
         thrust: elem[0],
         curves: elem[1].map(curve => ({
@@ -297,7 +297,7 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
           values: curve[1]
         }))
       })) : [],
-      fuelPreset: fuelPreset
+      fuelPreset
     })
 
     setTimeout(() => setUploading(false), 1000);

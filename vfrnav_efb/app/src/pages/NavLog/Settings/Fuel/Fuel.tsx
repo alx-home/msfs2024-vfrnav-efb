@@ -42,7 +42,7 @@ export const Fuel = ({ curentPage, active: parentActive }: {
       fuelUnit === 'gal' ? value * 3.785411784 : value
       , [fuelUnit])
 
-   const [datasets, updateDataset, speeds] = useDataset({ oat: oat });
+   const [datasets, updateDataset, speeds] = useDataset({ oat });
    const updateOat = useEvent((oat: number) => setOat(Math.round(oat)))
 
    const bounds = useMemo((): [[number, number], [number, number]] => ([[0, 25000], [0, 500]]), [])
