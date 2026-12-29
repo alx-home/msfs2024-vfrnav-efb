@@ -19,6 +19,7 @@ import { notificationText } from "./content/notifications";
 import { resourceUrls } from "./content/support";
 
 const cookieName = "vfrnav-read-news";
+const SURVEY_RESOURCE_INDEX = 5;
 
 export function notificationHash(content: string): string {
   let hash = 2166136261;
@@ -29,7 +30,7 @@ export function notificationHash(content: string): string {
 }
 
 export const notificationIds = {
-  survey: notificationHash(JSON.stringify([resourceUrls[5], ...Object.values(notificationText).map(text => text.survey)])),
+  survey: notificationHash(JSON.stringify([resourceUrls[SURVEY_RESOURCE_INDEX], ...Object.values(notificationText).map(text => text.survey)])),
   version: notificationHash(JSON.stringify(["#release-1.5.0", ...Object.values(notificationText).map(text => text.version)]))
 };
 

@@ -18,6 +18,8 @@ import { Item } from "./Item";
 import { Input } from "@alx-home/Utils";
 import { useEvent } from 'react-use-event-hook';
 
+export type InputMode = "email" | "search" | "tel" | "text" | "url" | "none" | "numeric" | "decimal";
+
 export const InputItem = ({ children, name, category, placeholder, pattern, className, type, inputMode, validate, onChange, value, sync = [] }: PropsWithChildren<{
    name: string,
    category?: string,
@@ -25,7 +27,7 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
    pattern?: string,
    className?: string,
    value?: string,
-   inputMode?: "email" | "search" | "tel" | "text" | "url" | "none" | "numeric" | "decimal",
+   inputMode?: InputMode,
    validate?: (_value: string, _blur: boolean) => Promise<boolean>,
    type?: HTMLInputTypeAttribute,
    onChange?: (_value: string) => void,

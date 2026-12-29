@@ -19,7 +19,7 @@ const PROCESS_ARGV_MODULE_INDEX = 3;
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-function createPanel(ready = 1, failure, acknowledged = true) {
+function createPanel(ready = 1, acknowledged = true, failure = undefined) {
   const listeners = new Map();
   const output = { textContent: "" };
   let hidden = 1;
@@ -36,15 +36,19 @@ function createPanel(ready = 1, failure, acknowledged = true) {
     addEventListener: (name, callback) => listeners.set(name, callback),
     removeEventListener: name => listeners.delete(name),
   };
-  let constructor;
+  let panelClass;
   const writes = [];
   runInNewContext(readFileSync(process.argv[PROCESS_ARGV_MODULE_INDEX], "utf8"), {
     TemplateElement: class {
       classList = {
         toggle: (name, force) => { if (force) { classes.add(name); } else { classes.delete(name); } },
       };
-      connectedCallback() {}
-      disconnectedCallback() {}
+      connectedCallback() {
+        // Simulator lifecycle hook: the fixture has no per-connection setup.
+      }
+      disconnectedCallback() {
+        // Simulator lifecycle hook: the fixture releases no resources on disconnect.
+      }
       querySelector(selector) {
         if (selector === "ingame-ui") {
           return frame;
@@ -74,7 +78,7 @@ function createPanel(ready = 1, failure, acknowledged = true) {
         if (acknowledged) { hidden = 1 - hidden; }
       },
     },
-    customElements: { define: (_name, value) => { constructor = value; } },
+    customElements: { define: (_name, value) => { panelClass = value; } },
     checkAutoload() {},
     RegisterToolBarListener: () => ({
       setButtonChildActive: (_id, value) => { active.push(value); },
@@ -85,7 +89,7 @@ function createPanel(ready = 1, failure, acknowledged = true) {
     setTimeout: callback => callback(),
     console: { info() {} },
   });
-  const panel = new constructor();
+  const panel = new panelClass();
   panel.connectedCallback();
   return {
     panel, listeners, output, writes, active, local, frame, classes,
@@ -133,7 +137,7 @@ switch (process.argv[2]) {
     break;
   }
   case "missing-rig": {
-    const state = createPanel(0);
+    const state = createPanel(0, true);
     await state.listeners.get("panelActive")();
     observe(state.output.textContent);
     observe(state.writes.length);
@@ -141,7 +145,7 @@ switch (process.argv[2]) {
     break;
   }
   case "rejection": {
-    const state = createPanel(1, new Error("Write failed"));
+    const state = createPanel(1, true, new Error("Write failed"));
     await state.listeners.get("panelActive")();
     observe(state.output.textContent);
     await state.listeners.get("click")();
@@ -150,7 +154,7 @@ switch (process.argv[2]) {
     break;
   }
   case "acknowledgement": {
-    const state = createPanel(1, undefined, false);
+    const state = createPanel(1, false);
     await state.listeners.get("panelActive")();
     observe(state.output.textContent);
     observe(state.writes.length);

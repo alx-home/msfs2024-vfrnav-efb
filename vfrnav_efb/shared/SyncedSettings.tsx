@@ -236,15 +236,13 @@ const collectLeaves = (
    }
 
    for (const [key, sub] of Object.entries(record as Record<string, unknown>)) {
-      if (key === 'defaultValues') {
-         continue;
+      if (key !== 'defaultValues') {
+         const subDefault = ((typeof defaultValue === 'object') && (defaultValue !== null))
+            ? (defaultValue as Record<string, unknown>)[key]
+            : undefined;
+
+         collectLeaves(sub, subDefault, prefix ? `${prefix}.${key}` : key, into);
       }
-
-      const subDefault = ((typeof defaultValue === 'object') && (defaultValue !== null))
-         ? (defaultValue as Record<string, unknown>)[key]
-         : undefined;
-
-      collectLeaves(sub, subDefault, prefix ? `${prefix}.${key}` : key, into);
    }
 };
 
@@ -622,37 +620,31 @@ const mergeWith = (
    const adopted: SyncedEntry[] = [];
 
    for (const entry of entries) {
-      if (typeof entry.date !== 'number') {
-         continue;
-      }
+      if (typeof entry.date === 'number') {
+         const reference = schema.get(entry.name);
+         const current = stampOf(merged, entry.name);
+         const currentDate = current?.date ?? 0;
+         const newer = (entry.date > currentDate)
+            || ((entry.date === currentDate) && (current !== undefined)
+               && (encodeValue(current.value) < entry.value));
 
-      const reference = schema.get(entry.name);
-      const current = stampOf(merged, entry.name);
-      const currentDate = current?.date ?? 0;
-      const newer = (entry.date > currentDate)
-         || ((entry.date === currentDate) && (current !== undefined)
-            && (encodeValue(current.value) < entry.value));
+         if (reference === undefined) {
+            // Outside this scope: only a path no client knows is kept, so another version can
+            // receive it back. A leaf this client owns locally is never taken from the wire.
+            if (newer && !LOCAL_SCHEMA.has(entry.name)) {
+               merged[entry.name] = { value: entry.value, date: entry.date };
+            }
+         } else {
+            const value = decode(reference, entry.value);
 
-      if (reference === undefined) {
-         // Outside this scope: only a path no client knows is kept, so another version can
-         // receive it back. A leaf this client owns locally is never taken from the wire.
-         if (newer && !LOCAL_SCHEMA.has(entry.name)) {
-            merged[entry.name] = { value: entry.value, date: entry.date };
+            // The same value at the same date is what both sides already agreed on: adopting it
+            // would only rewrite the settings with what they hold.
+            if ((value !== undefined) && newer && !(current && sameValue(current.value, value))) {
+               merged[entry.name] = { value, date: entry.date };
+               adopted.push({ name: entry.name, value: encodeValue(value), date: entry.date });
+            }
          }
-
-         continue;
       }
-
-      const value = decode(reference, entry.value);
-
-      // The same value at the same date is what both sides already agreed on: adopting it
-      // would only rewrite the settings with what they hold.
-      if ((value === undefined) || !newer || (current && sameValue(current.value, value))) {
-         continue;
-      }
-
-      merged[entry.name] = { value, date: entry.date };
-      adopted.push({ name: entry.name, value: encodeValue(value), date: entry.date });
    }
 
    return { merged, adopted };

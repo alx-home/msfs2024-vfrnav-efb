@@ -106,8 +106,7 @@ export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
     return false;
   }
 
-  for (const key in type) {
-    const value = type[key as keyof TypeRecord<T>];
+  for (const [key, value] of Object.entries(type as object)) {
     const subElem = (elem as T)[key as keyof T];
 
     if (!isType(subElem, value as TypeRecord<unknown>)) {
@@ -143,19 +142,15 @@ const reduceImpl = <T,>(elem: T, type: unknown): T => {
   console.assert(typeof elem === 'object')
 
   const result: object = {};
-  for (const key in (type as object)) {
-    if (key === "defaultValues") {
-      continue;
+  for (const [key, value] of Object.entries(type as object)) {
+    if (key !== "defaultValues") {
+      const subElem = elem[key as keyof T];
+
+      const res = reduceImpl(subElem, value);
+      if (res !== undefined) {
+        (result[key as keyof object] as unknown) = res;
+      }
     }
-
-    const value = (type as object)[key as keyof object];
-    const subElem = elem[key as keyof T];
-
-    const res = reduceImpl(subElem, value);
-    if (res !== undefined) {
-      (result[key as keyof object] as unknown) = res;
-    }
-
   }
 
   return result as T;
@@ -190,8 +185,7 @@ const fillImpl = <T,>(elem: T, defaultValue: T): T => {
     return defaultValue;
   }
 
-  for (const key in (defaultValue as object)) {
-    const value = (defaultValue as object)[key as keyof object];
+  for (const [key, value] of Object.entries(defaultValue as object)) {
     const subElem = (elem as T)[key as keyof T];
 
     (elem as T)[key as keyof T] = fillImpl(subElem, value);
@@ -236,9 +230,7 @@ const GenRecord2 = <T,>(defaultValue: T): PartialTypeRecord<T> => {
   console.assert(typeof defaultValue === 'object')
 
   const result = {};
-  for (const key in defaultValue) {
-    const value = defaultValue[key];
-
+  for (const [key, value] of Object.entries(defaultValue as object)) {
     (result as any)[key] = GenRecord2(value);
   }
 
@@ -266,15 +258,13 @@ const AppendExt = (extensions: any, record?: any): any => {
       ? { optional: true, record }
       : record;
 
-    for (const key in extensions) {
-      if (key === "defaultValues") {
-        continue;
-      }
-
-      if (!result[key]) {
-        result[key] = extensions[key];
-      } else {
-        result[key] = AppendExt(extensions[key], record[key]);
+    for (const [key, value] of Object.entries(extensions as Record<string, unknown>)) {
+      if (key !== "defaultValues") {
+        if (!result[key]) {
+          result[key] = value;
+        } else {
+          result[key] = AppendExt(value, record[key]);
+        }
       }
     }
 

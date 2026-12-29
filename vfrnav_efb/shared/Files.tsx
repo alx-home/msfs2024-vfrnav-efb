@@ -70,6 +70,9 @@ export type FileBlob = {
    data: string
 };
 
+/** @brief Any asynchronous response carrying a file result. */
+export type FileResponseMessage = GetFileResponse | FileExistResponse | OpenFileResponse | FileBlob;
+
 export const FileExistRecord = GenRecord<FileExist>({
    "__FILE_EXISTS__": true,
 

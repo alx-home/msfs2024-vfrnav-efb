@@ -72,13 +72,14 @@ const LineComp = ({
 
       const offset = getOffsetFromPixel([event.clientX, event.clientY])
 
+      const verticalPosition = svg.left + offset * svg.width;
+      let horizontalPosition = svg.top + offset * svg.height;
+      if (height > 0) {
+         horizontalPosition = svg.bottom - offset * svg.height;
+      }
       const coords = [
-         vertical
-            ? svg.left
-            : svg.left + offset * svg.width,
-         horizontal
-            ? svg.bottom
-            : (height > 0 ? svg.bottom - offset * svg.height : svg.top + offset * svg.height)
+         vertical ? svg.left : verticalPosition,
+         horizontal ? svg.bottom : horizontalPosition
       ];
 
       setSelector({ dataset: dataset_index, pos: [coords[0] - parentBounds.left, coords[1] - parentBounds.top] });

@@ -38,6 +38,9 @@ import { useShallow } from 'zustand/shallow';
 import { translate } from '@shared/i18n/I18nContext';
 import { messageHandler } from '@shared/MessageHandler';
 
+const DEFAULT_PROFILE_RULE_1 = 1000;
+const DEFAULT_PROFILE_RULE_2 = 1500;
+
 export type Interactive = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onClick?: (_pixel: MapBrowserEvent<any>, _features: FeatureLike[]) => boolean
@@ -533,8 +536,8 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const [profileScale, setProfileScale] = useState(1);
   const [profileOffset, setProfileOffset] = useState(0);
-  const [profileRule1, setProfileRule1] = useState(1000);
-  const [profileRule2, setProfileRule2] = useState(1500);
+  const [profileRule1, setProfileRule1] = useState(DEFAULT_PROFILE_RULE_1);
+  const [profileRule2, setProfileRule2] = useState(DEFAULT_PROFILE_RULE_2);
   const [profileRange, setProfileRange] = useState({ min: 0, max: 1 });
   const [profileSlope1, setProfileSlope1] = useState(0);
   const [profileSlope2, setProfileSlope2] = useState(0);

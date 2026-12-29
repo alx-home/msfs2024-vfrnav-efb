@@ -22,6 +22,8 @@ const { tsImport } = await import("tsx/esm/api");
 const { blocksCareerMode, matchesAircraft, pendingAircraftChanges, selectedCareerRisks } =
   await tsImport(pathToFileURL(process.argv[PROCESS_ARGV_MODULE_INDEX]).href, import.meta.url);
 
+const C172_NAME = "C172sp G1000";
+const A320_NAME = "Microsoft A320neo";
 const observations = [];
 const observe = value => observations.push(JSON.stringify(value));
 const aircraft = {
@@ -31,26 +33,26 @@ const aircraft = {
 switch (process.argv[2]) {
   case "career": {
     for (const identity of [
-      { name: "C172sp G1000", container: "" },
+      { name: C172_NAME, container: "" },
       { name: "", container: "Community/asobo_c172sp_g1000" },
       { name: "A320neo", container: "microsoft-aircraft-a320neo" },
       { name: "C172sp", container: "asobo_c172sp" },
       { name: "A320neo", container: "community/other-a320neo" }
     ]) { observe(blocksCareerMode({ ...aircraft, ...identity })); }
     const risks = [
-      { ...aircraft, id: "c172", name: "C172sp G1000" },
+      { ...aircraft, id: "c172", name: C172_NAME },
       { ...aircraft, id: "a320", container: "microsoft-aircraft-a320neo" },
-      { ...aircraft, id: "patched", name: "C172sp G1000", status: "patched" },
-      { ...aircraft, id: "installed", name: "C172sp G1000", installedOnly: true }
+      { ...aircraft, id: "patched", name: C172_NAME, status: "patched" },
+      { ...aircraft, id: "installed", name: C172_NAME, installedOnly: true }
     ];
     observe(pendingAircraftChanges(risks, new Set(risks.map(item => item.id))).toPatch.filter(blocksCareerMode).map(item => item.id));
     break;
   }
   case "selected": {
-    const base = { ...aircraft, id: "c172", name: "C172sp G1000", container: "asobo_c172sp_g1000" };
+    const base = { ...aircraft, id: "c172", name: C172_NAME, container: "asobo_c172sp_g1000" };
     const fleet = [
       base,
-      { ...base, id: "a320", name: "Microsoft A320neo", container: "microsoft-a320neo" },
+      { ...base, id: "a320", name: A320_NAME, container: "microsoft-a320neo" },
       { ...base, id: "patched", status: "patched" },
       { ...base, id: "installed", installedOnly: true },
       { ...base, id: "unsupported", status: "unsupported" },

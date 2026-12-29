@@ -163,7 +163,7 @@ export function generate({ releaseNotes, brief, version }) {
   const { title, brief: briefText } = parseBrief(brief);
   const details = renderDetails(parseNotes(release.notes ?? []));
 
-  return buildReleaseBody({ version: release.version, title, brief: briefText, details });
+  return buildReleaseBody({ version: release.version, brief: briefText, details, title });
 }
 
 function main([notesPath, briefPath, outputPath, version] = []) {
@@ -177,9 +177,9 @@ function main([notesPath, briefPath, outputPath, version] = []) {
 
   const releaseNotes = JSON.parse(readFileSync(notesPath, "utf8"));
   const { heading, body } = generate({
-    releaseNotes,
     brief: readFileSync(briefPath, "utf8"),
-    version
+    version,
+    releaseNotes
   });
 
   writeFileSync(outputPath, body, "utf8");

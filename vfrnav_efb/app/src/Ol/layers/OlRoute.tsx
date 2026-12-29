@@ -166,9 +166,7 @@ const useMap = () => {
                return -1;
             })()
 
-            if (index === -1) {
-               continue;
-            }
+            if (index !== -1) {
             console.assert(index >= 0);
             console.assert(index <= oldCoords.length);
 
@@ -212,6 +210,7 @@ const useMap = () => {
             }
 
             hasChanges = true;
+            }
          }
 
          return hasChanges ? newNavData : oldData;
@@ -494,7 +493,12 @@ export const OlRouteLayer = memo(function OlRouteLayerComponent({
                angle -= DEGREES_PER_FULL_TURN;
             }
 
-            const offset = ((angle < 0 && angle < NEGATIVE_QUARTER_TURN) || (angle > 0 && angle < DEGREES_PER_QUARTER_TURN)) ? -mapSettings.markerSize * MARKER_OFFSET_RATIO : mapSettings.markerSize * MARKER_OFFSET_RATIO;
+            let offset = mapSettings.markerSize * MARKER_OFFSET_RATIO;
+            const isBelowHorizontal = angle < 0 && angle < NEGATIVE_QUARTER_TURN;
+            const isNearHorizontal = angle > 0 && angle < DEGREES_PER_QUARTER_TURN;
+            if (isBelowHorizontal || isNearHorizontal) {
+               offset = -offset;
+            }
 
             if (angle < NEGATIVE_QUARTER_TURN || angle > DEGREES_PER_QUARTER_TURN) {
                angle = angle - DEGREES_PER_HALF_TURN;
