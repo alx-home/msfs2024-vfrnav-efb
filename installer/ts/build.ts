@@ -20,8 +20,8 @@ import { AppConfig, lint } from '@alx-home/build';
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const currentFile = fileURLToPath(import.meta.url);
+const currentDir = path.dirname(currentFile);
 
 let watch = false;
 for (const val of process.argv) {
@@ -43,8 +43,8 @@ if (watch) {
          host: 'localhost',
          fs: {
             allow: [
-               searchForWorkspaceRoot(__dirname),
-               path.resolve(__dirname, "../../submodules/ts-utils/src/fonts")
+               searchForWorkspaceRoot(currentDir),
+               path.resolve(currentDir, "../../submodules/ts-utils/src/fonts")
             ]
          }
       }

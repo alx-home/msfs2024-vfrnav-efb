@@ -20,14 +20,14 @@ import { fill } from "@shared/Types";
 
 
 export class RecordManager {
-   private readonly wasm_comm = new WasmComm();
+   private readonly wasmComm = new WasmComm();
 
    private promise = Promise.resolve();
 
    private readonly planePosBlob: PlanePos[] = [];
    private currentRecord: PlaneRecord | undefined = undefined;
    private flighStartDate: number | undefined = undefined;
-   private blob_id = this.GetCurrentBlobID();
+   private blobId = this.GetCurrentBlobID();
    private flying = false;
 
    private readonly flights: Promise<PlaneRecord[]> = (async () => {
@@ -76,7 +76,7 @@ export class RecordManager {
    }
 
    requestServerPort() {
-      return this.wasm_comm.callWasm("VFRNAV_GET_PORT", "");
+      return this.wasmComm.callWasm("VFRNAV_GET_PORT", "");
    }
 
    private encodePayload(key: string, data = "") {
@@ -97,24 +97,24 @@ export class RecordManager {
    }
 
    private async StoreLastSavedBlobID(id: number) {
-      await this.wasm_comm.callWasm("VFRNAV_STORE_LAST_SAVED_BLOB_ID", id.toString())
+      await this.wasmComm.callWasm("VFRNAV_STORE_LAST_SAVED_BLOB_ID", id.toString())
    }
 
    private async GetCurrentBlobID() {
-      const result = await this.wasm_comm.callWasm("VFRNAV_GET_CURRENT_BLOB_ID", "")
+      const result = await this.wasmComm.callWasm("VFRNAV_GET_CURRENT_BLOB_ID", "")
       return result ? Number.parseInt(result, 10) : 0;
    }
 
    private async StoreCurrentBlobID(id: number) {
-      await this.wasm_comm.callWasm("VFRNAV_STORE_CURRENT_BLOB_ID", id.toString())
+      await this.wasmComm.callWasm("VFRNAV_STORE_CURRENT_BLOB_ID", id.toString())
    }
 
    private async StoreFlights(flights: PlaneRecord[]) {
-      await this.wasm_comm.callWasm("VFRNAV_STORE_FLIGHTS", JSON.stringify(flights));
+      await this.wasmComm.callWasm("VFRNAV_STORE_FLIGHTS", JSON.stringify(flights));
    }
 
    private async GetFlights(): Promise<PlaneRecord[]> {
-      const flights = await this.wasm_comm.callWasm("VFRNAV_GET_FLIGHTS", "");
+      const flights = await this.wasmComm.callWasm("VFRNAV_GET_FLIGHTS", "");
 
       if (flights) {
          return JSON.parse(flights);
@@ -124,7 +124,7 @@ export class RecordManager {
    }
 
    private async saveBlobToDisk(key: string, data: string) {
-      await this.wasm_comm
+      await this.wasmComm
          .callWasm("VFRNAV_STORE_BLOB", this.encodePayload(key, data))
          .catch(error => {
             console.error(`Cannot save blob to disk with key ${key}`, error);
@@ -132,7 +132,7 @@ export class RecordManager {
    }
 
    private async deleteBlobFromDisk(key: string) {
-      await this.wasm_comm
+      await this.wasmComm
          .callWasm("VFRNAV_DELETE_BLOB", this.encodePayload(key))
          .catch(error => {
             console.error(`Cannot delete blob from disk with key ${key}`, error);
@@ -140,7 +140,7 @@ export class RecordManager {
    }
 
    private async getBlobFromDisk(key: string) {
-      return this.wasm_comm
+      return this.wasmComm
          .callWasm("VFRNAV_GET_BLOB", this.encodePayload(key))
          .then(response => {
             if (response) {
@@ -164,13 +164,13 @@ export class RecordManager {
    private async SaveBlob() {
       const encoded = encodePlaneBlob(this.planePosBlob);
 
-      let blob_id = await this.blob_id;
-      await this.saveBlobToDisk(`blob-${blob_id}`, encoded);
-      ++blob_id;
-      this.blob_id = Promise.resolve(blob_id);
+      let blobId = await this.blobId;
+      await this.saveBlobToDisk(`blob-${blobId}`, encoded);
+      ++blobId;
+      this.blobId = Promise.resolve(blobId);
 
-      await this.StoreCurrentBlobID(blob_id);
-      this.currentRecord!.blobs.push(blob_id - 1);
+      await this.StoreCurrentBlobID(blobId);
+      this.currentRecord!.blobs.push(blobId - 1);
       this.currentRecord!.size += encoded.length;
       this.planePosBlob.length = 0;
    }
@@ -183,7 +183,7 @@ export class RecordManager {
     * @throws If WASM returns an empty response or the request fails.
     */
    public async getTabletShortcut(): Promise<string> {
-      const shortcut = await this.wasm_comm.callWasm("VFRNAV_GET_TABLET_SHORTCUT", "");
+      const shortcut = await this.wasmComm.callWasm("VFRNAV_GET_TABLET_SHORTCUT", "");
       if (!shortcut) {
          throw new Error("The WASM module returned an empty tablet shortcut");
       }
@@ -201,7 +201,7 @@ export class RecordManager {
     * @throws If WASM returns no response or the request fails.
     */
    public async tabletJoystick(action: "get" | "capture" | "cancel" | "clear"): Promise<string> {
-      const binding = await this.wasm_comm.callWasm("VFRNAV_TABLET_JOYSTICK", action);
+      const binding = await this.wasmComm.callWasm("VFRNAV_TABLET_JOYSTICK", action);
       if (binding === undefined) {
          throw new Error("The WASM module returned no tablet joystick response");
       }
@@ -219,7 +219,7 @@ export class RecordManager {
     * @throws If WASM returns an empty acknowledgement or the request fails.
     */
    public async setTabletShortcut(shortcut: string): Promise<string> {
-      const result = await this.wasm_comm.callWasm("VFRNAV_SET_TABLET_SHORTCUT", shortcut);
+      const result = await this.wasmComm.callWasm("VFRNAV_SET_TABLET_SHORTCUT", shortcut);
       if (!result) {
          throw new Error("The WASM module returned an empty tablet shortcut response");
       }
@@ -310,9 +310,9 @@ export class RecordManager {
                }
                await Promise.all(promises);
 
-               const blob_id = this.currentRecord.blobs[0];
-               this.blob_id = Promise.resolve(blob_id);
-               await this.StoreCurrentBlobID(blob_id);
+               const blobId = this.currentRecord.blobs[0];
+               this.blobId = Promise.resolve(blobId);
+               await this.StoreCurrentBlobID(blobId);
             }
 
             this.currentRecord = undefined;
@@ -351,26 +351,26 @@ export class RecordManager {
       });
    }
 
-   onGetPlaneBlob(id: number, { id: reqId, blob: blob_id }: GetPlaneBlob) {
+   onGetPlaneBlob(id: number, { id: reqId, blob: blobId }: GetPlaneBlob) {
       this.promise = this.promise.then(async () => {
-         const blob = await this.getBlobFromDisk(`blob-${blob_id}`);
+         const blob = await this.getBlobFromDisk(`blob-${blobId}`);
          if (blob) {
             const sep = blob.indexOf(':');
             if (sep !== -1) {
                const version = Number.parseInt(blob.substring(0, sep), 10);
 
                if (Number.isNaN(version) || (version !== 1 && version !== 2)) {
-                  console.error(`Received blob with unsupported version ${version} for blob id ${blob_id}`);
-                  this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: encodePlaneBlob([]), version: 2 } });
+                  console.error(`Received blob with unsupported version ${version} for blob id ${blobId}`);
+                  this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blobId, value: encodePlaneBlob([]), version: 2 } });
                   return;
                }
-               this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: blob.substring(sep + 1), version } });
+               this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blobId, value: blob.substring(sep + 1), version } });
                return;
             }
 
 
-            console.error(`Blob with id ${blob_id} not found on disk`);
-            this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: encodePlaneBlob([]), version: 2 } });
+            console.error(`Blob with id ${blobId} not found on disk`);
+            this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blobId, value: encodePlaneBlob([]), version: 2 } });
          }
       });
    }

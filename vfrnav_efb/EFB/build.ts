@@ -28,8 +28,8 @@ import Jpackage from "./package.json" with { type: "json" }; import { config } f
 
 const peerDependencies = Jpackage.peerDependencies;
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const currentFile = fileURLToPath(import.meta.url);
+const currentDir = path.dirname(currentFile);
 
 let dev = false;
 for (const val of process.argv) {
@@ -62,7 +62,7 @@ for (const val of process.argv) {
   }
 }
 
-const output_dir = "../../build/vfrnav_efb/dist/"
+const outputDir = "../../build/vfrnav_efb/dist/"
 
 const minifyBundles = (): VitePlugin => {
   return {
@@ -97,10 +97,10 @@ const copyFiles = () => {
   return {
     name: "copyFiles",
     closeBundle: () => {
-      mkdir(path.resolve(__dirname, '../../build/vfrnav_efb/dist/assets/'), { recursive: true }, err => {
+      mkdir(path.resolve(currentDir, '../../build/vfrnav_efb/dist/assets/'), { recursive: true }, err => {
         if (err) { throw err; }
       });
-      copyFile(path.resolve(__dirname, '../../images/app-icon.svg'), path.resolve(__dirname, '../../build/vfrnav_efb/dist/assets/app-icon.svg'), err => {
+      copyFile(path.resolve(currentDir, '../../images/app-icon.svg'), path.resolve(currentDir, '../../build/vfrnav_efb/dist/assets/app-icon.svg'), err => {
         if (err) { throw err; }
       });
     }
@@ -141,7 +141,7 @@ const GetConfig = (): UserConfig => ({
         copyFiles(),
       ] as VitePlugin[]
     ,
-    output_dir,
+    output_dir: outputDir,
     target: 'es2017',
     with_tailwindcss: false
   }),
@@ -158,8 +158,8 @@ const buildProject = async () => {
         host: 'localhost',
         fs: {
           allow: [
-            searchForWorkspaceRoot(__dirname),
-            path.resolve(__dirname, "../../build/_deps/ts_utils-build/dist/fonts")
+            searchForWorkspaceRoot(currentDir),
+            path.resolve(currentDir, "../../build/_deps/ts_utils-build/dist/fonts")
           ]
         }
       }

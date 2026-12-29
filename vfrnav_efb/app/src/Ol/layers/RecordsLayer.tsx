@@ -77,7 +77,7 @@ export const RecordsLayer = memo(function RecordsLayer({
   const {
     map,
     profileScale, profileRange, profileSlope1, profileSlope2, profileSlopeOffset1, profileSlopeOffset2, profileOffset, profileRule1, profileRule2,
-    recordsCenter, records: records_, currentRecord, setCurrentRecord,
+    recordsCenter, records: recordsParam, currentRecord, setCurrentRecord,
     withTouchdown, withGround,
   } = useMapSubSettings(settings => ({
     map: settings.map,
@@ -97,7 +97,7 @@ export const RecordsLayer = memo(function RecordsLayer({
     withTouchdown: settings.withTouchdown,
     withGround: settings.withGround
   }));
-  const records = useMemo(() => records_.filter(record => record.active), [records_]);
+  const records = useMemo(() => recordsParam.filter(record => record.active), [recordsParam]);
   const [mapSize, setMapSize] = useState<number[] | undefined>(undefined);
   const [zoom, setZoom] = useState(1);
 
@@ -117,10 +117,10 @@ export const RecordsLayer = memo(function RecordsLayer({
     .map(data => {
       const feature = new Feature(new LineString(data.map(pos => fromLonLat([pos.lon, pos.lat]))))
       feature.setStyle(new Style({
-        renderer(coords_, state) {
+        renderer(coordsParam, state) {
           const ctx = state.context;
           const geometry = state.geometry.clone() as SimpleGeometry;
-          geometry.setCoordinates(coords_);
+          geometry.setCoordinates(coordsParam);
 
           const renderContext = toContext(ctx, {
             pixelRatio: 1,
@@ -393,13 +393,13 @@ export const RecordsLayer = memo(function RecordsLayer({
 
   const touchdownLayer = useMemo(() => new VectorLayer({
     style: new Style({
-      renderer(coords_, state) {
+      renderer(coordsParam, state) {
         const ctx = state.context;
         const geometry = state.geometry.clone() as SimpleGeometry;
-        geometry.setCoordinates(coords_);
+        geometry.setCoordinates(coordsParam);
 
-        const x = (coords_ as Coordinate)[0];
-        const y = (coords_ as Coordinate)[1];
+        const x = (coordsParam as Coordinate)[0];
+        const y = (coordsParam as Coordinate)[1];
 
         ctx.save()
         {
