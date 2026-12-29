@@ -36,6 +36,8 @@ export class OlLayerProp {
 
 export type Source = TileLayer | Layer | LayerGroup;
 
+const DEFAULT_MAX_ZOOM = 30;
+
 const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
   const map = useMapSettings(settings => settings.map);
 
@@ -130,7 +132,7 @@ export const OlLayer = memo(function OlLayer({ opacity, source, order, active, m
     if (maxZoom !== undefined) {
       layer?.setMaxZoom(maxZoom)
     } else {
-      layer?.setMaxZoom(30)
+      layer?.setMaxZoom(DEFAULT_MAX_ZOOM)
     }
   }, [maxZoom, layer]);
 

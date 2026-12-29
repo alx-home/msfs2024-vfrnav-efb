@@ -16,6 +16,8 @@
 import { translate } from "@shared/i18n/I18nContext";
 import { declareRequest, messageHandler } from "@shared/MessageHandler";
 
+const FILE_REQUEST_TIMEOUT_MS = 15_000;
+
 export const createFilesMessages = () => {
    window.file_exists = declareRequest("__FILE_EXISTS__", "__FILE_EXISTS_RESPONSE__", (path: string) => ({ path }));
 
@@ -57,7 +59,7 @@ export const createFilesMessages = () => {
             return;
          }
          clearTimeout(resolver.timeout);
-         resolver.timeout = setTimeout(resolver.timeoutCB, 15_000);
+         resolver.timeout = setTimeout(resolver.timeoutCB, FILE_REQUEST_TIMEOUT_MS);
 
          console.assert(resolver.resolveBlob.length > message.id, `Blob id ${message.id} is out of bounds for file request ${message.file_id}`);
          resolver.resolveBlob[message.id](message.data);
@@ -88,7 +90,7 @@ export const createFilesMessages = () => {
             const timeoutCB = () => {
                reject(new Error(translate('app.error.fileRetrievalTimedOut')));
             };
-            const timeout = setTimeout(timeoutCB, 15_000);
+            const timeout = setTimeout(timeoutCB, FILE_REQUEST_TIMEOUT_MS);
 
             resolvers.set(myId, {
                resolve,

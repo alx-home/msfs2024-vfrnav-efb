@@ -15,6 +15,7 @@
 
 import h125CurveData from "./h125Curve.json";
 import { GenRecord } from './Types';
+const FULL_TURN_DEGREES = 360;
 
 export type Temp = number;
 export type Alt = number;
@@ -254,7 +255,7 @@ export const ExportNavRecord = GenRecord<ExportNav>({
    __EXPORT_NAV__: true,
 
    data: [],
-   deviationCurve: [[0, 0], [360, 0]],
+   deviationCurve: [[0, 0], [FULL_TURN_DEGREES, 0]],
    deviationPreset: '',
    fuelCurve: [{
       thrust: h125Curve[0][0], curves: h125Curve[0][1].map(elem => ({

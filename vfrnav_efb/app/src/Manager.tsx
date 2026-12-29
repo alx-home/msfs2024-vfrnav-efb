@@ -15,6 +15,7 @@
 
 import { isMessage, MessageType } from "@shared/MessageHandler";
 import { translate } from "@shared/i18n/I18nContext";
+const RECONNECT_DELAY_MS = 5000;
 
 export class Manager {
    private id = 2;
@@ -105,7 +106,7 @@ export class Manager {
             if (this.socketTimeout) {
                clearTimeout(this.socketTimeout)
             }
-            this.socketTimeout = setTimeout(this.connectToServer.bind(this), 5000);
+            this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
          }
       }
 
