@@ -303,10 +303,10 @@ export class RecordManager {
                const promises: Promise<void>[] = [];
                // Delete blobs created during this flight as they are not valid due to short flight duration, 
                // which is likely caused by plane on ground vibrations
-               for (const blobId of this.currentRecord.blobs) {
+               for (const staleBlobId of this.currentRecord.blobs) {
                   console.assert(false); // This should not happen as blobs should only be created after 5min of flight, 
                   // but just in case, delete blobs of invalid records to avoid filling up storage with invalid blobs
-                  promises.push(this.deleteBlobFromDisk(`blob-${blobId}`));
+                  promises.push(this.deleteBlobFromDisk(`blob-${staleBlobId}`));
                }
                await Promise.all(promises);
 

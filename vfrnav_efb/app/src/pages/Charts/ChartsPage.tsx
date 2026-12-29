@@ -228,8 +228,8 @@ export const ChartsPage = () => {
             });
         })).then(() => {
           setSrcs(newSrcs);
-        }).catch(exportError => {
-          console.error("Error while loading pdfs", exportError);
+        }).catch(error => {
+          console.error("Error while loading pdfs", error);
         }).finally(() => {
           clearTimeout(timeout.current);
           timeout.current = -1;
