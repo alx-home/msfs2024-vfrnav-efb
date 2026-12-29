@@ -103,7 +103,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
 
                     if (+month > 3 && +month < 10) {
                       // Summer
-                      return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+02:00');
+                      return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
                     } else if (+month === 3) {
                       const lastDay = new Date(year + '-03-31T00:00:00+00:00').getUTCDay();
                       const lastSunday = 31 + lastDay - 6;
@@ -111,18 +111,18 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                       if (+day === lastSunday) {
                         if (+hour > 2) {
                           //Summer
-                          return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+02:00');
+                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
                         } else {
                           console.assert(+hour < 2);
                           // Winter
-                          return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+01:00');
+                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
                         }
                       } else if (+day > lastSunday) {
                         //Summer
-                        return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+02:00');
+                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
                       } else {
                         //Winter
-                        return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+01:00');
+                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
                       }
                     } else if (+month === 10) {
                       const lastDay = new Date(year + '-10-31T00:00:00+00:00').getUTCDay();
@@ -132,27 +132,27 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                       if (+day === lastSunday) {
                         if (+hour > 2) {
                           //Winter
-                          return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+01:00');
+                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
                         } else {
                           // Summer
-                          return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+02:00');
+                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
                         }
                       } else if (+day < lastSunday) {
                         //Summer
-                        return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+02:00');
+                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
                       } else {
                         //Winter
-                        return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+01:00');
+                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
                       }
                     }
 
                     // Winter
-                    return new Date(year + '-' + month + '-' + day + 'T' + hour + ':' + minutes + ':00+01:00');
+                    return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
                   }
                   result.push({
                     id: elem.codeId,
                     remark: elem.txtRmk,
-                    name: elem.initialCodeType + ' ' + elem.name,
+                    name: `${elem.initialCodeType} ${elem.name}`,
                     upper: elem.valDistVerUpper,
                     lower: elem.valDistVerLower,
                     coordinates: elem.coordinates.map(coord => {
