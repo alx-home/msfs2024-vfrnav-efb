@@ -56,8 +56,8 @@ struct Processor : std::function<ProcessorReturn(SIMCONNECT_RECV_FACILITY_DATA c
 template <class SELF>
 struct ProcessorImpl {
 protected:
-   std::shared_ptr<Processor>
    /** @brief GetProcessor declaration. */
+   std::shared_ptr<Processor>
    GetProcessor(this SELF& self, std::shared_ptr<Processor> const& parent_processor = nullptr);
 
 private:
