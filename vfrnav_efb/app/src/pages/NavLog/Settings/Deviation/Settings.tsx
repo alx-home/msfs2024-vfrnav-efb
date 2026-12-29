@@ -153,7 +153,11 @@ export const Settings = ({ active }: {
                         deletable={name !== 'custom'}
                         onEdit={editPreset}
                         onDelete={deletePreset}
-                        label={name === 'custom' ? t('navlog.preset.unsaved') : (name === 'none' ? t('navlog.preset.none') : name)}
+                        label={(() => {
+                           if (name === 'custom') { return t('navlog.preset.unsaved'); }
+                           if (name === 'none') { return t('navlog.preset.none'); }
+                           return name;
+                        })()}
                      />
                   </SelectOption>)}
             </Select>

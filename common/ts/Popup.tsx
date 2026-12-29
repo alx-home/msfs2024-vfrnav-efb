@@ -56,14 +56,16 @@ export const addPopup = (elem_: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
    ++proms.queue_size
    proms.ref = proms.ref.then(() =>
       new Promise<void>(resolve => {
-         const popup = <elem_.type {...elem_.props} close={elem_.props.close ? (
-            elem_.props.close !== 'steady'
-               ? () => {
-                  elem_.props.close()
-                  resolve()
-               }
-               : 'steady'
-         ) : resolve} />;
+         let close: (() => void) | 'steady' = resolve;
+         if (elem_.props.close === 'steady') {
+            close = 'steady';
+         } else if (elem_.props.close) {
+            close = () => {
+               elem_.props.close()
+               resolve()
+            };
+         }
+         const popup = <elem_.type {...elem_.props} close={close} />;
 
          if (priority < (currentPopup.level ?? 0)) {
             // There is a higher priority popup ongoing go to the stack will be resume later by one of them
