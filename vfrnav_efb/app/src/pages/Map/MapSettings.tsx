@@ -385,11 +385,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
     const handleDrag = (event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent> | MapEvent) => {
       for (const layer of map.getAllLayers()) {
-        if (!layer.isVisible?.()) {
-          continue;
-        }
-
-        if (layer instanceof VectorLayer) {
+        if (layer.isVisible?.() && layer instanceof VectorLayer) {
           const source = layer.getSource();
           if (source instanceof VectorSource || source instanceof Cluster) {
             const features = source.getFeatures()

@@ -154,7 +154,7 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       SimConnect_GetLastSentPacketID(_handle, ptr) { memory().setUint32(ptr, packet, true); return 0; },
    };
    for (const entry of WebAssembly.Module.imports(module)) {
-      if (entry.module !== "env" || entry.name in env) { continue; }
+      if (entry.module === "env" && !(entry.name in env)) {
       evidence.match(entry.name, /^(SimConnect_|__wasm_eac_reserved_import_slot)/,
          `Unexpected unresolved project import: ${entry.name}`);
       env[entry.name] = (...args) => {
@@ -172,6 +172,7 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          }
          return 0;
       };
+      }
    }
    instance = new WebAssembly.Instance(module, {
       env,
