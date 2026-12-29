@@ -15,6 +15,6 @@
 
 import { declareRequest } from "@shared/MessageHandler";
 
-export const createAtcIdMessages = async () => {
+export const createAtcIdMessages = () => {
    window.getATCId = declareRequest("__GET_ATC_ID__", "__ATC_ID_RESPONSE__");
 };

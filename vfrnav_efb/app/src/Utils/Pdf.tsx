@@ -139,7 +139,7 @@ const usePdf = (src: Uint8Array, id: string) => {
                       catch { }
 
                       tasks.current[pageNumber] = task;
-                      task.promise.then(async () => {
+                      task.promise.then(() => {
                         if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
                           console.assert(tasks.current[pageNumber] === task);
                           tasks.current[pageNumber] = undefined;

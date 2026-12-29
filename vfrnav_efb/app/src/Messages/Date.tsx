@@ -15,6 +15,6 @@
 
 import { declareRequest } from "@shared/MessageHandler";
 
-export const createDateMessages = async () => {
+export const createDateMessages = () => {
    window.getDate = declareRequest("__GET_DATE__", "__DATE_RESPONSE__");
 };

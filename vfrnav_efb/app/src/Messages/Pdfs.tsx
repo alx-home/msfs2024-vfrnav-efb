@@ -15,7 +15,7 @@
 
 import { declareMessage } from "@shared/MessageHandler";
 
-export const createPdfsMessages = async () => {
+export const createPdfsMessages = () => {
    window.sendPdfBlob = declareMessage("__PDF_BLOB__", (document: number, id: number, data: string) => ({
       document,
       id,

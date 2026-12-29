@@ -140,7 +140,7 @@ export class MessageHandler {
             }
          };
       } else {
-         window.vfrnav_onmessage = async (obj: MessageType) => {
+         window.vfrnav_onmessage = (obj: MessageType) => {
             MessageIdValues.find(value => {
                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                if ((obj as any)[value]) {
@@ -154,6 +154,7 @@ export class MessageHandler {
 
                return false
             })
+            return Promise.resolve();
          }
       }
    }

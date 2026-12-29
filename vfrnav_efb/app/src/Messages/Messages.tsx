@@ -28,7 +28,7 @@ import { createPlanePosMessages } from "./PlanePos";
 import { createPdfsMessages } from "./Pdfs";
 import { createFuelMessages } from "./Fuel";
 
-export const createMessages = async () => {
+export const createMessages = () => {
    if (window.__WEB_SERVER__) {
       window.manager = new Manager();
       window.vfrnav_postMessage = async (message: MessageType, oneShot: boolean) => {
@@ -36,19 +36,19 @@ export const createMessages = async () => {
       };
    }
 
-   await createLanguageMessages();
-   await createRecordsMessages();
-   await createSettingsMessages();
-   await createSyncedSettingsMessages();
-   await createFacilitiesMessages();
-   await createAtcIdMessages();
-   await createDateMessages();
-   await createPlanePosMessages();
-   await createPdfsMessages();
-   await createFuelMessages();
+   createLanguageMessages();
+   createRecordsMessages();
+   createSettingsMessages();
+   createSyncedSettingsMessages();
+   createFacilitiesMessages();
+   createAtcIdMessages();
+   createDateMessages();
+   createPlanePosMessages();
+   createPdfsMessages();
+   createFuelMessages();
 
    if (__MSFS_EMBEDED__ || window.__WEB_SERVER__) {
-      await createFilesMessages();
-      await createServerStateMessages();
+      createFilesMessages();
+      createServerStateMessages();
    }
 };

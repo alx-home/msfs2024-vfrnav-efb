@@ -381,7 +381,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     });
 
     const handleDrag = (event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent> | MapEvent) => {
-      map.getAllLayers().forEach(async layer => {
+      map.getAllLayers().forEach(layer => {
         if (!layer.isVisible?.()) {
           return false;
         }

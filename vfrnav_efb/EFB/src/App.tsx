@@ -142,9 +142,10 @@ export class VfrNavApp extends App {
    * @param _props props used when app has been setted up.
    * @returns Promise<void>
    */
-  public async install(_props: AppInstallProps): Promise<void> {
+  public install(_props: AppInstallProps): Promise<void> {
     this.efbSettingsManager.addAppToFavorites(this);
     this.manager = new Manager(this.bus);
+    return Promise.resolve();
   }
 
   /**
