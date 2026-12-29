@@ -30,11 +30,11 @@ const DEV_SERVER_PORTS = {
 };
 
 let watch = false;
-process.argv.forEach(function (val) {
+for (const val of process.argv) {
    if (val === "--watch") {
       watch = true;
    }
-});
+}
 
 const GetConfig = (name: string) => ({
    ...AppConfig({
@@ -67,7 +67,7 @@ const buildProject = async (name: string, port: number) => {
    }
 }
 
-process.argv.forEach(async val => {
+for (const val of process.argv) {
    if (val === "taskbar") {
 
       console.log("Building taskbar...")
@@ -90,4 +90,4 @@ process.argv.forEach(async val => {
       buildProject("app", DEV_SERVER_PORTS.app)
 
    }
-});
+}

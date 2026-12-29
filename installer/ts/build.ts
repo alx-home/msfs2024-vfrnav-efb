@@ -24,11 +24,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let watch = false;
-process.argv.forEach(function (val) {
+for (const val of process.argv) {
    if (val === "--watch") {
       watch = true;
    }
-});
+}
 
 const Config = AppConfig({
    output_dir: "../../build/installer/ts/app/dist",
