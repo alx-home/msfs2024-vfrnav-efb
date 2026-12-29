@@ -82,7 +82,8 @@ export const createFilesMessages = () => {
 
       return (name: string): Promise<string> => {
          return new Promise<string>((resolve, reject) => {
-            const my_id = ++id.next;
+            id.next += 1;
+            const my_id = id.next;
 
             const timeoutCB = () => {
                reject(new Error(translate('app.error.fileRetrievalTimedOut')));

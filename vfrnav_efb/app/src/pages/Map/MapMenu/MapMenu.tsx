@@ -134,8 +134,15 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
     unsubscribe.current = listenPointerGesture(onPointerMove, onPointerEnd);
   });
 
-  const className = useMemo(() => ('overflow-hidden shrink-0 flex flex-col'
-    + (width > reduceWidth ? ' pt-3' : width > 0 ? '' : ' hidden')), [width]);
+  const className = useMemo(() => {
+    let extra = "";
+    if (width > reduceWidth) {
+      extra = " pt-3";
+    } else if (width <= 0) {
+      extra = " hidden";
+    }
+    return `overflow-hidden shrink-0 flex flex-col${extra}`;
+  }, [width]);
 
   const layer = useMemo(() => {
     switch (menu) {

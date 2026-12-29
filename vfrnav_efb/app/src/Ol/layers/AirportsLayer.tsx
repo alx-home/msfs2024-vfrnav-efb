@@ -185,7 +185,8 @@ export const AirportsLayer = memo(function AirportsLayer({
 
   const token = useRef(0);
   const onGetFacilities = useEvent(async (facilities: string[]) => {
-    const currentToken = ++token.current;
+    token.current += 1;
+    const currentToken = token.current;
 
     // The list contains the facilities that are missing and need to be requested from the main process.
     const missingFacilities = updateLayerEvent(facilities);

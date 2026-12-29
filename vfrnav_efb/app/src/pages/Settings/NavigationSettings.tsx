@@ -35,7 +35,8 @@ export const NavigationSettings = () => {
    const AZBARange = useMemo(() => {
       const hours = Math.floor(azba.range / 60);
       const minutes = Math.floor(azba.range - hours * 60);
-      return `${hours ? `${hours}h` : ''}${minutes < 10 ? '0' : ''}${minutes}min`;
+      const hoursText = hours ? `${hours}h` : '';
+      return `${hoursText}${minutes < 10 ? '0' : ''}${minutes}min`;
    }, [azba.range]);
 
    return <Group name={t('settings.groups.navigation')}>

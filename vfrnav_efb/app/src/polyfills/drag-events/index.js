@@ -673,7 +673,8 @@ function createEvent(type, originalEvent, params, bubbles) {
     pointerEvent = new UIEvent(type, { view: window, bubbles });
 
     i = pointerEventProperties.length;
-    while (i--) {
+    while (i > 0) {
+        i -= 1;
         Object.defineProperty(pointerEvent, pointerEventProperties[i], {
             value: params[pointerEventProperties[i]],
             writable: false

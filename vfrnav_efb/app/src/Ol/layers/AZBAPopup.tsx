@@ -117,7 +117,12 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
 
   // Pure formatter, used while rendering the titles below: it must not be a
   // useEvent, which cannot be invoked before the component has mounted.
-  const parseAlt = useCallback((value: number) => Math.floor(value / 100) * 100 === value ? (value >= 10000 ? `FL${value / 1000}` : value) : `FL${value}`, []);
+  const parseAlt = useCallback((value: number) => {
+    if (Math.floor(value / 100) * 100 !== value) {
+      return `FL${value}`;
+    }
+    return value >= 10000 ? `FL${value / 1000}` : value;
+  }, []);
 
   return <div className='relative flex flex-col p-2 w-full max-h-full overflow-hidden'>
     <div className='text-2xl mt-4 mb-6'>

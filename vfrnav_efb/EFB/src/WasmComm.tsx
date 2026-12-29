@@ -227,7 +227,8 @@ export class WasmComm {
                }, WASM_TIMEOUT_MS);
             }
 
-            const id = ++this.nextRequestId;
+            this.nextRequestId += 1;
+            const id = this.nextRequestId;
             requestId = id;
             this.pendingResponses.set(id, {
                resolve: response => finish(() => resolve(response)),

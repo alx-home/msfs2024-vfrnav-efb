@@ -295,7 +295,8 @@ export const declareRequest = <U extends RequestMessageId, T extends ResponseMes
    const registry = getRequestRegistry<Type>(responseId);
 
    return (...args: Args): Promise<Type> => {
-      const id = ++registry.next;
+      registry.next += 1;
+      const id = registry.next;
 
       let resolver!: PendingRequest<Type>;
 

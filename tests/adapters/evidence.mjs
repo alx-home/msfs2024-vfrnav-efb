@@ -21,7 +21,10 @@ const identities = new WeakMap();
 let nextIdentity = 0;
 const identity = value => {
   if ((typeof value === "object" && value !== null) || typeof value === "function") {
-    if (!identities.has(value)) { identities.set(value, ++nextIdentity); }
+    if (!identities.has(value)) {
+      nextIdentity += 1;
+      identities.set(value, nextIdentity);
+    }
     return `identity:${identities.get(value)}`;
   }
   return canonical(value);

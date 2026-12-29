@@ -441,9 +441,10 @@ export const RecordsLayer = memo(function RecordsLayer({
       return;
     }
 
-    ++fetching.current;
+    fetching.current += 1;
 
-    const generation = ++fetchGeneration.current;
+    fetchGeneration.current += 1;
+    const generation = fetchGeneration.current;
     const newData: Promise<PlanePosContent[]>[] = [];
 
     const activeRecords = records.filter(record => record.active);
