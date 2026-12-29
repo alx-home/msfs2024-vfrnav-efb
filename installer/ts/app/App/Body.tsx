@@ -37,11 +37,11 @@ const Path = ({ onClick, path, defaultValue, placeholder, onChange, validate: _v
    const { t } = useTranslation();
    const ref = useRef<HTMLInputElement>(null);
    const callback = useCallback(() => onClick(ref.current!.value.length ? ref.current!.value : (defaultValue ?? path)), [onClick, defaultValue, path]);
-   const validate = useCallback((value: string) => (
+   const validate = useCallback((candidate: string) => (
       checkParent ?
-         window.parentExists(value) :
-         window.exists(value))
-      .then(value => value ? (_validate?.(value) ?? true) : false
+         window.parentExists(candidate) :
+         window.exists(candidate))
+      .then(exists => exists ? (_validate?.(candidate) ?? true) : false
       ), [_validate, checkParent]);
 
    return <div className='flex flex-col grow justify-center'>
