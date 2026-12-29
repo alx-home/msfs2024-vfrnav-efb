@@ -52,7 +52,7 @@ const FrequencyField = ({ name, frequencies }: {
    name: string,
    frequencies: Frequency[]
 }) => {
-   const values = useMemo(() => frequencies.reduce((last, value) => last === "" ? value.value.toFixed(3) : last + ", " + value.value.toFixed(3), ""), [frequencies]);
+   const values = useMemo(() => frequencies.reduce((last, value) => last === "" ? value.value.toFixed(3) : `${last}, ${value.value.toFixed(3)}`, ""), [frequencies]);
 
    return <SubCategory title={name.length !== 4 ? name.toLowerCase() : name}>
       <div>{values}</div>

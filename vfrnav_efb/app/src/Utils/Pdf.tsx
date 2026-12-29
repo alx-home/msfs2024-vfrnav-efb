@@ -163,7 +163,7 @@ const usePdf = (src: Uint8Array, id: string) => {
                     }
                   }, 500);
                 } else if (pdfRef.current === pdf) {
-                  reject(new Error("pdf rendering (1) aborted " + renderIndex + "/" + ref[pageNumber].renderIndex));
+                  reject(new Error(`pdf rendering (1) aborted ${renderIndex}/${ref[pageNumber].renderIndex}`));
                 } else {
                   reject(new Error("pdf closed"));
                 }
@@ -352,7 +352,7 @@ export const Pdf = ({ src, alt, id, className }: {
   const { pages, renderers } = usePdf(src, id);
 
   const childs = useMemo(() => pages.map((canvas, index) =>
-    <Page key={"scroll-" + alt + "@" + index} hidden={currentPage !== index} renderer={renderers[index]}>
+    <Page key={`scroll-${alt}@${index}`} hidden={currentPage !== index} renderer={renderers[index]}>
       {canvas}
     </Page>
   ), [currentPage, pages, renderers, alt]);

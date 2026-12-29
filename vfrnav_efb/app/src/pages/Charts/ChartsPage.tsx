@@ -169,7 +169,7 @@ export const ChartsPage = () => {
         timeout.current = setTimeout(timeoutCB.current, 15_000);
 
         if (message.pdf_id !== pendingPdf.current) {
-          console.error("Received blob for pdf " + message.pdf_id + " but pending pdf is " + pendingPdf.current);
+          console.error(`Received blob for pdf ${message.pdf_id} but pending pdf is ${pendingPdf.current}`);
           return;
         }
 
@@ -177,7 +177,7 @@ export const ChartsPage = () => {
         if (callback) {
           callback(message.data);
         } else {
-          console.error("Received blob with id " + message.id + " but no pending callback was found");
+          console.error(`Received blob with id ${message.id} but no pending callback was found`);
         }
       }
 
@@ -205,8 +205,8 @@ export const ChartsPage = () => {
 
         Promise.all(message.pdfs.map((pdf, pdfIndex) => {
           return Promise.all(Array.from({ length: pdf.num_blobs }).map((_, blobId) => {
-            console.assert(pendingBlobs.length > pdfIndex, "Pdf index " + pdfIndex + " is out of bounds for pending blobs");
-            console.assert(pendingBlobs[pdfIndex].length > blobId, "Blob id " + blobId + " is out of bounds for pdf " + pdf.name);
+            console.assert(pendingBlobs.length > pdfIndex, `Pdf index ${pdfIndex} is out of bounds for pending blobs`);
+            console.assert(pendingBlobs[pdfIndex].length > blobId, `Blob id ${blobId} is out of bounds for pdf ${pdf.name}`);
             return new Promise<string>(resolve => pendingBlobs[pdfIndex][blobId] = resolve);
           }))
             .then(data => {
