@@ -354,15 +354,15 @@ export class Manager {
                   } else if (isMessage("__GET_ATC_ID__", data.content)) {
                      this.onGetATCId(data.id, data.content.id);
                   } else if (isMessage("__GET_FACILITIES__", data.content)) {
-                     this.onGetFacilities(data.id, data.content);
+                     void this.onGetFacilities(data.id, data.content).catch(() => undefined);
                   } else if (isMessage("__GET_FACILITY__", data.content)) {
-                     this.onGetFacility(data.id, data.content);
+                     void this.onGetFacility(data.id, data.content).catch(() => undefined);
                   } else if (isMessage("__GET_ICAOS__", data.content)) {
-                     this.onGetIcaos(data.id, data.content);
+                     void this.onGetIcaos(data.id, data.content).catch(() => undefined);
                   } else if (isMessage("__GET_LAT_LON__", data.content)) {
-                     this.onGetLatLon(data.id, data.content);
+                     void this.onGetLatLon(data.id, data.content).catch(() => undefined);
                   } else if (isMessage("__GET_METAR__", data.content)) {
-                     this.onGetMetar(data.id, data.content);
+                     void this.onGetMetar(data.id, data.content).catch(() => undefined);
                   } else if (isMessage("__REMOVE_RECORD__", data.content)) {
                      this.recordManager.onRemoveRecord(data.content);
                   } else if (isMessage("__EDIT_RECORD__", data.content)) {

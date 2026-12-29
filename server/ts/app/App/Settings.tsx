@@ -36,28 +36,22 @@ export const Settings = () => {
    const portInput = useRef<HTMLInputElement>(null);
    const [invalidPort, setInvalidPort] = useState<boolean>(true);
 
-   const _setPort = useEvent((value: string) => {
-      (async () => {
-         const currentPort = await globalThis.window.serverPort(+value);
-         setInvalidPort(currentPort === 0);
+   const _setPort = useEvent(async (value: string) => {
+      const currentPort = await globalThis.window.serverPort(+value);
+      setInvalidPort(currentPort === 0);
 
-         // Port was enforced by server, reset input
-         if (currentPort !== +value && currentPort !== 0 && portInput.current) {
-            portInput.current.value = currentPort.toString();
-         }
-      })()
+      // Port was enforced by server, reset input
+      if (currentPort !== +value && currentPort !== 0 && portInput.current) {
+         portInput.current.value = currentPort.toString();
+      }
    });
 
-   const _setStartServer = useEvent((value: boolean) => {
-      (async () => {
-         setStartServer(await globalThis.window.autostartServer(value));
-      })()
+   const _setStartServer = useEvent(async (value: boolean) => {
+      setStartServer(await globalThis.window.autostartServer(value));
    });
 
-   const _setStartupOption = useEvent((value: StartupOption) => {
-      (async () => {
-         setStartupOption(await globalThis.window.startupOption(value));
-      })()
+   const _setStartupOption = useEvent(async (value: StartupOption) => {
+      setStartupOption(await globalThis.window.startupOption(value));
    });
 
    const validatePort = useEvent((value: string) => {
@@ -70,13 +64,14 @@ export const Settings = () => {
    })
 
    useEffect(() => {
-      (async () => {
+      const loadStartServer = async () => {
          setStartServer(await globalThis.window.autostartServer());
-      })()
+      };
+      loadStartServer().catch(() => undefined);
    }, []);
 
    useEffect(() => {
-      (async () => {
+      const loadServerPort = async () => {
          const port = await globalThis.window.serverPort();
          setInvalidPort(port === 0);
 
@@ -84,7 +79,8 @@ export const Settings = () => {
          if (port !== 0 && portInput.current) {
             portInput.current.value = port.toString();
          }
-      })()
+      };
+      loadServerPort().catch(() => undefined);
    }, []);
 
    return <Scroll className='flex-col grow'>

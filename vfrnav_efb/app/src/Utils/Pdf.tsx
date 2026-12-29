@@ -58,8 +58,8 @@ const usePdf = (src: Uint8Array, id: string) => {
     }
 
     pdfRef.current = null;
-    (async () =>
-      (await getDocument)({
+    void getDocument.then(loadDocument =>
+      loadDocument({
         ...(src instanceof Uint8Array ? { data: new Uint8Array(src) } : { url: src }),
         stopAtErrors: true,
         useSystemFonts: true, disableFontFace: false
@@ -86,7 +86,7 @@ const usePdf = (src: Uint8Array, id: string) => {
           }
           ));
         }
-      }))();
+      })).catch(() => undefined);
   }, [src, id]);
 
 
@@ -180,7 +180,7 @@ const usePdf = (src: Uint8Array, id: string) => {
         });
       }
 
-      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => getPage(index))).then(renderers => setRenderers(renderers));
+      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => getPage(index))).then(renderers => setRenderers(renderers)).catch(() => undefined);
     }
   }, [ref]);
 

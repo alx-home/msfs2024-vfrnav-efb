@@ -80,7 +80,7 @@ const loadFont = (font: string, weight: FontWeight, style: FontStyle) => {
   );
 
   document.fonts.add(fontFace);
-  fontFace.load();
+  fontFace.load().catch(() => undefined);
 }
 
 /** Register the faces every text of the panel uses. */
