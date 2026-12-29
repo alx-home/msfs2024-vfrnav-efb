@@ -399,7 +399,9 @@ export const NavLogPage = memo(function NavLogPage() {
       tabNames[id] = data.name
     }
 
-    for (const data of navData.toSorted((a, b) => a.order - b.order)) addTab(data)
+    for (const data of navData.toSorted((a, b) => a.order - b.order)) {
+      addTab(data);
+    }
 
     if (navData.length) {
       tabs.push('Settings')

@@ -237,7 +237,7 @@ if (scenario === "12") {
   matched = true;
   (() => {
     const text = "Ctrl+Maj+clic droit ; Ctrl + T ; Alt/Maj+molette ; Alt + Maj + glisser.";
-    const html = renderToStaticMarkup(createElement(KeyboardText, { children: text }));
+    const html = renderToStaticMarkup(createElement(KeyboardText, null, text));
     evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]),
       ["Ctrl", "Maj", "Ctrl", "T", "Alt", "Maj", "Alt", "Maj"]);
     evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
@@ -248,7 +248,7 @@ if (scenario === "13") {
   matched = true;
   (() => {
     const text = "按Ctrl+T显示。Altitude Controls Shifted Major PreCtrl.";
-    const html = renderToStaticMarkup(createElement(KeyboardText, { children: text }));
+    const html = renderToStaticMarkup(createElement(KeyboardText, null, text));
     evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]), ["Ctrl", "T"]);
     evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
   })();
@@ -258,7 +258,7 @@ if (scenario === "14") {
   matched = true;
   (() => {
     const text = "PDF: +/- or + / - to zoom; 95 + 5 = 100.";
-    const html = renderToStaticMarkup(createElement(KeyboardText, { children: text }));
+    const html = renderToStaticMarkup(createElement(KeyboardText, null, text));
     evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]), ["+", "-", "+", "-"]);
     evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
   })();
@@ -362,11 +362,11 @@ if (scenario === "19") {
         const releaseItems = release.groups.flatMap(group => group.categories.flatMap(category => category.items));
         for (const item of releaseItems) {
           const plainTextHtml = html.replace(/<a\b[^>]*>(#\d+)<\/a>/g, "$1");
-          const renderedText = renderToStaticMarkup(createElement(KeyboardText, { children: item }));
+          const renderedText = renderToStaticMarkup(createElement(KeyboardText, null, item));
           evidence.ok(plainTextHtml.includes(renderedText), `${language}: ${release.version}: ${item}`);
           for (const [, issueNumber] of item.matchAll(/#(\d+)/g)) {
             evidence.match(html, new RegExp(
-              `<a href="https://github\\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
+              String.raw`<a href="https://github\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
             ), `${language}: ${release.version}: #${issueNumber}`);
           }
         }
@@ -380,7 +380,7 @@ if (scenario === "19") {
             evidence.ok(!releaseItems.some(item => item.includes(`#${pullNumber}`)),
               `${language}: release does not reference PR #${pullNumber}`);
             evidence.match(html, new RegExp(
-              `<a href="https://github\\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
+              String.raw`<a href="https://github\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
             ), `${language}: ${release.version}: issue #${issueNumber}`);
           }
         }

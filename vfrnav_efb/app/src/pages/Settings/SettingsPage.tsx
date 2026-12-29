@@ -184,22 +184,20 @@ export const SettingsPage = () => {
    }, [setPopup, warned]);
 
    const sendEfbSize = useBatch(() => {
-      if (__MSFS_EMBEDED__) {
-         if (initialized) {
-            messageHandler.send({
-               __SET_PANEL_SIZE__: true,
+      if (__MSFS_EMBEDED__ && initialized) {
+         messageHandler.send({
+            __SET_PANEL_SIZE__: true,
 
-               enabled,
-               x: panelOffsetX,
-               y: panelOffsetY,
-               width: panelWidth,
-               height: panelHeight,
-               borderScale,
-               dpiScale,
-               menuDpiScale: menuDpi,
-               captionBar: showEFBCaption
-            });
-         }
+            enabled,
+            x: panelOffsetX,
+            y: panelOffsetY,
+            width: panelWidth,
+            height: panelHeight,
+            borderScale,
+            dpiScale,
+            menuDpiScale: menuDpi,
+            captionBar: showEFBCaption
+         });
       }
    });
 
