@@ -31,6 +31,12 @@ import coffeeIcon from "../assets/buymeacoffee.svg";
 const resourceIcons = ["download", "book", "issue", "community", "code", "feedback"] as const;
 const donationIcons = [liberapayIcon, paypalIcon, coffeeIcon];
 
+const donationImageClass = (index: number) => {
+  if (index === 1) { return "size-11 max-w-full"; }
+  if (index === 2) { return "h-auto max-h-[52px] max-w-[min(100%,180px)]"; }
+  return "h-[35px] w-auto max-w-full";
+};
+
 function SupportPage({ language }: { readonly language: Language }) {
   const text = translations[language];
   const donations = donationText[language];
@@ -61,7 +67,7 @@ function SupportPage({ language }: { readonly language: Language }) {
                   <span className={`donation-badge absolute top-0 left-5 -mt-px max-w-[calc(100%_-_2.5rem)] -translate-y-1/2 rounded-md border px-[.65rem] py-[.2rem] text-xs leading-normal ${index === 0 ? "border-[#228b4d] bg-[#166534] text-white" : "border-[#b3cde6]/30 bg-[#28374d] text-ink"}`}>{details.badges[index]}</span>
                 )}
                 <span className="donation-brand col-span-full row-start-1 flex h-14 w-full items-center">
-                  <img className={`block object-contain ${index === 1 ? "size-11 max-w-full" : index === 2 ? "h-auto max-h-[52px] max-w-[min(100%,180px)]" : "h-[35px] w-auto max-w-full"}`} src={donationIcons[index]} alt="" />
+                  <img className={`block object-contain ${donationImageClass(index)}`} src={donationIcons[index]} alt="" />
                 </span>
                 <span className="donation-label col-start-1 row-start-2 min-w-0">{label}</span>
                 <span className="col-start-2 row-start-2 self-center text-accent"><SupportIcon name="arrow" /></span>

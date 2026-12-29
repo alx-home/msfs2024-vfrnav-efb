@@ -78,9 +78,7 @@ const LineComp = ({
             : svg.left + t * svg.width,
          horizontal
             ? svg.bottom
-            : height > 0
-               ? svg.bottom - t * svg.height
-               : svg.top + t * svg.height
+            : (height > 0 ? svg.bottom : svg.top) + (height > 0 ? -t * svg.height : t * svg.height)
       ];
 
       setSelector({ dataset: dataset_index, pos: [coords[0] - bounds.left, coords[1] - bounds.top] });

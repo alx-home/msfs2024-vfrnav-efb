@@ -16,6 +16,13 @@
 import { memo } from "react"
 import { useTranslation } from "@shared/i18n/I18nContext";
 
+const formatLegendValue = (value: number | string, unit: string | ((_value: number) => string) | undefined, raw: number) => {
+   if (!unit) {
+      return value;
+   }
+   return `${value} ${typeof unit === 'function' ? unit(raw) : unit}`;
+};
+
 const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds, span,
    hoverPos, pointCount, editIndex, selectorDataset, selectorCount,
    xLegend, xValuesStr, xUnit, yLegend, yValuesStr, yUnit, datasetUnit }: {
@@ -60,14 +67,7 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
                      {(datasetLegend ?? t('navlog.graph.legend.dataset'))}
                   </div>
                   <div className="flex justify-end grow">
-                     {
-                        (datasetStr?.(selectorDataset) ?? selectorDataset)
-                        + (datasetUnit
-                           ? ' ' + (typeof datasetUnit === 'function'
-                              ? datasetUnit(selectorDataset)
-                              : datasetUnit)
-                           : '')
-                     }
+                     {formatLegendValue(datasetStr?.(selectorDataset) ?? selectorDataset, datasetUnit, selectorDataset)}
                   </div>
                </div>
                : <></>
@@ -77,14 +77,7 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
                {(xLegend ?? t('navlog.graph.legend.x'))}
             </div>
             <div className="flex justify-end grow">
-               {
-                  (xValuesStr?.(hoverValue[0]) ?? hoverValue[0].toFixed(0))
-                  + (xUnit
-                     ? ' ' + (typeof xUnit === 'function'
-                        ? xUnit(hoverValue[0])
-                        : xUnit)
-                     : '')
-               }
+               {formatLegendValue(xValuesStr?.(hoverValue[0]) ?? hoverValue[0].toFixed(0), xUnit, hoverValue[0])}
             </div>
          </div>
          <div className='flex'>
@@ -92,14 +85,7 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
                {(yLegend ?? t('navlog.graph.legend.y'))}
             </div>
             <div className="flex justify-end grow">
-               {
-                  (yValuesStr?.(hoverValue[1]) ?? hoverValue[1].toFixed(0))
-                  + (yUnit
-                     ? ' ' + (typeof yUnit === 'function'
-                        ? yUnit(hoverValue[1])
-                        : yUnit)
-                     : '')
-               }
+               {formatLegendValue(yValuesStr?.(hoverValue[1]) ?? hoverValue[1].toFixed(0), yUnit, hoverValue[1])}
             </div>
          </div>
       </div>
