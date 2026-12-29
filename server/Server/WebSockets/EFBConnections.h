@@ -33,12 +33,13 @@ public:
    /** @brief Connection declaration. */
    struct Connection {
       /** @brief Member declaration. */
-      std::size_t             id_;
+      std::size_t id_;
       /** @brief Member declaration. */
       std::shared_ptr<SOCKET> socket_;
    };
 
-   auto const&        Sockets() const { return sockets_; }
+   /** @brief Sockets operation. */
+   auto const& Sockets() const { return sockets_; }
    /** @brief Empty declaration. */
    [[nodiscard]] bool Empty() const { return sockets_.empty(); }
    /** @brief Contains declaration. */

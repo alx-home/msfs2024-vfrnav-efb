@@ -37,6 +37,7 @@ struct Pdf {
    /** @brief Member declaration. */
    std::size_t num_blobs_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &SELF::name_},
      js::_{"id", &SELF::id_},
@@ -55,8 +56,9 @@ struct ExportPdfs {
    /** @brief Member declaration. */
    std::optional<std::size_t> id_{};
    /** @brief Member declaration. */
-   std::vector<Pdf>           pdfs_{};
+   std::vector<Pdf> pdfs_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__EXPORT_PDFS__", &SELF::header_},
 
@@ -76,6 +78,7 @@ struct PdfProcessed {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__PDF_PROCESSED__", &SELF::header_},
      js::_{"id", &SELF::id_},
@@ -93,12 +96,13 @@ struct PdfBlob {
    /** @brief Member declaration. */
    std::optional<std::size_t> pdf_id_{};
    /** @brief Member declaration. */
-   std::size_t                document_{};
+   std::size_t document_{};
    /** @brief Member declaration. */
-   std::size_t                id_{};
+   std::size_t id_{};
    /** @brief Member declaration. */
-   std::string                data_{};
+   std::string data_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__PDF_BLOB__", &SELF::header_},
      js::_{"pdf_id", &SELF::pdf_id_},

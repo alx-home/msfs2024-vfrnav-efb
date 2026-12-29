@@ -62,7 +62,7 @@ struct TrafficInfo {
    /** @brief gear_on_ground declaration. */
    int32_t gear_on_ground_{};
    /** @brief gear_pressure declaration. */
-   double  gear_pressure_{};
+   double gear_pressure_{};
 
    /** @brief contact1_pressure declaration. */
    double contact1_pressure_{};
@@ -98,10 +98,12 @@ struct TrafficInfo {
    double contact16_pressure_{};
 
    /** @brief Member declaration. */
-   static constexpr std::size_t CONTACT_POINT_COUNT      = 16;
+   static constexpr std::size_t CONTACT_POINT_COUNT = 16;
    /** @brief GROUND_CONTACT_THRESHOLD declaration. */
-   static constexpr double      GROUND_CONTACT_THRESHOLD = 1.e-5;
+   static constexpr double GROUND_CONTACT_THRESHOLD = 1.e-5;
 
+   /** @brief std::array<double TrafficInfo::*, CONTACT_POINT_COUNT> contact_pressures_{ operation.
+    */
    std::array<double TrafficInfo::*, CONTACT_POINT_COUNT> contact_pressures_{
      &TrafficInfo::contact1_pressure_,
      &TrafficInfo::contact2_pressure_,

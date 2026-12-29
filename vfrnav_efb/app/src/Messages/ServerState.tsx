@@ -26,7 +26,9 @@ export const createServerStateMessages = async () => {
          state.current = message.state;
          const resolvers_ = [...resolvers];
          resolvers.length = 0;
-         resolvers_.forEach(resolve => resolve(state.current));
+         for (const resolve of resolvers_) {
+            resolve(state.current);
+         };
       });
 
       messageHandler.send({ __GET_SERVER_STATE__: true });

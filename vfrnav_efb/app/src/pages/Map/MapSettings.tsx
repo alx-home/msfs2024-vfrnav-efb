@@ -199,7 +199,7 @@ const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event:
   if (layer instanceof LayerGroup) {
     let result: FeatureLike[] = [];
 
-    layer.getLayers().forEach(layer => result = [...result, ...getFeaturesAtPixel(map, layer as Layer, coords, event)]);
+    layer.getLayers().forEach(child => result = [...result, ...getFeaturesAtPixel(map, child as Layer, coords, event)]);
 
     return result;
   } else if (layer instanceof VectorLayer) {
@@ -420,7 +420,9 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       dragging.current = false;
 
       const coord = event.map.getView().getCenter()!;
-      mouseEndCallbacks.current.forEach(callback => callback(coord));
+      for (const callback of mouseEndCallbacks.current) {
+        callback(coord);
+      }
     });
 
     map.on('pointermove', event => {

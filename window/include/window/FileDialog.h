@@ -24,10 +24,11 @@ namespace dialog {
 /** @brief Filter declaration. */
 struct Filter {
    /** @brief Member declaration. */
-   std::string              name_;
+   std::string name_;
    /** @brief Member declaration. */
    std::vector<std::string> value_;
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &Filter::name_},
      js::_{"value", &Filter::value_},

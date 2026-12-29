@@ -26,23 +26,23 @@ namespace ws::msg {
 /** @brief PlanePosContent declaration. */
 struct PlanePosContent {
    /** @brief Member declaration. */
-   std::size_t           date_{};
+   std::size_t date_{};
    /** @brief lat declaration. */
-   double                lat_{};
+   double lat_{};
    /** @brief lon declaration. */
-   double                lon_{};
+   double lon_{};
    /** @brief altitude declaration. */
-   double                altitude_{};
+   double altitude_{};
    /** @brief ground declaration. */
-   double                ground_{};
+   double ground_{};
    /** @brief heading declaration. */
-   double                heading_{};
+   double heading_{};
    /** @brief vertical_speed declaration. */
-   double                vertical_speed_{};
+   double vertical_speed_{};
    /** @brief wind_velocity declaration. */
-   double                wind_velocity_{};
+   double wind_velocity_{};
    /** @brief wind_direction declaration. */
-   double                wind_direction_{};
+   double wind_direction_{};
    /** @brief Member declaration. */
    std::optional<double> indicated_air_speed_{};
    /** @brief Member declaration. */
@@ -50,6 +50,7 @@ struct PlanePosContent {
    /** @brief Member declaration. */
    std::optional<double> ground_velocity_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"date", &PlanePosContent::date_},
      js::_{"lat", &PlanePosContent::lat_},
@@ -71,6 +72,7 @@ struct PlanePos : PlanePosContent {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::Extend{
      PlanePosContent::PROTOTYPE,
      js::_{"__PLANE_POS__", &PlanePos::header_},
@@ -82,6 +84,7 @@ struct PlanePos2 : PlanePosContent {
    /** @brief Member declaration. */
    std::optional<bool> header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::Extend{
      PlanePosContent::PROTOTYPE,
      js::_{"__PLANE_POS__", &PlanePos2::header_},
@@ -91,12 +94,13 @@ struct PlanePos2 : PlanePosContent {
 /** @brief PlaneBlobResult declaration. */
 struct PlaneBlobResult {
    /** @brief Member declaration. */
-   std::size_t                blob_{};
+   std::size_t blob_{};
    /** @brief Member declaration. */
-   std::string                value_{};
+   std::string value_{};
    /** @brief Member declaration. */
    std::optional<std::size_t> version_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"blob", &PlaneBlobResult::blob_},
      js::_{"value", &PlaneBlobResult::value_},
@@ -110,10 +114,11 @@ struct PlaneBlob {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::size_t     id_{};
+   std::size_t id_{};
    /** @brief result declaration. */
    PlaneBlobResult result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__PLANE_BLOB__", &PlaneBlob::header_},
 

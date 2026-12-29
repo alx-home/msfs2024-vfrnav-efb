@@ -81,7 +81,7 @@ declare global {
 }
 
 export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
-  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof type)) {
+  if (['boolean', 'number', 'bigint', 'string'].includes(typeof type)) {
     return typeof elem === type;
   }
 
@@ -121,7 +121,7 @@ export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
 const reduceImpl = <T,>(elem: T, type: unknown): T => {
   console.assert(type !== undefined)
 
-  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof type)) {
+  if (['boolean', 'number', 'bigint', 'string'].includes(typeof type)) {
     return elem;
   }
 
@@ -161,9 +161,7 @@ const reduceImpl = <T,>(elem: T, type: unknown): T => {
   return result as T;
 }
 
-export const reduce = <T,>(elem: T, type: TypeRecord<T>): T => {
-  return reduceImpl(elem, type);
-}
+export const reduce = <T,>(elem: T, type: TypeRecord<T>): T => reduceImpl(elem, type)
 
 const fillImpl = <T,>(elem: T, defaultValue: T): T => {
   if (defaultValue === undefined) {
@@ -202,9 +200,7 @@ const fillImpl = <T,>(elem: T, defaultValue: T): T => {
   return elem;
 }
 
-export const fill = <T,>(elem: T, defaultValue: T): T => {
-  return fillImpl(elem, defaultValue);
-}
+export const fill = <T,>(elem: T, defaultValue: T): T => fillImpl(elem, defaultValue)
 
 export const deepEquals = (object1: object, object2: object) => {
   const keys1 = Object.keys(object1);
@@ -226,12 +222,10 @@ export const deepEquals = (object1: object, object2: object) => {
   return true;
 }
 
-export const isObject = (object: object) => {
-  return object != null && typeof object === 'object';
-}
+export const isObject = (object: object) => object != null && typeof object === 'object'
 
 const GenRecord2 = <T,>(defaultValue: T): PartialTypeRecord<T> => {
-  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof defaultValue)) {
+  if (['boolean', 'number', 'bigint', 'string'].includes(typeof defaultValue)) {
     return typeof defaultValue as PartialTypeRecord<T>;
   }
 
@@ -252,7 +246,7 @@ const GenRecord2 = <T,>(defaultValue: T): PartialTypeRecord<T> => {
 }
 
 const AppendExt = (extensions: any, record?: any): any => {
-  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof extensions)) {
+  if (['boolean', 'number', 'bigint', 'string'].includes(typeof extensions)) {
     return extensions;
   }
 

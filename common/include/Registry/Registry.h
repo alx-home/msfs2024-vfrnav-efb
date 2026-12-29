@@ -31,10 +31,10 @@ public:
    /** @brief uninstall declaration. */
    KeyPtr<Uninstall<STORE, CurrentVersion>> uninstall_;
    /** @brief run declaration. */
-   KeyPtr<Run<STORE, CurrentVersion>>       run_;
+   KeyPtr<Run<STORE, CurrentVersion>> run_;
 
    /** @brief VALUES declaration. */
-   static constexpr Values  VALUES{};
+   static constexpr Values VALUES{};
    /** @brief KEYS declaration. */
    static constexpr KeysPtr KEYS{&CurrentVersion::uninstall_, &CurrentVersion::run_};
 };
@@ -42,12 +42,13 @@ public:
 namespace details {
 
 template <Store STORE>
+/** @brief Registry class. */
 class Registry : public registry::Key<STORE, "", void> {
 public:
    /** @brief current_version declaration. */
    KeyPtr<CurrentVersion<STORE, Registry>> current_version_;
    /** @brief alx_home declaration. */
-   KeyPtr<AlxHome<STORE, Registry>>        alx_home_;
+   KeyPtr<AlxHome<STORE, Registry>> alx_home_;
 
 protected:
    Registry() = default;

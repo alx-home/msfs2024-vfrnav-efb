@@ -22,18 +22,19 @@
 namespace registry {
 
 template <Store STORE, class PARENT>
+/** @brief Uninstall class. */
 class Uninstall : public Key<STORE, "Uninstall\\MSFS2024 VFRNav' Server", PARENT, true> {
 public:
    Uninstall() = default;
 
    /** @brief Member declaration. */
-   Value<std::string, Uninstall, "DisplayIcon">     icon_{};
+   Value<std::string, Uninstall, "DisplayIcon"> icon_{};
    /** @brief Member declaration. */
-   Value<std::string, Uninstall, "DisplayName">     name_{};
+   Value<std::string, Uninstall, "DisplayName"> name_{};
    /** @brief Member declaration. */
-   Value<std::string, Uninstall, "Publisher">       publisher_{};
+   Value<std::string, Uninstall, "Publisher"> publisher_{};
    /** @brief Member declaration. */
-   Value<std::string, Uninstall, "DisplayVersion">  version_{};
+   Value<std::string, Uninstall, "DisplayVersion"> version_{};
    /** @brief Member declaration. */
    Value<std::string, Uninstall, "UninstallString"> uninstall_{};
 
