@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const DEV_SERVER_PORT = 3999;
+
 import { build, createServer, searchForWorkspaceRoot, UserConfig } from "vite";
 
 import { AppConfig, lint } from '@alx-home/build';
@@ -48,7 +50,7 @@ if (watch) {
             ]
          }
       }
-   } as UserConfig).then(server => server.listen(3999));
+   } as UserConfig).then(server => server.listen(DEV_SERVER_PORT));
 } else {
    await lint("app");
    await build(Config);

@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const SLIDE_INTERVAL_MS = 6500;
+
 import { useEffect, useState } from "react";
 import { translations, type Language } from "../content";
 import { galleryText } from "../content/gallery";
@@ -35,7 +37,7 @@ export default function BenefitCard({ language, titles, descriptions }: {
 
   useEffect(() => {
     if (!playing) { return undefined; }
-    const timer = window.setInterval(() => setIndex(value => (value + 1) % count), 6500);
+    const timer = window.setInterval(() => setIndex(value => (value + 1) % count), SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [playing, count]);
 

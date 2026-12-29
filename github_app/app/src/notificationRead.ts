@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const FNV_PRIME = 16_777_619;
+
 import { notificationText } from "./content/notifications";
 import { resourceUrls } from "./content/support";
 
@@ -21,7 +23,7 @@ const cookieName = "vfrnav-read-news";
 export function notificationHash(content: string): string {
   let hash = 2166136261;
   for (let index = 0; index < content.length; index++) {
-    hash = Math.imul(hash ^ content.codePointAt(index)!, 16777619);
+    hash = Math.imul(hash ^ content.codePointAt(index)!, FNV_PRIME);
   }
   return `news-${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }

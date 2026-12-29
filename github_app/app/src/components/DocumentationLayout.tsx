@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const MIN_CONTENT_HEIGHT = 160;
+
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { isPlainLeftClick } from "../navigation";
 
@@ -48,7 +50,7 @@ export default function DocumentationLayout({
       }
       const top = article.getBoundingClientRect().top + window.scrollY;
       const bottomSpace = footer.getBoundingClientRect().height + Number.parseFloat(getComputedStyle(section).paddingBottom);
-      const height = `${Math.max(160, window.innerHeight - top - bottomSpace)}px`;
+      const height = `${Math.max(MIN_CONTENT_HEIGHT, window.innerHeight - top - bottomSpace)}px`;
       if (container.style.getPropertyValue("--documentation-height") !== height) {
         container.style.setProperty("--documentation-height", height);
       }

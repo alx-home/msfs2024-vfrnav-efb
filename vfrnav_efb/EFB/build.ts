@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const DEV_SERVER_PORT = 4013;
+
 import { UserConfig, build, createServer, searchForWorkspaceRoot } from "vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -163,7 +165,7 @@ const buildProject = async () => {
           ]
         }
       }
-    }).then(server => server.listen(4013));
+    }).then(server => server.listen(DEV_SERVER_PORT));
   } else {
     await build(GetConfig());
   }

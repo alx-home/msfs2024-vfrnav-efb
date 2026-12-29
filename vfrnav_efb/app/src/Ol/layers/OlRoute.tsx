@@ -494,7 +494,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                angle -= DEGREES_PER_FULL_TURN;
             }
 
-            const offset = ((angle < 0 && angle < NEGATIVE_QUARTER_TURN) || (angle > 0 && angle < 90)) ? -mapSettings.markerSize * MARKER_OFFSET_RATIO : mapSettings.markerSize * MARKER_OFFSET_RATIO;
+            const offset = ((angle < 0 && angle < NEGATIVE_QUARTER_TURN) || (angle > 0 && angle < DEGREES_PER_QUARTER_TURN)) ? -mapSettings.markerSize * MARKER_OFFSET_RATIO : mapSettings.markerSize * MARKER_OFFSET_RATIO;
 
             if (angle < NEGATIVE_QUARTER_TURN || angle > DEGREES_PER_QUARTER_TURN) {
                angle = angle - DEGREES_PER_HALF_TURN;

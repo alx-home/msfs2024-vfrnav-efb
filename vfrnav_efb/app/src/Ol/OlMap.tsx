@@ -13,6 +13,9 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+const DEFAULT_CENTER_LON = 1.5911241345835847;
+const DEFAULT_CENTER_LAT = 48.104707368204686;
+
 import { useKeyUp } from "@alx-home/Events";
 import { useSettings } from "@Settings/SettingsStore";
 
@@ -35,7 +38,7 @@ export const OlMap = memo(function OlMap({ children, id, className }: PropsWithC
   }));
   const cheatMode = useSettings(settings => settings.plane.enabled);
 
-  const [center,] = useState(fromLonLat([1.5911241345835847, 48.104707368204686]));
+  const [center,] = useState(fromLonLat([DEFAULT_CENTER_LON, DEFAULT_CENTER_LAT]));
   const [zoom,] = useState(10);
   const keyUp = useKeyUp();
   const mapElement = useRef<HTMLDivElement | null>(null);
