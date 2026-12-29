@@ -182,7 +182,7 @@ var DataTransfer = (function () {
         },
         set(value) {
             if (this._dataStore.mode !== 0
-                && ALLOWED_EFFECTS.indexOf(value) > -1) {
+                && ALLOWED_EFFECTS.includes(value)) {
                 this._dropEffect = value;
             }
         },
@@ -204,7 +204,7 @@ var DataTransfer = (function () {
         },
         set(value) {
             if (this._dataStore.mode === 2
-                && ALLOWED_EFFECTS.indexOf(value) > -1) {
+                && ALLOWED_EFFECTS.includes(value)) {
                 this._dataStore.effectAllowed = value;
             }
         },
@@ -213,11 +213,11 @@ var DataTransfer = (function () {
     });
     DataTransfer.prototype.setData = function (type, data) {
         if (this._dataStore.mode === 2) {
-            if (type.indexOf(" ") > -1) {
+            if (type.includes(" ")) {
                 throw new Error("illegal arg: type contains space");
             }
             this._dataStore.data[type] = data;
-            if (this._dataStore.types.indexOf(type) === -1) {
+            if (!this._dataStore.types.includes(type)) {
                 this._dataStore.types.push(type);
             }
         }
@@ -327,12 +327,12 @@ function determineDragOperation(effectAllowed, dropEffect) {
         }
     }
     else if (dropEffect === DROP_EFFECTS[3]) {
-        if (effectAllowed.indexOf(DROP_EFFECTS[3]) === 0 || effectAllowed.indexOf("Link") > -1) {
+        if (effectAllowed.indexOf(DROP_EFFECTS[3]) === 0 || effectAllowed.includes("Link")) {
             return DROP_EFFECTS[3];
         }
     }
     else if (dropEffect === DROP_EFFECTS[2]) {
-        if (effectAllowed.indexOf(DROP_EFFECTS[2]) === 0 || effectAllowed.indexOf("Move") > -1) {
+        if (effectAllowed.indexOf(DROP_EFFECTS[2]) === 0 || effectAllowed.includes("Move")) {
             return DROP_EFFECTS[2];
         }
     }

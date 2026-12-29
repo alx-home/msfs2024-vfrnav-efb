@@ -1008,7 +1008,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   });
 
   const unregisterMouseEnd = useEvent((callback: (_coords: Coordinate) => void) => {
-    mouseEndCallbacks.current.splice(mouseEndCallbacks.current.findIndex(value => value === callback), 1)
+    mouseEndCallbacks.current.splice(mouseEndCallbacks.current.indexOf(callback), 1)
   });
 
   const cancelCB = useEvent(() => {
