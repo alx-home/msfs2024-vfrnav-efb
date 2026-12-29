@@ -246,7 +246,7 @@ switch (process.argv[2]) {
     break;
   }
   case "menu-resize": {
-    function fixture() {
+    const fixture = () => {
       // The component holds the width the user chose and the one of the last release, the
       // effective width following the open state: `open ? (userWidth || defaultWidth) : 0`.
       let userWidth = 35, defaultWidth = 35, open = true, active = 0, cursor = "";
@@ -316,7 +316,7 @@ switch (process.argv[2]) {
     break;
   }
   case "graph-taps": {
-    function fixture() {
+    const fixture = () => {
       let time = 1000, active = 0;
       const calls = [];
       const globals = {

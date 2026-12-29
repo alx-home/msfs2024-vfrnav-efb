@@ -17,6 +17,7 @@ import { EditRecord, encodePlaneBlob, GetPlaneBlob, PlanePos, PlaneRecord, Plane
 import { WasmComm } from "./WasmComm";
 import { Manager } from "./Manager";
 import { fill } from "@shared/Types";
+import type { TabletJoystickAction } from "@shared/Settings";
 const MAX_RECORDED_POSITIONS = 3000;
 const MIN_RECORD_DURATION_MS = 5000;
 const MAX_STORED_FLIGHTS = 15;
@@ -204,7 +205,7 @@ export class RecordManager {
     *
     * @throws If WASM returns no response or the request fails.
     */
-   public async tabletJoystick(action: "get" | "capture" | "cancel" | "clear"): Promise<string> {
+   public async tabletJoystick(action: TabletJoystickAction): Promise<string> {
       const binding = await this.wasmComm.callWasm("VFRNAV_TABLET_JOYSTICK", action);
       if (binding === undefined) {
          throw new Error("The WASM module returned no tablet joystick response");

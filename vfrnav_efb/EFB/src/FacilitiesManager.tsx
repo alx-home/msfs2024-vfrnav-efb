@@ -57,6 +57,9 @@ export class FacilityManager {
             case RunwayDesignator.RUNWAY_DESIGNATOR_WATER:
                result += "W";
                break;
+
+            default:
+               break;
          }
       };
 

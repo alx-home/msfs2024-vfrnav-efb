@@ -55,7 +55,7 @@ export function createSearchDocuments(language: Language): SearchDocument[] {
     { id: "details", title: detailedGuide[language].title, section: labels.details,
       body: detailedGuide[language].intro },
     ...detailedGuide[language].items.map(([title, body], index) => ({
-      id: detailTopicIds[index], title, body, section: labels.details
+      id: detailTopicIds[index], section: labels.details, title, body
     })),
     { id: "notes", title: text.notes[0], body: text.notes[1], section: labels.notes },
     ...text.notes[2].map(([title, body]) => ({ title, body, id: "notes", section: labels.notes })),

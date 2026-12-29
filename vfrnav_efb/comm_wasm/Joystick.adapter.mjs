@@ -68,6 +68,13 @@ const SIMCONNECT_UNKNOWN_ERROR = 2147467259;
 
 import { evidence, writeEvidence } from "../../tests/adapters/evidence.mjs";
 const TEST_BINDING = "Test Joystick - Button 4";
+const BINDING_FILE = "tablet-joystick.txt";
+const BACKUP_BINDING_FILE = "tablet-joystick.txt.bak";
+const POSE_FILE = "tablet-poses.txt";
+const BACKUP_POSE_FILE = "tablet-poses.txt.bak";
+const SHORTCUT_REPLY = "data:Ctrl+Alt+K";
+const DEFAULT_REPLY = "data:Test Joystick - Button 4";
+const SAVED_BINDING = "123 1 3\nTest Joystick\n";
 const scenario = process.argv[2];
 let matched = false;
 const cleanup = [];
@@ -152,10 +159,10 @@ if (scenario === "0") {
 
 function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = false, unreadablePoses = false, failPortTransmit = false } = {}) {
    const folder = mkdtempSync(join(process.argv[4], "vfrnav-joystick-"));
-   if (saved !== null) { writeFileSync(join(folder, "tablet-joystick.txt"), saved); }
-   if (backup !== undefined) { writeFileSync(join(folder, "tablet-joystick.txt.bak"), backup); }
-   if (poses !== undefined) { writeFileSync(join(folder, "tablet-poses.txt"), poses); }
-   if (posesBackup !== undefined) { writeFileSync(join(folder, "tablet-poses.txt.bak"), posesBackup); }
+   if (saved !== null) { writeFileSync(join(folder, BINDING_FILE), saved); }
+   if (backup !== undefined) { writeFileSync(join(folder, BACKUP_BINDING_FILE), backup); }
+   if (poses !== undefined) { writeFileSync(join(folder, POSE_FILE), poses); }
+   if (posesBackup !== undefined) { writeFileSync(join(folder, BACKUP_POSE_FILE), posesBackup); }
    const wasi = new WASI({ version: "preview1", preopens: { "/work": folder }, returnOnExit: true });
    let instance;
    let dispatch;
@@ -233,9 +240,9 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          ...wasi.wasiImport,
          commit_pages() { return 0; },
          path_open(...args) {
-            if (failSave && text(args[2]).startsWith("tablet-joystick.txt")) { return 2; }
+            if (failSave && text(args[2]).startsWith(BINDING_FILE)) { return 2; }
             const path = text(args[2]);
-            if (unreadablePoses && path === "tablet-poses.txt") { return WASI_ENOENT; }
+            if (unreadablePoses && path === POSE_FILE) { return WASI_ENOENT; }
             if (missingFileIO && !existsSync(join(folder, path)) && !(args[4] & 1)) { return WASI_ENOENT; }
             return wasi.wasiImport.path_open(...args);
          },
@@ -361,7 +368,7 @@ if (scenario === "1") {
    evidence.equal(h.reply(h.send("get")), "data:");
    const keyboard = h.send("Ctrl+Alt+K", "VFRNAV_SET_TABLET_SHORTCUT");
    h.frame();
-   evidence.equal(h.reply(keyboard), "data:Ctrl+Alt+K");
+   evidence.equal(h.reply(keyboard), SHORTCUT_REPLY);
    const id = h.send("capture");
    h.controllers();
    h.frame();
@@ -377,14 +384,14 @@ if (scenario === "1") {
    h.event(scanEvent, HEARTBEAT_EVENT);
    evidence.equal(h.reply(id), undefined, "mapping must be acknowledged before success");
    h.frame();
-   evidence.equal(h.reply(id), "data:Test Joystick - Button 4");
+   evidence.equal(h.reply(id), DEFAULT_REPLY);
    const firstMapping = h.calls.findIndex(call => call.args[1] === joystickGroup
       && call.name === "SimConnect_MapInputEventToClientEvent_EX1");
    evidence.ok(firstMapping >= 0);
    evidence.ok(!h.calls.slice(0, firstMapping).some(call => call.args[1] === joystickGroup
       && call.name === "SimConnect_ClearInputGroup"), "never clear an uncreated joystick group");
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "123 1 3\nTest Joystick\n");
-   evidence.equal(h.reply(h.send("", "VFRNAV_GET_TABLET_SHORTCUT")), "data:Ctrl+Alt+K");
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), SAVED_BINDING);
+   evidence.equal(h.reply(h.send("", "VFRNAV_GET_TABLET_SHORTCUT")), SHORTCUT_REPLY);
    const before = h.variables.length;
    h.event(toggleEvent);
    evidence.equal(h.variables.length, before + 1);
@@ -392,8 +399,8 @@ if (scenario === "1") {
    const clear = h.send("clear");
    h.frame();
    evidence.equal(h.reply(clear), "data:");
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "");
-   evidence.equal(h.reply(h.send("", "VFRNAV_GET_TABLET_SHORTCUT")), "data:Ctrl+Alt+K");
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), "");
+   evidence.equal(h.reply(h.send("", "VFRNAV_GET_TABLET_SHORTCUT")), SHORTCUT_REPLY);
 })({ after });
 }
 
@@ -414,14 +421,14 @@ if (scenario === "2") {
    h.controllers();
    h.frame(SCAN_SETTLE_FRAME);
    evidence.match(h.reply(timeout), /^error:No button captured/);
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "");
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), "");
 })({ after });
 }
 
 if (scenario === "3") {
   matched = true;
   (t => {
-   const h = harness(t, "123 1 3\nTest Joystick\n");
+   const h = harness(t, SAVED_BINDING);
    h.controllers([{ id: 42, name: "Test Joystick", product: 123, composite: 1 }]);
    evidence.ok(h.calls.some(call => call.args[1] === joystickGroup && call.definition === "joystick:42:button:3"));
    const capture = h.send("capture");
@@ -434,8 +441,8 @@ if (scenario === "3") {
    h.exception(mapping.packet);
    evidence.match(h.reply(capture), /^error:.*joystick packet/);
    h.frame();
-   evidence.equal(h.reply(h.send("get")), "data:Test Joystick - Button 4");
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "123 1 3\nTest Joystick\n");
+   evidence.equal(h.reply(h.send("get")), DEFAULT_REPLY);
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), SAVED_BINDING);
 })({ after });
 }
 
@@ -484,7 +491,7 @@ if (scenario === "5") {
 if (scenario === "6") {
   matched = true;
   (t => {
-   const h = harness(t, "123 1 3\nTest Joystick\n");
+   const h = harness(t, SAVED_BINDING);
    h.controllers();
    const capture = h.send("capture");
    h.controllers();
@@ -494,8 +501,8 @@ if (scenario === "6") {
    h.failSave();
    h.frame();
    evidence.match(h.reply(capture), /^error:Unable to save/);
-   evidence.equal(h.reply(h.send("get")), "data:Test Joystick - Button 4");
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "123 1 3\nTest Joystick\n");
+   evidence.equal(h.reply(h.send("get")), DEFAULT_REPLY);
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), SAVED_BINDING);
 })({ after });
 }
 
@@ -637,7 +644,7 @@ if (scenario === "12") {
 if (scenario === "13") {
   matched = true;
   (t => {
-   const h = harness(t, "123 1 3\nTest Joystick\n");
+   const h = harness(t, SAVED_BINDING);
    h.controllers();
    const clear = h.send("clear");
    h.frame();
@@ -658,7 +665,7 @@ if (scenario === "13") {
 if (scenario === "14") {
   matched = true;
   (t => {
-   const previous = "123 1 3\nTest Joystick\n";
+   const previous = SAVED_BINDING;
    const h = harness(t, previous);
    h.controllers();
    const capture = h.send("capture");
@@ -669,8 +676,8 @@ if (scenario === "14") {
    h.failCommit();
    h.frame();
    evidence.match(h.reply(capture), /^error:Unable to save.*commit new settings \(errno \d+\)/);
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), previous);
-   evidence.equal(h.reply(h.send("get")), "data:Test Joystick - Button 4");
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), previous);
+   evidence.equal(h.reply(h.send("get")), DEFAULT_REPLY);
    evidence.ok(h.renameCalls.some(call => call.from.endsWith(".bak")));
    evidence.ok(!existsSync(join(h.folder, "tablet-joystick.txt.tmp")));
 })({ after });
@@ -679,7 +686,7 @@ if (scenario === "14") {
 if (scenario === "15") {
   matched = true;
   (t => {
-   const previous = "123 1 3\nTest Joystick\n";
+   const previous = SAVED_BINDING;
    const h = harness(t, previous);
    h.controllers();
    const capture = h.send("capture");
@@ -690,7 +697,7 @@ if (scenario === "15") {
    h.failWrite();
    h.frame();
    evidence.match(h.reply(capture), /^error:Unable to save.*write temporary settings/);
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), previous);
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), previous);
    evidence.equal(h.renameCalls.length, 0);
 })({ after });
 }
@@ -698,21 +705,21 @@ if (scenario === "15") {
 if (scenario === "16") {
   matched = true;
   (t => {
-   const h = harness(t, null, { backup: "123 1 3\nTest Joystick\n" });
-   evidence.equal(h.reply(h.send("get")), "data:Test Joystick - Button 4");
+   const h = harness(t, null, { backup: SAVED_BINDING });
+   evidence.equal(h.reply(h.send("get")), DEFAULT_REPLY);
    h.controllers();
    const clear = h.send("clear");
    h.frame();
    evidence.equal(h.reply(clear), "data:");
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "");
-   evidence.ok(!existsSync(join(h.folder, "tablet-joystick.txt.bak")));
+   evidence.equal(readFileSync(join(h.folder, BINDING_FILE), "utf8"), "");
+   evidence.ok(!existsSync(join(h.folder, BACKUP_BINDING_FILE)));
 })({ after });
 }
 
 if (scenario === "17") {
   matched = true;
   (t => {
-   const previous = "123 1 3\nTest Joystick\n";
+   const previous = SAVED_BINDING;
    const h = harness(t, previous);
    h.controllers();
    const clear = h.send("clear");
@@ -720,8 +727,8 @@ if (scenario === "17") {
    h.failRestore();
    h.frame();
    evidence.match(h.reply(clear), /commit new settings.*unable to restore previous settings/);
-   evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt.bak"), "utf8"), previous);
-   evidence.ok(!existsSync(join(h.folder, "tablet-joystick.txt")));
+   evidence.equal(readFileSync(join(h.folder, BACKUP_BINDING_FILE), "utf8"), previous);
+   evidence.ok(!existsSync(join(h.folder, BINDING_FILE)));
 })({ after });
 }
 
@@ -763,9 +770,9 @@ if (scenario === "18") {
    setPose(h, updated);
    h.frame(0);
    h.frame(FRAME_BEFORE_RECORD);
-   evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), poseFile(aircraftA, initial));
+   evidence.equal(readFileSync(join(h.folder, POSE_FILE), "utf8"), poseFile(aircraftA, initial));
    h.frame(1);
-   const saved = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
+   const saved = readFileSync(join(h.folder, POSE_FILE), "utf8");
    const next = harness(t, "", { poses: saved });
    loadAircraft(next);
    evidence.deepEqual(readPose(next), updated);
@@ -782,14 +789,14 @@ if (scenario === "19") {
    setPose(h, updated);
    h.frame(0);
    h.frame(FRAME_STEP);
-   const saved = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
+   const saved = readFileSync(join(h.folder, POSE_FILE), "utf8");
    const next = harness(t, "", { poses: saved, missingFileIO: true });
    loadAircraft(next);
    evidence.deepEqual(readPose(next), updated);
    setPose(next, defaultPose);
    next.frame(0);
    next.frame(FRAME_STEP);
-   evidence.ok(!existsSync(join(next.folder, "tablet-poses.txt.bak")));
+   evidence.ok(!existsSync(join(next.folder, BACKUP_POSE_FILE)));
 })({ after });
 }
 
@@ -802,7 +809,7 @@ if (scenario === "20") {
    setPose(h, [1, FAILURE_CODE, PROCESS_ARGV_BINARY_INDEX, 10, WASI_EEXIST, UPDATED_PITCH, 1, 1]);
    h.frame(0);
    h.frame(FRAME_STEP);
-   evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), original);
+   evidence.equal(readFileSync(join(h.folder, POSE_FILE), "utf8"), original);
 })({ after });
 }
 
@@ -828,7 +835,7 @@ if (scenario === "21") {
    h.frame(0);
    loadAircraft(h, aircraftB, AIRCRAFT_INSTANCE_COUNT);
    evidence.deepEqual(readPose(h), defaultPose, "reset pose must be persisted too");
-   const persisted = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
+   const persisted = readFileSync(join(h.folder, POSE_FILE), "utf8");
    const next = harness(t, "", { poses: persisted });
    loadAircraft(next, aircraftA);
    evidence.deepEqual(readPose(next), a);
@@ -869,7 +876,7 @@ if (scenario === "23") {
       setPose(h, saved);
       h.frame(0);
       h.frame(DEFAULT_FRAME_STEP);
-      evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), invalid);
+      evidence.equal(readFileSync(join(h.folder, POSE_FILE), "utf8"), invalid);
    }
 })({ after });
 }
@@ -885,17 +892,17 @@ if (scenario === "24") {
    setPose(h, updated);
    h.frame(0);
    h.frame(FRAME_STEP);
-   evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), initial);
+   evidence.equal(readFileSync(join(h.folder, POSE_FILE), "utf8"), initial);
    h.restoreStorage();
    h.frame(RETRY_TIMEOUT_FRAME);
-   const saved = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
+   const saved = readFileSync(join(h.folder, POSE_FILE), "utf8");
    const next = harness(t, "", { poses: saved });
    loadAircraft(next);
    evidence.deepEqual(readPose(next), updated);
    setPose(h, defaultPose);
    h.frame(0);
    h.shutdown();
-   const stopped = harness(t, "", { poses: readFileSync(join(h.folder, "tablet-poses.txt"), "utf8") });
+   const stopped = harness(t, "", { poses: readFileSync(join(h.folder, POSE_FILE), "utf8") });
    loadAircraft(stopped);
    evidence.deepEqual(readPose(stopped), defaultPose);
 })({ after });

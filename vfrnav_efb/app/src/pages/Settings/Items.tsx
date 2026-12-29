@@ -61,17 +61,15 @@ const syncOfChildren = (children: ReactNode): string[] => {
    const found = new Set<string>();
 
    for (const child of Children.toArray(children)) {
-      if (!isValidElement<RowSettings>(child)) {
-         continue;
-      }
+      if (isValidElement<RowSettings>(child)) {
+         const type = child.type as unknown as SyncDeclaring;
+         const declared = child.props.sync
+            ?? type.syncPaths?.(child.props)
+            ?? [];
 
-      const type = child.type as unknown as SyncDeclaring;
-      const declared = child.props.sync
-         ?? type.syncPaths?.(child.props)
-         ?? [];
-
-      for (const path of declared) {
-         found.add(path);
+         for (const path of declared) {
+            found.add(path);
+         }
       }
    }
 
@@ -88,9 +86,10 @@ export const Items = ({ children, name, category, onReset, setting }: Props) => 
    });
    // The hook always runs; an explicit setting simply wins over the deduced ones.
    const deduced = useMemo(() => syncOfChildren(children), [children]);
-   const sync = setting
-      ? (Array.isArray(setting) ? setting : [setting as string])
-      : deduced;
+   const selectedSetting = setting as string | string[] | undefined;
+   const sync = selectedSetting === undefined
+      ? deduced
+      : (Array.isArray(selectedSetting) ? selectedSetting : [selectedSetting]);
    const childs = useMemo(() =>
       Children.toArray(children).filter(child => isItem(child)).map(child => {
          if (isLegend(child)) {

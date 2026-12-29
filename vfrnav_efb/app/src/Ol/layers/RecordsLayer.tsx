@@ -68,9 +68,20 @@ const FEET_PER_METER = 3.28084;
 const METERS_PER_FOOT = 0.30480;
 const PROFILE_CENTER_SPAN = 200;
 const PROFILE_LINE_WIDTH = 50;
-const PROFILE_TEXT_PADDING = [6, 10, 6, 10];
+const PROFILE_TEXT_PADDING_HORIZONTAL = 6;
+const PROFILE_TEXT_PADDING_VERTICAL = 10;
+const PROFILE_TEXT_PADDING = [PROFILE_TEXT_PADDING_HORIZONTAL, PROFILE_TEXT_PADDING_VERTICAL, PROFILE_TEXT_PADDING_HORIZONTAL, PROFILE_TEXT_PADDING_VERTICAL];
 const PROFILE_STROKE_WIDTH = 2;
 const PROFILE_SPEED_FACTOR = 60;
+const PROFILE_COORD_GROUND_INDEX = 3;
+const PROFILE_COORD_VSPEED_INDEX = 4;
+const PROFILE_COORD_WIND_INDEX = 5;
+const PROFILE_COORD_WIND_DIRECTION_INDEX = 6;
+const PROFILE_COORD_IAS_INDEX = 7;
+const PROFILE_COORD_TAS_INDEX = 8;
+const PROFILE_COORD_GS_INDEX = 9;
+const PROFILE_COORD_HEADING_INDEX = 10;
+const DEGREES_TO_RADIANS_DIVISOR = 180 / Math.PI;
 
 export const RecordsLayer = memo(function RecordsLayerComponent({
   opacity,
@@ -278,7 +289,7 @@ export const RecordsLayer = memo(function RecordsLayerComponent({
           let dist = -fullDistance * profileSlopeOffset / 100;
           let lastDist = dist;
           let lastCoord: Coordinate | null = null;
-          const slope = Math.atan(profileSlope * Math.PI / 180);
+          const slope = Math.atan(profileSlope * Math.PI / DEGREES_TO_RADIANS_DIVISOR);
           for (const element of coords) {
             if (lastCoord) {
               dist += Math.sqrt(Math.pow(element[0] - lastCoord[0], 2) + Math.pow(element[1] - lastCoord[1], 2))
@@ -315,7 +326,7 @@ export const RecordsLayer = memo(function RecordsLayerComponent({
                 geometry: new Point([coord[0] + vec2[0], coord[1] + vec2[1]])
               });
 
-              const groundAlt = coord[3] * FEET_PER_METER / res + profileOffset;
+              const groundAlt = coord[PROFILE_COORD_GROUND_INDEX] * FEET_PER_METER / res + profileOffset;
               const alt = coord[2] * FEET_PER_METER / res + profileOffset + (withGround ? 0 : groundAlt);
               textFeature.setStyle(
                 new Style({
@@ -323,14 +334,14 @@ export const RecordsLayer = memo(function RecordsLayerComponent({
                     text: translate('layers.records.profileTooltip', {
                       amsl: alt.toFixed(0),
                       agl: (alt - groundAlt).toFixed(0),
-                      hdg: coord[10].toFixed(0),
-                      wind: coord[5].toFixed(0),
-                      windDir: coord[6].toFixed(0),
-                      vspeed: (coord[4] * PROFILE_SPEED_FACTOR).toFixed(0),
+                      hdg: coord[PROFILE_COORD_HEADING_INDEX].toFixed(0),
+                      wind: coord[PROFILE_COORD_WIND_INDEX].toFixed(0),
+                      windDir: coord[PROFILE_COORD_WIND_DIRECTION_INDEX].toFixed(0),
+                      vspeed: (coord[PROFILE_COORD_VSPEED_INDEX] * PROFILE_SPEED_FACTOR).toFixed(0),
                     })
-                      + (coord[7] !== -1 ? translate('layers.records.profileIas', { ias: coord[7].toFixed(0) }) : '')
-                      + (coord[8] !== -1 ? translate('layers.records.profileTas', { tas: coord[8].toFixed(0) }) : '')
-                      + (coord[9] !== -1 ? translate('layers.records.profileGs', { gs: coord[9].toFixed(0) }) : ''),
+                      + (coord[PROFILE_COORD_IAS_INDEX] !== -1 ? translate('layers.records.profileIas', { ias: coord[PROFILE_COORD_IAS_INDEX].toFixed(0) }) : '')
+                      + (coord[PROFILE_COORD_TAS_INDEX] !== -1 ? translate('layers.records.profileTas', { tas: coord[PROFILE_COORD_TAS_INDEX].toFixed(0) }) : '')
+                      + (coord[PROFILE_COORD_GS_INDEX] !== -1 ? translate('layers.records.profileGs', { gs: coord[PROFILE_COORD_GS_INDEX].toFixed(0) }) : ''),
                     font: '16px Calibri,sans-serif',
                     fill: new Fill({ color: '#FFF' }),
                     padding: PROFILE_TEXT_PADDING,

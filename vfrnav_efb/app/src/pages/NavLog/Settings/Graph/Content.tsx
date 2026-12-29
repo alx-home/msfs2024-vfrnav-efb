@@ -157,11 +157,11 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
       return dataset.toSpliced(editIndex[1], editMode ? 1 : 0, editCursor!);
    }), [baseDatasets, editIndex, editMode, editCursor]);
 
-   const lines = useMemo(() => datasets.map((dataset, dataset_index) => dataset.filter((_, index) => index !== 0).map((elem, index) =>
-      <Line key={`${dataset_index}:${index}`} index={index} parentRef={graphRef} graphWidth={graphWidth} graphHeight={graphHeight}
+   const lines = useMemo(() => datasets.map((dataset, datasetIndex) => dataset.filter((_, index) => index !== 0).map((elem, index) =>
+      <Line key={`${datasetIndex}:${index}`} index={index} parentRef={graphRef} graphWidth={graphWidth} graphHeight={graphHeight}
          addPoint={addPoint} editIndex={editIndex} editPoint={editPoint} removePoint={removePoint}
          setSelectorCount={setSelectorCount} setSelector={setSelectorPos} setPointCount={setPointCount}
-         dataset_index={dataset_index} from={dataset[index]} to={elem} bounds={bounds} />
+         dataset_index={datasetIndex} from={dataset[index]} to={elem} bounds={bounds} />
    )), [addPoint, bounds, datasets, editIndex, editPoint, graphHeight, graphWidth, removePoint])
 
    useEffect(() => {

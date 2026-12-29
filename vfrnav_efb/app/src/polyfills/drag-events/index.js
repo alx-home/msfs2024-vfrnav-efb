@@ -18,7 +18,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable getter-return */
 /* eslint-disable no-undef */
-'use strict';
 const TEXT_NODE_TYPE = 3;
 const ALLOWED_EFFECT_LINK_INDEX = 7;
 const ALLOWED_EFFECT_MOVE_INDEX = 6;
@@ -137,7 +136,7 @@ function extractTransformStyles(sourceNode) {
 }
 function translateElementToPoint(element, pnt, originalTransforms, offset, centerOnCoordinates) {
     if (centerOnCoordinates === void 0) { centerOnCoordinates = true; }
-    var x = pnt.x, y = pnt.y;
+    var { x, y } = pnt;
     if (offset) {
         x += offset.x;
         y += offset.y;
@@ -147,9 +146,9 @@ function translateElementToPoint(element, pnt, originalTransforms, offset, cente
         y -= (Number.parseInt(element.offsetHeight, 10) / 2);
     }
     var translate = `translate3d(${x}px,${y}px, 0)`;
-    for (var i = 0; i < TRANSFORM_CSS_VENDOR_PREFIXES.length; i++) {
-        var transformProp = `${TRANSFORM_CSS_VENDOR_PREFIXES[i]}transform`;
-        element.style[transformProp] = `${translate} ${originalTransforms[i]}`;
+    for (const [index, prefix] of TRANSFORM_CSS_VENDOR_PREFIXES.entries()) {
+        var transformProp = `${prefix}transform`;
+        element.style[transformProp] = `${translate} ${originalTransforms[index]}`;
     }
 }
 function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transitionEndCb) {
@@ -262,8 +261,7 @@ var DataTransfer = (function () {
 
 function tryFindDraggableTarget(event) {
     var cp = event.composedPath();
-    for (var _i = 0, cp_1 = cp; _i < cp_1.length; _i++) {
-        var o = cp_1[_i];
+    for (const o of cp) {
         var el = o;
         do {
             if (el.draggable !== false) {
@@ -298,7 +296,7 @@ function determineDropEffect(effectAllowed, sourceNode) {
     }
     return DROP_EFFECTS[1];
 }
-function createDragEventFromTouch(targetElement, e, type, cancelable, window, dataTransfer, relatedTarget) {
+function createDragEventFromTouch(targetElement, e, type, cancelable, _window, dataTransfer, relatedTarget) {
     if (relatedTarget === void 0) { relatedTarget = null; }
     var dndEvent = new Event(type, {
         bubbles: true,
@@ -354,6 +352,7 @@ function elementFromPoint(x, y) {
         }
         return el;
     }
+    return undefined;
 }
 
 var DragOperationController = (function () {
@@ -414,8 +413,7 @@ var DragOperationController = (function () {
         dragImage.style.left = "0px";
         dragImage.style.top = "0px";
         dragImage.style.zIndex = "999999";
-        dragImage.classList.add(CLASS_DRAG_IMAGE);
-        dragImage.classList.add(CLASS_DRAG_OPERATION_ICON);
+        dragImage.classList.add(CLASS_DRAG_IMAGE, CLASS_DRAG_OPERATION_ICON);
         this._dragImage = dragImage;
         if (!this._dragImageOffset) {
             if (this._config.dragImageOffset) {
@@ -461,7 +459,7 @@ var DragOperationController = (function () {
         removeDocumentListener("pointerend", this._touchEndOrCancelHandler);
         removeDocumentListener("pointercancel", this._touchEndOrCancelHandler);
         if (this._dragImage) {
-            this._dragImage.parentNode.removeChild(this._dragImage);
+            this._dragImage.remove();
             this._dragImage = null;
         }
         this._dragOperationEndedCb(this._config, this._lastTouchEvent, this._dragOperationState);
@@ -496,7 +494,7 @@ var DragOperationController = (function () {
         updateCentroidCoordinatesOfTouchesIn("page", event, this._dragImagePageCoordinates);
         if (this._config.dragImageTranslateOverride) {
             try {
-                var handledDragImageTranslate_1 = false;
+                var handledDragImageTranslate = false;
                 this._config.dragImageTranslateOverride(event, {
                     x: this._currentHotspotCoordinates.x,
                     y: this._currentHotspotCoordinates.y
@@ -504,14 +502,14 @@ var DragOperationController = (function () {
                     if (!_this._dragImage) {
                         return;
                     }
-                    handledDragImageTranslate_1 = true;
+                    handledDragImageTranslate = true;
                     _this._currentHotspotCoordinates.x += offsetX;
                     _this._currentHotspotCoordinates.y += offsetY;
                     _this._dragImagePageCoordinates.x += offsetX;
                     _this._dragImagePageCoordinates.y += offsetY;
                     translateElementToPoint(_this._dragImage, _this._dragImagePageCoordinates, _this._dragImageTransforms, _this._dragImageOffset, _this._config.dragImageCenterOnTouch);
                 });
-                if (handledDragImageTranslate_1) {
+                if (handledDragImageTranslate) {
                     return;
                 }
             }
@@ -585,10 +583,8 @@ var DragOperationController = (function () {
                     this._currentDropTarget = this._immediateUserSelection;
                     this._currentDragOperation = determineDragOperation(this._dataTransfer.effectAllowed, this._dataTransfer.dropEffect);
                 }
-                else {
-                    if (this._immediateUserSelection !== document.body) {
-                        this._currentDropTarget = document.body;
-                    }
+                else if (this._immediateUserSelection !== document.body) {
+                    this._currentDropTarget = document.body;
                 }
             }
         }

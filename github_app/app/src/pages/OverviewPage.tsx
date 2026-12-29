@@ -29,6 +29,9 @@ import NextSectionButton from "../components/NextSectionButton";
 
 const downloadUrl = "https://flightsim.to/addon/86883/efb-msfs2024-vfrnav";
 const workflowIcons = ["download", "launch", "route", "review"] as const;
+const USING_TOPIC_INDEX = 2;
+const FEATURE_SECTION_INDEX = 3;
+const EFB_MODES_SECTION_INDEX = 5;
 
 function OverviewPage({ language, onSelectTopic }: {
   readonly language: Language;
@@ -37,11 +40,11 @@ function OverviewPage({ language, onSelectTopic }: {
   const text = translations[language];
   const featureItems = text.featureItems ?? text.features.slice(2);
   const featureGuideLabels = [
-    text.using[2][1][0],
-    text.using[2][2][0],
-    text.using[2][3][0],
-    text.using[2][5][0],
-    text.using[2][4][0],
+    text.using[USING_TOPIC_INDEX][1][0],
+    text.using[USING_TOPIC_INDEX][2][0],
+    text.using[USING_TOPIC_INDEX][FEATURE_SECTION_INDEX][0],
+    text.using[USING_TOPIC_INDEX][EFB_MODES_SECTION_INDEX][0],
+    text.using[USING_TOPIC_INDEX][4][0],
     efbModes[language].title
   ];
 

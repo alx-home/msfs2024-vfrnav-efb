@@ -17,13 +17,19 @@ import { screenshotWalkthrough } from "./screenshots";
 import { translations } from "./translations";
 import type { Language } from "./types";
 
+const SCREENSHOT_TOPIC_0 = [0, 1, 2];
+const SCREENSHOT_TOPIC_1 = [3, 4, 5, 6, 7];
+const SCREENSHOT_TOPIC_2 = [11, 12, 13, 14, 15];
+const SCREENSHOT_TOPIC_3 = [8, 9, 10, 16, 17];
+const SCREENSHOT_TOPIC_4 = [18, 19, 20];
+const SCREENSHOT_TOPIC_5 = [21];
 const screenshotTopicIndices = [
-  [0, 1, 2],
-  [3, 4, 5, 6, 7],
-  [11, 12, 13, 14, 15],
-  [8, 9, 10, 16, 17],
-  [18, 19, 20],
-  [21]
+  SCREENSHOT_TOPIC_0,
+  SCREENSHOT_TOPIC_1,
+  SCREENSHOT_TOPIC_2,
+  SCREENSHOT_TOPIC_3,
+  SCREENSHOT_TOPIC_4,
+  SCREENSHOT_TOPIC_5
 ] as const;
 
 export function getUsageGroups(language: Language) {

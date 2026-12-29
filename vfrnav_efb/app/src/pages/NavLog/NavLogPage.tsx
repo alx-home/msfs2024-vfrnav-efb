@@ -71,11 +71,12 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   const [devValid, setDevValid] = useState(false);
   const [fuelValid, setFuelValid] = useState(false);
 
-  const ok = useMemo((): boolean =>
-    (!exportDev || devValid)
-    && (!exportFuel || fuelValid)
-    && (exportDev || exportFuel || (exportNav.some(elem => elem) !== undefined))
-    , [devValid, exportDev, exportFuel, exportNav, fuelValid])
+  const ok = useMemo((): boolean => {
+    const devSelectionValid = !exportDev || devValid;
+    const fuelSelectionValid = !exportFuel || fuelValid;
+    const hasSelection = exportDev || exportFuel || exportNav.some(Boolean);
+    return devSelectionValid && fuelSelectionValid && hasSelection;
+  }, [devValid, exportDev, exportFuel, exportNav, fuelValid])
 
   // Stable validators for the two name fields: they only report validity.
   const validateDevName = useEvent((value: string) => {
@@ -137,7 +138,8 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
 
         const navNames = navs.map(elem => elem.name).join("-");
         const devPart = exportDev ? `${navs.length ? "+" : ""}${exportDevName}` : '';
-        const fuelPart = exportFuel ? `${(navs.length || exportDev) ? "+" : ""}${exportFuelName}` : '';
+        const fuelPrefix = (navs.length || exportDev) ? "+" : "";
+        const fuelPart = exportFuel ? `${fuelPrefix}${exportFuelName}` : '';
         const exportName = `${navNames}${devPart}${fuelPart}.json`;
         const blob = new Blob([JSON.stringify(exportPayload, undefined, "   ")], { type: "application/json" });
         if (window.showSaveFilePicker) {
@@ -467,17 +469,17 @@ export const NavLogPage = memo(function NavLogPageComponent() {
         taxiConso: data.taxiConso,
         link: data.link
       })),
-      deviationCurve: deviationPreset === 'custom' ? deviationCurve : [],
       deviationPreset,
       fuelUnit,
+      fuelPreset,
+      deviationCurve: deviationPreset === 'custom' ? deviationCurve : [],
       fuelCurve: fuelPreset === 'custom' ? fuelCurve.map(elem => ({
         thrust: elem[0],
         curves: elem[1].map(curve => ({
           alt: curve[0],
           values: curve[1]
         }))
-      })) : [],
-      fuelPreset
+      })) : []
     })
 
     setTimeout(() => setUploading(false), 1000);

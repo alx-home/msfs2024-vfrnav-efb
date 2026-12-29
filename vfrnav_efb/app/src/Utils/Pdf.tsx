@@ -106,7 +106,7 @@ const usePdf = (src: Uint8Array, id: string) => {
             const renderIndex = ref[pageNumber].renderIndex;
 
             promise.ref = promise.ref.catch(() => { }).then(() => {
-              const render = new Promise<void>((resolve, reject) => {
+              return new Promise<void>((resolve, reject) => {
                 if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
                   const renderCanvas = document.createElement("canvas");
                   const displayedCanvas = ref[pageNumber].canvas.current!;
@@ -176,8 +176,6 @@ const usePdf = (src: Uint8Array, id: string) => {
                   reject(new Error("pdf closed"));
                 }
               });
-
-              return render;
             });
 
             return promise.ref;

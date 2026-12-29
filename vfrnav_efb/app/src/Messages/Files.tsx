@@ -93,11 +93,11 @@ export const createFilesMessages = () => {
             const timeout = setTimeout(timeoutCB, FILE_REQUEST_TIMEOUT_MS);
 
             resolvers.set(myId, {
-               resolve,
-               reject,
                resolveBlob: [],
                timeout,
-               timeoutCB
+               timeoutCB,
+               resolve,
+               reject
             });
 
             messageHandler.send({
