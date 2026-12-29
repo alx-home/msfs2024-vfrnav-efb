@@ -63,7 +63,20 @@ const GridElem = ({ children, className, col: colProp, row: rowProp, size, activ
       return false;
    })()
 
-   return <div className={`flex border-slate-700 p-2 grow h-14${((row === 0) || (col < (size ?? 0) - 1) || (size === 1) || edit) ? ' border-r-2 border-b-2 [--tw-shadow-opacity:0.2] shadow-xl' : ''}${(col > 0) ? ((row > 0) ? ' -translate-y-1/2' : ' translate-y-1/2') : ''}${((col === 1) || (col === 0)) ? ' border-l-2' : ''}${(sep || (col === 1)) ? " ml-1 border-l-2" : ""}${(row === 0) ? ' border-t-2' : ''}${className ?? ""}`}
+   let verticalShift = '';
+   if (col > 0) {
+      verticalShift = row > 0 ? ' -translate-y-1/2' : ' translate-y-1/2';
+   }
+   const classes = [
+      'flex border-slate-700 p-2 grow h-14',
+      ((row === 0) || (col < (size ?? 0) - 1) || (size === 1) || edit) ? 'border-r-2 border-b-2 [--tw-shadow-opacity:0.2] shadow-xl' : '',
+      verticalShift,
+      ((col === 1) || (col === 0)) ? 'border-l-2' : '',
+      (sep || (col === 1)) ? 'ml-1 border-l-2' : '',
+      (row === 0) ? 'border-t-2' : '',
+      className ?? ''
+   ];
+   return <div className={classes.filter(Boolean).join(' ')}
       style={{ gridColumn: col + 1, gridRow: row + 1 }}>
       <div className={
          "flex justify-center m-auto w-full whitespace-nowrap"
@@ -256,7 +269,11 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          const dur = (() => {
             const { days, hours, minutes, seconds } = navProps.dur;
 
-            return `${days ? `${days}d` : ''}${(days || hours) ? `${hours < 10 ? '0' : ''}${hours}h` : ''}${(days || hours || minutes) ? `${minutes < 10 ? '0' : ''}${minutes}:` : ''}${seconds < 10 ? '0' : ''}${seconds}`
+            const dayText = days ? `${days}d` : '';
+            const hoursText = (days || hours) ? `${hours < 10 ? '0' : ''}${hours}h` : '';
+            const minutesText = (days || hours || minutes) ? `${minutes < 10 ? '0' : ''}${minutes}:` : '';
+            const secondsText = `${seconds < 10 ? '0' : ''}${seconds}`;
+            return `${dayText}${hoursText}${minutesText}${secondsText}`
          })()
 
          time += navProps.dur.full;
@@ -267,7 +284,8 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const m = Math.floor((displayTime / 60 - h * 60))
             h %= 24;
 
-            return `${h < 10 ? '0' : ''}${h}h${(h || m) ? `${m < 10 ? '0' : ''}${m}` : ''}`
+            const minutesText = (h || m) ? `${m < 10 ? '0' : ''}${m}` : '';
+            return `${h < 10 ? '0' : ''}${h}h${minutesText}`
          })()
 
          if (ata !== -1) {
@@ -291,7 +309,8 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const m = Math.floor((time2 / 60 - h * 60))
             h %= 24;
 
-            return `${h < 10 ? '0' : ''}${h}h${(h || m) ? `${m < 10 ? '0' : ''}${m}` : ''}`
+            const minutesText = (h || m) ? `${m < 10 ? '0' : ''}${m}` : '';
+            return `${h < 10 ? '0' : ''}${h}h${minutesText}`
          })()
 
          result.push(

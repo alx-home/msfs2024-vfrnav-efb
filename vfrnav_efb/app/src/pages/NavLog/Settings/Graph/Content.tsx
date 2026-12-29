@@ -150,11 +150,12 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    const getBoundedPointFromPixels = useCallback((dataIndex: number, index: number, coords: [number, number]): [number, number] => toBounds(dataIndex, index, getPointFromPixels(coords)), [getPointFromPixels, toBounds])
 
 
-   const datasets = useMemo(() => baseDatasets.map((dataset, dataset_index) =>
-      ((editIndex !== undefined) && (editIndex[0] === dataset_index))
-         ? dataset.toSpliced(editIndex[1], editMode ? 1 : 0, editCursor!)
-         : dataset
-   ), [baseDatasets, editIndex, editMode, editCursor]);
+   const datasets = useMemo(() => baseDatasets.map((dataset, datasetIndex) => {
+      if (editIndex === undefined || editIndex[0] !== datasetIndex) {
+         return dataset;
+      }
+      return dataset.toSpliced(editIndex[1], editMode ? 1 : 0, editCursor!);
+   }), [baseDatasets, editIndex, editMode, editCursor]);
 
    const lines = useMemo(() => datasets.map((dataset, dataset_index) => dataset.filter((_, index) => index !== 0).map((elem, index) =>
       <Line key={`${dataset_index}:${index}`} index={index} parentRef={graphRef} graphWidth={graphWidth} graphHeight={graphHeight}

@@ -135,11 +135,14 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
           } : {})
         }
 
+        const navNames = navs.map(elem => elem.name).join("-");
+        const devPart = exportDev ? `${navs.length ? "+" : ""}${exportDevName}` : '';
+        const fuelPart = exportFuel ? `${(navs.length || exportDev) ? "+" : ""}${exportFuelName}` : '';
+        const exportName = `${navNames}${devPart}${fuelPart}.json`;
         const blob = new Blob([JSON.stringify(result, undefined, "   ")], { type: "application/json" });
         if (window.showSaveFilePicker) {
           const handle = await window.showSaveFilePicker({
-            suggestedName:
-              `${navs.reduce((result, elem, index) => `${result}${index ? "-" : ""}${elem.name}`, "")}${exportDev ? `${navs.length ? "+" : ""}${exportDevName}` : ''}${exportFuel ? `${(navs.length || exportDev) ? "+" : ""}${exportFuelName}` : ''}.json`,
+            suggestedName: exportName,
             types: [{
               description: t('navlog.export.fileType'),
               accept: { 'application/json': ['.json'] },
