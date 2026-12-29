@@ -25,18 +25,23 @@ namespace registry {
 template <Store STORE, class PARENT>
 class Run : public Key<STORE, "Run", PARENT, true> {
 public:
+   /** @brief Type alias. */
    using key_t = Key<STORE, "Run", PARENT, true>;
 
    Run() = default;
 
+   /** @brief Member declaration. */
    Value<std::string, Run, "MSFS2024 VFRNav' Server"> value_{};
 
+   /** @brief VALUES declaration. */
    static constexpr Values VALUES{
      &Run::value_,
    };
 
+   /** @brief Delete declaration. */
    void Delete() { value_.DeleteValue(); }
 
+   /** @brief KEYS declaration. */
    static constexpr KeysPtr<> KEYS{};
 };
 

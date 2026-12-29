@@ -21,16 +21,21 @@
 
 namespace registry {
 
+/** @brief Forward declaration. */
 template <Store STORE, class PARENT>
 class CurrentVersion
    : public Key<STORE, R"(Software\Microsoft\Windows\CurrentVersion)", PARENT, false> {
 public:
    CurrentVersion() = default;
 
+   /** @brief uninstall declaration. */
    KeyPtr<Uninstall<STORE, CurrentVersion>> uninstall_;
+   /** @brief run declaration. */
    KeyPtr<Run<STORE, CurrentVersion>>       run_;
 
+   /** @brief VALUES declaration. */
    static constexpr Values  VALUES{};
+   /** @brief KEYS declaration. */
    static constexpr KeysPtr KEYS{&CurrentVersion::uninstall_, &CurrentVersion::run_};
 };
 
@@ -39,13 +44,16 @@ namespace details {
 template <Store STORE>
 class Registry : public registry::Key<STORE, "", void> {
 public:
+   /** @brief current_version declaration. */
    KeyPtr<CurrentVersion<STORE, Registry>> current_version_;
+   /** @brief alx_home declaration. */
    KeyPtr<AlxHome<STORE, Registry>>        alx_home_;
 
 protected:
    Registry() = default;
 
 public:
+   /** @brief KEYS declaration. */
    static constexpr KeysPtr KEYS{&Registry::current_version_, &Registry::alx_home_};
 };
 
@@ -53,11 +61,13 @@ public:
 
 template <Store STORE = Store::EHKEY_CURRENT_USER>
 inline constexpr auto&
+/** @brief Get declaration. */
 Get() {
    return Registry<STORE, details::Registry<STORE>>::Get();
 }
 
 }  // namespace registry
 
+/** @brief Forward declaration. */
 template <Store STORE>
 using Registry = registry::Registry<STORE, registry::details::Registry<STORE>>;

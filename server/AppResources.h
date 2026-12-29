@@ -21,11 +21,16 @@
 #include <string>
 #include <unordered_map>
 
+/** @brief Type alias. */
 using AppResources = std::unordered_map<std::string, std::span<const std::byte>>;
 
 #ifndef WATCH_MODE
+/** @brief MAIN_WINDOW_RESOURCES declaration. */
 extern AppResources const MAIN_WINDOW_RESOURCES;
+/** @brief TASKBAR_WINDOW_RESOURCES declaration. */
 extern AppResources const TASKBAR_WINDOW_RESOURCES;
+/** @brief TASKBAR_TOOLTIP_WINDOW_RESOURCES declaration. */
 extern AppResources const TASKBAR_TOOLTIP_WINDOW_RESOURCES;
+/** @brief EFB_RESOURCES declaration. */
 extern AppResources const EFB_RESOURCES;
 #endif

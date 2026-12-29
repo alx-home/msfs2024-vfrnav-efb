@@ -20,12 +20,19 @@
 
 namespace ws::msg {
 
+/** @brief Record declaration. */
 struct Record {
+   /** @brief Member declaration. */
    std::string              name_{};
+   /** @brief Member declaration. */
    std::size_t              id_{};
+   /** @brief active declaration. */
    bool                     active_{};
+   /** @brief touchdown declaration. */
    double                   touchdown_{};
+   /** @brief Member declaration. */
    std::vector<std::size_t> blobs_{};
+   /** @brief size declaration. */
    double                   size_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -38,9 +45,12 @@ struct Record {
    };
 };
 
+/** @brief Records declaration. */
 struct Records {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::vector<Record> records_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -50,10 +60,14 @@ struct Records {
    };
 };
 
+/** @brief EditRecord declaration. */
 struct EditRecord {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::string name_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -64,9 +78,12 @@ struct EditRecord {
    };
 };
 
+/** @brief RemoveRecord declaration. */
 struct RemoveRecord {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -76,10 +93,14 @@ struct RemoveRecord {
    };
 };
 
+/** @brief GetPlaneBlob declaration. */
 struct GetPlaneBlob {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
+   /** @brief Member declaration. */
    std::size_t blob_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -90,7 +111,9 @@ struct GetPlaneBlob {
    };
 };
 
+/** @brief GetRecords declaration. */
 struct GetRecords {
+   /** @brief header declaration. */
    bool header_{true};
 
    static constexpr js::Proto PROTOTYPE{

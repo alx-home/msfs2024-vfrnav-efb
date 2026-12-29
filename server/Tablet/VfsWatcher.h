@@ -23,11 +23,16 @@
 #include <vector>
 
 namespace tablet {
+/** @brief class declaration. */
 enum class VfsState { OK, NOT_ENABLED, NO_AIRCRAFT, ACCESS_ERROR, READ_ERROR };
 
+/** @brief VfsStatus declaration. */
 struct VfsStatus {
+   /** @brief available declaration. */
    bool        available_{};
+   /** @brief state declaration. */
    VfsState    state_{VfsState::NOT_ENABLED};
+   /** @brief Member declaration. */
    std::string detail_{};
 
    /**
@@ -46,6 +51,7 @@ struct VfsStatus {
 /** @brief Publish projection changes to pending long-poll requests. */
 class VfsWatcher {
 public:
+   /** @brief Type alias. */
    using Callback = std::function<void(VfsStatus const&)>;
 
    /** @brief Read the initial projection state and start native change monitoring.

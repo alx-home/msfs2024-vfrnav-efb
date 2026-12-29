@@ -85,7 +85,7 @@
       "src/**/*.tsx",
       "src/**/*.js",
       "src/**/*.mjs",
-      "src/Utils/*.json",
+      "src/**/*.json",
       "tailwind.config.ts"
    ]
 }

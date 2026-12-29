@@ -31,10 +31,15 @@
 
 namespace tablet {
 
+/** @brief FleetDiagnostic declaration. */
 struct FleetDiagnostic {
+   /** @brief Member declaration. */
    std::optional<std::string> path_{};
+   /** @brief Member declaration. */
    std::optional<std::string> name_{};
+   /** @brief Member declaration. */
    std::optional<std::string> error_{};
+   /** @brief Member declaration. */
    std::string                code_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -45,9 +50,13 @@ struct FleetDiagnostic {
    };
 };
 
+/** @brief VfsStatusJson declaration. */
 struct VfsStatusJson {
+   /** @brief available declaration. */
    bool        available_{};
+   /** @brief state declaration. */
    int         state_{};
+   /** @brief Member declaration. */
    std::string detail_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -57,8 +66,10 @@ struct VfsStatusJson {
    };
 };
 
+/** @brief FleetError declaration. */
 class FleetError : public std::runtime_error {
 public:
+   /** @brief class declaration. */
    enum class Code {
       // Fleet
       MSFS_NOT_FOUND,
@@ -138,6 +149,7 @@ public:
       UNABLE_TO_ALLOCATE_STAGING,
    };
 
+   /** @brief Member declaration. */
    static constexpr std::string_view ToKey(Code code) noexcept {
       switch (code) {
          case Code::MSFS_NOT_FOUND:
@@ -266,20 +278,24 @@ public:
       return "unknown";
    }
 
+   /** @brief FleetError declaration. */
    explicit FleetError(Code code)
       : std::runtime_error(Format(code, {}))
       , code_{code} {}
 
+   /** @brief FleetError declaration. */
    FleetError(Code code, std::filesystem::path const& path)
       : std::runtime_error(Format(code, {.path_ = path.string()}))
       , code_{code}
       , path_{path} {}
 
+   /** @brief FleetError declaration. */
    FleetError(Code code, std::filesystem::path const& path, std::string_view detail)
       : std::runtime_error(Format(code, {.path_ = path.string(), .error_ = std::string{detail}}))
       , code_{code}
       , path_{path} {}
 
+   /** @brief FleetError declaration. */
    explicit FleetError(VfsStatus const& status)
       : std::runtime_error(
           "VFS_STATUS:"
@@ -292,15 +308,19 @@ public:
           )
         ) {}
 
+   /** @brief WithName declaration. */
    static FleetError WithName(Code code, std::string_view name) {
       return FleetError{Format(code, {.name_ = std::string{name}})};
    }
 
+   /** @brief WithDetail declaration. */
    static FleetError WithDetail(Code code, std::string_view detail) {
       return FleetError{Format(code, {.error_ = std::string{detail}})};
    }
 
+   /** @brief GetCode declaration. */
    [[nodiscard]] Code                         GetCode() const noexcept { return code_; }
+   /** @brief Member declaration. */
    [[nodiscard]] std::filesystem::path const& GetPath() const noexcept { return path_; }
 
 private:
@@ -316,8 +336,10 @@ private:
    }
 };
 
+/** @brief FleetMessage declaration. */
 class FleetMessage {
 public:
+   /** @brief class declaration. */
    enum class Code {
       PACKAGE_REMOVED,
       DUPLICATE_CONTAINER,
@@ -337,6 +359,7 @@ public:
       PRESET_AIRCRAFT_CFG_UNREADABLE,
    };
 
+   /** @brief Member declaration. */
    static constexpr std::string_view ToKey(Code code) noexcept {
       switch (code) {
          case Code::PACKAGE_REMOVED:
@@ -373,16 +396,20 @@ public:
       return "unknown";
    }
 
+   /** @brief Member declaration. */
    static std::string Make(Code code) { return Format(code, {}); }
 
+   /** @brief Member declaration. */
    static std::string Make(Code code, std::filesystem::path const& path) {
       return Format(code, {.path_ = path.string()});
    }
 
+   /** @brief Member declaration. */
    static std::string Make(Code code, std::filesystem::path const& path, std::string_view detail) {
       return Format(code, {.path_ = path.string(), .error_ = std::string{detail}});
    }
 
+   /** @brief Member declaration. */
    static std::string MakeWithName(Code code, std::string_view name, std::string_view detail = {}) {
       FleetDiagnostic payload{.name_ = std::string{name}};
       if (!detail.empty()) {

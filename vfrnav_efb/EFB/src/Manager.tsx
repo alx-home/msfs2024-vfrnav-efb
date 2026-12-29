@@ -238,14 +238,14 @@ export class Manager {
    }
 
    closeEFB() {
-      this.messageHandler = null;
+      this.messageHandler = undefined;
    }
 
    private connectToServer() {
       if (this.socketTimeout) {
          clearTimeout(this.socketTimeout);
       }
-      this.socketTimeout = null;
+      this.socketTimeout = undefined;
 
       if (this.socket) {
          this.socket.close();
@@ -264,14 +264,14 @@ export class Manager {
             const onClose = () => {
                if (!state.done) {
                   state.done = true;
-                  this.serverMessageHandler = null;
+                  this.serverMessageHandler = undefined;
                   this.messageHandler?.({
                      "__SERVER_STATE__": true,
 
                      state: false
                   });
 
-                  this.socket = null;
+                  this.socket = undefined;
                   if (this.socketTimeout) {
                      clearTimeout(this.socketTimeout)
                   }

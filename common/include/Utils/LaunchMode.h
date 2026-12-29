@@ -19,8 +19,11 @@
 #include <vector>
 
 namespace launch_mode {
+/** @brief Member declaration. */
 std::vector<std::string> Startup(bool clean = false);
+/** @brief Member declaration. */
 std::vector<std::string> Login(bool clean = false);
+/** @brief Member declaration. */
 std::vector<std::string> Never();
 
 }  // namespace launch_mode

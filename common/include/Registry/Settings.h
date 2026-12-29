@@ -24,20 +24,33 @@ class Settings : public Key<STORE, "MSFS2024 VFRNav' Server", PARENT, true> {
 public:
    Settings() = default;
 
+   /** @brief Member declaration. */
    Value<std::string, Settings, "LaunchMode">             launch_mode_;
+   /** @brief Member declaration. */
    Value<std::string, Settings, "Community">              community_;
+   /** @brief Member declaration. */
    Value<std::string, Settings, "Addon">                  addon_;
+   /** @brief Member declaration. */
    Value<std::string, Settings, "Install">                destination_;
+   /** @brief Member declaration. */
    Value<std::string, Settings, "DefaultPuelPreset">      default_fuel_preset_;
+   /** @brief Member declaration. */
    Value<std::string, Settings, "DefaultDeviationPreset"> default_deviation_preset_;
+   /** @brief auto_start_server declaration. */
    Value<bool, Settings, "AutoStartServer">               auto_start_server_;
+   /** @brief server_port declaration. */
    Value<uint16_t, Settings, "ServerPort">                server_port_;
+   /** @brief career_notice_dismissed declaration. */
    Value<bool, Settings, "CareerNoticeDismissed">         career_notice_dismissed_;
+   /** @brief restart_notice_dismissed declaration. */
    Value<bool, Settings, "RestartNoticeDismissed">        restart_notice_dismissed_;
 
+   /** @brief Member declaration. */
    Value<std::string, Settings, "Lang">     lang_;
+   /** @brief Member declaration. */
    Value<std::size_t, Settings, "LangDate"> lang_date_;
 
+   /** @brief VALUES declaration. */
    static constexpr Values VALUES{
      &Settings::launch_mode_,
      &Settings::community_,
@@ -52,6 +65,7 @@ public:
      &Settings::lang_,
      &Settings::lang_date_,
    };
+   /** @brief KEYS declaration. */
    static constexpr KeysPtr<> KEYS{};
 };
 

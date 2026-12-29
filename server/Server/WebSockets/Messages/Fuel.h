@@ -20,9 +20,12 @@
 
 namespace ws::msg {
 
+/** @brief GetFuel declaration. */
 struct GetFuel {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -32,8 +35,11 @@ struct GetFuel {
    };
 };
 
+/** @brief Tank declaration. */
 struct Tank {
+   /** @brief Member declaration. */
    std::size_t capacity_{};
+   /** @brief Member declaration. */
    std::size_t value_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -42,10 +48,14 @@ struct Tank {
    };
 };
 
+/** @brief Fuel declaration. */
 struct Fuel {
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t       id_{};
+   /** @brief Member declaration. */
    std::vector<Tank> result_{};
 
    static constexpr js::Proto PROTOTYPE{

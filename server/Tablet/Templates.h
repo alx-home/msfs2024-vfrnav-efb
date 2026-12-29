@@ -27,6 +27,7 @@ namespace tablet {
 /** @brief Load authored files embedded by the project's NASM incbin packager. */
 class Templates {
 public:
+   /** @brief Type alias. */
    using Replacements = std::initializer_list<std::pair<std::string_view, std::string_view>>;
 
    /**

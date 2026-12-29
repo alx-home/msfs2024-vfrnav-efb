@@ -28,8 +28,11 @@ namespace tablet {
 /** Builds procedural geometry independently of authored behavior templates. */
 class RigModel {
 public:
+   /** @brief Asset declaration. */
    struct Asset {
+      /** @brief Member declaration. */
       std::string version_{};
+      /** @brief Member declaration. */
       std::string generator_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -38,16 +41,23 @@ public:
       };
    };
 
+   /** @brief Scene declaration. */
    struct Scene {
+      /** @brief Member declaration. */
       std::vector<std::size_t> nodes_{};
 
       static constexpr js::Proto PROTOTYPE{js::_{"nodes", &Scene::nodes_}};
    };
 
+   /** @brief BufferView declaration. */
    struct BufferView {
+      /** @brief Member declaration. */
       std::size_t        buffer_{};
+      /** @brief Member declaration. */
       std::size_t        byte_offset_{};
+      /** @brief Member declaration. */
       std::size_t        byte_length_{};
+      /** @brief Member declaration. */
       std::optional<int> target_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -58,12 +68,19 @@ public:
       };
    };
 
+   /** @brief Accessor declaration. */
    struct Accessor {
+      /** @brief Member declaration. */
       std::size_t                        buffer_view_{};
+      /** @brief component_type declaration. */
       unsigned                           component_type_{};
+      /** @brief Member declaration. */
       std::size_t                        count_{};
+      /** @brief Member declaration. */
       std::string                        type_{};
+      /** @brief Member declaration. */
       std::optional<std::vector<double>> min_{};
+      /** @brief Member declaration. */
       std::optional<std::vector<double>> max_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -76,8 +93,11 @@ public:
       };
    };
 
+   /** @brief Buffer declaration. */
    struct Buffer {
+      /** @brief Member declaration. */
       std::string uri_{};
+      /** @brief Member declaration. */
       std::size_t byte_length_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -86,22 +106,33 @@ public:
       };
    };
 
+   /** @brief UniqueId declaration. */
    struct UniqueId {
+      /** @brief Member declaration. */
       std::string id_{};
 
       static constexpr js::Proto PROTOTYPE{js::_{"id", &UniqueId::id_}};
    };
+   /** @brief NodeExtensions declaration. */
    struct NodeExtensions {
+      /** @brief unique_id declaration. */
       UniqueId unique_id_{};
 
       static constexpr js::Proto PROTOTYPE{js::_{"ASOBO_unique_id", &NodeExtensions::unique_id_}};
    };
+   /** @brief Node declaration. */
    struct Node {
+      /** @brief Member declaration. */
       std::string                             name_{};
+      /** @brief Member declaration. */
       std::optional<std::vector<std::size_t>> children_{};
+      /** @brief Member declaration. */
       std::optional<NodeExtensions>           extensions_{};
+      /** @brief Member declaration. */
       std::optional<std::size_t>              mesh_{};
+      /** @brief Member declaration. */
       std::optional<std::array<double, 3>>    translation_{};
+      /** @brief Member declaration. */
       std::optional<std::array<double, 3>>    scale_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -114,9 +145,13 @@ public:
       };
    };
 
+   /** @brief AnimationSampler declaration. */
    struct AnimationSampler {
+      /** @brief Member declaration. */
       std::size_t input_{};
+      /** @brief Member declaration. */
       std::size_t output_{};
+      /** @brief Member declaration. */
       std::string interpolation_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -125,8 +160,11 @@ public:
         js::_{"interpolation", &AnimationSampler::interpolation_}
       };
    };
+   /** @brief AnimationTarget declaration. */
    struct AnimationTarget {
+      /** @brief Member declaration. */
       std::size_t node_{};
+      /** @brief Member declaration. */
       std::string path_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -134,8 +172,11 @@ public:
         js::_{"path", &AnimationTarget::path_}
       };
    };
+   /** @brief AnimationChannel declaration. */
    struct AnimationChannel {
+      /** @brief Member declaration. */
       std::size_t     sampler_{};
+      /** @brief target declaration. */
       AnimationTarget target_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -143,9 +184,13 @@ public:
         js::_{"target", &AnimationChannel::target_}
       };
    };
+   /** @brief Animation declaration. */
    struct Animation {
+      /** @brief Member declaration. */
       std::string                   name_{};
+      /** @brief Member declaration. */
       std::vector<AnimationSampler> samplers_{};
+      /** @brief Member declaration. */
       std::vector<AnimationChannel> channels_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -155,8 +200,11 @@ public:
       };
    };
 
+   /** @brief MeshAttributes declaration. */
    struct MeshAttributes {
+      /** @brief Member declaration. */
       std::size_t position_{};
+      /** @brief Member declaration. */
       std::size_t normal_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -164,9 +212,13 @@ public:
         js::_{"NORMAL", &MeshAttributes::normal_}
       };
    };
+   /** @brief MeshPrimitive declaration. */
    struct MeshPrimitive {
+      /** @brief attributes declaration. */
       MeshAttributes attributes_{};
+      /** @brief Member declaration. */
       std::size_t    material_{};
+      /** @brief mode declaration. */
       int            mode_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -175,8 +227,11 @@ public:
         js::_{"mode", &MeshPrimitive::mode_}
       };
    };
+   /** @brief Mesh declaration. */
    struct Mesh {
+      /** @brief Member declaration. */
       std::string                name_{};
+      /** @brief Member declaration. */
       std::vector<MeshPrimitive> primitives_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -185,9 +240,13 @@ public:
       };
    };
 
+   /** @brief MetallicRoughness declaration. */
    struct MetallicRoughness {
+      /** @brief Member declaration. */
       std::vector<double> base_color_factor_{};
+      /** @brief metallic_factor declaration. */
       float               metallic_factor_{};
+      /** @brief roughness_factor declaration. */
       float               roughness_factor_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -196,22 +255,31 @@ public:
         js::_{"roughnessFactor", &MetallicRoughness::roughness_factor_}
       };
    };
+   /** @brief InvisibleMaterial declaration. */
    struct InvisibleMaterial {
+      /** @brief enabled declaration. */
       bool enabled_{};
 
       static constexpr js::Proto PROTOTYPE{js::_{"enabled", &InvisibleMaterial::enabled_}};
    };
+   /** @brief MaterialExtensions declaration. */
    struct MaterialExtensions {
+      /** @brief invisible declaration. */
       InvisibleMaterial invisible_{};
 
       static constexpr js::Proto PROTOTYPE{
         js::_{"ASOBO_material_invisible", &MaterialExtensions::invisible_}
       };
    };
+   /** @brief Material declaration. */
    struct Material {
+      /** @brief Member declaration. */
       std::string                       name_{};
+      /** @brief double_sided declaration. */
       bool                              double_sided_{};
+      /** @brief Member declaration. */
       std::optional<MetallicRoughness>  pbr_metallic_roughness_{};
+      /** @brief Member declaration. */
       std::optional<MaterialExtensions> extensions_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -222,17 +290,29 @@ public:
       };
    };
 
+   /** @brief Document declaration. */
    struct Document {
+      /** @brief asset declaration. */
       Asset                    asset_{};
+      /** @brief Member declaration. */
       std::size_t              scene_{};
+      /** @brief Member declaration. */
       std::vector<Scene>       scenes_{};
+      /** @brief Member declaration. */
       std::vector<Accessor>    accessors_{};
+      /** @brief Member declaration. */
       std::vector<BufferView>  buffer_views_{};
+      /** @brief Member declaration. */
       std::vector<Buffer>      buffers_{};
+      /** @brief Member declaration. */
       std::vector<Node>        nodes_{};
+      /** @brief Member declaration. */
       std::vector<Animation>   animations_{};
+      /** @brief Member declaration. */
       std::vector<Mesh>        meshes_{};
+      /** @brief Member declaration. */
       std::vector<Material>    materials_{};
+      /** @brief Member declaration. */
       std::vector<std::string> extensions_used_{};
 
       static constexpr js::Proto PROTOTYPE{
@@ -252,7 +332,9 @@ public:
 
    /** Generated glTF document and its little-endian binary buffer. */
    struct Data {
+      /** @brief model declaration. */
       Document          model_{};
+      /** @brief Member declaration. */
       std::vector<char> bytes_{};
    };
 

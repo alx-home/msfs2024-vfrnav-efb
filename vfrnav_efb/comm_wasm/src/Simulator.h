@@ -25,23 +25,34 @@
 
 /** @brief Bridge tablet input and per-aircraft placement to SimConnect and simulator variables. */
 struct WasmHandler::Simulator {
+   /** @brief DEFAULT_TABLET_SHORTCUT declaration. */
    static constexpr char const* DEFAULT_TABLET_SHORTCUT{"Ctrl+T"};
+   /** @brief TABLET_SHORTCUT_FILE declaration. */
    static constexpr char const* TABLET_SHORTCUT_FILE{"/work/tablet-shortcut.txt"};
 
+   /** @brief TABLET_INPUT_GROUP declaration. */
    static constexpr SIMCONNECT_INPUT_GROUP_ID        TABLET_INPUT_GROUP{0x10000};
+   /** @brief SHIFT_INPUT_GROUP declaration. */
    static constexpr SIMCONNECT_INPUT_GROUP_ID        SHIFT_INPUT_GROUP{0x10001};
+   /** @brief JOYSTICK_INPUT_GROUP declaration. */
    static constexpr SIMCONNECT_INPUT_GROUP_ID        JOYSTICK_INPUT_GROUP{0x10002};
+   /** @brief JOYSTICK_SCAN_GROUP_BASE declaration. */
    static constexpr SIMCONNECT_INPUT_GROUP_ID        JOYSTICK_SCAN_GROUP_BASE{0x20000};
+   /** @brief INPUT_NOTIFICATION_GROUP declaration. */
    static constexpr SIMCONNECT_NOTIFICATION_GROUP_ID INPUT_NOTIFICATION_GROUP{0x10000};
 
+   /** @brief SHORTCUT_ACK_TIMEOUT declaration. */
    static constexpr auto SHORTCUT_ACK_TIMEOUT{std::chrono::milliseconds{500}};
 
    /** @brief Canonical shortcut label and SimConnect input definitions. */
    struct ParsedShortcut {
+      /** @brief Member declaration. */
       std::string              label_;
+      /** @brief Member declaration. */
       std::vector<std::string> definitions_;
    };
 
+   /** @brief Member declaration. */
    static std::string_view Trim(std::string_view value);
 
    /** @brief Validate a modifier-plus-letter/digit shortcut and build its input definitions.
@@ -55,44 +66,60 @@ struct WasmHandler::Simulator {
     *       logic avoids throwing container access and returns std::nullopt for invalid input. */
    static std::optional<ParsedShortcut> ParseShortcut(std::string_view value);
 
+   /** @brief Member declaration. */
    static std::string SimConnectExceptionMessage(SIMCONNECT_RECV_EXCEPTION const& exception);
 
+   /** @brief TABLET_TOGGLE_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID TABLET_TOGGLE_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10000)
    };
+   /** @brief LEFT_SHIFT_DOWN_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID LEFT_SHIFT_DOWN_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10001)
    };
+   /** @brief LEFT_SHIFT_UP_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID LEFT_SHIFT_UP_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10002)
    };
+   /** @brief RIGHT_SHIFT_DOWN_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID RIGHT_SHIFT_DOWN_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10003)
    };
+   /** @brief RIGHT_SHIFT_UP_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID RIGHT_SHIFT_UP_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10004)
    };
+   /** @brief FRAME_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID FRAME_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10005)
    };
+   /** @brief JOYSTICK_SCAN_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID JOYSTICK_SCAN_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10006)
    };
+   /** @brief JOYSTICK_TOGGLE_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID JOYSTICK_TOGGLE_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10007)
    };
+   /** @brief GET_PORT_EVENT declaration. */
    static constexpr SIMCONNECT_CLIENT_EVENT_ID GET_PORT_EVENT{
      static_cast<SIMCONNECT_CLIENT_EVENT_ID>(0x10009)
    };
 
+   /** @brief Simulator declaration. */
    explicit Simulator(WasmHandler& handler);
 
    /** @brief Track a remapping until SimConnect acknowledges it or reports an exception. */
    struct PendingShortcut {
+      /** @brief Member declaration. */
       std::string                           request_id_;
+      /** @brief Member declaration. */
       std::string                           requested_;
+      /** @brief Member declaration. */
       std::string                           previous_;
+      /** @brief Member declaration. */
       std::vector<DWORD>                    send_ids_;
+      /** @brief Member declaration. */
       std::chrono::steady_clock::time_point deadline_{};
    };
 

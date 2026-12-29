@@ -22,13 +22,19 @@
 
 namespace ws::msg {
 
+/** @brief Pdf declaration. */
 struct Pdf {
+   /** @brief Type alias. */
    using SELF = Pdf;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::string name_{};
+   /** @brief Member declaration. */
    std::string id_{};
+   /** @brief Member declaration. */
    std::size_t num_blobs_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -38,12 +44,17 @@ struct Pdf {
    };
 };
 
+/** @brief ExportPdfs declaration. */
 struct ExportPdfs {
+   /** @brief Type alias. */
    using SELF = ExportPdfs;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::optional<std::size_t> id_{};
+   /** @brief Member declaration. */
    std::vector<Pdf>           pdfs_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -54,11 +65,15 @@ struct ExportPdfs {
    };
 };
 
+/** @brief PdfProcessed declaration. */
 struct PdfProcessed {
+   /** @brief Type alias. */
    using SELF = PdfProcessed;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::size_t id_{};
 
    static constexpr js::Proto PROTOTYPE{
@@ -67,14 +82,21 @@ struct PdfProcessed {
    };
 };
 
+/** @brief PdfBlob declaration. */
 struct PdfBlob {
+   /** @brief Type alias. */
    using SELF = PdfBlob;
 
+   /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief Member declaration. */
    std::optional<std::size_t> pdf_id_{};
+   /** @brief Member declaration. */
    std::size_t                document_{};
+   /** @brief Member declaration. */
    std::size_t                id_{};
+   /** @brief Member declaration. */
    std::string                data_{};
 
    static constexpr js::Proto PROTOTYPE{

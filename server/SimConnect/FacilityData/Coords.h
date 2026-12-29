@@ -27,11 +27,13 @@ class Coords : public std::array<double, N> {
 public:
    using std::array<double, N>::array;
 
+   /** @brief Forward declaration. */
    template <class... ARGS>
       requires((sizeof...(ARGS) <= N) && (std::is_arithmetic_v<std::remove_cvref_t<ARGS>> && ...))
    Coords(ARGS... args)
       : std::array<double, N>{static_cast<double>(args)...} {}
 
+   /** @brief Member declaration. */
    template <std::size_t N2, class... ARGS>
       requires((N2 < N) && (sizeof...(ARGS) == N - N2))
    Coords(Coords<N2> const& other, ARGS... padding) {
@@ -39,30 +41,35 @@ public:
       std::fill(this->begin() + N2, this->end(), padding...);
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator-(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{(this->operator[](I) - other.operator[](I))...};
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator+(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{(this->operator[](I) + other.operator[](I))...};
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator*(double scalar) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{(this->operator[](I) * scalar)...};
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    double operator*(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return ((this->operator[](I) * other.operator[](I)) + ...);
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator^(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{
@@ -72,12 +79,14 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator/(double scalar) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{(this->operator[](I) / scalar)...};
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    Coords& operator+=(Coords const& other) {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          ((this->operator[](I) += other.operator[](I)), ...);
@@ -85,6 +94,7 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    Coords& operator-=(Coords const& other) {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          ((this->operator[](I) -= other.operator[](I)), ...);
@@ -92,6 +102,7 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    Coords& operator*=(TYPE scalar) {
@@ -101,6 +112,7 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    Coords& operator/=(TYPE scalar) {
@@ -110,12 +122,14 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator-() const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{(-this->operator[](I))...};
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Query or comparison helper. */
    Coords operator+() const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return Coords{(+this->operator[](I))...};
@@ -128,6 +142,7 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Normalized declaration. */
    Coords Normalized() const {
       double length = this->Length();
       if (length == 0) {
@@ -163,6 +178,7 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    Coords Clamped(TYPE max_length) const {
@@ -173,6 +189,7 @@ public:
       return *this;
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    Coords Limited(TYPE max_length) const {
@@ -183,6 +200,7 @@ public:
       return *this;
    }
 
+   /** @brief Member declaration. */
    template <std::size_t N2>
       requires(N2 < N)
    explicit(false) operator Coords<N2>() const {
@@ -191,12 +209,14 @@ public:
       return result;
    }
 
+   /** @brief operator declaration. */
    bool operator==(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return ((this->operator[](I) == other.operator[](I)) && ...);
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator==(TYPE value) const {
@@ -208,23 +228,27 @@ public:
       return Length() == value;
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator!=(Coords const& other) const {
       return !(*this == other);
    }
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator!=(TYPE value) const {
       return !(*this == value);
    }
 
+   /** @brief Query or comparison helper. */
    bool operator<(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return ((this->operator[](I) < other.operator[](I)) && ...);
       }(std::make_index_sequence<N>{});
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator<(TYPE value) const {
@@ -236,11 +260,13 @@ public:
       return Length() < value;
    }
 
+   /** @brief Query or comparison helper. */
    bool operator>(Coords const& other) const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return ((this->operator[](I) > other.operator[](I)) && ...);
       }(std::make_index_sequence<N>{});
    }
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator>(TYPE value) const {
@@ -252,29 +278,37 @@ public:
       return Length() > value;
    }
 
+   /** @brief Query or comparison helper. */
    bool operator<=(Coords const& other) const { return !(*this > other); }
 
+   /** @brief Query or comparison helper. */
    bool operator>=(Coords const& other) const { return !(*this < other); }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator<=(TYPE value) const {
       return !(*this > value);
    }
 
+   /** @brief Forward declaration. */
    template <class TYPE>
       requires(std::is_arithmetic_v<std::remove_cvref_t<TYPE>>)
    bool operator>=(TYPE value) const {
       return !(*this < value);
    }
 
+   /** @brief bool declaration. */
    explicit operator bool() const { return (*this != 0); }
 
+   /** @brief scalar declaration. */
    friend Coords operator*(double scalar, Coords const& coords) { return coords * scalar; }
+   /** @brief scalar declaration. */
    friend Coords operator/(double scalar, Coords const& coords) { return coords / scalar; }
 };
 
 // Deduction guide to allow Coords{a, b} to deduce Coords<2>
+/** @brief Forward declaration. */
 template <class... ARGS>
    requires(std::is_arithmetic_v<std::remove_cvref_t<ARGS>> && ...)
 Coords(ARGS&&...) -> Coords<sizeof...(ARGS)>;
@@ -284,5 +318,7 @@ template <std::size_t T, class... ARGS>
    requires(std::is_arithmetic_v<std::remove_cvref_t<ARGS>> && ...)
 Coords(Coords<T> const&, ARGS&&...) -> Coords<T + sizeof...(ARGS)>;
 
+/** @brief Type alias. */
 using Lat = double;
+/** @brief Type alias. */
 using Lon = double;

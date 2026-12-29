@@ -21,9 +21,12 @@
 
 namespace smc {
 
+/** @brief GroundInfo declaration. */
 struct GroundInfo {
+   /** @brief altitude declaration. */
    float altitude_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{
        &GroundInfo::altitude_,

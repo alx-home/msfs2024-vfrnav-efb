@@ -22,28 +22,45 @@
 
 namespace smc {
 
+/** @brief TrafficStaticInfo declaration. */
 struct TrafficStaticInfo {
+   /** @brief Member declaration. */
    std::string atc_type_{};
+   /** @brief Member declaration. */
    std::string atc_model_{};
+   /** @brief Member declaration. */
    std::string atc_id_{};
+   /** @brief Member declaration. */
    std::string category_{};
 
+   /** @brief is_user_sim declaration. */
    int32_t is_user_sim_{};
+   /** @brief wing_span declaration. */
    int32_t wing_span_{};
 
+   /** @brief static_pitch declaration. */
    double static_pitch_{};
+   /** @brief static_cg_to_ground declaration. */
    double static_cg_to_ground_{};
 
+   /** @brief design_vc declaration. */
    double design_vc_{};
+   /** @brief design_vs0 declaration. */
    double design_vs0_{};
+   /** @brief design_vs1 declaration. */
    double design_vs1_{};
 
+   /** @brief num_engines declaration. */
    int32_t num_engines_{};
+   /** @brief engine_type declaration. */
    int32_t engine_type_{};
 
+   /** @brief Member declaration. */
    std::string atc_from_airport_{};
+   /** @brief Member declaration. */
    std::string atc_to_airport_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{
        &TrafficStaticInfo::atc_type_,

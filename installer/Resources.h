@@ -19,16 +19,25 @@
 #include <unordered_map>
 
 #ifndef WATCH_MODE
+/** @brief Member declaration. */
 extern std::unordered_map<std::string, std::span<std::byte const>> const EMBEDED_RESOURCES;
+/** @brief Member declaration. */
 extern std::unordered_map<std::string, std::span<std::byte const>> const EFB_RESOURCES;
+/** @brief Member declaration. */
 extern std::unordered_map<std::string, std::span<std::byte const>> const TABLET_RESOURCES;
 
+/** @brief Member declaration. */
 extern std::span<std::byte const> const EFB_THUMBNAIL;
+/** @brief Member declaration. */
 extern std::span<std::byte const> const EFB_RELEASE_NOTE;
+/** @brief Member declaration. */
 extern std::span<std::byte const> const EFB_PANEL_SPB;
 #endif
 
+/** @brief Member declaration. */
 extern std::span<std::byte const> const SERVER_BIN;
+/** @brief Member declaration. */
 extern std::span<std::byte const> const WASM_STORAGE;
 
+/** @brief Member declaration. */
 extern const std::chrono::file_clock::time_point TIMESTAMP;

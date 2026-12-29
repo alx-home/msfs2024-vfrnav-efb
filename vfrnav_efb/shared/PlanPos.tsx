@@ -56,7 +56,7 @@ export const decodePlaneBlob = (blob: string, version: number): PlanePosContent[
 
   const values: PlanePosContent[] = [];
 
-  const bytes = Uint8Array.from(data, c => c.charCodeAt(0));
+  const bytes = Uint8Array.from(data, c => c.codePointAt(0)!);
   const poses = Array.from(new Float32Array(bytes.buffer));
 
   let date = 0;
@@ -113,7 +113,7 @@ export const encodePlaneBlob = (data: PlanePosContent[]): string => {
   const bytes = new Uint8Array(buffer.buffer);
   let binary = "";
   for (const element of bytes) {
-    binary += String.fromCharCode(element);
+    binary += String.fromCodePoint(element);
   }
 
   return btoa(binary);

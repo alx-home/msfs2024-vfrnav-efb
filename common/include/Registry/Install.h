@@ -26,12 +26,18 @@ class Uninstall : public Key<STORE, "Uninstall\\MSFS2024 VFRNav' Server", PARENT
 public:
    Uninstall() = default;
 
+   /** @brief Member declaration. */
    Value<std::string, Uninstall, "DisplayIcon">     icon_{};
+   /** @brief Member declaration. */
    Value<std::string, Uninstall, "DisplayName">     name_{};
+   /** @brief Member declaration. */
    Value<std::string, Uninstall, "Publisher">       publisher_{};
+   /** @brief Member declaration. */
    Value<std::string, Uninstall, "DisplayVersion">  version_{};
+   /** @brief Member declaration. */
    Value<std::string, Uninstall, "UninstallString"> uninstall_{};
 
+   /** @brief VALUES declaration. */
    static constexpr Values VALUES{
      &Uninstall::icon_,
      &Uninstall::name_,
@@ -40,6 +46,7 @@ public:
      &Uninstall::uninstall_,
    };
 
+   /** @brief KEYS declaration. */
    static constexpr KeysPtr<> KEYS{};
 };
 

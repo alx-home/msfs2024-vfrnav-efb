@@ -21,9 +21,12 @@
 
 namespace smc {
 
+/** @brief ServerPort declaration. */
 struct ServerPort {
+   /** @brief value declaration. */
    double value_{};
 
+   /** @brief MEMBERS declaration. */
    static constexpr auto MEMBERS = std::make_tuple(
      smc::_m{
        &ServerPort::value_,
