@@ -25,7 +25,7 @@ const CenterLinesComp = ({ bounds, xValues, yValues, span }: {
       ((bounds[0][0] < 0) && (xValues.includes(0) === undefined))
          ? <div className='absolute h-full w-0 border-r-2 bg-white'
             style={{
-               left: (-bounds[0][0] * 100 / span[0]) + '%'
+               left: `${-bounds[0][0] * 100 / span[0]}%`
             }}
          />
          : <></>
@@ -34,7 +34,7 @@ const CenterLinesComp = ({ bounds, xValues, yValues, span }: {
          ((bounds[1][0] < 0) && (yValues.includes(0) === undefined))
             ? <div className='absolute w-full h-0 border-t-2 bg-white'
                style={{
-                  bottom: (-bounds[1][0] * 100 / span[1]) + '%'
+                  bottom: `${-bounds[1][0] * 100 / span[1]}%`
                }}
             />
             : <></>

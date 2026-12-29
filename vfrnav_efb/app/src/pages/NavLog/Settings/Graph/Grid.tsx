@@ -29,7 +29,7 @@ const GridComp = ({ xValues, yValues, lastRatio }: {
          } inert={true} >
          {
             xValues.toSpliced(0, 1).map((colValue, col) =>
-               <div key={"content-" + col + '-' + row} className={
+               <div key={`content-${col}-${row}`} className={
                   "flex flex-col grow"
                   + ((rowValue === 0)
                      ? " [border-top-style:solid] border-t-2 border-t-white"

@@ -66,8 +66,8 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
     const result = new Map<string, string[][]>();
 
     slots.forEach(slot => {
-      const startTime = slot.startTime.getHours().toString().padStart(2, '0') + ":" + slot.startTime.getMinutes().toString().padStart(2, '0');
-      const endTime = slot.endTime.getHours().toString().padStart(2, '0') + ":" + slot.endTime.getMinutes().toString().padStart(2, '0');
+      const startTime = `${slot.startTime.getHours().toString().padStart(2, '0')}:${slot.startTime.getMinutes().toString().padStart(2, '0')}`;
+      const endTime = `${slot.endTime.getHours().toString().padStart(2, '0')}:${slot.endTime.getMinutes().toString().padStart(2, '0')}`;
       const startDate = slot.startTime.toLocaleDateString("en-US", { month: 'long', year: 'numeric', day: 'numeric' });
       const endDate = slot.endTime.toLocaleDateString("en-US", { month: 'long', year: 'numeric', day: 'numeric' });
 
@@ -117,7 +117,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
 
   // Pure formatter, used while rendering the titles below: it must not be a
   // useEvent, which cannot be invoked before the component has mounted.
-  const parseAlt = useCallback((value: number) => Math.floor(value / 100) * 100 === value ? (value >= 10000 ? 'FL' + value / 1000 : value) : 'FL' + value, []);
+  const parseAlt = useCallback((value: number) => Math.floor(value / 100) * 100 === value ? (value >= 10000 ? `FL${value / 1000}` : value) : `FL${value}`, []);
 
   return <div className='relative flex flex-col p-2 w-full max-h-full overflow-hidden'>
     <div className='text-2xl mt-4 mb-6'>
