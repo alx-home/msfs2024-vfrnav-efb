@@ -31,5 +31,5 @@ import tr from "./tr";
 import zhCN from "./zh-CN";
 
 export const releaseChanges = {
-  en, fr, de, es, it, ja, nl, pl, pt, "pt-BR": ptBR, ru, sv, tr, "zh-CN": zhCN
+  en, fr, de, es, it, ja, nl, pl, pt, ru, sv, tr, "pt-BR": ptBR, "zh-CN": zhCN
 } satisfies LocaleMap<ChangeTranslations>;

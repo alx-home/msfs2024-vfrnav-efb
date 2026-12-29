@@ -31,7 +31,7 @@ import tr from './langs/tr.json';
 import zhCN from './langs/zh-CN.json';
 import { useEvent } from 'react-use-event-hook';
 
-const translations = { de, en, es, fr, it, ja, nl, pl, pt, 'pt-BR': ptBR, ru, sv, tr, 'zh-CN': zhCN } as const;
+const translations = { de, en, es, fr, it, ja, nl, pl, pt, ru, sv, tr, 'pt-BR': ptBR, 'zh-CN': zhCN } as const;
 export type Language = keyof typeof translations;
 
 type NestedKeyOf<T> = T extends object

@@ -31,7 +31,7 @@ import sv from './langs/sv.json';
 import tr from './langs/tr.json';
 import zhCN from './langs/zh-CN.json';
 
-const translations = { de, en, es, fr, it, ja, nl, pl, pt, 'pt-BR': ptBR, ru, sv, tr, 'zh-CN': zhCN } as const;
+const translations = { de, en, es, fr, it, ja, nl, pl, pt, ru, sv, tr, 'pt-BR': ptBR, 'zh-CN': zhCN } as const;
 export type Language = keyof typeof translations;
 
 export const LANGUAGES: ReadonlyArray<{ id: Language; label: string }> = [
@@ -123,7 +123,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
    const t = useCallback((key: TranslationKey, vars?: Record<string, string | number>): string =>
       lookup(langState, key, vars), [langState]);
 
-   const provider = useMemo(() => ({ lang: langState, setLang, t, system: detectSystemLanguage() }), [langState, setLang, t]);
+   const provider = useMemo(() => ({ setLang, t, lang: langState, system: detectSystemLanguage() }), [langState, setLang, t]);
 
    useEffect(() => {
       const refreshLang = async () => {

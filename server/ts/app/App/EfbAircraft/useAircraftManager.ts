@@ -481,6 +481,6 @@ export const useAircraftManager = () => {
    return {
       mode, operation, busy, loadingInstalled, error,
       installed, report, selected, setSelected, confirmation,
-      setConfirmation, vfs, deepBlocked, hasScanned: !!scanned, run, changeMode
+      setConfirmation, vfs, deepBlocked, run, changeMode, hasScanned: !!scanned
    };
 };
