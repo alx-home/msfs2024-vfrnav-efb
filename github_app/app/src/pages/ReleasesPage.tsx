@@ -76,7 +76,7 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
             </a>
           </div>
         </div>
-        {state.status === "loading" && <p role="status" className="mb-6 text-sm text-muted">{reportText.loading}</p>}
+        {state.status === "loading" && <output className="mb-6 block text-sm text-muted">{reportText.loading}</output>}
         {state.status === "error" && <div role="alert" className="mb-6 rounded-xl border border-red-400/30 bg-page p-4 text-sm">
           <p className="text-red-300">{reportText.error}</p>
           <button type="button" className="mt-2 min-h-11 cursor-pointer text-accent underline underline-offset-4" onClick={retry}>{reportText.retry}</button>

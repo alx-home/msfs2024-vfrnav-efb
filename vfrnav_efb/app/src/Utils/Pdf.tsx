@@ -34,9 +34,11 @@ type PDFJs = typeof import("@alx-home/pdfjs-dist/types/src/pdf");
 
 const getDocument = (async () => {
   if (__MSFS_EMBEDED__) {
-    return (await import('@alx-home/pdfjs-dist')).getDocument;
+    const pdfjs = await import('@alx-home/pdfjs-dist');
+    return pdfjs.getDocument;
   } else {
-    return ((await import('pdfjs-dist')) as unknown as PDFJs).getDocument;
+    const pdfjs = await import('pdfjs-dist') as unknown as PDFJs;
+    return pdfjs.getDocument;
   }
 })();
 

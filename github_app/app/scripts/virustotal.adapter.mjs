@@ -47,13 +47,16 @@ switch (process.argv[2]) {
     break;
   }
   case "invalid": {
-    observe((await failure(() => extractReport(report(otherHash), hash))).message);
+    const otherFailure = await failure(() => extractReport(report(otherHash), hash));
+    observe(otherFailure.message);
     const inconsistent = report();
     inconsistent.data.attributes.last_analysis_stats.malicious = 4;
-    observe((await failure(() => extractReport(inconsistent, hash))).message);
+    const inconsistentFailure = await failure(() => extractReport(inconsistent, hash));
+    observe(inconsistentFailure.message);
     const invalid = report();
     invalid.data.attributes.last_analysis_results["engine-0"].result = {};
-    observe((await failure(() => extractReport(invalid, hash))).message);
+    const invalidFailure = await failure(() => extractReport(invalid, hash));
+    observe(invalidFailure.message);
     break;
   }
   case "collect": {
@@ -76,16 +79,19 @@ switch (process.argv[2]) {
     break;
   }
   case "failure": {
-    observe((await failure(() => collectReports(manifest, ""))).message);
+    const emptyKeyFailure = await failure(() => collectReports(manifest, ""));
+    observe(emptyKeyFailure.message);
     let requests = 0;
-    observe((await failure(() => collectReports(manifest, "test-key", {
+    const rateLimitFailure = await failure(() => collectReports(manifest, "test-key", {
       pause: async () => {},
       fetchReport: async () => ++requests === 1 ? Response.json(report()) : new Response("", { status: 429 })
-    }))).message);
+    }));
+    observe(rateLimitFailure.message);
     observe(requests);
-    observe((await failure(() => collectReports(manifest, "test-key", {
+    const jsonFailure = await failure(() => collectReports(manifest, "test-key", {
       fetchReport: async () => new Response("not JSON")
-    }))).syntaxError);
+    }));
+    observe(jsonFailure.syntaxError);
     break;
   }
   default:

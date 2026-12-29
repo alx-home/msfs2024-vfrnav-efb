@@ -43,7 +43,7 @@ const dmsToDD = (value: string) => {
   const direction = value.slice(-1)
   const degrees = +value.slice(0, value.length - (5 + pos))
   const minutes = +value.slice(-(5 + pos), -(3 + pos))
-  const seconds = +value.slice(value.length - (3 + pos), value.length - 1)
+  const seconds = +value.slice(-(3 + pos), -1)
 
   return ((direction === 'S' || direction === 'W') ? -1 : 1) * (degrees + minutes / 60 + seconds / 3600)
 }

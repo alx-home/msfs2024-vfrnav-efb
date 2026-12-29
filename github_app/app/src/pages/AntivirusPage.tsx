@@ -51,7 +51,7 @@ export default function AntivirusPage({ language, locationHash }: { readonly lan
         </div>
       </div>
       <p className="mb-4 text-sm leading-7 text-muted">{updateText.explanation}</p>
-      {results.state.status === "loading" && <p role="status" className="mb-6 text-muted">{text.loading}</p>}
+      {results.state.status === "loading" && <output className="mb-6 block text-muted">{text.loading}</output>}
       {results.state.status === "error" && <div role="alert" className="mb-6 rounded-xl border border-red-400/30 p-4">
         <p className="text-red-300">{text.error}</p>
         <button type="button" className="mt-2 min-h-11 cursor-pointer text-accent underline" onClick={results.retry}>{text.retry}</button>
@@ -61,7 +61,7 @@ export default function AntivirusPage({ language, locationHash }: { readonly lan
           {new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(results.state.value.checkedAt))}
         </time></> : updateText.pending}
       </p>}
-      {state.status === "loading" && <p role="status" className="py-8 text-muted">{text.loading}</p>}
+      {state.status === "loading" && <output className="block py-8 text-muted">{text.loading}</output>}
       {state.status === "error" && <div role="alert" className="rounded-2xl border border-red-400/30 bg-surface p-6">
         <p className="mb-4 text-red-300">{text.error}</p>
         <button type="button" className="min-h-11 cursor-pointer rounded-lg border border-line px-4 text-ink hover:border-accent"
@@ -85,7 +85,7 @@ export default function AntivirusPage({ language, locationHash }: { readonly lan
             </select>
           </label>
         </div>
-        {!releases.length && <p role="status" className="py-8 text-muted">{text.empty}</p>}
+        {!releases.length && <output className="block py-8 text-muted">{text.empty}</output>}
         <div className="space-y-8">
           {releases.map(release => <article key={release.version} className="overflow-hidden rounded-2xl border border-line bg-surface">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-accent/5 px-6 py-5">
