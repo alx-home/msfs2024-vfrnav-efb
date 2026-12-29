@@ -31,7 +31,9 @@ public:
    KeyPtr<Settings<STORE, AlxHome>> settings_;
 
    void Delete() {
-      this->Apply([](auto&& key) { key.Delete(); });
+      this->Apply([](auto&& key) {
+         key.Delete();
+      });
 
       if (auto [keys, values] = key_t::Info(); !keys && !values) {
          key_t::Delete();

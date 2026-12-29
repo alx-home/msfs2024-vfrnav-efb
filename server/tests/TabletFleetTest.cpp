@@ -27,6 +27,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -35,12 +36,29 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <span>
 #include <sstream>
 #ifdef _MSC_VER
 #   include <crtdbg.h>
 #endif
 
 namespace fs = std::filesystem;
+
+constexpr std::size_t FLEET_TEST_POOL_SIZE{8};
+constexpr double      PLACEMENT_TOLERANCE{.0001};
+constexpr double      FEET_TO_METRES{.3048};
+constexpr double      CAMERA_EYEPOINT_X{43.720741};
+constexpr double      CAMERA_EYEPOINT_Y{1.723061};
+constexpr double      CAMERA_EYEPOINT_Z{4.355627};
+constexpr double      CAMERA_INITIAL_X{.012242};
+constexpr double      CAMERA_INITIAL_Y{.229998};
+constexpr double      CAMERA_INITIAL_Z{1.041841};
+constexpr double      RIG_VERTICAL_OFFSET{.64};
+constexpr double      RIG_LONGITUDINAL_OFFSET{.87};
+constexpr int         INI_EXTRA_SECTION_COUNT{256};
+constexpr int         SAMPLE_GENERATE_MAX_ARGS{5};
+constexpr std::size_t LONG_PATH_SEGMENT_A_LENGTH{60};
+constexpr std::size_t LONG_PATH_SEGMENT_B_LENGTH{40};
 
 class FleetTestDirectory {
 public:
@@ -53,17 +71,29 @@ public:
    }
 
    ~FleetTestDirectory() {
-      std::error_code error;
-      fs::remove_all(path_, error);
-      if (error) {
-         std::cerr << "Cannot clean fleet test directory: " << error.message() << '\n';
+      try {
+         std::error_code error;
+         fs::remove_all(path_, error);
+         if (error) {
+            static_cast<void>(std::fputs("Cannot clean fleet test directory: ", stderr));
+            static_cast<void>(std::fputs(error.message().c_str(), stderr));
+            static_cast<void>(std::fputc('\n', stderr));
+         }
+      } catch (std::exception const& error) {
+         static_cast<void>(std::fputs("Cannot clean fleet test directory: ", stderr));
+         static_cast<void>(std::fputs(error.what(), stderr));
+         static_cast<void>(std::fputc('\n', stderr));
+      } catch (...) {
+         static_cast<void>(std::fputs("Cannot clean fleet test directory\n", stderr));
       }
    }
 
    FleetTestDirectory(FleetTestDirectory const&)            = delete;
    FleetTestDirectory& operator=(FleetTestDirectory const&) = delete;
+   FleetTestDirectory(FleetTestDirectory&&)                 = delete;
+   FleetTestDirectory& operator=(FleetTestDirectory&&)      = delete;
 
-   fs::path const& Path() const { return path_; }
+   [[nodiscard]] fs::path const& Path() const { return path_; }
 
 private:
    fs::path path_;
@@ -96,16 +126,16 @@ Snapshot(fs::path const& root) {
 }
 
 /** @brief Pool executing the parallel per-aircraft fleet processing in tests. */
-promise::Pool<8>&
+promise::Pool<FLEET_TEST_POOL_SIZE>&
 TestPool() {
-   static promise::Pool<8> pool{"fleet-test"};
-   return pool;
+   static promise::Pool<FLEET_TEST_POOL_SIZE> s__pool{"fleet-test"};
+   return s__pool;
 }
 
 /** @brief Synchronously await a fleet operation, rethrowing any rejection. */
 template <class VALUE>
 VALUE
-Await(WPromise<VALUE> promise) {
+Await(Promise<VALUE> promise) {
    promise.WaitDone();
 
    if (promise.Rejected()) {
@@ -162,31 +192,41 @@ PlacementTests(fs::path const& root) {
       std::ranges::replace(text, ',', ' ');
       std::istringstream input{text};
       double             actual_x{}, actual_y{}, actual_z{};
-      return (input >> actual_x >> actual_y >> actual_z) && std::abs(actual_x - x) < .0001
-             && std::abs(actual_y - y) < .0001 && std::abs(actual_z - z) < .0001;
+      return (input >> actual_x >> actual_y >> actual_z)
+             && std::abs(actual_x - x) < PLACEMENT_TOLERANCE
+             && std::abs(actual_y - y) < PLACEMENT_TOLERANCE
+             && std::abs(actual_z - z) < PLACEMENT_TOLERANCE;
    }};
    REQUIRE(Manage(paths, "standard", "apply", {id}).generated_ == 1);
    REQUIRE(placement(
-     -1.723061 * .3048 + .012242,
-     4.355627 * .3048 - .229998 - .64,
-     43.720741 * .3048 - 1.041841 - .87
+     -CAMERA_EYEPOINT_Y * FEET_TO_METRES + CAMERA_INITIAL_X,
+     CAMERA_EYEPOINT_Z * FEET_TO_METRES - CAMERA_INITIAL_Y - RIG_VERTICAL_OFFSET,
+     CAMERA_EYEPOINT_X * FEET_TO_METRES - CAMERA_INITIAL_Z - RIG_LONGITUDINAL_OFFSET
    ));
 
    Write(preset / "cameras.cfg", "[CAMERADEFINITION.0]\nTitle=Pilot\nInitialXyz=1,2,3\n");
    REQUIRE(Manage(paths, "standard", "apply", {id}).generated_ == 1);
-   REQUIRE(
-     placement(-1.723061 * .3048 + 1, 4.355627 * .3048 + 2 - .64, 43.720741 * .3048 + 3 - .87)
-   );
+   REQUIRE(placement(
+     -CAMERA_EYEPOINT_Y * FEET_TO_METRES + 1,
+     CAMERA_EYEPOINT_Z * FEET_TO_METRES + 2 - RIG_VERTICAL_OFFSET,
+     CAMERA_EYEPOINT_X * FEET_TO_METRES + 3 - RIG_LONGITUDINAL_OFFSET
+   ));
 
    Write(preset / "cameras.cfg", "[VIEWS]\neyepoint=10,20,30\n[CAMERADEFINITION.0]\nTitle=Pilot\n");
    REQUIRE(Manage(paths, "standard", "apply", {id}).generated_ == 1);
-   REQUIRE(placement(20 * .3048, 30 * .3048 - .64, 10 * .3048 - .87));
+   REQUIRE(placement(
+     20 * FEET_TO_METRES,
+     30 * FEET_TO_METRES - RIG_VERTICAL_OFFSET,
+     10 * FEET_TO_METRES - RIG_LONGITUDINAL_OFFSET
+   ));
 
    Write(preset / "cameras.cfg", "[VIEWS]\neyepoint=10,20,30\n");
    REQUIRE(Manage(paths, "standard", "apply", {id}).generated_ == 1);
-   REQUIRE(
-     placement(20 * .3048 + .012242, 30 * .3048 - .229998 - .64, 10 * .3048 - 1.041841 - .87)
-   );
+   REQUIRE(placement(
+     20 * FEET_TO_METRES + CAMERA_INITIAL_X,
+     30 * FEET_TO_METRES - CAMERA_INITIAL_Y - RIG_VERTICAL_OFFSET,
+     10 * FEET_TO_METRES - CAMERA_INITIAL_Z - RIG_LONGITUDINAL_OFFSET
+   ));
 
    for (auto invalid : {"nan,0,0", "1,2", "1,2,3,4", "1e999,0,0"}) {
       Write(
@@ -197,9 +237,9 @@ PlacementTests(fs::path const& root) {
       auto report{Manage(paths, "standard", "apply", {id})};
       REQUIRE(!report.aircraft_.front().warnings_.empty());
       REQUIRE(placement(
-        -1.723061 * .3048 + .012242,
-        4.355627 * .3048 - .229998 - .64,
-        43.720741 * .3048 - 1.041841 - .87
+        -CAMERA_EYEPOINT_Y * FEET_TO_METRES + CAMERA_INITIAL_X,
+        CAMERA_EYEPOINT_Z * FEET_TO_METRES - CAMERA_INITIAL_Y - RIG_VERTICAL_OFFSET,
+        CAMERA_EYEPOINT_X * FEET_TO_METRES - CAMERA_INITIAL_Z - RIG_LONGITUDINAL_OFFSET
       ));
    }
 
@@ -220,9 +260,9 @@ PlacementTests(fs::path const& root) {
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", {id}).generated_ == 1);
    REQUIRE(placement(
-     -1.723061 * .3048 + .012242,
-     4.355627 * .3048 - .229998 - .64,
-     43.720741 * .3048 - 1.041841 - .87
+     -CAMERA_EYEPOINT_Y * FEET_TO_METRES + CAMERA_INITIAL_X,
+     CAMERA_EYEPOINT_Z * FEET_TO_METRES - CAMERA_INITIAL_Y - RIG_VERTICAL_OFFSET,
+     CAMERA_EYEPOINT_X * FEET_TO_METRES - CAMERA_INITIAL_Z - RIG_LONGITUDINAL_OFFSET
    ));
 }
 
@@ -368,7 +408,9 @@ private:
       /** @brief Restore the original environment even when an assertion fails. */
       ~Environment() {
          if (_putenv_s(name_, previous_.c_str())) {
-            std::cerr << "Cannot restore test environment: " << name_ << '\n';
+            static_cast<void>(std::fputs("Cannot restore test environment: ", stderr));
+            static_cast<void>(std::fputs(name_, stderr));
+            static_cast<void>(std::fputc('\n', stderr));
          }
       }
 
@@ -377,6 +419,12 @@ private:
 
       /** @brief Keep restoration ownership unique. */
       Environment& operator=(Environment const&) = delete;
+
+      /** @brief Keep restoration ownership unique. */
+      Environment(Environment&&) = delete;
+
+      /** @brief Keep restoration ownership unique. */
+      Environment& operator=(Environment&&) = delete;
 
    private:
       char const* name_;
@@ -431,7 +479,7 @@ IniReferenceTests() {
    auto&       general{config.Get("general")};
    general.Set("value", "general");
 
-   for (int index{}; index < 256; ++index) {
+   for (int index{}; index < INI_EXTRA_SECTION_COUNT; ++index) {
       config.Get("extra." + std::to_string(index)).Set("index", std::to_string(index));
    }
 
@@ -485,27 +533,29 @@ main(int argc, char** argv) {
    _set_abort_behavior(0, _WRITE_ABORT_MSG);
 #endif
    try {
-      if (argc == 2 && std::string_view{argv[1]} == "--ini-only") {
-         return Catch::Session().run(2, std::array<char const*, 2>{argv[0], "[ini]"}.data());
+      auto const args = std::span{argv, static_cast<std::size_t>(std::max(argc, 0))};
+      auto const first =
+        args.size() > 1 ? std::string_view{args.subspan(1).front()} : std::string_view{};
+      if (argc == 2 && first == "--ini-only") {
+         return Catch::Session().run(2, std::array<char const*, 2>{args.front(), "[ini]"}.data());
       }
-      if (
-        argc == 2
-        && (std::string_view{argv[1]} == "--scan-deep" || std::string_view{argv[1]} == "--scan-standard")
-      ) {
-         std::cout << Manage(
-           std::string_view{argv[1]} == "--scan-deep" ? "deep" : "standard", "scan"
-         ) << '\n';
+      if (argc == 2 && (first == "--scan-deep" || first == "--scan-standard")) {
+         std::cout << Manage(first == "--scan-deep" ? "deep" : "standard", "scan") << '\n';
          return 0;
       }
-      if (argc >= 3 && argc <= 5 && std::string_view{argv[1]} == "--sample-generate") {
+      if (argc >= 3 && argc <= SAMPLE_GENERATE_MAX_ARGS && first == "--sample-generate") {
          auto paths =
-           argc == 5
-             ? tablet::
-                 Paths{.community_ = fs::absolute(argv[3]), .projection_ = fs::absolute(argv[4]), .output_ = {}, .containers_ = {}}
+           argc == SAMPLE_GENERATE_MAX_ARGS
+             ? tablet::Paths{
+                 .community_  = fs::absolute(args.subspan(3).front()),
+                 .projection_ = fs::absolute(args.subspan(4).front()),
+                 .output_     = {},
+                 .containers_ = {}
+               }
              : tablet::Fleet::FindPaths();
-         paths.output_ = fs::absolute(argv[2]);
+         paths.output_ = fs::absolute(args.subspan(2).front());
          if (argc == 4) {
-            paths.community_ = fs::absolute(argv[3]);
+            paths.community_ = fs::absolute(args.subspan(3).front());
          }
          paths.containers_ = {
            "Asobo_C208B", "microsoft-aircraft-ec135", "microsoft-aircraft-saab-s340b"
@@ -543,7 +593,11 @@ main(int argc, char** argv) {
       }
       return Catch::Session().run(argc, argv);
    } catch (std::exception const& error) {
-      std::cerr << error.what() << '\n';
+      static_cast<void>(std::fputs(error.what(), stderr));
+      static_cast<void>(std::fputc('\n', stderr));
+      return 3;
+   } catch (...) {
+      static_cast<void>(std::fputs("Unexpected fleet test error\n", stderr));
       return 3;
    }
 }
@@ -654,11 +708,12 @@ TEST_CASE(
    REQUIRE(
      (inventory.patched_ == 3 && inventory.aircraft_.size() == 3 && inventory.entries_.empty())
    );
-   auto first_inventory = std::async(std::launch::async, [&] {
+   auto first_inventory  = std::async(std::launch::async, [&] {
       return Manage(inventory_paths, "standard", "installed");
    });
-   auto second_inventory =
-     std::async(std::launch::async, [&] { return Manage(inventory_paths, "deep", "installed"); });
+   auto second_inventory = std::async(std::launch::async, [&] {
+      return Manage(inventory_paths, "deep", "installed");
+   });
    REQUIRE((first_inventory.get().patched_ == 3 && second_inventory.get().patched_ == 3));
    for (auto const& aircraft : inventory.aircraft_) {
       REQUIRE(
@@ -812,9 +867,8 @@ TEST_CASE(
             "model/rig.bin"}) {
          REQUIRE((assets.contains(name) && !assets.at(name).empty()));
       }
-      auto manifest = js::Parse<tablet::PackageManifestJson>(
-        Read(package.path() / "manifest.json")
-      );
+      auto manifest =
+        js::Parse<tablet::PackageManifestJson>(Read(package.path() / "manifest.json"));
       REQUIRE(manifest.dependencies_.empty());
       auto layout = js::Parse<tablet::PackageLayoutJson>(Read(package.path() / "layout.json"));
       std::map<std::string, std::size_t> listed;
@@ -851,9 +905,8 @@ TEST_CASE(
       auto files = Snapshot(package.path());
       REQUIRE(files.size() == layout.content_.size() + 3);
       REQUIRE(files.contains("en-US.locPak"));
-      auto owner = js::Parse<tablet::PackageOwnerJson>(
-        Read(package.path() / "alexhome-efb-owner.json")
-      );
+      auto owner =
+        js::Parse<tablet::PackageOwnerJson>(Read(package.path() / "alexhome-efb-owner.json"));
       REQUIRE((owner.schema_ == 3 && owner.source_files_ && !owner.source_files_->empty()));
       REQUIRE(owner.files_.size() == files.size() - 1);
       auto preset_path = "UpdateFrequencyPresets/VFRNAV_Tablet.xml";
@@ -875,16 +928,13 @@ TEST_CASE(
             return static_cast<char>(std::tolower(ch));
          });
          REQUIRE(listed.contains(lower));
-         auto generator =
-           std::ranges::find_if(*owner.generator_files_, [&](auto const& entry) {
-              return entry.path_ == path;
-           });
-         auto owned = std::ranges::find_if(owner.files_, [&](auto const& entry) {
+         auto generator = std::ranges::find_if(*owner.generator_files_, [&](auto const& entry) {
             return entry.path_ == path;
          });
-         REQUIRE(
-           (generator != owner.generator_files_->end() && owned != owner.files_.end())
-         );
+         auto owned     = std::ranges::find_if(owner.files_, [&](auto const& entry) {
+            return entry.path_ == path;
+         });
+         REQUIRE((generator != owner.generator_files_->end() && owned != owner.files_.end()));
          REQUIRE(generator->hash_ == owned->hash_);
          REQUIRE(!generator->hash_.empty());
       }
@@ -899,32 +949,26 @@ TEST_CASE(
    REQUIRE(refresh.generated_ == 1);
    auto no_op = Manage(paths, "standard", "apply", selected);
    REQUIRE((no_op.generated_ == 0 && !no_op.restart_required_));
-   auto old_generator = js::Parse<tablet::PackageOwnerJson>(
-     Read(direct_package / "alexhome-efb-owner.json")
-   );
+   auto old_generator =
+     js::Parse<tablet::PackageOwnerJson>(Read(direct_package / "alexhome-efb-owner.json"));
    old_generator.generator_files_.reset();
    Write(direct_package / "alexhome-efb-owner.json", js::Stringify(old_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
-   auto changed_generator = js::Parse<tablet::PackageOwnerJson>(
-     Read(direct_package / "alexhome-efb-owner.json")
-   );
+   auto changed_generator =
+     js::Parse<tablet::PackageOwnerJson>(Read(direct_package / "alexhome-efb-owner.json"));
    changed_generator.generator_files_->at(0).hash_ = "obsolete generator hash";
    Write(direct_package / "alexhome-efb-owner.json", js::Stringify(changed_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
    // Existing owned packages from the per-aircraft shortcut model must shed their profiles on
    // Apply.
-   auto old_marker = js::Parse<tablet::PackageOwnerJson>(
-     Read(nested_package / "alexhome-efb-owner.json")
-   );
+   auto old_marker =
+     js::Parse<tablet::PackageOwnerJson>(Read(nested_package / "alexhome-efb-owner.json"));
    auto const& old_file         = old_marker.files_.at(0);
    auto        old_hash         = old_file.hash_;
    auto        profile_relative = "SimObjects/Airplanes/NestedPlane/inputs/keyboard.xml";
-   Write(
-     nested_package / profile_relative,
-     Read(nested_package / fs::path{old_file.path_})
-   );
+   Write(nested_package / profile_relative, Read(nested_package / fs::path{old_file.path_}));
    old_marker.files_.push_back({.path_ = profile_relative, .hash_ = old_hash});
    Write(nested_package / "alexhome-efb-owner.json", js::Stringify(old_marker));
    auto old_scan = Manage(paths, "standard", "scan");
@@ -1014,14 +1058,18 @@ TEST_CASE(
    auto unchecked = Manage(paths, "standard", "apply", fewer);
    REQUIRE((unchecked.removed_ == 1 && !fs::exists(direct_package)));
    auto long_paths    = paths;
-   long_paths.output_ = root / std::string(60, 'a') / std::string(40, 'b');
+   long_paths.output_ = root / std::string(LONG_PATH_SEGMENT_A_LENGTH, 'a')
+                        / std::string(LONG_PATH_SEGMENT_B_LENGTH, 'b');
    auto long_apply    = Manage(long_paths, "standard", "apply", {selected.front()});
    REQUIRE(long_apply.generated_ == 1);
    REQUIRE(long_apply.community_ == long_paths.output_.string());
    auto long_scan = Manage(long_paths, "standard", "scan");
    REQUIRE(
      std::ranges::count_if(
-       long_scan.aircraft_, [](auto const& aircraft) { return aircraft.status_ == "patched"; }
+       long_scan.aircraft_,
+       [](auto const& aircraft) {
+          return aircraft.status_ == "patched";
+       }
      )
      == 1
    );
@@ -1032,22 +1080,21 @@ TEST_CASE(
    auto foreign_scan = Manage(paths, "standard", "scan");
    REQUIRE(foreign_scan.foreign_ >= 1);
    auto legacy = paths.output_ / "alexhome-efb-tablet-core";
-   auto marker = js::Parse<tablet::PackageOwnerJson>(
-     Read(nested_package / "alexhome-efb-owner.json")
-   );
+   auto marker =
+     js::Parse<tablet::PackageOwnerJson>(Read(nested_package / "alexhome-efb-owner.json"));
    auto const& first       = marker.files_.at(0);
    auto        legacy_hash = first.hash_;
-   Write(
-     legacy / "test.txt", Read(nested_package / fs::path{first.path_})
-   );
+   Write(legacy / "test.txt", Read(nested_package / fs::path{first.path_}));
    Write(
      legacy / "alexhome-efb-owner.json",
-     js::Stringify(tablet::PackageOwnerJson{
-       .owner_ = "alexhome.efb-fleet",
-       .schema_ = 2,
-       .package_ = "alexhome-efb-tablet-core",
-       .files_ = {{.path_ = "test.txt", .hash_ = legacy_hash}}
-     })
+     js::Stringify(
+       tablet::PackageOwnerJson{
+         .owner_   = "alexhome.efb-fleet",
+         .schema_  = 2,
+         .package_ = "alexhome-efb-tablet-core",
+         .files_   = {{.path_ = "test.txt", .hash_ = legacy_hash}}
+       }
+     )
    );
    auto final_remove = Manage(paths, "standard", "remove");
    REQUIRE((final_remove.removed_ == 3 && !fs::exists(legacy) && fs::exists(foreign)));

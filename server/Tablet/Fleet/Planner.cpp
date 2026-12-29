@@ -27,6 +27,16 @@
 namespace tablet {
 namespace fs = std::filesystem;
 
+namespace {
+constexpr double                FEET_TO_METRES         = 0.3048;
+constexpr double                DEFAULT_POSE_OFFSET_Y  = 0.35;
+constexpr double                DEFAULT_POSE_OFFSET_Z  = 1.2;
+constexpr double                EYE_OFFSET_Y           = 0.64;
+constexpr double                EYE_OFFSET_Z           = 0.87;
+constexpr std::array<double, 3> DEFAULT_EYE            = {0, 0.8, 0};
+constexpr std::size_t           PACKAGE_ID_HASH_LENGTH = 20;
+}  // namespace
+
 void
 Planner::CompensateRigDefaultPose(Section& sec) {
    auto offset{sec.Get("attach_offset")};
@@ -45,7 +55,7 @@ Planner::CompensateRigDefaultPose(Section& sec) {
 
    std::ostringstream corrected{};
 
-   corrected << x << ", " << y - .35 << ", " << z - 1.2;
+   corrected << x << ", " << y - DEFAULT_POSE_OFFSET_Y << ", " << z - DEFAULT_POSE_OFFSET_Z;
    sec.Set("attach_offset", corrected.str());
 }
 
@@ -298,8 +308,10 @@ Planner::PilotOffset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
       std::array<double, 3> position{};
 
       if (
-        !(input >> position[0] >> position[1] >> position[2]) || !(input >> std::ws).eof()
-        || !std::ranges::all_of(position, [](double value) { return std::isfinite(value); })
+        !(input >> position.at(0) >> position.at(1) >> position.at(2)) || !(input >> std::ws).eof()
+        || !std::ranges::all_of(position, [](double value) {
+              return std::isfinite(value);
+           })
       ) {
          throw FleetError::WithName(FleetError::Code::INVALID_CAMERA_COORDINATES, text);
       }
@@ -340,11 +352,10 @@ Planner::PilotOffset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
                auto offset{text.empty() ? std::array<double, 3>{} : parse(text)};
 
                // Eyepoint is longitudinal/lateral/vertical in feet; camera and rig use XYZ metres.
-               constexpr double      feet_to_metres{.3048};
                std::array<double, 3> position{
-                 (*eye)[1] * feet_to_metres + offset[0],
-                 (*eye)[2] * feet_to_metres + offset[1] - .64,
-                 (*eye)[0] * feet_to_metres + offset[2] - .87
+                 (*eye).at(1) * FEET_TO_METRES + offset.at(0),
+                 (*eye).at(2) * FEET_TO_METRES + offset.at(1) - EYE_OFFSET_Y,
+                 (*eye).at(0) * FEET_TO_METRES + offset.at(2) - EYE_OFFSET_Z
                };
 
                if (!std::ranges::all_of(position, [](double value) {
@@ -364,7 +375,7 @@ Planner::PilotOffset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
    }
 
    plan.info_.warnings_.emplace_back(FleetMessage::Make(FleetMessage::Code::POSITION_ESTIMATED));
-   return {0, .8, 0};
+   return DEFAULT_EYE;
 }
 
 void
@@ -452,9 +463,9 @@ Planner::PatchPreset(Plan& plan, fs::path const& preset, std::vector<fs::path> c
         cfg,
         Package::RigRoot(plan.info_.id_),
         Package::RigAlias(plan.info_.id_),
-        offset[0],
-        offset[1],
-        offset[2]
+        offset.at(0),
+        offset.at(1),
+        offset.at(2)
       );
    }
 
@@ -476,8 +487,8 @@ Planner::Inspect(
    plan.root_            = root;
    plan.aircraft_        = aircraft;
    plan.info_.container_ = aircraft.lexically_relative(root).generic_string();
-   plan.info_.id_ =
-     FileSystem::Hash("efb-patch-v1|" + FileSystem::Lower(plan.info_.container_)).substr(0, 20);
+   plan.info_.id_     = FileSystem::Hash("efb-patch-v1|" + FileSystem::Lower(plan.info_.container_))
+                          .substr(0, PACKAGE_ID_HASH_LENGTH);
    plan.info_.name_   = FileSystem::Pretty(aircraft.filename().string());
    plan.info_.status_ = "available";
    plan.info_.efb_    = "none";

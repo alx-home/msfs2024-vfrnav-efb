@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "Mapa",
          "mapDisplay": "Visualização do mapa",
-         "data": "Dados"
+         "data": "Dados",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "Geral",
@@ -16,7 +17,8 @@
          "marker": "Marcador",
          "tablet": "Tablet",
          "layers": "Camadas",
-         "record": "Registro"
+         "record": "Registro",
+         "sync": "Sync"
       },
       "warnings": {
          "title": "Aviso !",
@@ -29,7 +31,12 @@
          "cancel": "Cancelar"
       },
       "general": {
-         "language": "Idioma"
+         "language": "Idioma",
+         "syncReset": "Reset sync settings",
+         "syncResetDescription": "Hand every row of this page back the default way of sharing its setting.",
+         "syncResetButton": "Reset",
+         "resetAll": "Redefinir todas as configurações",
+         "resetAllDescription": "Restaura cada configuração desta página para o valor padrão. A forma de compartilhamento de cada configuração é mantida."
       },
       "navigation": {
          "margin": "Margem",
@@ -167,6 +174,20 @@
          "cleanup": "Limpeza",
          "cleanupDescription": "Limpar os dados armazenados. Use esta opção para apagar todos os dados de registros de voo armazenados no simulador. Use esta opção em caso de problemas relacionados aos dados de registros de voo (como um registro corrompido ou um «Cloud save error» devido a uma versão anterior que não limpou os dados corretamente).",
          "cleanupButton": "Apagar registros de voo"
+      },
+      "search": {
+         "placeholder": "Search a setting...",
+         "noResults": "No setting found"
+      },
+      "sync": {
+         "global": "Sync with the other EFB clients (global)",
+         "local": "Sync with this EFB's other instances (local)",
+         "on": "on",
+         "off": "off",
+         "same": "Sync between this EFB's windows or tabs (same kind of device)",
+         "between": "Sync between the different EFB clients (tablet, web, desktop)",
+         "allSame": "Sync every option between this EFB's windows or tabs (same kind of device)",
+         "allBetween": "Sync every option between the different EFB clients (tablet, web, desktop)"
       }
    },
    "app": {

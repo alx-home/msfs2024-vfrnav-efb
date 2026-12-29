@@ -43,15 +43,38 @@
 #include <winreg.h>
 #include <winuser.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <format>
 #include <iostream>
-#include <memory>
 #include <string_view>
 #include <tuple>
 #include <io.h>
+
+namespace {
+
+constexpr int POOL_SIZE{40};
+
+#ifndef NDEBUG
+constexpr int FREOPEN_SUCCESS{0};
+
+void
+AttachConsoleOutput() {
+   FILE* old = nullptr;
+
+   if (freopen_s(&old, "CONOUT$", "w", stdout) != FREOPEN_SUCCESS) {
+      std::cerr << "Unable to redirect stdout to the console\n";
+   }
+
+   if (freopen_s(&old, "CONOUT$", "w", stderr) != FREOPEN_SUCCESS) {
+      std::cerr << "Unable to redirect stderr to the console\n";
+   }
+}
+#endif
+
+}  // namespace
 
 enum class Uninstall {
    NONE,
@@ -73,16 +96,18 @@ ParseArgs(std::string_view cmd) {
       if (pos == std::string::npos) {
          return cmd;
       }
-      return {cmd.begin(), cmd.begin() + pos};
+
+      return cmd.substr(0, pos);
    };
 
    auto constexpr next = [](std::string_view cmd) constexpr -> std::string_view {
       auto const pos = cmd.find_first_of(' ');
 
       if (pos == std::string::npos) {
-         return {cmd.end(), cmd.end()};
+         return cmd.substr(cmd.size());
       }
-      return {cmd.begin() + pos + 1, cmd.end()};
+
+      return cmd.substr(pos + 1);
    };
 
    for (std::string_view value = split(cmd); cmd.size(); cmd = next(cmd), value = split(cmd)) {
@@ -104,6 +129,7 @@ ParseArgs(std::string_view cmd) {
    if (!minimized && !configure && !open_web) {
       open_efb = true;
    }
+
    return std::make_tuple(minimized, uninstall, configure, open_web, open_efb);
 }
 
@@ -114,8 +140,16 @@ WinMain(HINSTANCE /*hInst*/, HINSTANCE /*hPrevInst*/, LPSTR lpCmdLine, int /*nCm
 int
 main() {
 #endif
+   // Opt-in library services: without these two objects the executors stay silent and promises are
+   // not tracked. Declared first so they outlive everything they observe.
+   promise::Logger logger{};
+
+#ifdef JSPROCPP_MEMCHECK
+   auto const memcheck_guard{promise::Memcheck()};
+#endif
+
    if (
-     auto const hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+     auto const hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
      !SUCCEEDED(hr)
    ) {
       std::cerr << "Coinitialized failed (" << hr << ")" << std::endl;
@@ -157,16 +191,27 @@ main() {
          MessageBox(nullptr, e.what(), "MSFS2024 VFRNav' Server uninstaller", MB_OK | MB_ICONERROR);
          return EXIT_FAILURE;
       }
+
       return EXIT_SUCCESS;
    } else if (uninstall == Uninstall::STEP2) {
       ScopeExit _{[&]() {
-         win32::NewProcess(
-           R"(C:\Windows\System32\cmd.exe)",
-           std::format("/c ping localhost -n 3 > nul & del {} & pause", win32::GetExecutablePath()),
-           {},
-           false,
-           true
-         );
+         try {
+            win32::NewProcess(
+              R"(C:\Windows\System32\cmd.exe)",
+              std::format(
+                "/c ping localhost -n 3 > nul & del {} & pause", win32::GetExecutablePath()
+              ),
+              {},
+              false,
+              true
+            );
+         } catch (std::exception const& error) {
+            static_cast<void>(std::fputs("Cannot launch uninstaller cleanup: ", stderr));
+            static_cast<void>(std::fputs(error.what(), stderr));
+            static_cast<void>(std::fputc('\n', stderr));
+         } catch (...) {
+            static_cast<void>(std::fputs("Cannot launch uninstaller cleanup\n", stderr));
+         }
       }};
 
       auto lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
@@ -224,7 +269,7 @@ main() {
 
       // Remove every patched aircraft package before deleting the companion files.
       try {
-         promise::Pool<40> pool{"VFRNav' Uninstaller"};
+         promise::Pool<POOL_SIZE> pool{"VFRNav' Uninstaller"};
 
          auto result{tablet::Fleet::Manage(pool, tablet::Fleet::FindPaths(), "standard", "remove")};
          result.WaitDone();
@@ -295,16 +340,10 @@ main() {
       }
    }
 
-#ifdef PROMISE_MEMCHECK
-   auto const _{promise::Memcheck()};
-#endif
-
    try {
 #ifndef NDEBUG
       if (AttachConsole(ATTACH_PARENT_PROCESS) || AllocConsole()) {
-         FILE* old = nullptr;
-         freopen_s(&old, "CONOUT$", "w", stdout);
-         freopen_s(&old, "CONOUT$", "w", stderr);
+         AttachConsoleOutput();
       }
 
       // Switch console to UTF‑8

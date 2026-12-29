@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -32,10 +32,13 @@
 using namespace std::chrono_literals;
 
 namespace smc {
+namespace {
+constexpr std::chrono::seconds FACILITY_RESPONSE_TIMEOUT{5};
+}  // namespace
 
 template <class FUN>
-[[nodiscard]] WPromise<promise::return_t<promise::return_t<FUN>>>
-SimConnect::Proxy(FUN&& func) const {
+[[nodiscard]] Promise<promise::return_t<promise::return_t<FUN>>>
+SimConnect::Proxy(FUN func) const {
    using RETURN       = promise::return_t<FUN>;
    using PROMISE_TYPE = promise::return_t<RETURN>;
 
@@ -65,7 +68,7 @@ SimConnect::Proxy(FUN&& func) const {
             } else {
                static_assert(
                  promise::IS_WPROMISE<RETURN>,
-                 "FUN must return a WPromise if it's not a promise function"
+                 "FUN must return a Promise if it's not a promise function"
                );
                co_await func();
             }
@@ -79,7 +82,7 @@ SimConnect::Proxy(FUN&& func) const {
             } else {
                static_assert(
                  promise::IS_WPROMISE<RETURN>,
-                 "FUN must return a WPromise if it's not a promise function"
+                 "FUN must return a Promise if it's not a promise function"
                );
                auto result = co_await func();
                co_await main_.MainPool::Dispatch();
@@ -126,11 +129,13 @@ SimConnect::AddToDataDefinition(
   std::optional<std::string_view> unitsName,
   std::optional<DWORD>            groupId
 ) {
+   std::string const datum_name{datumName};
+   std::string const units_name{unitsName.value_or(std::string_view{})};
    return SimConnect_AddToDataDefinition(
             *handle,
             static_cast<uint32_t>(ID),
-            datumName.data(),
-            unitsName ? unitsName->data() : nullptr,
+            datum_name.c_str(),
+            unitsName ? units_name.c_str() : nullptr,
             datumType,
             0,
             groupId.value_or(SIMCONNECT_UNUSED)
@@ -145,11 +150,7 @@ SimConnect::AddToDataDefinition(std::shared_ptr<void*> const& handle) {
      [&](auto&&... member) constexpr {
         return (
           AddToDataDefinition<ID>(
-            handle,
-            std::get<1>(member),
-            std::get<2>(member).VALUE_S,
-            std::get<3>(member),
-            std::get<4>(member)
+            handle, member.name_, member.type_.VALUE_S, member.unit_, member.group_id_
           )
           && ...
         );
@@ -175,7 +176,7 @@ SimConnect::AddToFacilityDefinition(std::shared_ptr<void*> const& handle) {
    if constexpr (requires { T::MEMBERS; }) {
       if (!std::apply(
             [&](auto&&... member) constexpr {
-               return (AddToFacilityDefinition<ID>(handle, std::get<0>(member)) && ...);
+               return (AddToFacilityDefinition<ID>(handle, member.GetName()) && ...);
             },
             T::MEMBERS
           )) {
@@ -188,14 +189,13 @@ SimConnect::AddToFacilityDefinition(std::shared_ptr<void*> const& handle) {
             [&](auto&&... members) constexpr {
                return (
                  [&](auto&& member) constexpr {
-                    if (!AddToFacilityDefinition<ID>(
-                          handle, "OPEN " + std::string{std::get<0>(member)}
-                        )) {
+                    auto const name = member.GetName();
+                    if (!AddToFacilityDefinition<ID>(handle, "OPEN " + std::string{name})) {
                        return false;
                     }
 
                     using MEMBER =
-                      std::remove_cvref_t<decltype(std::declval<T>().*std::get<1>(member))>;
+                      std::remove_cvref_t<decltype(std::declval<T>().*member.GetMember())>;
                     if constexpr (requires { typename MEMBER::value_type; }) {
                        if (!AddToFacilityDefinition<ID, typename MEMBER::value_type>(handle)) {
                           return false;
@@ -206,9 +206,7 @@ SimConnect::AddToFacilityDefinition(std::shared_ptr<void*> const& handle) {
                        }
                     }
 
-                    if (!AddToFacilityDefinition<ID>(
-                          handle, "CLOSE " + std::string{std::get<0>(member)}
-                        )) {
+                    if (!AddToFacilityDefinition<ID>(handle, "CLOSE " + std::string{name})) {
                        return false;
                     }
 
@@ -232,7 +230,8 @@ SimConnect::AddToFacilityDefinition(
   std::shared_ptr<void*> const& handle,
   std::string_view              fieldName
 ) {
-   return SimConnect_AddToFacilityDefinition(*handle, static_cast<uint32_t>(ID), fieldName.data())
+   std::string const name{fieldName};
+   return SimConnect_AddToFacilityDefinition(*handle, static_cast<uint32_t>(ID), name.c_str())
           == S_OK;
 }
 
@@ -247,7 +246,7 @@ SimConnect::AddToDataDefinition() {
 }
 
 template <DataId ID, class DATA_TYPE>
-WPromise<std::vector<DATA_TYPE>>
+Promise<std::vector<DATA_TYPE>>
 SimConnect::RequestDataOnSimObjectType(
   SIMCONNECT_SIMOBJECT_TYPE objectType,
   uint32_t                  radius,
@@ -255,10 +254,10 @@ SimConnect::RequestDataOnSimObjectType(
 ) {
    auto const request_id = ++request_id_;
 
-   return WPromise{
+   return Promise{
      [this, handle, objectType, radius, request_id](
        Resolve<std::vector<DATA_TYPE>> const& resolve, Reject const& reject
-     ) mutable -> Promise<std::vector<DATA_TYPE>, true> {
+     ) mutable -> Promise<std::vector<DATA_TYPE>> {
         if (!handle) {
            handle = handle_.lock();
            if (!handle) {
@@ -301,7 +300,7 @@ SimConnect::RequestDataOnSimObjectType(
           reject.shared_from_this()
         );
 
-        WPromise{
+        Promise{
           [this,
            resolve = resolve.shared_from_this(),
            reject  = reject.shared_from_this(),
@@ -358,13 +357,13 @@ SimConnect::RequestDataOnSimObjectType(
 }
 
 template <DataId ID, class DATA_TYPE>
-WPromise<DATA_TYPE>
+Promise<DATA_TYPE>
 SimConnect::RequestFacilityData(std::string_view icao, std::string_view region) {
    auto const request_id = ++request_id_;
-   return WPromise{
+   return Promise{
      [this, request_id, icao = std::string{icao}, region = std::string{region}](
        Resolve<DATA_TYPE> const& resolve, Reject const& reject
-     ) -> Promise<DATA_TYPE, true> {
+     ) -> Promise<DATA_TYPE> {
         co_await Ensure();
         auto const handle = handle_.lock();
         if (!handle) {
@@ -442,13 +441,13 @@ SimConnect::RequestFacilityData(std::string_view icao, std::string_view region) 
 }
 
 template <class TYPE>
-WPromise<std::vector<SimConnect::FacilityType<TYPE>>>
+Promise<std::vector<SimConnect::FacilityType<TYPE>>>
 SimConnect::RequestFacilitiesList(SIMCONNECT_FACILITY_LIST_TYPE type) {
    auto const request_id = ++request_id_;
-   return WPromise{
+   return Promise{
      [this, type, request_id](
        Resolve<std::vector<FacilityType<TYPE>>> const& resolve, Reject const& reject
-     ) -> Promise<std::vector<FacilityType<TYPE>>, true> {
+     ) -> Promise<std::vector<FacilityType<TYPE>>> {
         co_await Ensure();
         auto const handle = handle_.lock();
         if (!handle) {
@@ -459,12 +458,12 @@ SimConnect::RequestFacilitiesList(SIMCONNECT_FACILITY_LIST_TYPE type) {
         auto const remaining =
           std::make_shared<std::size_t>(std::numeric_limits<std::size_t>::max());
 
-        WPromise{[this, reject = reject.shared_from_this(), remaining]() -> Promise<void> {
+        Promise{[this, reject = reject.shared_from_this(), remaining]() -> Promise<void> {
            co_await Ensure();
 
            std::size_t last_remaining = *remaining;
            while (last_remaining) {
-              co_await Wait(5s);
+              co_await Wait(FACILITY_RESPONSE_TIMEOUT);
               if (*remaining == last_remaining) {
                  reject->Apply<Timeout>("Timed out while requesting facilities list");
               }
@@ -521,14 +520,14 @@ SimConnect::RequestFacilitiesList(SIMCONNECT_FACILITY_LIST_TYPE type) {
 }
 
 template <DataId ID, class DATA_TYPE>
-WPromise<SimobjectData<DATA_TYPE>>
+Promise<SimobjectData<DATA_TYPE>>
 SimConnect::RequestDataOnSimObject(uint32_t objectId, std::shared_ptr<void*> handle) {
    auto const request_id = ++request_id_;
 
-   return WPromise{
+   return Promise{
      [this, handle, objectId, request_id](
        Resolve<SimobjectData<DATA_TYPE>> const& resolve, Reject const& reject
-     ) mutable -> Promise<SimobjectData<DATA_TYPE>, true> {
+     ) mutable -> Promise<SimobjectData<DATA_TYPE>> {
         if (!handle) {
            handle = handle_.lock();
            if (!handle) {

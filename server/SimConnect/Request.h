@@ -19,10 +19,13 @@
 #include <SimConnect.h>
 
 class Request {
-protected:
-   Request()          = default;
-   virtual ~Request() = default;
-
 public:
+   Request()                          = default;
+   virtual ~Request()                 = default;
+   Request(Request const&)            = delete;
+   Request& operator=(Request const&) = delete;
+   Request(Request&&)                 = delete;
+   Request& operator=(Request&&)      = delete;
+
    virtual void Handle(SIMCONNECT_RECV_SIMOBJECT_DATA const& data) = 0;
 };

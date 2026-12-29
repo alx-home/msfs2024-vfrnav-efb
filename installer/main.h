@@ -28,8 +28,6 @@
 
 class Main {
 public:
-   static std::string const TEMP_DIR;
-
    Main();
 
 private:

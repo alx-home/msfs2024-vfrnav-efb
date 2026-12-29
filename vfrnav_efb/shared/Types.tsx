@@ -30,10 +30,22 @@ export type PartialTypeRecord<T> =
 
 type ExtendIf<T, U = T> = T extends never ? never : object extends T ? never : U;
 
+/**
+ * @brief Keys a type declares as optional, i.e. whose value accepts `undefined`.
+ *
+ * Checking `undefined extends T[K]` is a lot cheaper than comparing against `Required<T>[K]`:
+ * it never has to build the required version of the whole type, which is what made the
+ * compiler give up on the deepest records with "Type instantiation is excessively deep".
+ */
+type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
+
+/** @brief Keys a type declares as always present. */
+type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+
 type ExtendObjectMapper<T> = {
-  [K in keyof T as T[K] extends Required<T>[K] ? never : K]-?: { optional: true, record: TypeRecord2<T[K]> };
+  [K in OptionalKeys<T>]-?: { optional: true, record: TypeRecord2<T[K]> };
 } & {
-  [K in keyof T as (ExtendTypeRecord<T[K]> extends infer R ? ExtendIf<R, K> : never)]: ExtendTypeRecord<T[K]>;
+  [K in RequiredKeys<T> as (ExtendTypeRecord<T[K]> extends infer R ? ExtendIf<R, K> : never)]: ExtendTypeRecord<T[K]>;
 };
 
 
@@ -43,9 +55,9 @@ export type ExtendTypeRecord<T> =
   : never;
 
 type ObjectMapper<T> = {
-  [K in keyof T as T[K] extends Required<T>[K] ? K : never]: TypeRecord2<T[K]>;
+  [K in RequiredKeys<T>]: TypeRecord2<T[K]>;
 } & {
-  [K in keyof T as T[K] extends Required<T>[K] ? never : K]-?: { optional: true, record: TypeRecord2<T[K]> };
+  [K in OptionalKeys<T>]-?: { optional: true, record: TypeRecord2<T[K]> };
 };
 
 export type TypeRecord2<T> =
@@ -278,22 +290,23 @@ const AppendExt = (extensions: any, record?: any): any => {
   }
 }
 
-export const GenRecord = <T, R = ExtendTypeRecord<T> extends never ? object | undefined : ExtendTypeRecord<T>>(defaultValues: T, extensions: R): TypeRecord<T> => {
+/**
+ * @brief Build the type record of a value, its optional leaves included.
+ *
+ * `extensions` only describes the leaves a default value cannot reveal, such as an optional
+ * field left out of the defaults. Its type is inferred from the argument instead of being
+ * derived from `T`: computing the whole record of a large settings type up front is what made
+ * the compiler report "Type instantiation is excessively deep and possibly infinite".
+ *
+ * @param defaultValues Default value of every leaf.
+ * @param extensions Records of the leaves the defaults do not cover.
+ *
+ * @returns The type record, carrying the defaults.
+ */
+export const GenRecord = <T, R extends object | undefined = object>(
+  defaultValues: T, extensions: R
+): TypeRecord<T> => {
   const record = AppendExt(extensions as any, GenRecord2(defaultValues) as any);
-  return { ...record, defaultValues: defaultValues };
+  return { ...record, defaultValues };
 }
 
-// String.prototype.hashCode = function (seed: number = 0) {
-//    let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
-//    for (let i = 0, ch; i < this.length; ++i) {
-//       ch = this.charCodeAt(i);
-//       h1 = Math.imul(h1 ^ ch, 2654435761);
-//       h2 = Math.imul(h2 ^ ch, 1597334677);
-//    }
-//    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
-//    h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-//    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
-//    h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-
-//    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
-// }

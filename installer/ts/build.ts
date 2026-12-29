@@ -38,7 +38,8 @@ if (watch) {
    await createServer({
       ...Config,
       server: {
-         port: 4000,
+         port: 3999,
+         strictPort: true,
          host: 'localhost',
          fs: {
             allow: [

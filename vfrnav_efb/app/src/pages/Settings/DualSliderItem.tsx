@@ -18,7 +18,7 @@ import { Item } from "./Item";
 import { DualSlider } from "@alx-home/Utils";
 import { useEvent } from 'react-use-event-hook';
 
-export const DualSliderItem = ({ name, category, className, onChange, defaultValue, value, range, children }: PropsWithChildren<{
+export const DualSliderItem = ({ name, category, className, onChange, defaultValue, value, range, children, sync = [] }: PropsWithChildren<{
    name: string,
    category?: string,
    className?: string,
@@ -31,14 +31,16 @@ export const DualSliderItem = ({ name, category, className, onChange, defaultVal
       max: number
    },
    range: { min: number, max: number },
-   onChange: (_min: number, _max: number) => void
+   onChange: (_min: number, _max: number) => void,
+   /** @brief Settings edited, as leaf paths: the toggles of the row control them. */
+   sync?: readonly string[]
 }>) => {
    const childs = useMemo(() => Children.toArray(children), [children]);
    const reset = useEvent(
       () => onChange(defaultValue?.min ?? range.min, defaultValue?.max ?? range.max)
    );
 
-   return <Item name={name} category={category} onReset={reset}>
+   return <Item name={name} category={category} onReset={reset} sync={sync}>
       {childs.filter(child => isValidElement<{ type: string }>(child) ? child.props.type !== 'Error' : true)}
       <DualSlider defaultValue={defaultValue} value={value} className={"max-w-3xl peer " + (className ?? '')}
          onChange={onChange} active={true} range={range} />

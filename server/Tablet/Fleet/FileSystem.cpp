@@ -21,6 +21,7 @@
 #include <array>
 #include <cctype>
 #include <climits>
+#include <cstdio>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -43,8 +44,14 @@ public:
    /** @brief Disallow assignment of the owned provider. */
    HashProvider& operator=(HashProvider const&) = delete;
 
+   /** @brief Disallow moving the owned provider. */
+   HashProvider(HashProvider&&) = delete;
+
+   /** @brief Disallow move-assigning the owned provider. */
+   HashProvider& operator=(HashProvider&&) = delete;
+
    /** @brief Borrow the algorithm handle for a hash operation. */
-   BCRYPT_ALG_HANDLE Get() const;
+   [[nodiscard]] BCRYPT_ALG_HANDLE Get() const;
 
 private:
    BCRYPT_ALG_HANDLE handle_{};
@@ -141,9 +148,11 @@ FileSystem::Read(fs::path const& path) {
 
       std::wstring wide{};
 
+      constexpr unsigned int UTF16_LOW_BYTE_SHIFT{8};
       for (std::size_t n{2}; n < text.size(); n += 2) {
          wide += static_cast<wchar_t>(
-           static_cast<unsigned char>(text[n]) | static_cast<unsigned char>(text[n + 1]) << 8
+           static_cast<unsigned char>(text.at(n))
+           | static_cast<unsigned char>(text.at(n + 1)) << UTF16_LOW_BYTE_SHIFT
          );
       }
 
@@ -183,16 +192,21 @@ FileSystem::Read(fs::path const& path) {
 
 std::string
 FileSystem::Hash(std::string_view text) {
-   HashProvider                  algorithm{};
-   std::array<unsigned char, 32> output{};
+   constexpr std::size_t SHA256_DIGEST_SIZE{32};
+
+   HashProvider                                  algorithm{};
+   std::array<unsigned char, SHA256_DIGEST_SIZE> output{};
+   std::string                                   mutable_text{text};
    if (
-     text.size() > ULONG_MAX
+     mutable_text.size() > ULONG_MAX
      || BCryptHash(
           algorithm.Get(),
           nullptr,
           0,
-          reinterpret_cast<PUCHAR>(const_cast<char*>(text.data())),
-          static_cast<ULONG>(text.size()),
+          reinterpret_cast<PUCHAR>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+            mutable_text.data()
+          ),
+          static_cast<ULONG>(mutable_text.size()),
           output.data(),
           static_cast<ULONG>(output.size())
         ) < 0
@@ -328,8 +342,11 @@ FileSystem::MakeWritableTree(fs::path const& root) noexcept {
          }
       }
    } catch (std::exception const& error) {
-      std::cerr << "Cannot prepare managed directory for cleanup: " << root << ": " << error.what()
-                << '\n';
+      static_cast<void>(std::fputs("Cannot prepare managed directory for cleanup: ", stderr));
+      static_cast<void>(std::fputs(error.what(), stderr));
+      static_cast<void>(std::fputc('\n', stderr));
+   } catch (...) {
+      static_cast<void>(std::fputs("Cannot prepare managed directory for cleanup\n", stderr));
    }
 }
 }  // namespace tablet

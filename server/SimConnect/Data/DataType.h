@@ -30,18 +30,25 @@ struct Type {
 template <SIMCONNECT_DATATYPE VALUE>
 using _t = Type<VALUE>;
 
+}  // namespace smc
+
+namespace smc::detail {
+
 template <SIMCONNECT_DATATYPE TYPE, class CLASS, class T>
-struct _m {
+struct Member {
+   using type_type      = _t<TYPE>;
+   using member_pointer = T CLASS::*;
+
    std::string_view                name_{};
-   _t<TYPE>                        type_{};
+   type_type                       type_{};
    std::optional<std::string_view> unit_{};
    std::optional<DWORD>            group_id_{};
-   T CLASS::* member_{};
+   member_pointer                  member_{};
 
-   constexpr _m(
-     T CLASS::*                      member,
+   constexpr Member(
+     member_pointer                  member,
      std::string_view                name,
-     _t<TYPE>                        type,
+     type_type                       type,
      std::optional<std::string_view> unit     = std::nullopt,
      std::optional<DWORD>            group_id = std::nullopt
    )
@@ -50,52 +57,17 @@ struct _m {
       , unit_(unit)
       , group_id_(group_id)
       , member_(member) {}
+
+   [[nodiscard]] constexpr auto const& GetMember() const noexcept { return member_; }
+   [[nodiscard]] constexpr auto const& GetName() const noexcept { return name_; }
+   [[nodiscard]] constexpr auto const& GetType() const noexcept { return type_; }
+   [[nodiscard]] constexpr auto const& GetUnit() const noexcept { return unit_; }
+   [[nodiscard]] constexpr auto const& GetGroupId() const noexcept { return group_id_; }
 };
 
-}  // namespace smc
+}  // namespace smc::detail
 
-namespace std {
+namespace smc {
 template <SIMCONNECT_DATATYPE TYPE, class CLASS, class T>
-struct tuple_size<smc::_m<TYPE, CLASS, T>> : std::integral_constant<size_t, 5> {};
-
-template <size_t INDEX, SIMCONNECT_DATATYPE TYPE, class CLASS, class T>
-constexpr auto&
-get(smc::_m<TYPE, CLASS, T>& member) noexcept {
-   if constexpr (INDEX == 0) {
-      return member.member_;
-   } else if constexpr (INDEX == 1) {
-      return member.name_;
-   } else if constexpr (INDEX == 2) {
-      return member.type_;
-   } else if constexpr (INDEX == 3) {
-      return member.unit_;
-   } else if constexpr (INDEX == 4) {
-      return member.group_id_;
-   } else {
-      static_assert(INDEX < 5, "Index out of bounds");
-   }
-}
-
-template <size_t INDEX, SIMCONNECT_DATATYPE TYPE, class CLASS, class T>
-constexpr auto const&
-get(smc::_m<TYPE, CLASS, T> const& member) noexcept {
-   if constexpr (INDEX == 0) {
-      return member.member_;
-   } else if constexpr (INDEX == 1) {
-      return member.name_;
-   } else if constexpr (INDEX == 2) {
-      return member.type_;
-   } else if constexpr (INDEX == 3) {
-      return member.unit_;
-   } else if constexpr (INDEX == 4) {
-      return member.group_id_;
-   } else {
-      static_assert(INDEX < 5, "Index out of bounds");
-   }
-}
-
-template <size_t INDEX, SIMCONNECT_DATATYPE TYPE, class CLASS, class T>
-struct tuple_element<INDEX, smc::_m<TYPE, CLASS, T>> {
-   using type = std::remove_cvref_t<decltype(get<INDEX>(std::declval<smc::_m<TYPE, CLASS, T>&>()))>;
-};
-}  // namespace std
+using _m = detail::Member<TYPE, CLASS, T>;
+}  // namespace smc

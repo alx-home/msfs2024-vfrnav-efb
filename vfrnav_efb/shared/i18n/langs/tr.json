@@ -7,7 +7,8 @@
          "efb": "EFB",
          "map": "Harita",
          "mapDisplay": "Harita Görünümü",
-         "data": "Veriler"
+         "data": "Veriler",
+         "sync": "Synchronisation"
       },
       "categories": {
          "general": "Genel",
@@ -16,7 +17,8 @@
          "marker": "İşaretçi",
          "tablet": "Tablet",
          "layers": "Katmanlar",
-         "record": "Kayıt"
+         "record": "Kayıt",
+         "sync": "Sync"
       },
       "warnings": {
          "title": "Uyarı !",
@@ -29,7 +31,12 @@
          "cancel": "İptal"
       },
       "general": {
-         "language": "Dil"
+         "language": "Dil",
+         "syncReset": "Reset sync settings",
+         "syncResetDescription": "Hand every row of this page back the default way of sharing its setting.",
+         "syncResetButton": "Reset",
+         "resetAll": "Tüm ayarları sıfırla",
+         "resetAllDescription": "Bu sayfadaki her ayarı varsayılan değerine döndürür. Ayarların paylaşım biçimi korunur."
       },
       "navigation": {
          "margin": "Pay",
@@ -167,6 +174,20 @@
          "cleanup": "Temizlik",
          "cleanupDescription": "Depolanan verileri temizleyin. Simülatörde depolanan tüm uçuş kayıtlarını silmek için bu seçeneği kullanın. Uçuş kayıt verileriyle ilgili herhangi bir sorunda (bozuk bir kayıt veya önceki sürümün verileri düzgün temizlememesinden kaynaklanan bir \"Cloud save error\" gibi) bu seçeneği kullanın.",
          "cleanupButton": "Uçuş kayıtlarını temizle"
+      },
+      "search": {
+         "placeholder": "Search a setting...",
+         "noResults": "No setting found"
+      },
+      "sync": {
+         "global": "Sync with the other EFB clients (global)",
+         "local": "Sync with this EFB's other instances (local)",
+         "on": "on",
+         "off": "off",
+         "same": "Sync between this EFB's windows or tabs (same kind of device)",
+         "between": "Sync between the different EFB clients (tablet, web, desktop)",
+         "allSame": "Sync every option between this EFB's windows or tabs (same kind of device)",
+         "allBetween": "Sync every option between the different EFB clients (tablet, web, desktop)"
       }
    },
    "app": {

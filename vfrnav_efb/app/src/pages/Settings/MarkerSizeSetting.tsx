@@ -17,7 +17,7 @@ export const MarkerSizeSetting = () => {
       onChange: settings.map.setMarkerSize
    })));
 
-   return <SliderItem category={t('settings.categories.marker')} name={t('settings.mapDisplay.markerSize')} range={{ min: 10, max: 80 }}
+   return <SliderItem sync={['map.markerSize']} category={t('settings.categories.marker')} name={t('settings.mapDisplay.markerSize')} range={{ min: 10, max: 80 }}
       value={value} defaultValue={SharedSettingsRecord.defaultValues.map.markerSize} onChange={onChange}>
       <div className="flex flex-row min-h-[80px]">
          <div className="flex min-w-[80px] justify-center"><img alt={t('settings.mapDisplay.markerAlt')} src={markerImg} width={value} /></div>

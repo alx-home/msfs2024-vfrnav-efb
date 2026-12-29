@@ -34,20 +34,60 @@
 #include <winnt.h>
 #include <winreg.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <iostream>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 namespace {
 
+constexpr uint8_t   TITLE_BAR_RED{0};
+constexpr uint8_t   TITLE_BAR_GREEN{0xb4};
+constexpr uint8_t   TITLE_BAR_BLUE{0xff};
+constexpr uint8_t   TITLE_BAR_ALPHA{255};
+constexpr int       WINDOW_WIDTH{1020};
+constexpr int       WINDOW_HEIGHT{680};
+constexpr int       MIN_WINDOW_WIDTH{480};
+constexpr int       MIN_WINDOW_HEIGHT{320};
+constexpr int const FREOPEN_SUCCESS{0};
+#ifndef WATCH_MODE
+constexpr int HTTP_OK{200};
+constexpr int HTTP_NOT_FOUND{404};
+#endif
+
+std::string const&
+TempDir() {
+   static std::string const TEMP_DIR =
+     (std::filesystem::temp_directory_path() / "MSFS2024 VFRNav' Installer").string();
+   return TEMP_DIR;
+}
+
+void
+AttachConsoleOutput() {
+   FILE* old = nullptr;
+   if (freopen_s(&old, "CONOUT$", "w", stdout) != FREOPEN_SUCCESS) {
+      std::cerr << "Unable to redirect stdout to the console\n";
+   }
+   if (freopen_s(&old, "CONOUT$", "w", stderr) != FREOPEN_SUCCESS) {
+      std::cerr << "Unable to redirect stderr to the console\n";
+   }
+}
+
 /**
  * @brief Read the headless community extraction destination from the command line.
+ *
  * Supports `--extract-community <path>` and `--extract-community=<path>`.
+ *
+ * @return The requested destination path, or std::nullopt when the option is absent.
+ *
+ * @throws std::bad_alloc When allocating the argument views fails.
+ * @throws std::filesystem::filesystem_error When constructing the destination path fails.
  */
 std::optional<std::filesystem::path>
 GetCommunityExtractionPath() {
@@ -57,17 +97,27 @@ GetCommunityExtractionPath() {
       return std::nullopt;
    }
 
-   ScopeExit local_free_guard{[&]() { LocalFree(argv); }};
+   ScopeExit local_free_guard{[&]() {
+      LocalFree(static_cast<HLOCAL>(static_cast<void*>(argv)));
+   }};
+
+   std::span<LPWSTR> const        raw_args{argv, static_cast<std::size_t>(argc)};
+   std::vector<std::wstring_view> args{};
+   args.reserve(raw_args.size());
+   for (auto const arg : raw_args) {
+      args.emplace_back(arg);
+   }
 
    constexpr std::wstring_view FLAG{L"--extract-community"};
-   for (int index = 1; index < argc; ++index) {
-      std::wstring_view const argument{argv[index]};
-      if (argument == FLAG && index + 1 < argc) {
-         return std::filesystem::path{argv[index + 1]};
+   for (std::size_t index = 1; index < args.size(); ++index) {
+      std::wstring_view const argument{args.at(index)};
+      if (argument == FLAG && index + 1 < args.size()) {
+         return std::filesystem::path{args.at(index + 1)};
       }
 
       if (
-        argument.starts_with(FLAG) && argument.size() > FLAG.size() && argument[FLAG.size()] == L'='
+        argument.starts_with(FLAG) && argument.size() > FLAG.size()
+        && argument.at(FLAG.size()) == L'='
       ) {
          return std::filesystem::path{argument.substr(FLAG.size() + 1)};
       }
@@ -79,9 +129,7 @@ GetCommunityExtractionPath() {
 int
 RunCommunityExtraction(std::filesystem::path const& destination) {
    if (AttachConsole(ATTACH_PARENT_PROCESS)) {
-      FILE* old = nullptr;
-      freopen_s(&old, "CONOUT$", "w", stdout);
-      freopen_s(&old, "CONOUT$", "w", stderr);
+      AttachConsoleOutput();
    }
 
    try {
@@ -103,8 +151,11 @@ WinMain(HINSTANCE /*hInst*/, HINSTANCE /*hPrevInst*/, LPSTR /*lpCmdLine*/, int /
 int
 main() {
 #endif
+   // Opt-in library services: without these two objects the executors stay silent and promises are
+   // not tracked. Declared first so they outlive everything they observe.
+   promise::Logger logger{};
 
-#ifdef PROMISE_MEMCHECK
+#ifdef JSPROCPP_MEMCHECK
    auto const memcheck_guard{promise::Memcheck()};
 #endif
 
@@ -115,28 +166,41 @@ main() {
 
 #ifndef NDEBUG
       if (AttachConsole(ATTACH_PARENT_PROCESS) || AllocConsole()) {
-         FILE* old = nullptr;
-         freopen_s(&old, "CONOUT$", "w", stdout);
-         freopen_s(&old, "CONOUT$", "w", stderr);
+         AttachConsoleOutput();
       }
 #endif  // DEBUG
 
       ScopeExit cleanup_on_exit{[&]() {
-         std::this_thread::sleep_for(std::chrono::seconds(3));
-         std::filesystem::remove_all(Main::TEMP_DIR);
+         try {
+            std::this_thread::sleep_for(std::chrono::seconds(3));
+
+            std::error_code ec{};
+
+            std::filesystem::remove_all(TempDir(), ec);
+            if (ec) {
+               static_cast<void>(
+                 std::fputs("Cannot remove installer temporary directory: ", stderr)
+               );
+               static_cast<void>(std::fputs(ec.message().c_str(), stderr));
+               static_cast<void>(std::fputc('\n', stderr));
+            }
+         } catch (std::exception const& error) {
+            static_cast<void>(std::fputs("Cannot remove installer temporary directory: ", stderr));
+            static_cast<void>(std::fputs(error.what(), stderr));
+            static_cast<void>(std::fputc('\n', stderr));
+         } catch (...) {
+            static_cast<void>(std::fputs("Cannot remove installer temporary directory\n", stderr));
+         }
       }};
 
       Main main{};
-   } catch (const webview::Exception& e) {
+   } catch (std::exception const& e) {
       std::cerr << e.what() << '\n';
       return 1;
    }
 
    return 0;
 }
-
-std::string const Main::TEMP_DIR =
-  (std::filesystem::temp_directory_path() / "MSFS2024 VFRNav' Installer").string();
 
 Main::Main()
    : webview_{{
@@ -152,12 +216,12 @@ Main::Main()
             webview::detail::Win32EdgeEngine::SetSchemesOption({"app", "coui"}, options);
             return options;
          }(),
-       .user_data_dir = TEMP_DIR,
+       .user_data_dir = TempDir(),
        .style         = 0,
        .exStyle       = WS_EX_DLGMODALFRAME,
      }} {
 
-   webview_.SetTitleBarColor(0, 0xb4, 0xff, 255);
+   webview_.SetTitleBarColor(TITLE_BAR_RED, TITLE_BAR_GREEN, TITLE_BAR_BLUE, TITLE_BAR_ALPHA);
 
 #ifndef WATCH_MODE
    InstallResourceHandler();
@@ -169,8 +233,8 @@ Main::Main()
 });)_");
 #endif
 
-   webview_.SetSize(1020, 680, webview::Hint::NONE);
-   webview_.SetSize(480, 320, webview::Hint::MIN);
+   webview_.SetSize(WINDOW_WIDTH, WINDOW_HEIGHT, webview::Hint::NONE);
+   webview_.SetSize(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, webview::Hint::MIN);
 
    InstallBindings();
 
@@ -197,7 +261,11 @@ Main::InstallResourceHandler() {
            if (resource != EMBEDED_RESOURCES.end()) {
               std::vector<char> data{};
               data.resize(resource->second.size());
-              std::ranges::copy(resource->second, reinterpret_cast<std::byte*>(data.data()));
+              std::ranges::copy(
+                resource->second,
+                reinterpret_cast<  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+                  std::byte*>(data.data())
+              );
 
               auto const ext         = file.substr(file.find_last_of('.') + 1);
               auto const contentType = ext == "js" ? "text/javascript" : "text/html";
@@ -205,7 +273,7 @@ Main::InstallResourceHandler() {
               webview::http::response_t response{
                 .body         = data,
                 .reasonPhrase = "Ok",
-                .statusCode   = 200,
+                .statusCode   = HTTP_OK,
                 .headers = {{"Content-Type", contentType}, {"Access-Control-Allow-Origin", "*"}}
               };
 
@@ -214,7 +282,7 @@ Main::InstallResourceHandler() {
         }
 
         return webview::http::response_t{
-          .body = {}, .reasonPhrase = "Not Found", .statusCode = 404, .headers = {}
+          .body = {}, .reasonPhrase = "Not Found", .statusCode = HTTP_NOT_FOUND, .headers = {}
         };
      }
    );
@@ -226,21 +294,17 @@ Main::InstallResourceHandler() {
 template <class RETURN, class... ARGS>
 void
 Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...)) {
-   [&]<std::size_t... INDEX>(std::index_sequence<INDEX...>) {
-      webview_.Bind(
-        name, std::function<RETURN(ARGS...)>{std::bind(member_ptr, this, std::_Ph<INDEX + 1>{}...)}
-      );
-   }(std::make_index_sequence<sizeof...(ARGS)>());
+   webview_.Bind(name, std::function<RETURN(ARGS...)>{[this, member_ptr](ARGS... args) -> RETURN {
+                    return (this->*member_ptr)(std::forward<ARGS>(args)...);
+                 }});
 }
 
 template <class RETURN, class... ARGS>
 void
 Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...) const) {
-   [&]<std::size_t... INDEX>(std::index_sequence<INDEX...>) {
-      webview_.Bind(
-        name, std::function<RETURN(ARGS...)>{std::bind(member_ptr, this, std::_Ph<INDEX + 1>{}...)}
-      );
-   }(std::make_index_sequence<sizeof...(ARGS)>());
+   webview_.Bind(name, std::function<RETURN(ARGS...)>{[this, member_ptr](ARGS... args) -> RETURN {
+                    return (this->*member_ptr)(std::forward<ARGS>(args)...);
+                 }});
 }
 
 void

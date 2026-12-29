@@ -38,7 +38,12 @@
 namespace dialog {
 struct Exception : std::exception {
    explicit Exception(std::string_view msg)
-      : std::exception{msg.data()} {}
+      : std::exception{}
+      , message_{msg} {}
+
+   [[nodiscard]] char const* what() const noexcept override { return message_.c_str(); }
+
+   std::string message_;
 };
 
 namespace {
@@ -52,7 +57,7 @@ public:
    FileDialog()
       : fdialog_{[]() {
          // CREATE FileOpenDialog OBJECT
-         IFileOpenDialog* fdialog_ptr;
+         IFileOpenDialog* fdialog_ptr = nullptr;
 
 #ifdef __clang__
 #   pragma clang diagnostic push
@@ -69,7 +74,9 @@ public:
 #ifdef __clang__
 #   pragma clang diagnostic pop
 #endif
-         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) { fdialog->Release(); }};
+         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) {
+                           fdialog->Release();
+                        }};
       }()} {
    }
 
@@ -78,7 +85,7 @@ public:
    }
 
    void AddOptions(FILEOPENDIALOGOPTIONS option) {
-      DWORD flags;
+      DWORD flags = 0;
       if (HRESULT result = fdialog_->GetOptions(&flags); FAILED(result)) {
          throw Exception{"FileDialog::GetOption error: " + std::to_string(result)};
       }
@@ -114,7 +121,9 @@ public:
 #   pragma clang diagnostic pop
 #endif
 
-         item = {cur_folder, [](IShellItem* pCurFolder) { pCurFolder->Release(); }};
+         item = {cur_folder, [](IShellItem* pCurFolder) {
+                    pCurFolder->Release();
+                 }};
       };
 
       if (HRESULT result = fdialog_->SetFolder(item.get()); FAILED(result)) {
@@ -138,15 +147,17 @@ public:
       std::unique_ptr<IShellItem, void (*)(IShellItem*)> files{nullptr, [](IShellItem*) {}};
       {
          //  RETRIEVE FILE NAME FROM THE SELECTED ITEM
-         IShellItem* files_ptr;
+         IShellItem* files_ptr = nullptr;
          if (HRESULT result = fdialog_->GetResult(&files_ptr); FAILED(result)) {
             throw Exception{"FileDialog::GetResult error: " + std::to_string(result)};
          }
 
-         files = {files_ptr, [](IShellItem* files) { files->Release(); }};
+         files = {files_ptr, [](IShellItem* files) {
+                     files->Release();
+                  }};
       };
 
-      LPWSTR result_ptr;
+      LPWSTR result_ptr = nullptr;
       if (HRESULT result = files->GetDisplayName(SIGDN_FILESYSPATH, &result_ptr); FAILED(result)) {
          throw Exception{"FileDialog::GetDisplayName error: " + std::to_string(result)};
       }
@@ -172,14 +183,14 @@ Open(std::string_view path, std::vector<Filter> filters) {
 
    co_return co_await [path, filters = std::move(filters)](
                         Resolve<std::string> const& resolve, Reject const& reject
-                      ) -> Promise<std::string, true> {
-      std::lock_guard lock{s__thread_mutex};
-      std::jthread    thread{[resolve = resolve.shared_from_this(),
-                              reject  = reject.shared_from_this(),
-                              filters = std::move(filters),
-                              value   = std::filesystem::path{ReplaceEnv(std::string{path})}]() {
+                      ) -> Promise<std::string> {
+      std::scoped_lock lock{s__thread_mutex};
+      std::jthread     thread{[resolve = resolve.shared_from_this(),
+                               reject  = reject.shared_from_this(),
+                               filters = std::move(filters),
+                               value   = std::filesystem::path{ReplaceEnv(std::string{path})}]() {
          ScopeExit _{[]() constexpr {
-            std::lock_guard lock{s__thread_mutex};
+            std::scoped_lock lock{s__thread_mutex};
 
             auto it = s__threads.find(std::this_thread::get_id());
             assert(it != s__threads.end());
@@ -204,7 +215,9 @@ Open(std::string_view path, std::vector<Filter> filters) {
                }
                for (auto const& wfilter : wfilters) {
                   auto const& [name, filter] = wfilter;
-                  file_types.emplace_back(COMDLG_FILTERSPEC{name.c_str(), filter.c_str()});
+                  file_types.emplace_back(
+                    COMDLG_FILTERSPEC{.pszName = name.c_str(), .pszSpec = filter.c_str()}
+                  );
                }
                fdialog.SetFileTypes(file_types);
             } else {
@@ -237,12 +250,12 @@ Open(std::string_view path, std::vector<Filter> filters) {
 }
 }  // namespace
 
-WPromise<std::string>
+Promise<std::string>
 OpenFile(std::string_view path, std::vector<Filter> filters) {
    return MakePromise(Open<Type::FILE>, path, std::move(filters));
 }
 
-WPromise<std::string>
+Promise<std::string>
 OpenFolder(std::string_view path) {
    return MakePromise(Open<Type::FOLDER>, path, std::vector<dialog::Filter>{});
 }

@@ -105,8 +105,8 @@ AirportData::GetTaxiPath(
          continue;
       }
 
-      assert(path.start_ < static_cast<int>(pointCount));
-      assert(path.end_ < static_cast<int>(pointCount));
+      assert(std::cmp_less(path.start_, pointCount));
+      assert(std::cmp_less(path.end_, pointCount));
       assert(path.start_ != path.end_);
       auto const u = taxi_points_.at(path.start_);
       auto const v = taxi_points_.at(path.end_);

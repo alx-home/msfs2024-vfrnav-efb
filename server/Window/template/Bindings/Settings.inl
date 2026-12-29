@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -35,7 +35,7 @@
  *
  * @return Promise for the serialized updated state. */
 template <WIN WINDOW>
-Promise<std::string, true>
+Promise<std::string>
 Window<WINDOW>::WatchVfsProjection(
   promise::Resolve<std::string> const& resolve,
   promise::Reject const&,
@@ -96,14 +96,14 @@ Window<WINDOW>::ManageEfbAircraft(std::string mode, std::string action, std::str
 
    // Each aircraft's processing is dispatched on the pool workers by the fleet manager.
    co_return co_await tablet::Fleet::Manage(
-     static_cast<MainPool const&>(main_), mode, action, selectionJson
+     static_cast<MainPool const&>(*main_), mode, action, selectionJson
    );
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::ShowSettings() {
-   co_return main_.OpenSettings();
+   co_return main_->OpenSettings();
 }
 
 template <WIN WINDOW>
@@ -123,7 +123,7 @@ Promise<uint16_t>
 Window<WINDOW>::ServerPort(std::optional<uint16_t> port) {
    auto& registry = registry::Get();
    if (port) {
-      main_.SetServerPort(*port);
+      main_->SetServerPort(*port);
       co_return *port;
    }
 
@@ -195,24 +195,24 @@ Window<WINDOW>::StartupOption(std::optional<js::Enum<"Startup", "Login", "Never"
 }
 
 template <WIN WINDOW>
-Promise<ServerState, true>
+Promise<ServerState>
 Window<WINDOW>::WatchServerState(
   promise::Resolve<ServerState> const& resolve,
   promise::Reject const&               reject
 ) {
-   co_return main_.WatchServerState(resolve, reject);
+   co_return main_->WatchServerState(resolve, reject);
 }
 
 template <WIN WINDOW>
 Promise<ServerState>
 Window<WINDOW>::GetServerState() {
-   co_return main_.GetServerState();
+   co_return main_->GetServerState();
 }
 
 template <WIN WINDOW>
 Promise<>
 Window<WINDOW>::SwitchServer() {
-   co_return main_.SwitchServer();
+   co_return main_->SwitchServer();
 }
 
 template <WIN WINDOW>
@@ -220,7 +220,7 @@ Promise<>
 Window<WINDOW>::SetLang(std::string lang) {
    // Direct webview binding: stamp the selection with the current time so that it
    // participates in the same last-write-wins resolution as the websocket messages.
-   co_return main_.SetLang(
+   co_return main_->SetLang(
      std::move(lang),
      static_cast<std::size_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::system_clock::now().time_since_epoch()
@@ -232,11 +232,11 @@ Window<WINDOW>::SetLang(std::string lang) {
 template <WIN WINDOW>
 Promise<std::string>
 Window<WINDOW>::GetLang() {
-   co_return main_.GetLang();
+   co_return main_->GetLang();
 }
 
 template <WIN WINDOW>
 Promise<std::string>
 Window<WINDOW>::WatchLang() {
-   co_return (co_await main_.WatchLang()).value_;
+   co_return (co_await main_->WatchLang()).value_;
 }

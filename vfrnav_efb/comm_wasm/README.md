@@ -17,8 +17,9 @@ persisted at `/work/tablet-shortcut.txt`.
 The EFB bridge registers `JS_LISTENER_COMM_BUS` through `RegisterViewListenerT`
 and sends `COMM_BUS_WASM_CALLBACK` using a module-local view-listener subclass,
 matching the SDK's CommBus transport without loading `CommBus.js` or declaring
-its global `CommBusListener` class. Failed initialization can be retried.
-WASM initialization and request timeouts report errors instead
+its global `CommBusListener` class. Initialization is resent until the module answers, since
+the simulator can still be compiling it when the EFB page starts; failed initialization can be
+retried. WASM initialization and request timeouts report errors instead
 of leaving shortcut requests pending indefinitely. After changing the settings
 UI or bridge, rebuild both `vfrnav_efb_embedded` and `vfrnav_efb_msfs`, rebuild
 the simulator package, and reload it in the simulator to replace cached scripts.

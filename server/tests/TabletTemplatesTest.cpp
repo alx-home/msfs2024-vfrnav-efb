@@ -20,6 +20,10 @@
 #include <catch2/catch_test_macros.hpp>
 #include <json/json.inl>
 
+namespace {
+constexpr int CONTROL_CHARACTER_LIMIT{0x20};
+}
+
 /** @brief Exercise template replacement without touching aircraft or simulator files. */
 TEST_CASE("Tablet templates replace markers faithfully", "[tablet][templates]") {
    using tablet::Templates;
@@ -61,8 +65,8 @@ TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
    using tablet::Templates;
 
    SECTION("diagnostics preserve escaped values") {
-      auto name = std::string{"Aircraft \"A\"\\test"};
-      for (int c = 0; c < 0x20; ++c) {
+      auto name = std::string{R"(Aircraft "A"\test)"};
+      for (int c = 0; c < CONTROL_CHARACTER_LIMIT; ++c) {
          name += static_cast<char>(c);
       }
       auto const message = tablet::FleetMessage::MakeWithName(
@@ -70,15 +74,15 @@ TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
       );
       REQUIRE(message.starts_with("FLEET_MSG:"));
       auto const payload = js::Parse<tablet::FleetDiagnostic>(message.substr(10));
-      CHECK(payload.name_.value() == name);
-      CHECK(payload.error_.value() == "read \"failed\"");
+      CHECK(payload.name_.value_or("<missing>") == name);
+      CHECK(payload.error_.value_or("<missing>") == "read \"failed\"");
       CHECK(payload.code_ == "cannotInspectManifest");
       CHECK_FALSE(payload.path_);
 
       auto const error = tablet::FleetError{tablet::VfsStatus{
         .available_ = false, .state_ = tablet::VfsState::ACCESS_ERROR, .detail_ = name
       }};
-      auto const text = std::string{error.what()};
+      auto const text  = std::string{error.what()};
       REQUIRE(text.starts_with("VFS_STATUS:"));
       auto const status = js::Parse<tablet::VfsStatusJson>(text.substr(11));
       CHECK_FALSE(status.available_);

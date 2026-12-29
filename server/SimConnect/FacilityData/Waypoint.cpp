@@ -18,6 +18,13 @@
 #include <cmath>
 #include <numbers>
 
+namespace {
+
+constexpr double DEGREES_PER_HALF_TURN = 180.0;
+constexpr double DISTANCE_SQ_EPSILON   = 1e-9;
+
+}  // namespace
+
 Waypoint::
 operator SIMCONNECT_DATA_WAYPOINT() const {
    SIMCONNECT_DATA_WAYPOINT result{};
@@ -60,7 +67,7 @@ Coords<2>
 Waypoint::ToMeter(Coords<2> const& origin, Coords<2> const& coords) {
    constexpr double metersPerDegLat = 111320.0;
 
-   double lat_rad = origin.at(0) * std::numbers::pi_v<double> / 180.0;
+   double lat_rad = origin.at(0) * std::numbers::pi_v<double> / DEGREES_PER_HALF_TURN;
 
    double dx = (coords.at(1) - origin.at(1)) * metersPerDegLat * std::cos(lat_rad);
    double dy = (coords.at(0) - origin.at(0)) * metersPerDegLat;
@@ -75,7 +82,7 @@ Waypoint::ToDeg(Coords<2> const& origin, Coords<2> const& coords) {
    double lat0 = origin.at(0);
    double lon0 = origin.at(1);
 
-   double lat_rad = lat0 * std::numbers::pi_v<double> / 180.0;
+   double lat_rad = lat0 * std::numbers::pi_v<double> / DEGREES_PER_HALF_TURN;
 
    double lon = lon0 + coords.at(0) / (metersPerDegLat * std::cos(lat_rad));
    double lat = lat0 + coords.at(1) / metersPerDegLat;
@@ -95,23 +102,23 @@ Waypoint::Simplify(
       std::vector<VALUE> passthrough{};
       passthrough.reserve(points.size());
       for (std::size_t i = 0; i < points.size(); ++i) {
-         passthrough.push_back(transform(points[i], i));
+         passthrough.push_back(transform(points.at(i), i));
       }
       return passthrough;
    }
 
    // Build an N-dimensional metric space where [lat, lon] are projected to meters.
-   Coords<2> const        origin{points.front()[0], points.front()[1]};
+   Coords<2> const        origin{points.front().at(0), points.front().at(1)};
    std::vector<Coords<N>> metric;
    metric.reserve(points.size());
    for (auto const& p : points) {
-      Coords<2> projected = ToMeter(origin, {p[0], p[1]});
+      Coords<2> projected = ToMeter(origin, {p.at(0), p.at(1)});
       Coords<N> mp{};
-      mp[0] = projected[0];
-      mp[1] = projected[1];
+      mp.at(0) = projected.at(0);
+      mp.at(1) = projected.at(1);
       if constexpr (N > 2) {
          [&]<std::size_t... I>(std::index_sequence<I...>) {
-            ((mp[I + 2] = p[I + 2]), ...);
+            ((mp.at(I + 2) = p.at(I + 2)), ...);
          }(std::make_index_sequence<N - 2>{});
       }
       metric.emplace_back(mp);
@@ -120,10 +127,10 @@ Waypoint::Simplify(
    auto sq_distance = [&](Coords<N> const& a, Coords<N> const& b) -> double {
       double d2 = 0.0;
       for (std::size_t k = 0; k < N; ++k) {
-         if (std::isnan(a[k]) || std::isnan(b[k])) {
+         if (std::isnan(a.at(k)) || std::isnan(b.at(k))) {
             continue;
          }
-         double const d = a[k] - b[k];
+         double const d = a.at(k) - b.at(k);
          d2 += d * d;
       }
       return d2;
@@ -137,16 +144,16 @@ Waypoint::Simplify(
       double    t   = 0.0;
 
       for (std::size_t k = 0; k < N; ++k) {
-         if (std::isnan(p[k]) || std::isnan(a[k]) || std::isnan(b[k])) {
+         if (std::isnan(p.at(k)) || std::isnan(a.at(k)) || std::isnan(b.at(k))) {
             continue;
          }
-         ab[k] = b[k] - a[k];
-         ap[k] = p[k] - a[k];
-         ab2 += ab[k] * ab[k];
-         t += ap[k] * ab[k];
+         ab.at(k) = b.at(k) - a.at(k);
+         ap.at(k) = p.at(k) - a.at(k);
+         ab2 += ab.at(k) * ab.at(k);
+         t += ap.at(k) * ab.at(k);
       }
 
-      if (ab2 <= 1e-9) {
+      if (ab2 <= DISTANCE_SQ_EPSILON) {
          return sq_distance(p, a);
       }
 
@@ -154,10 +161,10 @@ Waypoint::Simplify(
 
       Coords<N> proj = a;
       for (std::size_t k = 0; k < N; ++k) {
-         if (std::isnan(p[k]) || std::isnan(a[k]) || std::isnan(b[k])) {
+         if (std::isnan(p.at(k)) || std::isnan(a.at(k)) || std::isnan(b.at(k))) {
             continue;
          }
-         proj[k] = a[k] + t * ab[k];
+         proj.at(k) = a.at(k) + t * ab.at(k);
       }
 
       return sq_distance(p, proj);
@@ -169,8 +176,8 @@ Waypoint::Simplify(
    double const      tolerance2 = tolerance * tolerance;
    auto const        last_index = points.size() - 1;
    std::vector<bool> keep(points.size(), false);
-   keep[0]          = true;
-   keep[last_index] = true;
+   keep.at(0)          = true;
+   keep.at(last_index) = true;
 
    auto simplify = [&](auto&& self, std::size_t start, std::size_t end) -> void {
       if (end <= start + 1) {
@@ -180,7 +187,8 @@ Waypoint::Simplify(
       std::size_t furthest_index = start;
       double      max_d2         = -1.0;
       for (std::size_t i = start + 1; i < end; ++i) {
-         double const d2 = point_segment_sq_distance(metric[i], metric[start], metric[end]);
+         double const d2 =
+           point_segment_sq_distance(metric.at(i), metric.at(start), metric.at(end));
          if (d2 > max_d2) {
             max_d2         = d2;
             furthest_index = i;
@@ -188,7 +196,7 @@ Waypoint::Simplify(
       }
 
       if (max_d2 > tolerance2) {
-         keep[furthest_index] = true;
+         keep.at(furthest_index) = true;
          self(self, start, furthest_index);
          self(self, furthest_index, end);
       }
@@ -199,8 +207,8 @@ Waypoint::Simplify(
    std::vector<VALUE> control_points;
    control_points.reserve(points.size());
    for (std::size_t i = 0; i < points.size(); ++i) {
-      if (keep[i]) {
-         control_points.emplace_back(transform(points[i], i));
+      if (keep.at(i)) {
+         control_points.emplace_back(transform(points.at(i), i));
       }
    }
 

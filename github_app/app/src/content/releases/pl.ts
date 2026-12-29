@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Ulepszono działanie pasków przewijania.",
   siaV3: "Integracja map SIA obsługuje interfejs API v3. (#321)",
   desktopFontSize: "Poprawiono rozmiary czcionek w trybie pulpitu.",
-  movable2dPanel: "Panel EFB można przesuwać, gdy włączona jest regulacja rozmiaru 2D. (#317)"
+  movable2dPanel: "Panel EFB można przesuwać, gdy włączona jest regulacja rozmiaru 2D. (#317)",
+  settingsSync: "Ustawienia są teraz współdzielone między wbudowanym EFB, EFB w przeglądarce i aplikacją desktopową: każde ustawienie może być przenoszone między urządzeniami lub tylko między oknami tego samego urządzenia. (#75)",
+  perSettingSharing: "Każde ustawienie ma przycisk udostępniania, wybory udostępniania można przywrócić, a wszystkie ustawienia można przywrócić do wartości domyślnych z nagłówka. (#75)",
+  settingsSearch: "Strona ustawień ma wyszukiwarkę i przypięte nagłówki sekcji. (#75)",
+  chartsAsSettings: "Krzywe zużycia paliwa i dewiacji kompasu są teraz ustawieniami: ich presety i używana krzywa są współdzielone, a wybrany preset jest przywracany przy starcie. (#334)",
+  storageNamespace: "Ustawienia są przechowywane we własnej przestrzeni nazw i migrowane ze starych kluczy, więc nie kolidują już z innymi dodatkami. (#75)",
+  syncConvergence: "Naprawiono brak zgodności ustawień, gdy to samo ustawienie było edytowane na dwóch klientach przy wyłączonym udostępnianiu. (#75)",
+  syncBandwidth: "Synchronizacja przesyła tylko to, co zmieniło się od ostatniej synchronizacji. (#75)",
+  donationLinks: "Poprawiono linki na stronie darowizn.",
+  navlogCruiseSpeed: "Dziennik nawigacji podąża za domyślną prędkością przelotową statku powietrznego.",
+  navlogFixes: "Poprawiono nieprawidłowe wartości (NaN) w dzienniku nawigacji i na mapie przy braku prędkości lub krzywej; wyczyszczona prędkość używa wartości domyślnej, a krzywa dewiacji jest używana poza zmierzonymi kursami."
 } satisfies ChangeTranslations;

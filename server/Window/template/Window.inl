@@ -26,6 +26,7 @@
 #include "webview/errors.h"
 #include "windows/SystemTray.h"
 
+#include <jspronet/http/StaticFiles.h>
 #include <json/json.h>
 #include <processthreadsapi.h>
 #include <promise/promise.h>
@@ -49,14 +50,36 @@
 std::atomic<std::size_t> WinRefCount::s__refcount{};
 
 namespace {
+constexpr int     MODAL_WINDOW_WIDTH       = 1024;
+constexpr int     MODAL_WINDOW_HEIGHT      = 680;
+constexpr int     MODAL_MIN_WIDTH          = 500;
+constexpr int     MODAL_MIN_HEIGHT         = 320;
+constexpr int     TOOLTIP_WINDOW_WIDTH     = 250;
+constexpr int     TOOLTIP_WINDOW_HEIGHT    = 180;
+constexpr int     TOOLTIP_TRAY_OFFSET      = 15;
+constexpr int     TASKBAR_WINDOW_WIDTH     = 200;
+constexpr int     TASKBAR_WINDOW_HEIGHT    = 200;
+constexpr uint8_t TITLE_BAR_RED            = 0;
+constexpr uint8_t TITLE_BAR_GREEN          = 0xb4;
+constexpr uint8_t TITLE_BAR_BLUE           = 0xff;
+constexpr uint8_t TITLE_BAR_ALPHA          = 255;
+constexpr uint8_t TOOLTIP_BACKGROUND_RED   = 255;
+constexpr uint8_t TOOLTIP_BACKGROUND_GREEN = 255;
+constexpr uint8_t TOOLTIP_BACKGROUND_BLUE  = 255;
+constexpr uint8_t TOOLTIP_BACKGROUND_ALPHA = 0;
+
 template <WIN WINDOW>
 struct Params;
 
+// Watch-mode ports. Keep in sync with server/ts/build.ts, vfrnav_efb/app/build.ts and
+// vfrnav_efb/EFB/build.ts. Keep them away from the 4000-4004 block commonly claimed by local
+// services (Docker, WSL relays). The Vite configs enable strictPort so a conflict fails loudly
+// instead of shifting a server onto the next window's port.
 // requires over template explicit instantiation to avoid clangd reporting unused errors
 template <WIN WINDOW>
    requires(WINDOW == WIN::MAIN)
 struct Params<WINDOW> {
-   static constexpr std::size_t PORT = 4000;
+   static constexpr std::size_t PORT = 4010;
 #ifndef WATCH_MODE
    static constexpr AppResources const& s__resources = MAIN_WINDOW_RESOURCES;
 #endif
@@ -68,7 +91,7 @@ struct Params<WINDOW> {
 template <WIN WINDOW>
    requires(WINDOW == WIN::TASKBAR)
 struct Params<WINDOW> {
-   static constexpr std::size_t PORT = 4001;
+   static constexpr std::size_t PORT = 4011;
 #ifndef WATCH_MODE
    static constexpr AppResources const& s__resources = TASKBAR_WINDOW_RESOURCES;
 #endif
@@ -80,7 +103,7 @@ struct Params<WINDOW> {
 template <WIN WINDOW>
    requires(WINDOW == WIN::TASKBAR_TOOLTIP)
 struct Params<WINDOW> {
-   static constexpr std::size_t PORT = 4002;
+   static constexpr std::size_t PORT = 4012;
 #ifndef WATCH_MODE
    static constexpr AppResources const& s__resources = TASKBAR_TOOLTIP_WINDOW_RESOURCES;
 #endif
@@ -92,7 +115,7 @@ struct Params<WINDOW> {
 template <WIN WINDOW>
    requires(WINDOW == WIN::EFB)
 struct Params<WINDOW> {
-   static constexpr std::size_t PORT = 4003;
+   static constexpr std::size_t PORT = 4013;
 #ifndef WATCH_MODE
    static constexpr AppResources const& s__resources = EFB_RESOURCES;
 #endif
@@ -105,19 +128,21 @@ struct Params<WINDOW> {
 
 template <WIN WINDOW>
 Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
-   : main_(main)
+   : main_(&main)
    , thread_{
        [this](std::stop_token stoken, std::function<void()> on_terminate) constexpr {
           ScopeExit _{[this, &stoken]() constexpr {
              std::unique_lock lock{mutex_};
-             std::condition_variable_any().wait(lock, stoken, [] { return false; });
+             std::condition_variable_any().wait(lock, stoken, [] {
+                return false;
+             });
              auto cleanup_needed{!cleanup_complete_};
              lock.unlock();
              if (cleanup_needed) {
                 vfs_watcher_stopping_ = true;
                 vfs_watcher_.reset();
                 if constexpr (WIN::EFB == WINDOW) {
-                   main_.UnsetMessageHandler(std::bit_cast<std::size_t>(this));
+                   main_->UnsetMessageHandler(std::bit_cast<std::size_t>(this));
                 }
              }
 
@@ -152,7 +177,7 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
                     webview::detail::Win32EdgeEngine::SetSchemesOption({"app", "coui"}, options);
                     return options;
                  }(),
-               .user_data_dir     = USER_DATA_DIR,
+               .user_data_dir     = user_data_dir_,
                .style             = 0,
                .exStyle           = Params<WINDOW>::MODAL ? WS_EX_DLGMODALFRAME : WS_EX_TOOLWINDOW,
                .on_terminate      = std::move(on_terminate),
@@ -171,9 +196,16 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
              if constexpr (Params<WINDOW>::HIDDEN) {
                 // Nothing to do, the window remains hidden
              } else if constexpr (Params<WINDOW>::MODAL) {
-                webview_->SetTitleBarColor(0, 0xb4, 0xff, 255);
+                webview_->SetTitleBarColor(
+                  TITLE_BAR_RED, TITLE_BAR_GREEN, TITLE_BAR_BLUE, TITLE_BAR_ALPHA
+                );
              } else if constexpr (WINDOW == WIN::TASKBAR_TOOLTIP) {
-                webview_->SetBackgroung(255, 255, 255, 0);
+                webview_->SetBackgroung(
+                  TOOLTIP_BACKGROUND_RED,
+                  TOOLTIP_BACKGROUND_GREEN,
+                  TOOLTIP_BACKGROUND_BLUE,
+                  TOOLTIP_BACKGROUND_ALPHA
+                );
              }
 
 #ifndef WATCH_MODE
@@ -187,18 +219,23 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
 #endif
 
              if constexpr (Params<WINDOW>::MODAL) {
-                webview_->SetSize(1024, 680, webview::Hint::NONE);
-                webview_->SetSize(500, 320, webview::Hint::MIN);
+                webview_->SetSize(MODAL_WINDOW_WIDTH, MODAL_WINDOW_HEIGHT, webview::Hint::NONE);
+                webview_->SetSize(MODAL_MIN_WIDTH, MODAL_MIN_HEIGHT, webview::Hint::MIN);
              } else {
                 if constexpr (WINDOW == WIN::TASKBAR_TOOLTIP) {
-                   webview_->SetSize(250, 180, webview::Hint::STATIC);
+                   webview_->SetSize(
+                     TOOLTIP_WINDOW_WIDTH, TOOLTIP_WINDOW_HEIGHT, webview::Hint::STATIC
+                   );
 
                    auto const trayRect = win32::SystemTray::GetTrayWndRect();
                    webview_->SetPos(
-                     trayRect.left + 15 - webview_->Width() / 2, trayRect.top - webview_->Height()
+                     trayRect.left + TOOLTIP_TRAY_OFFSET - webview_->Width() / 2,
+                     trayRect.top - webview_->Height()
                    );
                 } else {
-                   webview_->SetSize(200, 200, webview::Hint::STATIC);
+                   webview_->SetSize(
+                     TASKBAR_WINDOW_WIDTH, TASKBAR_WINDOW_HEIGHT, webview::Hint::STATIC
+                   );
                 }
 
                 webview_->SetTopMost();
@@ -230,11 +267,13 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
    if constexpr (WIN::EFB == WINDOW) {
       Dispatch([this]() constexpr {
          auto const id = std::bit_cast<std::size_t>(this);
-         main_.SetMessageHandler(id, {[this](std::size_t, ws::Message message) constexpr {
-                                    if (webview_) {
-                                       webview_->Call<void>("vfrnav_onmessage", std::move(message));
-                                    }
-                                 }});
+         main_->SetMessageHandler(
+           id, {[this](std::size_t, ws::Message message) constexpr {
+              if (webview_) {
+                 webview_->Call<void>("vfrnav_onmessage", std::move(message));
+              }
+           }}
+         );
       });
    }
 }
@@ -244,8 +283,8 @@ void
 Window<WINDOW>::OnTerminate() {
    DecRefcount();
 
-   if (!main_.Terminated()) {
-      main_.FlushServerState();
+   if (!main_->Terminated()) {
+      main_->FlushServerState();
    }
 }
 
@@ -262,7 +301,7 @@ Window<WINDOW>::~Window() {
       vfs_watcher_.reset();
 
       if constexpr (WIN::EFB == WINDOW) {
-         main_.UnsetMessageHandler(std::bit_cast<std::size_t>(this));
+         main_->UnsetMessageHandler(std::bit_cast<std::size_t>(this));
       }
 
       PostQuitMessage(0);
@@ -275,7 +314,9 @@ Window<WINDOW>::~Window() {
 
    {
       std::unique_lock lock{mutex_};
-      cv_.wait(lock, [this] { return event_loop_exited_ || cleanup_complete_; });
+      cv_.wait(lock, [this] {
+         return event_loop_exited_ || cleanup_complete_;
+      });
    }
 
    thread_.request_stop();
@@ -296,9 +337,9 @@ template <WIN WINDOW>
 void
 Window<WINDOW>::DecRefcount() const {
    if constexpr (WINDOW != WIN::TASKBAR_TOOLTIP) {
-      if (!--s__refcount && !main_.Terminated()) {
+      if (!--s__refcount && !main_->Terminated()) {
          // Show ToolTip
-         main_.OpenToolTip();
+         main_->OpenToolTip();
       }
    }
 }
@@ -394,8 +435,7 @@ Window<WINDOW>::InstallResourceHandler() {
               data.resize(resource->second.size());
               std::ranges::copy(resource->second, reinterpret_cast<std::byte*>(data.data()));
 
-              auto const ext         = file.substr(file.find_last_of('.') + 1);
-              auto const contentType = ext == "js" ? "text/javascript" : "text/html";
+              std::string const contentType{transport::MimeType(file)};
 
               return webview::http::response_t{
                 .body         = data,

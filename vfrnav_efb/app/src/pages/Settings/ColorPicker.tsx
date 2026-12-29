@@ -22,12 +22,14 @@ import { Items } from "./Items";
 import { Slider } from "@alx-home/Utils";
 
 
-export const ColorPicker = ({ defaultColor, value, setColor, name, category, children }: PropsWithChildren<{
+export const ColorPicker = ({ defaultColor, value, setColor, name, category, children, sync }: PropsWithChildren<{
    defaultColor: Color,
    value: Color,
    name: string,
    category: string,
-   setColor: (_setter: (_old: Color) => Color) => void
+   setColor: (_setter: (_old: Color) => Color) => void,
+   /** @brief Settings edited, as leaf paths: the sliders below are raw widgets. */
+   sync?: readonly string[]
 }>) => {
    const { t } = useTranslation();
    const setRed = useEvent((value: number) => {
@@ -49,7 +51,7 @@ export const ColorPicker = ({ defaultColor, value, setColor, name, category, chi
       setColor(() => ({ ...defaultColor }));
    });
 
-   return <Items name={name} category={category} onReset={resetColor}>
+   return <Items name={name} category={category} onReset={resetColor} setting={sync}>
       <Legend>
          {children}
       </Legend>

@@ -26,7 +26,12 @@ std::string
 Templates::Load(std::string_view name) {
    auto const bytes{Resource(name)};
 
-   return {reinterpret_cast<char const*>(bytes.data()), bytes.size()};
+   return {
+     reinterpret_cast<char const*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+       bytes.data()
+     ),
+     bytes.size()
+   };
 }
 
 std::string

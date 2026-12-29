@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Rullningslisternas beteende har förbättrats.",
   siaV3: "Integreringen av SIA-kartor stöder v3-API:et. (#321)",
   desktopFontSize: "Teckenstorlekar i skrivbordsläge har korrigerats.",
-  movable2dPanel: "EFB-panelen kan flyttas när storleksjusteringen för 2D är aktiverad. (#317)"
+  movable2dPanel: "EFB-panelen kan flyttas när storleksjusteringen för 2D är aktiverad. (#317)",
+  settingsSync: "Inställningarna delas nu mellan den inbyggda EFB:n, webb-EFB:n och skrivbordsappen: varje inställning kan färdas mellan dina enheter eller bara mellan fönster på samma enhet. (#75)",
+  perSettingSharing: "Varje inställning har en delningsknapp, delningsvalen kan återställas och alla inställningar kan återställas till standardvärdet från sidhuvudet. (#75)",
+  settingsSearch: "Inställningssidan har ett sökfält och fästa avsnittsrubriker. (#75)",
+  chartsAsSettings: "Bränsleförbruknings- och kompassavvikelsekurvor är nu inställningar: deras förval och den använda kurvan delas, och det valda förvalet återställs vid start. (#334)",
+  storageNamespace: "Inställningarna lagras i sin egen namnrymd och migreras från de tidigare nycklarna, så de krockar inte längre med andra tillägg. (#75)",
+  syncConvergence: "Åtgärdat: inställningarna konvergerade inte när samma inställning ändrades på två klienter medan delningen var avstängd. (#75)",
+  syncBandwidth: "Synkroniseringen överför bara det som ändrats sedan förra synkroniseringen. (#75)",
+  donationLinks: "Länkarna på donationssidan har rättats.",
+  navlogCruiseSpeed: "Navigeringsloggen följer flygplanets standardmarschfart.",
+  navlogFixes: "Ogiltiga värden (NaN) i navigeringsloggen och på kartan när hastighet eller kurva saknades har rättats; en rensad marschfart använder standardvärdet och en avvikelsekurva används utanför de uppmätta kurserna."
 } satisfies ChangeTranslations;

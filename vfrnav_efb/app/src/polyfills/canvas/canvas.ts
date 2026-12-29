@@ -48,7 +48,7 @@ const canvasPolyfill = () => {
     }
     const setTransform = CanvasRenderingContext2D.prototype.setTransform;
     CanvasRenderingContext2D.prototype.getTransform = function (): DOMMatrix {
-      console.assert(this._t2stack);
+      console.assert(this._t2stack !== undefined, "getTransform: _t2stack not initialized, context created before canvasPolyfill()");
       const m = new DOMMatrix();
       const t = this._t2stack[this._t2stack.length - 1];
       m.a = t.a;
@@ -71,7 +71,7 @@ const canvasPolyfill = () => {
 
     const restore = CanvasRenderingContext2D.prototype.restore;
     CanvasRenderingContext2D.prototype.restore = function () {
-      console.assert(this._t2stack);
+      console.assert(this._t2stack !== undefined, "restore: _t2stack not initialized, context created before canvasPolyfill()");
 
       this._t2stack.pop()!;
 

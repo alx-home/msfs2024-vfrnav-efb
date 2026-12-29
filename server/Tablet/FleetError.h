@@ -283,11 +283,13 @@ public:
    explicit FleetError(VfsStatus const& status)
       : std::runtime_error(
           "VFS_STATUS:"
-          + js::Stringify(VfsStatusJson{
-            .available_ = status.available_,
-            .state_     = static_cast<int>(status.state_),
-            .detail_    = status.detail_
-          })
+          + js::Stringify(
+            VfsStatusJson{
+              .available_ = status.available_,
+              .state_     = static_cast<int>(status.state_),
+              .detail_    = status.detail_
+            }
+          )
         ) {}
 
    static FleetError WithName(Code code, std::string_view name) {
