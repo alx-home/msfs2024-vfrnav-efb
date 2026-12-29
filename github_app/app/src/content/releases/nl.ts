@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Het gedrag van schuifbalken is verbeterd.",
   siaV3: "De SIA-kaartintegratie ondersteunt de v3-API. (#321)",
   desktopFontSize: "Lettergroottes in de desktopmodus zijn gecorrigeerd.",
-  movable2dPanel: "Het EFB-paneel kan worden verplaatst wanneer de 2D-formaataanpassing is ingeschakeld. (#317)"
+  movable2dPanel: "Het EFB-paneel kan worden verplaatst wanneer de 2D-formaataanpassing is ingeschakeld. (#317)",
+  settingsSync: "Instellingen worden nu gedeeld tussen de ingebouwde EFB, de web-EFB en de desktop-app: elke instelling kan tussen je apparaten of alleen tussen vensters van hetzelfde apparaat reizen. (#75)",
+  perSettingSharing: "Elke instelling heeft een deelknop, de deelkeuzes kunnen worden gereset en alle instellingen kunnen via de kop van de pagina op hun standaardwaarde worden gezet. (#75)",
+  settingsSearch: "De instellingenpagina heeft een zoekvak en vastgezette sectietitels. (#75)",
+  chartsAsSettings: "Verbruiks- en kompasafwijkingsgrafieken zijn nu instellingen: hun presets en de gebruikte grafiek worden gedeeld, en de gekozen preset wordt bij het starten hersteld. (#334)",
+  storageNamespace: "Instellingen staan in hun eigen naamruimte en worden van de vorige sleutels gemigreerd, zodat ze niet meer botsen met andere add-ons. (#75)",
+  syncConvergence: "Opgelost: instellingen kwamen niet overeen wanneer dezelfde instelling op twee clients werd gewijzigd terwijl delen uit stond. (#75)",
+  syncBandwidth: "De synchronisatie verstuurt alleen wat sinds de laatste synchronisatie is gewijzigd. (#75)",
+  donationLinks: "De links van de donatiepagina zijn hersteld.",
+  navlogCruiseSpeed: "Het navigatielog volgt de standaard kruissnelheid van het vliegtuig.",
+  navlogFixes: "Ongeldige waarden (NaN) in het navigatielog en op de kaart bij een ontbrekende snelheid of grafiek opgelost; een gewiste kruissnelheid gebruikt de standaardwaarde en een afwijkingsgrafiek wordt ook buiten de gemeten koersen gebruikt."
 } satisfies ChangeTranslations;

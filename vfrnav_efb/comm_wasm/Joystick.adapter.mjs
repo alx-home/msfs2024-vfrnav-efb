@@ -858,6 +858,89 @@ if (scenario === "25") {
 })({ after });
 }
 
+if (scenario === "26") {
+  matched = true;
+  await (async () => {
+   const transpile = source => ts.transpileModule(source, {
+      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
+   }).outputText;
+   const calls = [];
+   class FakeListener {
+      constructor(name) { this.name = name.toUpperCase(); this.handlers = new Map(); }
+      on(name, callback) {
+         let handlers = this.handlers.get(name);
+         if (!handlers) {
+            handlers = new Set();
+            this.handlers.set(name, handlers);
+         }
+         handlers.add(callback);
+      }
+      off(name, callback) { this.handlers.get(name)?.delete(callback); }
+      call(name, ...args) { calls.push({ name, args }); return Promise.resolve(); }
+   }
+   let connected;
+   let listener;
+   const sandbox = {
+      exports: {},
+      require: () => ({}),
+      ViewListener: { ViewListener: FakeListener },
+      RegisterViewListenerT: (name, callback, type) => {
+         listener = new type(name);
+         connected = callback;
+         return listener;
+      },
+      Promise, Map, Set, Number, Error, String, console, setTimeout, clearTimeout
+   };
+   runInNewContext(transpile(
+      readFileSync(new URL("../EFB/src/WasmComm.tsx", import.meta.url), "utf8")
+   ), sandbox);
+   const comm = new sandbox.exports.WasmComm();
+   const emit = (name, ...args) => {
+      for (const callback of [...(listener.handlers.get(name) ?? [])]) callback(...args);
+   };
+   const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+   const until = async (predicate, message) => {
+      for (let attempt = 0; attempt < 100; ++attempt) {
+         if (predicate()) return;
+         await delay(50);
+      }
+      throw new Error(message);
+   };
+   const inits = () => calls.filter(call => call.name === "COMM_BUS_WASM_CALLBACK"
+      && call.args[0] === "VFRNAV_WASM_INIT");
+   const requests = () => calls.filter(call => call.name === "COMM_BUS_WASM_CALLBACK"
+      && call.args[0] === "VFRNAV_GET_PORT");
+
+   const first = comm.callWasm("VFRNAV_GET_PORT", "");
+   await until(() => connected !== undefined, "the listener must be registered");
+   connected();
+   await until(() => inits().length >= 3, "initialization must be retried while the module loads");
+   evidence.equal(requests().length, 0, "requests must wait for a loaded module to answer init");
+   evidence.equal(inits().every(call => call.args[1] === "0:init"), true);
+
+   emit("VFRNAV_WASM_INIT", "data:3");
+   await until(() => requests().length === 1, "the first request must be sent after initialization");
+   evidence.equal(requests()[0].args[1], "4:");
+   emit("VFRNAV_WASM_RESPONSE", "4:data:");
+   evidence.equal(await first, "");
+
+   const settledInits = inits().length;
+   await delay(650);
+   evidence.equal(inits().length, settledInits, "retries must stop once initialized");
+
+   const second = comm.callWasm("VFRNAV_GET_TABLET_SHORTCUT", "");
+   await until(
+      () => calls.some(call => call.args[0] === "VFRNAV_GET_TABLET_SHORTCUT"),
+      "subsequent requests must use the initialized listener"
+   );
+   const shortcut = calls.find(call => call.args[0] === "VFRNAV_GET_TABLET_SHORTCUT");
+   evidence.equal(shortcut.args[1], "5:");
+   emit("VFRNAV_WASM_RESPONSE", "5:data:Ctrl+T");
+   evidence.equal(await second, "Ctrl+T");
+   evidence.equal(inits().length, settledInits, "subsequent requests must not reinitialize");
+  })();
+}
+
 if (!matched) throw new Error(`Unknown joystick scenario: ${scenario}`);
 for (const callback of cleanup.reverse()) await callback();
 writeEvidence();

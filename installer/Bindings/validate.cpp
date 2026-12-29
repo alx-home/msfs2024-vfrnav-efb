@@ -36,6 +36,12 @@
 #include <processthreadsapi.h>
 #include <synchapi.h>
 
+namespace {
+
+constexpr std::uint16_t DEFAULT_SERVER_PORT{48578};
+
+}  // namespace
+
 Promise<>
 Main::Validate(
   js::Enum<"Startup", "Login", "Never"> startupOption,
@@ -132,7 +138,8 @@ Main::Validate(
    settings->addon_             = addonPath;
    settings->destination_       = installPath;
    settings->auto_start_server_ = true;
-   settings->server_port_ = server_port == -1 ? 48578ui16 : static_cast<uint16_t>(server_port);
+   settings->server_port_ =
+     server_port == -1 ? DEFAULT_SERVER_PORT : static_cast<uint16_t>(server_port);
 
    settings->lang_ = lang_;
 
@@ -163,7 +170,12 @@ Main::Validate(
          );
       }
 
-      file.write(reinterpret_cast<char const*>(SERVER_BIN.data()), SERVER_BIN.size());
+      file.write(
+        reinterpret_cast<char const*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+          SERVER_BIN.data()
+        ),
+        static_cast<std::streamsize>(SERVER_BIN.size())  // NOLINT(*-narrowing-conversions)
+      );
    }
 
    auto const shortcutPath =
@@ -176,9 +188,6 @@ Main::Validate(
    ) {
       Warning("Couldn't create shortcut (" + std::to_string(result) + "):", shortcutPath);
    }
-
-   auto const                  fsPath  = ::FindMSFS();
-   std::filesystem::path const exePath = fsPath + "\\exe.xml";
 
    if (startupOption == "Startup"_sv) {
       if (auto result = launch_mode::Startup(); result.size()) {
@@ -205,11 +214,15 @@ Main::Validate(
    if (co_await webview_.Call<bool>("start_program")) {
       webview_.Dispatch([this, installPath]() {
          win32::NewProcess(installPath + "\\msfs2024-vfrnav_server.exe", "--configure");
-         WPromise _{std::function<Promise<void>()>{std::bind(&Main::Abort, this)}};
+         Promise _{[this]() -> Promise<> {
+            return Abort();
+         }};
       });
    } else {
       webview_.Dispatch([this]() {
-         WPromise _{std::function<Promise<void>()>{std::bind(&Main::Abort, this)}};
+         Promise _{[this]() -> Promise<> {
+            return Abort();
+         }};
       });
    }
 

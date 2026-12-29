@@ -29,7 +29,7 @@ public:
 
    template <class... ARGS>
       requires((sizeof...(ARGS) <= N) && (std::is_arithmetic_v<std::remove_cvref_t<ARGS>> && ...))
-   Coords(ARGS&&... args)
+   Coords(ARGS... args)
       : std::array<double, N>{static_cast<double>(args)...} {}
 
    template <std::size_t N2, class... ARGS>
@@ -122,7 +122,7 @@ public:
       }(std::make_index_sequence<N>{});
    }
 
-   double Length() const {
+   [[nodiscard]] double Length() const {
       return [&]<std::size_t... I>(std::index_sequence<I...>) constexpr {
          return std::sqrt(((this->operator[](I) * this->operator[](I)) + ...));
       }(std::make_index_sequence<N>{});

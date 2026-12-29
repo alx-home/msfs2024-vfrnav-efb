@@ -17,23 +17,84 @@
 #include "../Tablet/Rig/RigText.h"
 
 #include <json/json.inl>
+#include <algorithm>
 #include <filesystem>
 #include <array>
 #include <iomanip>
+#include <span>
 #include <sstream>
+#include <vector>
 #include <windows.h>
 #include <bcrypt.h>
 #include <fstream>
-#include <iostream>
+#include <cstdio>
 #include <map>
+#include <memory>
 
 namespace fs = std::filesystem;
+
+constexpr std::size_t HASH_SIZE{32};
+
+/**
+ * Map-like container satisfying the json serializer's `is_map` concept while keeping moves
+ * non-allocating. On MSVC, std::map's move constructor allocates a sentinel and can throw, which
+ * makes a struct containing a std::map fail the clang-tidy exception checks for implicitly
+ * generated move operations. Holding the map behind a uniquely owned allocation makes moves
+ * noexcept and non-throwing; copying deep-copies the entries.
+ */
+class FleetRigMap {
+public:
+   using key_type       = std::string;
+   using mapped_type    = std::string;
+   using Map            = std::map<key_type, mapped_type>;
+   using const_iterator = Map::const_iterator;
+
+   FleetRigMap() = default;
+   FleetRigMap(FleetRigMap const& other)
+      : entries_{std::make_unique<Map>(*other.entries_)} {}
+   FleetRigMap(FleetRigMap&&) noexcept = default;
+   FleetRigMap& operator=(FleetRigMap const& other) {
+      if (this != &other) {
+         *entries_ = *other.entries_;
+      }
+      return *this;
+   }
+   FleetRigMap& operator=(FleetRigMap&&) noexcept = default;
+   ~FleetRigMap()                                 = default;
+
+   mapped_type& operator[](key_type const& key) { return (*entries_)[key]; }
+
+   // The json serializer's `js::is_map` concept requires these standard container member names.
+   [[nodiscard]] const_iterator find(  // NOLINT(readability-identifier-naming)
+     key_type const& key
+   ) const {
+      return entries_->find(key);
+   }
+   [[nodiscard]] std::size_t size() const {  // NOLINT(readability-identifier-naming)
+      return entries_->size();
+   }
+   void emplace(  // NOLINT(readability-identifier-naming)
+     key_type key,
+     mapped_type value
+   ) {
+      entries_->emplace(std::move(key), std::move(value));
+   }
+   [[nodiscard]] const_iterator begin() const {  // NOLINT(readability-identifier-naming)
+      return entries_->begin();
+   }
+   [[nodiscard]] const_iterator end() const {  // NOLINT(readability-identifier-naming)
+      return entries_->end();
+   }
+
+private:
+   std::unique_ptr<Map> entries_{std::make_unique<Map>()};
+};
 
 struct FleetRigHashes {
    std::string sdk_{};
    std::string provenance_{};
-   std::map<std::string, std::string> sources_{};
-   std::map<std::string, std::string> compiled_{};
+   FleetRigMap sources_{};
+   FleetRigMap compiled_{};
 
    static constexpr js::Proto PROTOTYPE{
      js::_{"sdk", &FleetRigHashes::sdk_},
@@ -62,22 +123,38 @@ private:
          throw std::runtime_error("SHA256 initialization failed.");
       }
       struct Close {
+         explicit Close(BCRYPT_ALG_HANDLE value)
+            : value_{value} {}
          BCRYPT_ALG_HANDLE value_{};
          /** Releases the SHA256 algorithm provider. */
          ~Close() { BCryptCloseAlgorithmProvider(value_, 0); }
+         Close(Close const&)            = delete;
+         Close& operator=(Close const&) = delete;
+         Close(Close&&)                 = delete;
+         Close& operator=(Close&&)      = delete;
       } close{algorithm};
-      std::array<unsigned char, 32> output{};
+
+      if (bytes.size() > ULONG_MAX) {
+         throw std::runtime_error("SHA256 input too large.");
+      }
+
+      std::vector<unsigned char> input(std::max(bytes.size(), std::size_t{1}));
+      for (std::size_t index = 0; index < bytes.size(); ++index) {
+         input.at(index) = static_cast<unsigned char>(bytes.at(index));
+      }
+
+      std::array<unsigned char, HASH_SIZE> output{};
       if (
-        bytes.size() > ULONG_MAX
-        || BCryptHash(
-             algorithm,
-             nullptr,
-             0,
-             reinterpret_cast<PUCHAR>(const_cast<char*>(bytes.data())),
-             static_cast<ULONG>(bytes.size()),
-             output.data(),
-             static_cast<ULONG>(output.size())
-           ) < 0
+        BCryptHash(
+          algorithm,
+          nullptr,
+          0,
+          input.data(),
+          static_cast<ULONG>(bytes.size()),
+          output.data(),
+          static_cast<ULONG>(output.size())
+        )
+        < 0
       ) {
          throw std::runtime_error("SHA256 failed.");
       }
@@ -92,12 +169,16 @@ public:
    /** Generates sources, verifies their hashes, and stages the compiled runtime. */
    static int Run(int argc, char** argv) {
       try {
-         if (argc != 3) {
+         auto const args = std::span{argv, static_cast<std::size_t>(std::max(argc, 0))};
+         if (args.size() != 3) {
             throw std::runtime_error(
               "Usage: tablet_fleet_rig_sources <build-output> <compiled-resources|--generate>"
             );
          }
-         auto           output{fs::absolute(argv[1])};
+
+         auto const     output_arg    = args.subspan(1).front();
+         auto const     resources_arg = args.subspan(2).front();
+         auto           output{fs::absolute(output_arg)};
          constexpr auto rigRoot{"SimAttachments\\Alexhome\\EFB_Tablet"};
          if (fs::exists(output / rigRoot)) {
             if (!fs::is_regular_file(output / "sources.stamp")) {
@@ -133,15 +214,15 @@ public:
          auto stamp{tablet::RigText::Fragment("rig/fleet-sources.stamp")};
          stamp += "\r\n";
          tablet::RigText::Write(output / "sources.stamp", stamp);
-         if (std::string_view{argv[2]} == "--generate") {
+
+         if (std::string_view{resources_arg} == "--generate") {
             return 0;
          }
-         auto resources{fs::absolute(argv[2])};
+
+         auto resources{fs::absolute(resources_arg)};
          auto manifest{js::Parse<FleetRigHashes>(Read(resources / "source-hashes.json"))};
          for (auto const& [path, hash] : manifest.sources_) {
-            if (
-              Hash(Read(output / fs::path{path})) != hash
-            ) {
+            if (Hash(Read(output / fs::path{path})) != hash) {
                throw std::runtime_error(
                  "Rig source changed; recompile with the SDK and refresh compiled resources and "
                  "source-hashes.json before packaging."
@@ -163,7 +244,11 @@ public:
          }
          return 0;
       } catch (std::exception const& error) {
-         std::cerr << error.what() << '\n';
+         static_cast<void>(std::fputs(error.what(), stderr));
+         static_cast<void>(std::fputc('\n', stderr));
+         return 1;
+      } catch (...) {
+         static_cast<void>(std::fputs("Unexpected rig source staging error\n", stderr));
          return 1;
       }
    }
@@ -172,5 +257,14 @@ public:
 /** Runs the compiled fleet source staging helper. */
 int
 main(int argc, char** argv) {
-   return FleetRigSources::Run(argc, argv);
+   try {
+      return FleetRigSources::Run(argc, argv);
+   } catch (std::exception const& error) {
+      static_cast<void>(std::fputs(error.what(), stderr));
+      static_cast<void>(std::fputc('\n', stderr));
+      return 1;
+   } catch (...) {
+      static_cast<void>(std::fputs("Unexpected rig source staging error\n", stderr));
+      return 1;
+   }
 }

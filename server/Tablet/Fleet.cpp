@@ -33,7 +33,11 @@
 namespace tablet {
 namespace fs = std::filesystem;
 
-promise::Mutex Fleet::management_mutex_{};
+promise::Mutex&
+Fleet::ManagementMutex() {
+   static promise::Mutex s__management_mutex{};
+   return s__management_mutex;
+}
 
 Paths
 Fleet::FindPaths() {
@@ -52,7 +56,7 @@ Fleet::FindPaths() {
       auto        ini{FileSystem::Read(config)};
       std::smatch match{};
       if (std::regex_search(ini, match, std::regex{"InstalledPackagesPath\\s+\"([^\"]+)\""})) {
-         auto utf8{match[1].str()};
+         auto utf8{match.str(1)};
 
          if (utf8.empty()) {
             continue;
@@ -72,7 +76,7 @@ Fleet::FindPaths() {
    throw FleetError(FleetError::Code::COMMUNITY_FROM_CFG_NOT_FOUND);
 }
 
-WPromise<Report>
+Promise<Report>
 Fleet::Manage(
   Dispatch                        dispatch,
   Paths const&                    paths,
@@ -99,11 +103,12 @@ Fleet::ManageTask(
    }
 
    // Inventories wait for the running operation; mutating operations fail fast instead.
-   if (action != "installed" && management_mutex_.OwnsLock()) {
+   auto& management_mutex = ManagementMutex();
+   if (action != "installed" && management_mutex.OwnsLock()) {
       throw FleetError(FleetError::Code::OPERATION_RUNNING);
    }
 
-   promise::LockGuard lock{management_mutex_};
+   promise::LockGuard lock{management_mutex};
    co_await lock.Lock();
 
    // Keep the caller responsive: process the operation on the pool workers.
@@ -147,17 +152,17 @@ Fleet::ManageTask(
       }
 
       // Verify and remove every managed package in parallel on the pool workers.
-      std::vector<Entry>          entries(packages.size());
-      std::vector<char>           removed(packages.size(), 0);
-      std::vector<WPromise<void>> tasks{};
+      std::vector<Entry>         entries(packages.size());
+      std::vector<char>          removed(packages.size(), 0);
+      std::vector<Promise<void>> tasks{};
 
       tasks.reserve(packages.size());
 
       for (std::size_t index = 0; index < packages.size(); ++index) {
-         tasks.emplace_back(WPromise<void>{[&, index]() -> Promise<void> {
+         tasks.emplace_back([&, index]() -> Promise<void> {
             co_await dispatch();
 
-            auto const& package{packages[index]};
+            auto const& package{packages.at(index)};
 
             try {
                auto owner{Package::ReadOwner(package)};
@@ -166,31 +171,31 @@ Fleet::ManageTask(
                FileSystem::MakeWritableTree(package);
                fs::remove_all(package);
 
-               removed[index] = 1;
-               entries[index] = {
+               removed.at(index) = 1;
+               entries.at(index) = {
                  .source_  = package.filename().string(),
                  .state_   = "removed",
                  .message_ = FleetMessage::Make(FleetMessage::Code::PACKAGE_REMOVED)
                };
             } catch (std::exception const& error) {
-               entries[index] = {
+               entries.at(index) = {
                  .source_  = package.filename().string(),
                  .state_   = "foreign",
                  .message_ = error.what()
                };
             }
-         }});
+         });
       }
 
       co_await promise::All(std::move(tasks));
 
       for (std::size_t index = 0; index < packages.size(); ++index) {
-         if (removed[index]) {
+         if (removed.at(index)) {
             ++report.removed_;
             report.restart_required_ = true;
          }
 
-         report.entries_.push_back(std::move(entries[index]));
+         report.entries_.push_back(std::move(entries.at(index)));
       }
 
       co_return report;
@@ -262,27 +267,27 @@ Fleet::ManageTask(
 
    std::vector<Plan>               results(sources.size());
    std::vector<std::exception_ptr> errors(sources.size());
-   std::vector<WPromise<void>>     tasks{};
+   std::vector<Promise<void>>      tasks{};
 
    tasks.reserve(sources.size());
 
    for (std::size_t index = 0; index < sources.size(); ++index) {
-      tasks.emplace_back(WPromise<void>{[&, index]() -> Promise<void> {
+      tasks.emplace_back([&, index]() -> Promise<void> {
          co_await dispatch();
 
          try {
-            auto plan{
-              Planner::Inspect(sources[index].root_, sources[index].aircraft_, roots, mode, output)
-            };
+            auto plan{Planner::Inspect(
+              sources.at(index).root_, sources.at(index).aircraft_, roots, mode, output
+            )};
 
             Inventory::MarkInstalled(plan, output, deep);
             Inventory::MarkForeign(plan, paths);
 
-            results[index] = std::move(plan);
+            results.at(index) = std::move(plan);
          } catch (...) {
-            errors[index] = std::current_exception();
+            errors.at(index) = std::current_exception();
          }
-      }});
+      });
    }
 
    co_await promise::All(std::move(tasks));
@@ -344,7 +349,7 @@ Fleet::ManageTask(
    co_return report;
 }
 
-WPromise<std::string>
+Promise<std::string>
 Fleet::Manage(
   Dispatch           dispatch,
   std::string const& mode,
@@ -362,7 +367,7 @@ Fleet::ManageJsonTask(
   std::string selectionJson
 ) {
    auto const first = selectionJson.find_first_not_of(" \t\r\n");
-   if (first == std::string::npos || selectionJson[first] != '[') {
+   if (first == std::string::npos || selectionJson.at(first) != '[') {
       throw FleetError(FleetError::Code::SELECTION_NOT_ARRAY);
    }
 

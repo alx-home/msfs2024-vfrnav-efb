@@ -18,8 +18,11 @@
 #include <catch2/catch_test_macros.hpp>
 #include <windows.h>
 #include <chrono>
+#include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <future>
+#include <utility>
 
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
@@ -34,11 +37,25 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
    REQUIRE(fs::create_directory(root));
 
    struct Cleanup {
+      explicit Cleanup(fs::path root)
+         : root_{std::move(root)} {}
       fs::path root_;
       ~Cleanup() {
-         std::error_code error;
-         fs::remove_all(root_, error);
+         try {
+            std::error_code error;
+            fs::remove_all(root_, error);
+         } catch (std::exception const& error) {
+            static_cast<void>(std::fputs("Cannot clean watcher test directory: ", stderr));
+            static_cast<void>(std::fputs(error.what(), stderr));
+            static_cast<void>(std::fputc('\n', stderr));
+         } catch (...) {
+            static_cast<void>(std::fputs("Cannot clean watcher test directory\n", stderr));
+         }
       }
+      Cleanup(Cleanup const&)            = delete;
+      Cleanup& operator=(Cleanup const&) = delete;
+      Cleanup(Cleanup&&)                 = delete;
+      Cleanup& operator=(Cleanup&&)      = delete;
    } cleanup{root};
 
    auto projection = root / "VFSProjection";
@@ -52,7 +69,9 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
    auto               next = [&watcher](tablet::VfsStatus const& previous) {
       auto result = std::make_shared<std::promise<tablet::VfsStatus>>();
       auto future = result->get_future();
-      watcher.Watch(previous, [result](auto const& status) { result->set_value(status); });
+      watcher.Watch(previous, [result](auto const& status) {
+         result->set_value(status);
+      });
       return future;
    };
    auto enabled_future = next(initial);
@@ -103,15 +122,17 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
       INFO("Watch must return current state when the caller missed an event");
       REQUIRE(immediate_future.wait_for(0s) == std::future_status::ready);
    }
-   REQUIRE_FALSE(immediate_future.get().available_);
+   auto const immediate = immediate_future.get();
+   REQUIRE_FALSE(immediate.available_);
 
    auto stopped_result{std::make_shared<std::promise<tablet::VfsStatus>>()};
    auto stopped_future{stopped_result->get_future()};
    {
       tablet::VfsWatcher stopping_watcher{projection};
       stopping_watcher.Watch(
-        tablet::VfsStatus::Read(projection),
-        [stopped_result](tablet::VfsStatus const& status) { stopped_result->set_value(status); }
+        tablet::VfsStatus::Read(projection), [stopped_result](tablet::VfsStatus const& status) {
+           stopped_result->set_value(status);
+        }
       );
    }
 

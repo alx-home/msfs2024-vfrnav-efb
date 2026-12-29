@@ -13,6 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+// These macros are consumed by the Windows resource compiler (rc.exe) and must remain macros.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #define VER_FILEVERSION     1, 5, 0, 0
 #define VER_FILEVERSION_STR "1.5.0\0"
 
@@ -23,3 +25,4 @@
 #define VER_FILEDESCRIPTION_STR "Server application for MSFS2024 VFRNav' EFB plugin\0"
 #define VER_PRODUCTNAME_STR     "MSFS2024 VFRNav' Server\0"
 #define VER_COPYRIGHT_STR       "Copyright (c) 2026 Alexandre GARCIN\0"
+// NOLINTEND(cppcoreguidelines-macro-usage)

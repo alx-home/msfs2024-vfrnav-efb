@@ -19,6 +19,7 @@
 #include "Package.h"
 #include <windows.h>
 #include <algorithm>
+#include <cstdio>
 #include <map>
 #include <iostream>
 #include <random>
@@ -32,15 +33,23 @@ StagingDirectory::StagingDirectory(fs::path path)
    : path_{std::move(path)} {}
 
 StagingDirectory::~StagingDirectory() {
-   FileSystem::MakeWritableTree(path_);
+   try {
+      FileSystem::MakeWritableTree(path_);
 
-   std::error_code ec{};
+      std::error_code ec{};
 
-   fs::remove_all(path_, ec);
+      fs::remove_all(path_, ec);
 
-   if (ec) {
-      std::cerr << "Cannot remove managed staging directory: " << path_ << ": " << ec.message()
-                << '\n';
+      if (ec) {
+         std::cerr << "Cannot remove managed staging directory: " << path_ << ": " << ec.message()
+                   << '\n';
+      }
+   } catch (std::exception const& error) {
+      static_cast<void>(std::fputs("Cannot remove managed staging directory: ", stderr));
+      static_cast<void>(std::fputs(error.what(), stderr));
+      static_cast<void>(std::fputc('\n', stderr));
+   } catch (...) {
+      static_cast<void>(std::fputs("Cannot remove managed staging directory\n", stderr));
    }
 }
 
@@ -88,10 +97,10 @@ Transaction::Apply(
       fs::create_directories(output);
       FileSystem::SafePath(output);
 
-      std::random_device random{};
-      auto               suffix{
-        FileSystem::Hash(std::to_string(random()) + std::to_string(GetTickCount64())).substr(0, 12)
-      };
+      std::random_device    random{};
+      constexpr std::size_t STAGING_SUFFIX_LENGTH{12};
+      auto suffix{FileSystem::Hash(std::to_string(random()) + std::to_string(GetTickCount64()))
+                    .substr(0, STAGING_SUFFIX_LENGTH)};
       auto stage{output / (".efb-stage-" + suffix)};
       if (!fs::create_directory(stage)) {
          throw FleetError(FleetError::Code::UNABLE_TO_ALLOCATE_STAGING);

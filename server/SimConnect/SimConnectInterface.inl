@@ -15,6 +15,8 @@
 
 #include "SimConnect.h"
 
+#include <cstring>
+#include <span>
 #include <utils/MessageQueue.h>
 #include <Windows.h>
 #include <SimConnect.h>
@@ -28,36 +30,30 @@ using namespace std::chrono_literals;
 namespace smc {
 
 template <class TYPE, size_t N>
-WPromise<void>
+Promise<void>
 SimConnect::SetDataOnSimObject(
-  DataId                id,
-  SIMCONNECT_OBJECT_ID  objectId,
-  DWORD                 flags,
-  std::array<TYPE, N>&& data
+  DataId                     id,
+  SIMCONNECT_OBJECT_ID       objectId,
+  DWORD                      flags,
+  std::array<TYPE, N> const& data
 ) {
    std::vector<std::byte> raw_data(sizeof(TYPE) * N);
-   std::ranges::move(
-     reinterpret_cast<std::byte*>(data.data()),
-     reinterpret_cast<std::byte*>(data.data()) + sizeof(TYPE) * N,
-     raw_data.data()
-   );
+   auto const             source = std::span{data};
+   std::memcpy(raw_data.data(), source.data(), raw_data.size());
    return SetDataOnSimObjectImpl(id, objectId, flags, sizeof(TYPE), N, std::move(raw_data));
 }
 
 template <class TYPE>
-WPromise<void>
+Promise<void>
 SimConnect::SetDataOnSimObject(
-  DataId               id,
-  SIMCONNECT_OBJECT_ID objectId,
-  DWORD                flags,
-  std::vector<TYPE>&&  data
+  DataId                   id,
+  SIMCONNECT_OBJECT_ID     objectId,
+  DWORD                    flags,
+  std::vector<TYPE> const& data
 ) {
    std::vector<std::byte> raw_data(sizeof(TYPE) * data.size());
-   std::ranges::move(
-     reinterpret_cast<std::byte*>(data.data()),
-     reinterpret_cast<std::byte*>(data.data()) + sizeof(TYPE) * data.size(),
-     raw_data.data()
-   );
+   auto const             source = std::span{data};
+   std::memcpy(raw_data.data(), source.data(), raw_data.size());
    return SetDataOnSimObjectImpl(
      id, objectId, flags, sizeof(TYPE), data.size(), std::move(raw_data)
    );
@@ -65,7 +61,7 @@ SimConnect::SetDataOnSimObject(
 
 template <class TYPE>
    requires(!IS_STD_ARRAY<TYPE> && !IS_VECTOR<TYPE>)
-WPromise<void>
+Promise<void>
 SimConnect::SetDataOnSimObject(DataId id, SIMCONNECT_OBJECT_ID objectId, DWORD flags, TYPE&& data) {
    if constexpr (std::is_floating_point_v<TYPE>) {
       assert(

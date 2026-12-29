@@ -56,6 +56,11 @@ public:
    /** @brief Stop monitoring, join the worker, and complete pending requests. */
    ~VfsWatcher();
 
+   VfsWatcher(VfsWatcher const&)            = delete;
+   VfsWatcher& operator=(VfsWatcher const&) = delete;
+   VfsWatcher(VfsWatcher&&)                 = delete;
+   VfsWatcher& operator=(VfsWatcher&&)      = delete;
+
    /**
     * @brief Deliver a changed state immediately or queue a request until the next change.
     *

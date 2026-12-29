@@ -25,10 +25,12 @@ export type OptionsItemProps<Id> = PropsWithChildren<{
    defaultValue?: Id,
    value: Id,
    onChange: (_value: Id) => void,
-   disabled?: boolean
+   disabled?: boolean,
+   /** @brief Settings edited, as leaf paths: the toggles of the row control them. */
+   sync?: readonly string[]
 }>;
 
-export const OptionsItem = <Id,>({ children, name, category, value, defaultValue, onChange, disabled }: OptionsItemProps<Id>) => {
+export const OptionsItem = <Id,>({ children, name, category, value, defaultValue, onChange, disabled, sync = [] }: OptionsItemProps<Id>) => {
    const childs = useMemo(() =>
       Children.toArray(children)
          .filter(child => isValidElement(child))
@@ -38,7 +40,7 @@ export const OptionsItem = <Id,>({ children, name, category, value, defaultValue
       () => onChange(defaultValue ?? (childs[0].props.id))
    );
 
-   return <Item name={name} category={category} onReset={reset}>
+   return <Item name={name} category={category} onReset={reset} sync={sync}>
       <Select active={!(disabled ?? false)} value={value} onChange={onChange}>
          {childs}
       </Select>

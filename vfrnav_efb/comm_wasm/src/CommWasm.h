@@ -26,25 +26,25 @@
 #include <optional>
 #include <string_view>
 
-constexpr char const* STORE_FLIGHTS_EVENT{"VFRNAV_STORE_FLIGHTS"};
-constexpr char const* GET_FLIGHTS_EVENT{"VFRNAV_GET_FLIGHTS"};
+inline constexpr char const* STORE_FLIGHTS_EVENT{"VFRNAV_STORE_FLIGHTS"};
+inline constexpr char const* GET_FLIGHTS_EVENT{"VFRNAV_GET_FLIGHTS"};
 
-constexpr char const* GET_LAST_SAVED_BLOB_ID_EVENT{"VFRNAV_GET_LAST_SAVED_BLOB_ID"};
-constexpr char const* STORE_LAST_SAVED_BLOB_ID_EVENT{"VFRNAV_STORE_LAST_SAVED_BLOB_ID"};
-constexpr char const* GET_CURRENT_BLOB_ID_EVENT{"VFRNAV_GET_CURRENT_BLOB_ID"};
-constexpr char const* STORE_CURRENT_BLOB_ID_EVENT{"VFRNAV_STORE_CURRENT_BLOB_ID"};
+inline constexpr char const* GET_LAST_SAVED_BLOB_ID_EVENT{"VFRNAV_GET_LAST_SAVED_BLOB_ID"};
+inline constexpr char const* STORE_LAST_SAVED_BLOB_ID_EVENT{"VFRNAV_STORE_LAST_SAVED_BLOB_ID"};
+inline constexpr char const* GET_CURRENT_BLOB_ID_EVENT{"VFRNAV_GET_CURRENT_BLOB_ID"};
+inline constexpr char const* STORE_CURRENT_BLOB_ID_EVENT{"VFRNAV_STORE_CURRENT_BLOB_ID"};
 /** @brief CommBus requests for the persisted cockpit-tablet input bindings. */
-constexpr char const* GET_TABLET_SHORTCUT_EVENT{"VFRNAV_GET_TABLET_SHORTCUT"};
-constexpr char const* SET_TABLET_SHORTCUT_EVENT{"VFRNAV_SET_TABLET_SHORTCUT"};
-constexpr char const* TABLET_JOYSTICK_EVENT{"VFRNAV_TABLET_JOYSTICK"};
-constexpr char const* GET_PORT_EVENT{"VFRNAV_GET_PORT"};
+inline constexpr char const* GET_TABLET_SHORTCUT_EVENT{"VFRNAV_GET_TABLET_SHORTCUT"};
+inline constexpr char const* SET_TABLET_SHORTCUT_EVENT{"VFRNAV_SET_TABLET_SHORTCUT"};
+inline constexpr char const* TABLET_JOYSTICK_EVENT{"VFRNAV_TABLET_JOYSTICK"};
+inline constexpr char const* GET_PORT_EVENT{"VFRNAV_GET_PORT"};
 
-constexpr char const* STORE_BLOB_EVENT{"VFRNAV_STORE_BLOB"};
-constexpr char const* DELETE_BLOB_EVENT{"VFRNAV_DELETE_BLOB"};
-constexpr char const* GET_BLOB_EVENT{"VFRNAV_GET_BLOB"};
-constexpr char const* RESPONSE_EVENT{"VFRNAV_WASM_RESPONSE"};
-constexpr char const* WASM_INIT{"VFRNAV_WASM_INIT"};
-constexpr char const* OUTPUT_FOLDER{"/work"};
+inline constexpr char const* STORE_BLOB_EVENT{"VFRNAV_STORE_BLOB"};
+inline constexpr char const* DELETE_BLOB_EVENT{"VFRNAV_DELETE_BLOB"};
+inline constexpr char const* GET_BLOB_EVENT{"VFRNAV_GET_BLOB"};
+inline constexpr char const* RESPONSE_EVENT{"VFRNAV_WASM_RESPONSE"};
+inline constexpr char const* WASM_INIT{"VFRNAV_WASM_INIT"};
+inline constexpr char const* OUTPUT_FOLDER{"/work"};
 
 void OnEvent(char const* buffer, unsigned int size, void* ctx);
 void OnWasmInit(char const* buffer, unsigned int size, void* ctx);
@@ -62,6 +62,10 @@ class WasmHandler {
 public:
    WasmHandler();
    virtual ~WasmHandler();
+   WasmHandler(WasmHandler const&)            = delete;
+   WasmHandler& operator=(WasmHandler const&) = delete;
+   WasmHandler(WasmHandler&&)                 = default;
+   WasmHandler& operator=(WasmHandler&&)      = default;
 
    Context& StoreBlobContext();
    Context& DeleteBlobContext();
@@ -107,7 +111,7 @@ private:
    std::size_t         last_saved_blob_id_ = [] {
       std::ifstream stream(std::string{OUTPUT_FOLDER} + "/last_saved_blob_id.txt");
       if (stream.is_open()) {
-         std::size_t id;
+         std::size_t id = 0;
          stream >> id;
          return id;
       } else {
@@ -120,7 +124,7 @@ private:
    std::size_t current_blob_id_ = [this]() {
       std::ifstream stream(std::string{OUTPUT_FOLDER} + "/current_blob_id.txt");
       if (stream.is_open()) {
-         std::size_t id;
+         std::size_t id = 0;
          stream >> id;
          return id;
       } else {
@@ -137,7 +141,9 @@ private:
         auto it = std::find_if(
           contexts_.begin(),
           contexts_.end(),
-          [](Context const& ctx) { return ctx.second == MEMBER_POINTER; }
+          [](Context const& ctx) {
+             return ctx.second == MEMBER_POINTER;
+          }
         );
         it != contexts_.end()
       ) {
@@ -147,9 +153,9 @@ private:
       return contexts_.emplace_back(this, MEMBER_POINTER);
    }
 
-   std::string SaveBlobEntry(Payload const& payload);
-   std::string DeleteBlobEntry(std::string_view key);
-   std::string LoadBlobEntry(std::string_view key);
+   std::string      SaveBlobEntry(Payload const& payload);
+   std::string_view DeleteBlobEntry(std::string_view key);
+   std::string      LoadBlobEntry(std::string_view key);
 
    std::optional<std::string>
    OnStoreBlobEvent(std::string_view request_id, std::string_view buffer);

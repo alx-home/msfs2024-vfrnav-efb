@@ -17,9 +17,20 @@ import type { ChangeId } from "./types";
 
 export type ReleaseComponent = "all" | "server" | "efb";
 export type ReleaseGroup = { component: ReleaseComponent; improvements?: readonly ChangeId[]; fixes?: readonly ChangeId[] };
-type Release = { version: string; date: string; groups: readonly ReleaseGroup[] };
+type Release = {
+  version: string;
+  date: string;
+  /** @brief Prepared but not published yet: kept out of the website until this is removed. */
+  draft?: boolean;
+  groups: readonly ReleaseGroup[];
+};
 
 export const releaseManifest: readonly Release[] = [
+  { version: "1.5.1", date: "2026-12-13", draft: true, groups: [
+    { component: "all", improvements: ["settingsSync", "perSettingSharing", "settingsSearch", "chartsAsSettings", "storageNamespace"], fixes: ["syncConvergence", "syncBandwidth"] },
+    { component: "server", fixes: ["donationLinks"] },
+    { component: "efb", improvements: ["navlogCruiseSpeed"], fixes: ["navlogFixes"] }
+  ] },
   { version: "1.5.0", date: "2026-12-06", groups: [
     { component: "server", improvements: ["donationPage", "simplifiedStop", "allAircraftTablet", "multilangSupport", "touchMobileLayouts"], fixes: ["reopenSettings", "installerSimConnect", "websocketClose", "vrEfbSync"] },
     { component: "efb", improvements: ["headingFollow", "disable2dResize", "performance", "scrollbarBehavior"], fixes: ["siaV3", "desktopFontSize", "movable2dPanel"] }

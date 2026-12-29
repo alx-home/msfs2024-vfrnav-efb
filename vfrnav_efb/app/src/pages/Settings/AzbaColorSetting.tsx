@@ -31,7 +31,7 @@ export const AzbaColorSetting = ({ name, colorKey, setterKey, children }: PropsW
       setColor: settings.map.azba[setterKey]
    })));
 
-   return <ColorPicker name={name} category="AZBA" defaultColor={SharedSettingsRecord.defaultValues.map.azba[colorKey]} value={color} setColor={setColor}>
+   return <ColorPicker name={name} category="AZBA" sync={[`map.azba.${colorKey}`]} defaultColor={SharedSettingsRecord.defaultValues.map.azba[colorKey]} value={color} setColor={setColor}>
       <div className="flex flex-row min-h-[60px]">
          <div className="flex min-w-[50px] justify-center">
             <div className="flex flex-row justify-end rounded-md overflow-hidden mr-2 min-w-[50px]"

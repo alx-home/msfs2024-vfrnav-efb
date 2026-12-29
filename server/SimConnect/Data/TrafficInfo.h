@@ -63,7 +63,10 @@ struct TrafficInfo {
    double contact15_pressure_{};
    double contact16_pressure_{};
 
-   std::array<double TrafficInfo::*, 16> contact_pressures_{
+   static constexpr std::size_t CONTACT_POINT_COUNT      = 16;
+   static constexpr double      GROUND_CONTACT_THRESHOLD = 1.e-5;
+
+   std::array<double TrafficInfo::*, CONTACT_POINT_COUNT> contact_pressures_{
      &TrafficInfo::contact1_pressure_,
      &TrafficInfo::contact2_pressure_,
      &TrafficInfo::contact3_pressure_,
@@ -82,9 +85,9 @@ struct TrafficInfo {
      &TrafficInfo::contact16_pressure_,
    };
 
-   bool TouchingGround() const {
+   [[nodiscard]] bool TouchingGround() const {
       return std::ranges::any_of(contact_pressures_, [&](auto member) {
-         return this->*member > 1.e-5;
+         return this->*member > GROUND_CONTACT_THRESHOLD;
       });
    }
 

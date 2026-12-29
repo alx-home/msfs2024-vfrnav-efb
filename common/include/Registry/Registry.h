@@ -23,7 +23,7 @@ namespace registry {
 
 template <Store STORE, class PARENT>
 class CurrentVersion
-   : public Key<STORE, "Software\\Microsoft\\Windows\\CurrentVersion", PARENT, false> {
+   : public Key<STORE, R"(Software\Microsoft\Windows\CurrentVersion)", PARENT, false> {
 public:
    CurrentVersion() = default;
 
@@ -52,7 +52,7 @@ public:
 }  // namespace details
 
 template <Store STORE = Store::EHKEY_CURRENT_USER>
-static constexpr auto&
+inline constexpr auto&
 Get() {
    return Registry<STORE, details::Registry<STORE>>::Get();
 }

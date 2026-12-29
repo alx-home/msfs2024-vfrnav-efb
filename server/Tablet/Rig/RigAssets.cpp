@@ -45,10 +45,18 @@ RotationMath(int axis) {
        "l1 l3 * sp18 "
    };
 
-   for (int row{0}; row < 3; ++row) {
-      auto                       x{"l" + std::to_string(10 + row * 3)};
-      auto                       y{"l" + std::to_string(11 + row * 3)};
-      auto                       z{"l" + std::to_string(12 + row * 3)};
+   constexpr int AXIS_COUNT{3};
+   constexpr int ROW_OUTPUT_BASE_INDEX{20};
+   constexpr int MATRIX_OUTPUT_BASE_INDEX{10};
+   constexpr int MATRIX_X_OFFSET{0};
+   constexpr int MATRIX_Y_OFFSET{1};
+   constexpr int MATRIX_Z_OFFSET{2};
+
+   for (int row{0}; row < AXIS_COUNT; ++row) {
+      auto const                 matrix_base{MATRIX_OUTPUT_BASE_INDEX + row * AXIS_COUNT};
+      auto                       x{"l" + std::to_string(matrix_base + MATRIX_X_OFFSET)};
+      auto                       y{"l" + std::to_string(matrix_base + MATRIX_Y_OFFSET)};
+      auto                       z{"l" + std::to_string(matrix_base + MATRIX_Z_OFFSET)};
       std::array<std::string, 3> columns{};
       if (axis == 0) {
          columns = {x, y + " l7 * " + z + " l6 * +", z + " l7 * " + y + " l6 * -"};
@@ -57,8 +65,9 @@ RotationMath(int axis) {
       } else {
          columns = {x + " l7 * " + z + " l6 * -", y, x + " l6 * " + z + " l7 * +"};
       }
-      for (int column{0}; column < 3; ++column) {
-         code += columns[column] + " sp" + std::to_string(20 + row * 3 + column) + " ";
+      for (int column{0}; column < AXIS_COUNT; ++column) {
+         code += columns.at(column) + " sp"
+                 + std::to_string(ROW_OUTPUT_BASE_INDEX + row * AXIS_COUNT + column) + " ";
       }
    }
 

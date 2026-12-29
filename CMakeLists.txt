@@ -21,6 +21,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/options.cmake)
 project(vfrnav LANGUAGES C CXX)
 
 include(CTest)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ClangChecks.cmake)
 
 set(FETCHCONTENT_SOURCE_DIR_TS_UTILS ${CMAKE_SOURCE_DIR}/submodules/ts-utils)
 set(FETCHCONTENT_SOURCE_DIR_BUILD_TOOLS ${CMAKE_SOURCE_DIR}/submodules/build_tools)
@@ -57,6 +58,41 @@ if(BUILD_TESTING)
       add_dependencies(vfrnav_tests socket_fault_test)
    endif()
 endif()
+
+# Build-time clang-tidy and clangd enforcement for the first-party VFRNav targets only. The
+# dependencies fetched by `cmake/dependencies.cmake` keep their own lint integration.
+set(VFRNAV_CLANG_CHECK_TARGETS
+   vfrnav_common
+   vfrnav_window
+   packager
+   installer
+   server
+   tablet_templates
+   tablet_vfs
+   tablet_rig
+   tablet_fleet
+)
+if(BUILD_TESTING)
+   list(APPEND VFRNAV_CLANG_CHECK_TARGETS
+      http_session_test
+      efb_connections_test
+      tablet_fleet_rig_sources
+      tablet_compiled_rig_test
+      tablet_rig_test
+      tablet_fleet_test
+      tablet_templates_test
+      tablet_vfs_test
+      vfrnav_js_integration
+   )
+endif()
+if(TARGET vfrnav_comm_wasm_obj)
+   list(APPEND VFRNAV_CLANG_CHECK_TARGETS vfrnav_comm_wasm_obj)
+endif()
+foreach(VFRNAV_TARGET IN LISTS VFRNAV_CLANG_CHECK_TARGETS)
+   if(TARGET ${VFRNAV_TARGET})
+      vfrnav_enable_clang_checks(${VFRNAV_TARGET})
+   endif()
+endforeach()
 
 add_custom_target(init_submodules
    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
@@ -97,6 +133,8 @@ foreach(VARIABLE ${ALL_TARGETS})
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Tools/upx")
    elseif(VARIABLE MATCHES "^(Continuous|Nightly|Experimental).*$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Tools/upx/CTestDashboardTargets/")
+   elseif(VARIABLE MATCHES "^(vfrnav|jspronet)_clangd_")
+      set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Tools/clangd")
    elseif(VARIABLE MATCHES "^zlib.*|example|minigzip$")
       set_property(TARGET ${VARIABLE} PROPERTY FOLDER "VFRNav/Core/Packages/zlib")
    elseif(VARIABLE MATCHES "^Catch2(WithMain)?$")

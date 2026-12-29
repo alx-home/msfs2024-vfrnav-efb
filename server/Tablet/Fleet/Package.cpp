@@ -39,6 +39,20 @@ ReplaceAll(std::string& text, std::string const& from, std::string const& to) {
       offset += to.size();
    }
 }
+
+std::uint64_t
+FileSize(fs::path const& path) {
+   WIN32_FILE_ATTRIBUTE_DATA data{};
+   if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data)) {
+      throw FleetError(FleetError::Code::CANNOT_READ_FILE, path);
+   }
+
+   ULARGE_INTEGER size{};
+
+   size.LowPart  = data.nFileSizeLow;
+   size.HighPart = data.nFileSizeHigh;
+   return size.QuadPart;
+}
 }  // namespace
 
 Ownership
@@ -142,15 +156,20 @@ Package::WritePackageFiles(
 
       WIN32_FILE_ATTRIBUTE_DATA data{};
 
-      GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &data);
+      if (!GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &data)) {
+         throw FleetError(FleetError::Code::CANNOT_READ_FILE, file);
+      }
 
+      ULARGE_INTEGER size{};
       ULARGE_INTEGER ft{};
 
-      ft.LowPart  = data.ftLastWriteTime.dwLowDateTime;
-      ft.HighPart = data.ftLastWriteTime.dwHighDateTime;
+      size.LowPart  = data.nFileSizeLow;
+      size.HighPart = data.nFileSizeHigh;
+      ft.LowPart    = data.ftLastWriteTime.dwLowDateTime;
+      ft.HighPart   = data.ftLastWriteTime.dwHighDateTime;
       layout.content_.push_back(
         {.path_ = FileSystem::Lower(fs::relative(file, packageDir).generic_string()),
-         .size_ = fs::file_size(file),
+         .size_ = size.QuadPart,
          .date_ = ft.QuadPart}
       );
    }
@@ -181,7 +200,7 @@ Package::WritePackageFiles(
 
    for (auto const& file : FileSystem::Files(packageDir)) {
       if (file.filename() != Package::MARKER) {
-         total += fs::file_size(file);
+         total += FileSize(file);
       }
    }
 

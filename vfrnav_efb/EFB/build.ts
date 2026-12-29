@@ -154,7 +154,8 @@ const buildProject = async () => {
     await createServer({
       ...GetConfig(),
       server: {
-        port: 4003,
+        port: 4013,
+        strictPort: true,
         host: 'localhost',
         fs: {
           allow: [
@@ -163,7 +164,7 @@ const buildProject = async () => {
           ]
         }
       }
-    }).then((server) => server.listen(4003));
+    }).then((server) => server.listen(4013));
   } else {
     await build(GetConfig());
   }

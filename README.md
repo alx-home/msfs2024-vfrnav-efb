@@ -75,8 +75,8 @@ https://github.com/alx-home/msfs2024-vfrnav-efb/wiki
 The native server links [JSProNet](https://github.com/alx-home/JSProNet), a Git
 submodule like JSProCpp. Initialize submodules with
 `git submodule update --init --recursive` before configuring CMake. HTTP routes,
-embedded resources, and EFB messages stay in this repository; JSProNet owns the
-Promise transport and its loopback tests.
+embedded resource contents, and EFB messages stay in this repository; JSProNet
+owns the Promise transport, static file serving and its loopback tests.
 
 ### GitHub Pages app
 
@@ -118,6 +118,17 @@ packager cannot run, the build reuses
 panel definition, rebuild on a machine with the simulator installed and update
 both that `.spb` and its `cockpit_tablet.xml.sha256` signature — otherwise the
 build fails instead of shipping a stale panel.
+
+The EFB JavaScript runs on the simulator's own engine, not on the browser one: it
+is older, and the bundle is compiled to ES2017 without the browser polyfills. The
+language features it lacks (`Object.hasOwn`, `Array.prototype.at`/`toSpliced`/
+`toSorted`/`toReversed`/`findLast`/`findLastIndex`, `structuredClone`) are added by
+[`vfrnav_efb/shared/Polyfills.ts`](./vfrnav_efb/shared/Polyfills.ts). The tablet
+panel imports it statically, since that bundle never leaves the simulator; the app
+imports it dynamically, in its `__MSFS_EMBEDED__` branch, so the browser build does
+not carry it. Code that uses one of those features works in a browser and throws
+`is not a function` inside the simulator if the polyfill was not loaded first, so
+add the missing feature there rather than working around it.
 
 The installer can also write the community package without its UI, which is how
 release archives are produced:

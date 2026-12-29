@@ -16,14 +16,13 @@
 import { reduce, TypeRecord } from './Types';
 import { FacilitiesRecord, GetFacilitiesRecord, GetICAOSRecord, GetLatLonRecord, GetMetarRecord, IcaosRecord, LatLonRecord, MetarRecord, GetFacilityRecord, FacilityRecord } from './Facilities';
 import { SetPanelSizeRecord, SetEfbModeRecord, CleanPlaneRecordsRecord, GetPanelSizeRecord, TabletShortcutMessageRecord, TabletJoystickMessageRecord, GetSettingsRecord, SettingsRecord, SetSettingsRecord } from './Settings';
+import { SyncSettingsRecord, SyncedSettingsMessageRecord } from './SyncedSettings';
 import { EditRecordRecord, GetPlaneBlobRecord, GetRecordsRecord, PlaneBlobRecord, PlanePosRecord, PlaneRecordsRecord, RemoveRecordRecord } from './PlanPos';
 import { ByeByeRecord, HelloWorldRecord, SetIdRecord } from './HelloWorld';
 import { FileBlobRecord, FileExistRecord, FileExistResponseRecord, GetFileRecord, GetFileResponseRecord, OpenFileRecord, OpenFileResponseRecord } from './Files';
 import { EfbStateRecord, GetEFBStateRecord, GetServerStateRecord, ServerStateRecord } from './Server';
-import { ExportNavRecord, ImportNavRecord } from './NavData';
-import { ExportPdfsRecord, PdfBlobRecord, PdfProcessedRecord } from './Pdfs';
-import { DefaultFuelPresetRecord, DeleteFuelPresetRecord, FuelPresetsRecord, FuelRecord, GetFuelCurveRecord, GetFuelPresetsRecord, GetFuelRecord, SetFuelCurveRecord } from './Fuel';
-import { DefaultDeviationPresetRecord, DeleteDeviationPresetRecord, DeviationPresetsRecord, GetDeviationCurveRecord, GetDeviationPresetsRecord, SetDeviationCurveRecord } from './Deviation';
+import { ExportNavRecord, ImportNavRecord } from './NavData';import { ExportPdfsRecord, PdfBlobRecord, PdfProcessedRecord } from './Pdfs';
+import { FuelRecord, GetFuelRecord } from './Fuel';
 import { DateResponseRecord, GetDateRecord } from './Date';
 import { ATCIDResponseRecord, GetATCIdRecord } from './ATCId';
 import { SetLangRecord, WatchLangRecord, GetLangRecord, GetLangResponseRecord } from './Lang';
@@ -33,12 +32,6 @@ export const Messages = {
    "__BYE_BYE__": ByeByeRecord,
    "__CLEAN_PLANE_RECORDS__": CleanPlaneRecordsRecord,
    "__DATE_RESPONSE__": DateResponseRecord,
-   "__DEFAULT_DEVIATION_PRESET__": DefaultDeviationPresetRecord,
-   "__DEFAULT_FUEL_PRESET__": DefaultFuelPresetRecord,
-   "__DELETE_DEVIATION_PRESET__": DeleteDeviationPresetRecord,
-   "__DELETE_FUEL_PRESET__": DeleteFuelPresetRecord,
-   "__DEVIATION_CURVE__": SetDeviationCurveRecord,
-   "__DEVIATION_PRESETS__": DeviationPresetsRecord,
    "__EDIT_RECORD__": EditRecordRecord,
    "__EFB_STATE__": EfbStateRecord,
    "__EXPORT_NAV__": ExportNavRecord,
@@ -49,20 +42,14 @@ export const Messages = {
    "__FILE_EXISTS__": FileExistRecord,
    "__FILE_EXISTS_RESPONSE__": FileExistResponseRecord,
    "__FUEL__": FuelRecord,
-   "__FUEL_CURVE__": SetFuelCurveRecord,
-   "__FUEL_PRESETS__": FuelPresetsRecord,
    "__GET_ATC_ID__": GetATCIdRecord,
    "__GET_DATE__": GetDateRecord,
-   "__GET_DEVIATION_CURVE__": GetDeviationCurveRecord,
-   "__GET_DEVIATION_PRESETS__": GetDeviationPresetsRecord,
    "__GET_EFB_STATE__": GetEFBStateRecord,
    "__GET_FACILITIES__": GetFacilitiesRecord,
    "__GET_FACILITY__": GetFacilityRecord,
    "__GET_FILE__": GetFileRecord,
    "__GET_FILE_RESPONSE__": GetFileResponseRecord,
    "__GET_FUEL__": GetFuelRecord,
-   "__GET_FUEL_CURVE__": GetFuelCurveRecord,
-   "__GET_FUEL_PRESETS__": GetFuelPresetsRecord,
    "__GET_ICAOS__": GetICAOSRecord,
    "__GET_LANG__": GetLangRecord,
    "__GET_LANG_RESPONSE__": GetLangResponseRecord,
@@ -93,6 +80,8 @@ export const Messages = {
    "__SET_PANEL_SIZE__": SetPanelSizeRecord,
    "__SET_SETTINGS__": SetSettingsRecord,
    "__SETTINGS__": SettingsRecord,
+   "__SYNCED_SETTINGS__": SyncedSettingsMessageRecord,
+   "__SYNC_SETTINGS__": SyncSettingsRecord,
    "__TABLET_JOYSTICK__": TabletJoystickMessageRecord,
    "__TABLET_SHORTCUT__": TabletShortcutMessageRecord,
    "__WATCH_LANG__": WatchLangRecord,
@@ -107,9 +96,15 @@ const MessageIdValues = Object.keys(Messages) as [MessageId];
 export const isMessage = <Id extends MessageId,>(id: Id, message: MessageType): message is typeof Messages[Id]["defaultValues"] =>
    id in message;
 
-/** Messages that carry state rather than events: their latest value is replayed to
- *  subscribers that arrive after the message, so a panel opened late is not left stale. */
-const REPLAYED_MESSAGES: MessageId[] = ['__DEFAULT_FUEL_PRESET__', '__DEFAULT_DEVIATION_PRESET__'];
+/**
+ * @brief Messages that carry state rather than events.
+ *
+ * Their latest value is replayed to subscribers that arrive after the message, so a panel
+ * opened late is not left stale: the settings merged with the other clients.
+ */
+const REPLAYED_MESSAGES: MessageId[] = [
+   '__SYNCED_SETTINGS__'
+];
 
 export class MessageHandler {
    private readonly lastMessages: Partial<Record<MessageId, unknown>> = {};
@@ -379,6 +374,26 @@ export const declareMessage = <U extends MessageId, Args extends unknown[] = []>
             throw error;
          }
       }
+   };
+};
+
+/**
+ * @brief Declare the registration of a message listener, usable from any module.
+ *
+ * The subscription goes through the shared handler, so a replayed message is delivered to
+ * a listener that arrives late.
+ *
+ * @tparam U Message to listen to.
+ *
+ * @param messageId Message to listen to.
+ *
+ * @returns A function taking the callback and returning the matching unsubscriber.
+ */
+export const declareSubscription = <U extends MessageId>(messageId: U) => {
+   return (callback: Callback<U>) => {
+      messageHandler.subscribe(messageId, callback);
+
+      return () => messageHandler.unsubscribe(messageId, callback);
    };
 };
 

@@ -17,6 +17,7 @@
 #include "FleetError.h"
 
 #include <windows.h>
+#include <cstdio>
 #include <system_error>
 
 namespace tablet {
@@ -46,6 +47,12 @@ public:
 
    /** @brief Prevent replacing ownership of a notification registration. */
    DirectoryNotification& operator=(DirectoryNotification const&) = delete;
+
+   /** @brief Prevent moving ownership of a notification registration. */
+   DirectoryNotification(DirectoryNotification&&) = delete;
+
+   /** @brief Prevent move-assigning a notification registration. */
+   DirectoryNotification& operator=(DirectoryNotification&&) = delete;
 
    /** @brief Wait briefly for a change and rearm signaled notifications. */
    void Wait() const {
@@ -105,7 +112,9 @@ VfsStatus::Read(std::filesystem::path const& projection) {
 VfsWatcher::VfsWatcher(std::filesystem::path projection)
    : projection_{std::move(projection)}
    , status_{VfsStatus::Read(projection_)}
-   , thread_{[this](std::stop_token stop) { Run(stop); }} {}
+   , thread_{[this](std::stop_token stop) {
+      Run(stop);
+   }} {}
 
 void
 VfsWatcher::Run(std::stop_token stop) {
@@ -134,13 +143,21 @@ VfsWatcher::Run(std::stop_token stop) {
 }
 
 VfsWatcher::~VfsWatcher() {
-   thread_.request_stop();
-   thread_.join();
-   Publish(
-     {.available_ = false,
-      .state_     = VfsState::ACCESS_ERROR,
-      .detail_    = FleetMessage::Make(FleetMessage::Code::VFS_MONITORING_STOPPED)}
-   );
+   try {
+      thread_.request_stop();
+      thread_.join();
+      Publish(
+        {.available_ = false,
+         .state_     = VfsState::ACCESS_ERROR,
+         .detail_    = FleetMessage::Make(FleetMessage::Code::VFS_MONITORING_STOPPED)}
+      );
+   } catch (std::exception const& error) {
+      static_cast<void>(std::fputs("Cannot stop VFS watcher: ", stderr));
+      static_cast<void>(std::fputs(error.what(), stderr));
+      static_cast<void>(std::fputc('\n', stderr));
+   } catch (...) {
+      static_cast<void>(std::fputs("Cannot stop VFS watcher\n", stderr));
+   }
 }
 
 void

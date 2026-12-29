@@ -57,21 +57,21 @@ public:
    void Show() const;
    void Restore() const;
 
-   void            SetPos(int x, int y);
-   int             Width() const;
-   int             Height() const;
-   webview::Size   GetSize() const;
-   webview::Pos    GetPos() const;
-   webview::Bounds GetBounds() const;
+   void                          SetPos(int x, int y);
+   [[nodiscard]] int             Width() const;
+   [[nodiscard]] int             Height() const;
+   [[nodiscard]] webview::Size   GetSize() const;
+   [[nodiscard]] webview::Pos    GetPos() const;
+   [[nodiscard]] webview::Bounds GetBounds() const;
 
    void OnTerminate();
 
    void Dispatch(std::function<void()>) const;
 
-   webview::webview& Webview() const;
+   [[nodiscard]] webview::webview& Webview() const;
 
 private:
-   Main& main_;
+   Main* main_;
 
 #ifndef WATCH_MODE
    void InstallResourceHandler();
@@ -121,7 +121,7 @@ private:
     * @param previous JSON-encoded state last observed by the caller.
     *
     * @return Promise for the serialized updated state. */
-   Promise<std::string, true> WatchVfsProjection(
+   Promise<std::string> WatchVfsProjection(
      promise::Resolve<std::string> const& resolve,
      promise::Reject const&               reject,
      std::string                          previous
@@ -147,7 +147,7 @@ private:
      std::optional<js::Enum<"Startup", "Login", "Never">> port
    );
 
-   Promise<ServerState, true>
+   Promise<ServerState>
    WatchServerState(promise::Resolve<ServerState> const&, promise::Reject const&);
    Promise<ServerState> GetServerState();
    Promise<>            SwitchServer();
@@ -161,8 +161,8 @@ private:
    template <class... STR>
    void Info(STR&&... message);
 
-   std::string const APP_DATA      = GetAppData();
-   std::string const USER_DATA_DIR = APP_DATA + "\\MSFS2024 VFRNav' Server";
+   std::string app_data_      = GetAppData();
+   std::string user_data_dir_ = app_data_ + "\\MSFS2024 VFRNav' Server";
 
    std::mutex              mutex_;
    std::condition_variable cv_;

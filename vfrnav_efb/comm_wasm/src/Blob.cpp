@@ -14,11 +14,27 @@
  */
 
 #include "CommWasm.h"
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <ios>
 #include <iostream>
 #include <optional>
 #include <string>
+
+namespace {
+
+constexpr std::size_t      BLOB_KEY_PREFIX_LENGTH{5};
+constexpr std::string_view BLOB_KEY_PREFIX{"blob-"};
+constexpr std::string_view DATA_RESPONSE_PREFIX{"data:"};
+constexpr std::size_t      DATA_PREFIX_LENGTH{5};
+constexpr std::size_t      MIN_VALID_BLOB_KEY_LENGTH{BLOB_KEY_PREFIX_LENGTH + 1};
+constexpr std::size_t      BLOB_FORMAT_VERSION{2};
+
+}  // namespace
 
 Context&
 WasmHandler::StoreBlobContext() {
@@ -40,8 +56,16 @@ WasmHandler::SaveBlobEntry(Payload const& payload) {
              + std::to_string(payload.data_.size()) + " bytes";
    }
 
-   if (payload.key_.size() < 6 || payload.key_.substr(0, 5) != "blob-"
-       || !std::all_of(payload.key_.substr(5).begin(), payload.key_.end(), ::isdigit)) {
+   if (
+     payload.key_.size() < MIN_VALID_BLOB_KEY_LENGTH || !payload.key_.starts_with(BLOB_KEY_PREFIX)
+     || !std::all_of(
+       payload.key_.substr(BLOB_KEY_PREFIX_LENGTH).begin(),
+       payload.key_.end(),
+       [](unsigned char ch) {
+          return std::isdigit(ch) != 0;
+       }
+     )
+   ) {
       return R"(error:Key must be of the form "blob-[0-9]+", received ")"
              + std::string{payload.key_} + "\"";
    }
@@ -54,10 +78,17 @@ WasmHandler::SaveBlobEntry(Payload const& payload) {
       return "error:Could not open file for writing";
    }
 
-   std::size_t version = 2;
-   stream.write(reinterpret_cast<const char*>(&version), sizeof(version));
+   std::size_t                       version = BLOB_FORMAT_VERSION;
+   std::array<char, sizeof(version)> version_bytes{};
 
-   stream.write(payload.data_.data(), payload.data_.size());
+   std::memcpy(version_bytes.data(), &version, sizeof(version));
+   stream.write(version_bytes.data(), static_cast<std::streamsize>(version_bytes.size()));
+
+   stream.write(
+     payload.data_.data(),
+     static_cast<std::streamsize>(payload.data_.size())  // NOLINT(*-narrowing-conversions)
+   );
+
    if (!stream.good()) {
       return "error:Could not write data to file";
    }
@@ -65,12 +96,13 @@ WasmHandler::SaveBlobEntry(Payload const& payload) {
    return "data:";
 }
 
-std::string
+std::string_view
 WasmHandler::DeleteBlobEntry(std::string_view key) {
-   auto const path       = std::string{OUTPUT_FOLDER} + "/" + std::string{key};
-   bool const v1_removed = (std::remove((path + ".bin").c_str()) != 0);
-   bool const v2_removed = (std::remove((path + ".v2.bin").c_str()) != 0);
-   if (!v1_removed && !v2_removed) {
+   auto const path      = std::string{OUTPUT_FOLDER} + "/" + std::string{key};
+   bool const v1_failed = (std::remove((path + ".bin").c_str()) != 0);
+   bool const v2_failed = (std::remove((path + ".v2.bin").c_str()) != 0);
+
+   if (v1_failed && v2_failed) {
       return "error:Could not delete file";
    }
 
@@ -81,8 +113,9 @@ std::string
 WasmHandler::LoadBlobEntry(std::string_view key) {
    auto const path = std::string{OUTPUT_FOLDER} + "/" + std::string{key};
 
-   std::size_t   version = 2;
+   std::size_t   version = BLOB_FORMAT_VERSION;
    std::ifstream stream(path + ".v2.bin", std::ios::binary);
+
    if (!stream.is_open()) {
       version = 1;
       stream.open(path + ".bin", std::ios::binary);
@@ -101,11 +134,14 @@ WasmHandler::LoadBlobEntry(std::string_view key) {
    }
 
    // If the file is in version 2 format, the first 4 bytes represent the version number
-   if (version == 2) {
-      stream.read(reinterpret_cast<char*>(&version), sizeof(version));
+   if (version == BLOB_FORMAT_VERSION) {
+      std::array<char, sizeof(version)> version_bytes{};
+
+      stream.read(version_bytes.data(), static_cast<std::streamsize>(version_bytes.size()));
+      std::memcpy(&version, version_bytes.data(), sizeof(version));
    }
 
-   if (version != 1 && version != 2) {
+   if (version != 1 && version != BLOB_FORMAT_VERSION) {
       return "error:Unsupported file version " + std::to_string(version);
    }
 
@@ -113,7 +149,12 @@ WasmHandler::LoadBlobEntry(std::string_view key) {
    content.resize(
      static_cast<std::size_t>(size) - ((version == 1) ? 0 : sizeof(version))
    );  // Adjust size for version header if present
-   stream.read(content.data(), content.size());
+
+   stream.read(
+     content.data(),
+     static_cast<std::streamsize>(content.size())  // NOLINT(*-narrowing-conversions)
+   );
+
    if (!stream.good() && !stream.eof()) {
       return "error:Could not read data from file";
    }
@@ -138,7 +179,7 @@ WasmHandler::OnDeleteBlobEvent(std::string_view request_id, std::string_view buf
       return "error:Invalid payload format";
    }
 
-   return DeleteBlobEntry(payload_opt->key_);
+   return std::string{DeleteBlobEntry(payload_opt->key_)};
 }
 
 std::optional<std::string>
@@ -153,11 +194,11 @@ WasmHandler::OnGetBlobEvent(std::string_view request_id, std::string_view buffer
       return content_opt;  // Propagate error message
    }
 
-   if (!content_opt.starts_with("data:")) {
+   if (!content_opt.starts_with(DATA_RESPONSE_PREFIX)) {
       return "error:Unexpected response format from LoadBlobEntry";
    }
 
    auto response_payload =
-     BuildPayload(payload_opt->key_, content_opt.substr(5));  // Remove "data:" prefix
+     BuildPayload(payload_opt->key_, content_opt.substr(DATA_PREFIX_LENGTH));  // Remove prefix
    return "data:" + response_payload;
 }

@@ -14,12 +14,16 @@ endif()
 if(BUILD_TESTING)
     add_executable(http_session_test tests/HttpSessionTest.cpp Server/HttpSession.cpp)
     target_compile_features(http_session_test PRIVATE cxx_std_23)
+    # clang-tidy defines __clang_analyzer__, which makes Catch2 switch TEST_CASE to an
+    # experimental static-analysis macro whose DummyUse registration is flagged as throwing.
+    target_compile_definitions(http_session_test PRIVATE CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
     target_link_libraries(http_session_test PRIVATE alx-home::jspronet alx-home::windows Catch2::Catch2WithMain)
     target_include_directories(http_session_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     catch_discover_tests(http_session_test TEST_PREFIX "http_session_test::")
 
     add_executable(efb_connections_test tests/EFBConnectionsTest.cpp)
     target_compile_features(efb_connections_test PRIVATE cxx_std_23)
+    target_compile_definitions(efb_connections_test PRIVATE CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
     target_link_libraries(efb_connections_test PRIVATE
         Catch2::Catch2WithMain alx-home::json alx-home::jsprocpp vfrnav::window)
     include(Catch)
@@ -37,11 +41,9 @@ set(SOURCES
     Window/template/Window.cpp
 
     Server/Server.cpp
-    Server/HttpConnection.cpp
     Server/HttpSession.cpp
 
     Server/WebSockets/EFBWebSocket.cpp
-    Server/WebSockets/WebSocket.cpp
     Server/WebSockets/Messages/Messages.cpp
 
     SimConnect/FacilityData/AirportFacility.cpp

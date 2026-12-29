@@ -16,11 +16,11 @@
 import "@alx-home/types"
 
 import type { LatLonResult, MetarResult } from "./Facilities";
-import type { GetDate } from "./Date";
+import type { DateResponse } from "./Date";
 import type { PlaneBlobResult, PlaneRecords } from "./PlanPos";
-import type { FuelPresets, SetFuelCurve, Tank } from "./Fuel";
-import type { DeviationPresets, SetDeviationCurve } from "./Deviation";
+import type { Tank } from "./Fuel";
 import type { SharedSettings } from "./Settings";
+import type { SyncedEntry, SyncedSettingsMessage } from "./SyncedSettings";
 import type { MessageType } from "./MessageHandler";
 
 export type ServerState = 'switching' | 'running' | 'stopped' | 'invalid_port';
@@ -73,6 +73,18 @@ declare global {
     getRecords: () => Promise<PlaneRecords>;
     getSettings: () => Promise<SharedSettings>;
     setSettings: (_value: SharedSettings) => Promise<void>;
+    /**
+     * @brief Publish synchronised leaves, or pull the current state with an empty list.
+     *
+     * The pull carries the date of the last sync, so only the leaves newer than it come back.
+     */
+    syncSettings: (_entries: SyncedEntry[], _since: number) => Promise<void>;
+    /** @brief Listen to the leaves merged by the server; returns the unsubscriber. */
+    watchSyncedSettings: (_callback: (_message: SyncedSettingsMessage) => void) => () => void;
+    /** @brief Announce this tab's payload to the tabs of the same origin. */
+    announceSyncedSettings?: (_payload: string) => void;
+    /** @brief Long-poll the payload announced by another tab; resolves with the new one. */
+    watchSyncedSettingsPeers?: (_previous: string) => Promise<string>;
     cleanPlaneRecords: () => Promise<void>;
 
     getFacilities: (_lat: number, _lon: number) => Promise<string[]>;
@@ -89,15 +101,8 @@ declare global {
     pdfProcessed: (_id: number) => Promise<void>;
 
     getFuel: () => Promise<Tank[]>;
-    setFuelCurve: (_name: string, _date: number, _curve: SetFuelCurve['curve']) => Promise<void>;
-    setFuelPresets: (_data: FuelPresets['data']) => Promise<void>;
-    setDefaultFuelPreset: (_name: string, _date: number) => Promise<void>;
 
-    setDeviationCurve: (_name: string, _date: number, _curve: SetDeviationCurve['curve']) => Promise<void>;
-    setDeviationPresets: (_data: DeviationPresets['data']) => Promise<void>;
-    setDefaultDeviationPreset: (_name: string, _date: number) => Promise<void>;
-
-    getDate: () => Promise<GetDate>;
+    getDate: () => Promise<DateResponse["result"]>;
     getATCId: () => Promise<string>;
   }
 }

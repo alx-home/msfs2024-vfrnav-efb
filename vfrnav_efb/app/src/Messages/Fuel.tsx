@@ -13,22 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { FuelPresets, SetFuelCurve } from "@shared/Fuel";
-import { declareMessage, declareRequest } from "@shared/MessageHandler";
+import { declareRequest } from "@shared/MessageHandler";
 
 export const createFuelMessages = async () => {
    window.getFuel = declareRequest("__GET_FUEL__", "__FUEL__");
-
-   window.setFuelCurve = declareMessage("__FUEL_CURVE__", (name: string, date: number, curve: SetFuelCurve['curve']) => ({
-      name,
-      date,
-      curve
-   }));
-
-   window.setFuelPresets = declareMessage("__FUEL_PRESETS__", (data: FuelPresets['data']) => ({ data }));
-
-   window.setDefaultFuelPreset = declareMessage("__DEFAULT_FUEL_PRESET__", (name: string, date: number) => ({
-      name,
-      date
-   }));
 };

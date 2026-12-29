@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -32,9 +32,9 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdio>
 #include <functional>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <SimConnect.h>
@@ -57,6 +57,8 @@ using namespace std::chrono;
 namespace smc {
 
 namespace {
+
+constexpr DWORD RECONNECT_RETRY_DELAY_MS = 5000;
 
 std::string
 MakeSimConnectExceptionMessage(
@@ -98,19 +100,21 @@ SimConnect::SimConnect(Main& main)
 
       ScopeExit _{[this]() {
          std::cout << "SimConnect: Main loop ended" << std::endl;
-         auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Done(); });
+         MessageQueue::Dispatch([this]() {
+            connection_promise_.Done();
+         }).WaitDone();
       }};
 
       while (!stoken.stop_requested()) {
-         HANDLE handle;
+         HANDLE handle = nullptr;
          if (SUCCEEDED(SimConnect_Open(&handle, "MSFS VFRNav'", nullptr, 0, event_, 0))) {
-            reconnect_requested_ = false;
+            reconnect_requested_                   = false;
+            auto                    handle_storage = std::make_shared<HANDLE>(handle);
             std::shared_ptr<HANDLE> handle_ptr{
-              new HANDLE(handle),
-              [](HANDLE* ptr) {
+              handle_storage.get(),
+              [handle_storage](HANDLE* ptr) {
                  std::cout << "SimConnect: Disconnected from simulator" << std::endl;
                  SimConnect_Close(*ptr);
-                 delete ptr;
               },
             };
             handle_ = handle_ptr;
@@ -121,11 +125,27 @@ SimConnect::SimConnect(Main& main)
          // Wait 1 second before retrying
          std::mutex       mutex{};
          std::unique_lock lock{mutex};
-         std::condition_variable_any{}.wait_for(lock, stoken, 1s, []() { return false; });
+         std::condition_variable_any{}.wait_for(lock, stoken, 1s, []() {
+            return false;
+         });
       }
    }} {}
 
-SimConnect::~SimConnect() { Stop(); }
+SimConnect::~SimConnect() noexcept {
+   try {
+      Stop();
+   } catch (QueueStopped const& error) {
+      (void)std::fputs("SimConnect: stop skipped: ", stderr);
+      (void)std::fputs(error.what(), stderr);
+      (void)std::fputs("\n", stderr);
+   } catch (std::exception const& error) {
+      (void)std::fputs("SimConnect: stop error: ", stderr);
+      (void)std::fputs(error.what(), stderr);
+      (void)std::fputs("\n", stderr);
+   } catch (...) {
+      (void)std::fputs("SimConnect: stop error: unknown failure\n", stderr);
+   }
+}
 
 void
 SimConnect::Stop() {
@@ -224,7 +244,7 @@ SimConnect::FindRejectForSendId(DWORD send_id) const {
    return reject->second;
 }
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateSimulatedObject(
   std::string_view             title,
   SIMCONNECT_DATA_INITPOSITION pos,
@@ -234,10 +254,10 @@ SimConnect::AICreateSimulatedObject(
 
    auto const request_id = ++request_id_;
 
-   return WPromise{
+   return Promise{
      [this, handle, title = std::string{title}, pos, request_id](
        Resolve<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> const& resolve, Reject const& reject
-     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID, true> {
+     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
         if (!handle) {
@@ -279,7 +299,7 @@ SimConnect::AICreateSimulatedObject(
    });
 }
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateNonATCAircraft(
   std::string_view             title,
   std::string_view             livery,
@@ -290,7 +310,7 @@ SimConnect::AICreateNonATCAircraft(
    assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
    auto const request_id = ++request_id_;
-   return WPromise{
+   return Promise{
      [this,
       handle,
       title       = std::string{title},
@@ -299,7 +319,7 @@ SimConnect::AICreateNonATCAircraft(
       pos,
       request_id](
        Resolve<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> const& resolve, Reject const& reject
-     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID, true> {
+     ) mutable -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
         if (!handle) {
@@ -349,34 +369,40 @@ SimConnect::Run(std::stop_token const& stoken) {
    using enum DataId;
 
    {
-      auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Reset(); });
+      auto const promise{MessageQueue::Dispatch([this]() {
+         connection_promise_.Reset();
+      })};
+      promise.WaitDone();
    }
 
    ScopeExit cleanup_pending{[this] {
       std::condition_variable  cv{};
       std::mutex               mutex{};
       std::atomic<std::size_t> pending_count = 0;
+      {
+         auto const promise = MessageQueue::Dispatch([this]() {
+            connection_promise_.Done();
+         });
+         promise.WaitDone();
+      }
 
-      auto const _ = MessageQueue::Dispatch([this]() { connection_promise_.Done(); });
-
-      auto const clearPending =
-        [this, &cv, &mutex, &pending_count](std::function<void()>&& invoke) {
-           try {
-              ++pending_count;
-              MessageQueue::Dispatch([&cv, &mutex, &pending_count, invoke] {
-                 ScopeExit _{[&cv, &pending_count, &mutex] {
-                    std::unique_lock lock{mutex};
-                    --pending_count;
-                    cv.notify_all();
-                 }};
-                 invoke();
-              }).Detach();
-           } catch (QueueStopped const&) {
-              --pending_count;
-              assert(false && "Failed to dispatch clear on SimConnect message queue");
-              invoke();
-           }
-        };
+      auto const clearPending = [this, &cv, &mutex, &pending_count](std::function<void()> invoke) {
+         try {
+            ++pending_count;
+            MessageQueue::Dispatch([&cv, &mutex, &pending_count, invoke] {
+               ScopeExit _{[&cv, &pending_count, &mutex] {
+                  std::unique_lock lock{mutex};
+                  --pending_count;
+                  cv.notify_all();
+               }};
+               invoke();
+            }).Detach();
+         } catch (QueueStopped const&) {
+            --pending_count;
+            assert(false && "Failed to dispatch clear on SimConnect message queue");
+            invoke();
+         }
+      };
 
       auto const makeCleaner = [this]<class M>(M SimConnect::* elem) {
          return [this, elem] {
@@ -396,148 +422,150 @@ SimConnect::Run(std::stop_token const& stoken) {
 
       // Wait until all pending requests have been cleared.
       std::unique_lock lock{mutex};
-      cv.wait(lock, [&pending_count]() { return pending_count == 0; });
+      cv.wait(lock, [&pending_count]() {
+         return pending_count == 0;
+      });
    }};
 
    auto handle = handle_.lock();
 
    if (!AddToDataDefinition<SET_PORT, ServerPort>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for server port" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
    // Define traffic info data structure
    if (!AddToDataDefinition<TRAFFIC_STATIC_INFO, TrafficStaticInfo>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for traffic static info" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<TRAFFIC_INFO, TrafficInfo>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for traffic info" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<HELI_TRAFFIC_INFO, TrafficInfo>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for helicopter traffic info"
                 << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<GROUND_INFO, GroundInfo>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for ground info" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_WAYPOINTS>(
          handle, "AI WAYPOINT LIST", SIMCONNECT_DATATYPE_WAYPOINT, "number"
        )) {
       std::cerr << "SimConnect: Failed to add data definition for waypoints" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<WAYPOINT_INDEX, WaypointIndex>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for current waypoint" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
    if (!AddToDataDefinition<SET_GEAR, GearDown>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for gear" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_BREAK, Break>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for break" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_FLAPS, Flaps>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for flaps" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_CONTROL_SURFACES, ControlSurfaces>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for control surfaces" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_ALTITUDE_CONTROL, AltitudeControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for altitude control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_GROUND_ALTITUDE_CONTROL, GroundAltitudeControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for ground altitude control"
                 << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_GROUND_ALTITUDE, GroundAltitude>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for ground altitude control"
                 << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_HEADING_CONTROL, HeadingControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for heading control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_AI_HEADING, AIHeading>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for AI heading" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_AI_SPEED, AISpeed>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for AI speed" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_PITCH_CONTROL, PitchControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for pitch control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_ON_GROUND, SetOnGround>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for on ground" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_BANK_CONTROL, BankControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for bank control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_AIRSPEED_CONTROL, AirspeedControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for airspeed control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_SPEED_CONTROL, SpeedControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for speed control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_VSPEED_CONTROL, VSpeedControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for vspeed control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<SET_ROTATION_CONTROL, RotationControl>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for rotation control" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (!AddToDataDefinition<GET_SIMRATE, SimRate>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for sim rate" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
    if (!AddToFacilityDefinition<GET_AIRPORT_FACILITY, facility::Airport>(handle)) {
       std::cerr << "SimConnect: Failed to add data definition for airport info" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
@@ -548,7 +576,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AP_MASTER event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -558,7 +586,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AP_ALT_HOLD event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -568,7 +596,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AP_ATT_HOLD event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -578,7 +606,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map FREEZE_LATITUDE_LONGITUDE_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -588,7 +616,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map FREEZE_ALTITUDE_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -598,7 +626,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map FREEZE_ATTITUDE_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -608,7 +636,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map FREEZE_SLEW event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -618,7 +646,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map SET_SLEW event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -628,7 +656,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AXIS_SLEW_BANK_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
@@ -639,7 +667,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AXIS_ELEVATOR_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -649,7 +677,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AXIS_AILERONS_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -659,7 +687,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map AXIS_RUDDER_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
    if (
@@ -669,7 +697,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      != S_OK
    ) {
       std::cerr << "SimConnect: Failed to map THROTTLE_SET event" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
@@ -681,7 +709,7 @@ SimConnect::Run(std::stop_token const& stoken) {
      || (SimConnect_SetNotificationGroupPriority(*handle, get_port_group, SIMCONNECT_GROUP_PRIORITY_STANDARD) != S_OK)
    ) {
       std::cerr << "SimConnect: Failed to subscribe to server port requests" << std::endl;
-      Sleep(5000);
+      Sleep(RECONNECT_RETRY_DELAY_MS);
       return;
    }
 
@@ -692,9 +720,11 @@ SimConnect::Run(std::stop_token const& stoken) {
 
    PublishServerPort().Detach();
 
-   ScopeExit connection_done{[this] { connection_promise_.Done(); }};
+   ScopeExit connection_done{[this] {
+      connection_promise_.Done();
+   }};
 
-   uint32_t result;
+   uint32_t result = 0;
    while ((result = ::WaitForSingleObject(event_, INFINITE)),
           (result == WAIT_OBJECT_0) && !ShouldStop(stoken)) {
       MessageQueue::Dispatch([this, handle]() {
@@ -727,17 +757,17 @@ SimConnect::Run(std::stop_token const& stoken) {
    std::cout << "SimConnect: Stopping SimConnect thread, result " << result << std::endl;
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::Wait(std::chrono::milliseconds timeout) const {
    return promise::Race(MessageQueue::Dispatch(timeout), Done());
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::Connected() const {
    return promise::Race(connection_promise_.WaitWithReject(), main_.WaitTerminate());
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::Done() const {
    return promise::Race(connection_promise_.WaitDoneWithReject(), main_.WaitTerminate());
 }
@@ -752,7 +782,7 @@ SimConnect::ReconnectIfPipeBroken(HRESULT result) {
    constexpr auto STATUS_PIPE_BROKEN_VALUE = 0xC000014BU;
 
    if (
-     static_cast<uint32_t>(result) != STATUS_PIPE_BROKEN_VALUE
+     std::cmp_not_equal(result, STATUS_PIPE_BROKEN_VALUE)
      && (result != HRESULT_FROM_WIN32(ERROR_BROKEN_PIPE))
    ) {
       return false;
@@ -780,7 +810,13 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
 
    switch (data.dwID) {
       case SIMCONNECT_RECV_ID_EVENT: {
-         auto const& event = static_cast<SIMCONNECT_RECV_EVENT const&>(data);
+         auto const& event =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_EVENT const&>(
+
+             data
+           );
          if (event.uEventID == static_cast<uint32_t>(ClientEventId::GET_PORT)) {
             PublishServerPort().Detach();
          } else {
@@ -811,7 +847,10 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_EXCEPTION: {
-         auto const& exception = static_cast<SIMCONNECT_RECV_EXCEPTION const&>(data);
+         auto const& exception =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_EXCEPTION const&>(data);
 
          if (auto const request_id = FindRequestIdForSendId(exception.dwSendID)) {
             if (
@@ -837,8 +876,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
 
       case SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID: {
          // This is the only traffic-related message guaranteed in all SimConnect SDKs
-         auto const& assigned = static_cast<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID const&>(data);
-         auto        request  = pending_assigned_.find(assigned.dwRequestID);
+         auto const& assigned =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK  payloads by dwID
+             SIMCONNECT_RECV_ASSIGNED_OBJECT_ID const&>(data);
+         auto request = pending_assigned_.find(assigned.dwRequestID);
 
          if (request != pending_assigned_.end()) {
             request->second.first(assigned);
@@ -850,7 +892,9 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
 
       case SIMCONNECT_RECV_ID_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST: {
          auto const& enumerated =
-           static_cast<SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const&>(data);
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const&>(data);
          auto request = pending_enumerated_simobjects_.find(enumerated.dwRequestID);
 
          if (request != pending_enumerated_simobjects_.end()) {
@@ -863,8 +907,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_AIRPORT_LIST: {
-         auto const& facility = static_cast<SIMCONNECT_RECV_AIRPORT_LIST const&>(data);
-         auto        request  = pending_facilities_list_.find(facility.dwRequestID);
+         auto const& facility =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_AIRPORT_LIST const&>(data);
+         auto request = pending_facilities_list_.find(facility.dwRequestID);
 
          if (request != pending_facilities_list_.end()) {
             request->second.first(facility);
@@ -875,8 +922,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_VOR_LIST: {
-         auto const& facility = static_cast<SIMCONNECT_RECV_VOR_LIST const&>(data);
-         auto        request  = pending_facilities_list_.find(facility.dwRequestID);
+         auto const& facility =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_VOR_LIST const&>(data);
+         auto request = pending_facilities_list_.find(facility.dwRequestID);
 
          if (request != pending_facilities_list_.end()) {
             request->second.first(facility);
@@ -887,8 +937,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_NDB_LIST: {
-         auto const& facility = static_cast<SIMCONNECT_RECV_NDB_LIST const&>(data);
-         auto        request  = pending_facilities_list_.find(facility.dwRequestID);
+         auto const& facility =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_NDB_LIST const&>(data);
+         auto request = pending_facilities_list_.find(facility.dwRequestID);
 
          if (request != pending_facilities_list_.end()) {
             request->second.first(facility);
@@ -899,8 +952,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_WAYPOINT_LIST: {
-         auto const& facility = static_cast<SIMCONNECT_RECV_WAYPOINT_LIST const&>(data);
-         auto        request  = pending_facilities_list_.find(facility.dwRequestID);
+         auto const& facility =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_WAYPOINT_LIST const&>(data);
+         auto request = pending_facilities_list_.find(facility.dwRequestID);
 
          if (request != pending_facilities_list_.end()) {
             request->second.first(facility);
@@ -913,8 +969,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       case SIMCONNECT_RECV_ID_SIMOBJECT_DATA: {
          auto const now = std::chrono::steady_clock::now();
 
-         auto const& simobj  = static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA const&>(data);
-         auto        request = pending_simobject_.find(simobj.dwRequestID);
+         auto const& simobj =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_SIMOBJECT_DATA const&>(data);
+         auto request = pending_simobject_.find(simobj.dwRequestID);
          if (request != pending_simobject_.end()) {
             request->second.first(simobj, now);
          } else {
@@ -924,8 +983,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_FACILITY_DATA: {
-         auto const& facility = static_cast<SIMCONNECT_RECV_FACILITY_DATA const&>(data);
-         auto        request  = pending_facility_.find(facility.UserRequestId);
+         auto const& facility =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_FACILITY_DATA const&>(data);
+         auto request = pending_facility_.find(facility.UserRequestId);
          if (request != pending_facility_.end()) {
             request->second.first(facility);
          } else {
@@ -935,8 +997,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_FACILITY_DATA_END: {
-         auto const& facility = static_cast<SIMCONNECT_RECV_FACILITY_DATA_END const&>(data);
-         auto        request  = pending_facility_.find(facility.RequestId);
+         auto const& facility =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_FACILITY_DATA_END const&>(data);
+         auto request = pending_facility_.find(facility.RequestId);
          if (request != pending_facility_.end()) {
             request->second.first(facility);
          } else {
@@ -946,8 +1011,11 @@ SimConnect::Dispatch(SIMCONNECT_RECV const& data) {
       } break;
 
       case SIMCONNECT_RECV_ID_SIMOBJECT_DATA_BYTYPE: {
-         auto const& simobj  = static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE const&>(data);
-         auto        request = pending_simobject_type_.find(simobj.dwRequestID);
+         auto const& simobj =
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast):
+                         // SimConnect dispatches SDK payloads by dwID
+             SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE const&>(data);
+         auto request = pending_simobject_type_.find(simobj.dwRequestID);
          if (request != pending_simobject_type_.end()) {
             request->second.first(simobj);
          } else {

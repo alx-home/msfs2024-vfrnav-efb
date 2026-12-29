@@ -18,6 +18,7 @@
 #include "Resources.h"
 
 #include <json/json.inl>
+#include <Windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -38,6 +39,24 @@
 #include <vector>
 
 namespace vfrnav::installer {
+namespace {
+
+constexpr std::int64_t FILETIME_TICKS_PER_SECOND{10'000'000};
+
+std::size_t
+FileSize(std::filesystem::path const& path) {
+   WIN32_FILE_ATTRIBUTE_DATA data{};
+   if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data)) {
+      throw std::runtime_error("Couldn't read file attributes: \"" + path.string() + "\"");
+   }
+
+   ULARGE_INTEGER size{};
+   size.LowPart  = data.nFileSizeLow;
+   size.HighPart = data.nFileSizeHigh;
+   return static_cast<std::size_t>(size.QuadPart);
+}
+
+}  // namespace
 namespace detail {
 
 struct ResourcesReleaseNote {
@@ -134,10 +153,11 @@ struct Layout {
          if (rel_path != "manifest.json") {
             content_.emplace_back(
               rel_path,
-              std::filesystem::file_size(path),
+              FileSize(path),
 
-              static_cast<std::size_t>(TIMESTAMP.time_since_epoch().count() / 10'000'000)
-                * 10'000'000
+              static_cast<std::size_t>(
+                TIMESTAMP.time_since_epoch().count() / FILETIME_TICKS_PER_SECOND
+              ) * FILETIME_TICKS_PER_SECOND
             );
          }
       }
@@ -173,7 +193,10 @@ WriteResource(std::filesystem::path const& path, std::span<std::byte const> data
    }
 
    file.write(
-     reinterpret_cast<char const*>(data.data()), static_cast<std::streamsize>(data.size())
+     reinterpret_cast<char const*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+       data.data()
+     ),
+     static_cast<std::streamsize>(data.size())
    );
    if (file.tellp() != static_cast<std::streamsize>(data.size())) {
       throw std::runtime_error("Couldn't write file: \"" + path.string() + "\"");
@@ -209,7 +232,9 @@ TransformNote(
             input.begin(),
             input.end(),
             std::string{},
-            [](std::string const& left, std::string const& right) { return left + "\n" + right; }
+            [](std::string const& left, std::string const& right) {
+               return left + "\n" + right;
+            }
           )
           + "\n";
 }
@@ -229,9 +254,12 @@ WriteFile(std::filesystem::path const& path, std::string_view content) {
 
 void
 WriteManifest(std::filesystem::path const& addonPath) {
-   auto manifest = js::Parse<detail::Manifest>(
-     std::string_view{reinterpret_cast<char const*>(EFB_RELEASE_NOTE.data())}
-   );
+   auto manifest = js::Parse<detail::Manifest>(std::string_view{
+     reinterpret_cast<char const*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+       EFB_RELEASE_NOTE.data()
+     ),
+     EFB_RELEASE_NOTE.size()
+   });
    auto release_notes =
      std::move(std::get<std::vector<detail::ResourcesReleaseNote>>(manifest.release_notes_));
 

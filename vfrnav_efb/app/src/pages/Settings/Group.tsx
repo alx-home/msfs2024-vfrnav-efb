@@ -13,14 +13,17 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, useRef } from "react";
+import { SettingTitle } from "./Title";
 
 export const Group = ({ children, name, className }: PropsWithChildren<{
    name: string,
    className?: string
 }>) => {
-   return <div className={"flex-col pl-0 " + className}>
-      <div className="flex text-2xl p-2 pl-6 hover:bg-white hover:text-slate-700">{name}</div>
+   const groupRef = useRef<HTMLDivElement | null>(null);
+
+   return <div ref={groupRef} className={"flex-col pl-0 pb-8 " + className}>
+      <SettingTitle level="group" name={name} containerRef={groupRef} />
       <div className="content flex-col">
          {children}
       </div>

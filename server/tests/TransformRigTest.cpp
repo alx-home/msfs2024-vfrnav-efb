@@ -26,19 +26,84 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <map>
 #include <limits>
 #include <regex>
 #include <set>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
 
 namespace fs = std::filesystem;
+
+namespace {
+constexpr std::string_view COMPARISON_GT_PREFIX{"(&gt;"};
+constexpr double           DEFAULT_ANCHOR_Y{.35};
+constexpr double           DEFAULT_ANCHOR_Z{1.2};
+constexpr std::size_t      TRANSFORM_REGISTER_COUNT{50};
+constexpr double           DEGREES_PER_RADIAN{180};
+constexpr double           MOUSE_STEP{.1};
+constexpr double           MOUSE_DEFAULT_ANCHOR{.1};
+constexpr double           MOUSE_ACCELERATED{.2};
+constexpr double           MOUSE_RELEASED{.3};
+constexpr std::size_t      HEADING_REGISTER{31};
+constexpr std::size_t      PITCH_REGISTER{30};
+constexpr std::size_t      BANK_REGISTER{32};
+constexpr double           ANGLE_EPSILON{1e-8};
+constexpr double           TINY_EPSILON{1e-10};
+constexpr double           POSE_EPSILON{1e-12};
+constexpr double           QUATERNION_NORM_EPSILON{1e-6};
+constexpr double           MIN_QUATERNION_DOT{.9};
+constexpr float            RESIZE_MIN_SCALE{.25f};
+constexpr std::string_view CODE_TAG{"<Code>"};
+constexpr double           POSE_ROTATION_MIN{-180.};
+constexpr double           POSE_ROTATION_MAX{180.};
+constexpr double           POSE_POSITION_MIN{-20.};
+constexpr double           POSE_POSITION_MAX{20.};
+constexpr double           POSE_SCALE_MIN{.25};
+constexpr double           POSE_SCALE_MAX{3.};
+constexpr double           PROXY_BOUND_X{.062};
+constexpr double           PROXY_BOUND_Y{.09};
+constexpr std::size_t      VISIBILITY_ACTION_COUNT{16};
+constexpr unsigned         VISIBILITY_FRAMES{60};
+constexpr std::size_t      SET_TAG_PREFIX_LEN{5};
+constexpr std::size_t      SENTINEL_BRANCH_PREFIX_LEN{13};
+constexpr std::size_t      TRIGGER_PRESS_COUNT{8};
+constexpr std::string_view TRIGGER_WRITE_PREFIX{"(&gt;L:"};
+constexpr std::size_t      LEGACY_ARG_COUNT{3};
+constexpr double           SCREEN_MAX_X{.059906091541051865};
+constexpr double           SCREEN_MIN_X{-.060125693678855896};
+constexpr double           SCREEN_MIN_Y{-.08903692662715912};
+constexpr double           SCREEN_MAX_Y{.08903694152832031};
+constexpr double           SCREEN_MIN_Z{-.006342912558466196};
+constexpr double           SCREEN_MAX_Z{.0063429116271436214};
+constexpr int              BITS_PER_BYTE{8};
+constexpr std::size_t      BITS_BUFFER_SIZE{4};
+constexpr std::size_t      QUATERNION_STRIDE{4};
+constexpr double           ROTATE_MOVE_GAIN{.04};
+constexpr int              REPEAT_COUNT{20};
+constexpr double           NORMAL_SPEED{.4};
+constexpr double           SCALE_SPEED{2.};
+constexpr double           ROTATE_SPEED{180.};
+constexpr double           SHIFT_GAIN{4.};
+constexpr std::string_view DRAG_START_PREFIX{" &lt;= and if{ (O:VFRNAV_DRAG_START) "};
+constexpr std::size_t      DRAG_START_TOKEN_LENGTH{15};
+constexpr double           DRAG_MOVE_LIMIT{20.};
+constexpr double           DRAG_SCALE_LIMIT{3.};
+constexpr double           TEST_HEADING{37};
+constexpr double           TEST_PITCH{-24};
+constexpr double           TEST_BANK{63};
+constexpr std::size_t      TRIANGLE_VERTEX_FLOATS{9};
+constexpr std::size_t      TRIANGLE_STRIDE{3};
+constexpr std::size_t      TRIANGLE_THIRD_VERTEX_OFFSET{6};
+}  // namespace
 
 /** Validates generated model structure and authored simulator behaviors. */
 class TransformRigTest {
@@ -68,7 +133,9 @@ private:
       };
       for (std::sregex_iterator it{code.begin(), code.end(), tokens}, end{}; it != end; ++it) {
          auto token{it->str()};
-         bool active{std::all_of(branches.begin(), branches.end(), [](bool b) { return b; })};
+         bool active{std::ranges::all_of(branches, [](bool b) {
+            return b;
+         })};
          if (token == "if{") {
             branches.push_back(active && pop() != 0);
          } else if (token == "}") {
@@ -79,8 +146,10 @@ private:
             branches.pop_back();
          } else if (!active) {
             continue;
-         } else if (token.starts_with("(&gt;")) {
-            vars[token.substr(5, token.size() - 6)] = pop();
+         } else if (token.starts_with(COMPARISON_GT_PREFIX)) {
+            vars[token.substr(
+              COMPARISON_GT_PREFIX.size(), token.size() - COMPARISON_GT_PREFIX.size() - 1
+            )] = pop();
          } else if (token.starts_with("(")) {
             stack.push_back(vars[token.substr(1, token.size() - 2)]);
          } else if (token == "!") {
@@ -164,34 +233,36 @@ private:
      double                bank,
      double                mouseAnchor = 0,
      bool                  fast        = false,
-     std::array<double, 3> anchor      = {0, .35, 1.2}
+     std::array<double, 3> anchor      = {0, DEFAULT_ANCHOR_Y, DEFAULT_ANCHOR_Z}
    ) {
       std::map<std::string, double> vars{
         {"(M:RelativeX)", mouse},
         {"(M:RelativeY)", mouse},
         {"(O:VFRNAV_MOUSE_START)", mouseAnchor},
         {"(O:VFRNAV_DRAG_SHIFT)", fast ? 1. : 0.},
-        {"(O:VFRNAV_START_X)", anchor[0]},
-        {"(O:VFRNAV_START_Y)", anchor[1]},
-        {"(O:VFRNAV_START_Z)", anchor[2]},
+        {"(O:VFRNAV_START_X)", anchor.at(0)},
+        {"(O:VFRNAV_START_Y)", anchor.at(1)},
+        {"(O:VFRNAV_START_Z)", anchor.at(2)},
         {"(O:VFRNAV_START_HEADING)", heading},
         {"(O:VFRNAV_START_PITCH)", pitch},
         {"(O:VFRNAV_START_BANK)", bank}
       };
       auto regs{Transform(code, vars)};
-      return {regs[1], regs[2], regs[3]};
+      return {regs.at(1), regs.at(2), regs.at(3)};
    }
 
-   static std::array<double, 50>
+   static std::array<double, TRANSFORM_REGISTER_COUNT>
    Transform(std::string const& code, std::map<std::string, double> const& vars) {
-      std::array<double, 50> regs{};
-      std::vector<double>    stack{};
-      std::vector<bool>      branches{};
-      bool                   closed_branch{false};
-      std::regex             tokens{R"(\([^)]*\)|\S+)"};
+      std::array<double, TRANSFORM_REGISTER_COUNT> regs{};
+      std::vector<double>                          stack{};
+      std::vector<bool>                            branches{};
+      bool                                         closed_branch{false};
+      std::regex                                   tokens{R"(\([^)]*\)|\S+)"};
       for (std::sregex_iterator it{code.begin(), code.end(), tokens}, end{}; it != end; ++it) {
          auto t{it->str()};
-         bool active{std::all_of(branches.begin(), branches.end(), [](bool b) { return b; })};
+         bool active{std::ranges::all_of(branches, [](bool b) {
+            return b;
+         })};
          if (t == "if{") {
             bool condition{false};
             if (active) {
@@ -217,12 +288,12 @@ private:
          } else if (vars.contains(t)) {
             stack.push_back(vars.at(t));
          } else if (t.starts_with("sp")) {
-            regs[std::stoi(t.substr(2))] = stack.back();
+            regs.at(static_cast<std::size_t>(std::stoi(t.substr(2)))) = stack.back();
             stack.pop_back();
          } else if (t.starts_with("l")) {
-            stack.push_back(regs[std::stoi(t.substr(1))]);
+            stack.push_back(regs.at(static_cast<std::size_t>(std::stoi(t.substr(1)))));
          } else if (t == "dgrd") {
-            stack.back() *= std::acos(-1.) / 180;
+            stack.back() *= std::acos(-1.) / DEGREES_PER_RADIAN;
          } else if (t == "sin") {
             stack.back() = std::sin(stack.back());
          } else if (t == "cos") {
@@ -234,7 +305,7 @@ private:
          } else if (t == "abs") {
             stack.back() = std::abs(stack.back());
          } else if (t == "rddg") {
-            stack.back() *= 180 / std::acos(-1.);
+            stack.back() *= DEGREES_PER_RADIAN / std::acos(-1.);
          } else if (
            t == "+" || t == "-" || t == "*" || t == "min" || t == "max" || t == "atg2"
            || t == "&lt;" || t == "&gt;" || t == "=="
@@ -272,9 +343,9 @@ private:
    using Matrix = std::array<std::array<double, 3>, 3>;
    static Matrix Orientation(std::array<double, 3> angles) {
       for (auto& angle : angles) {
-         angle *= std::acos(-1.) / 180;
+         angle *= std::acos(-1.) / DEGREES_PER_RADIAN;
       }
-      auto h{angles[0]}, p{angles[1]}, b{angles[2]};
+      auto h{angles.at(0)}, p{angles.at(1)}, b{angles.at(2)};
       return {
         {{std::cos(h) * std::cos(b) + std::sin(h) * std::sin(p) * std::sin(b),
           -std::cos(h) * std::sin(b) + std::sin(h) * std::sin(p) * std::cos(b),
@@ -321,40 +392,56 @@ private:
          for (double delta : {-179., -90., -18., 0., 18., 90., 179.}) {
             for (bool fast : {false, true}) {
                std::map<std::string, double> vars{
-                 {"(M:RelativeX)", .1 + delta / 180},
-                 {"(M:RelativeY)", .1 + delta / 180},
-                 {"(O:VFRNAV_MOUSE_START)", .1},
+                 {"(M:RelativeX)", MOUSE_DEFAULT_ANCHOR + delta / DEGREES_PER_RADIAN},
+                 {"(M:RelativeY)", MOUSE_DEFAULT_ANCHOR + delta / DEGREES_PER_RADIAN},
+                 {"(O:VFRNAV_MOUSE_START)", MOUSE_DEFAULT_ANCHOR},
                  {"(O:VFRNAV_DRAG_SHIFT)", fast ? 1. : 0.},
-                 {"(O:VFRNAV_START_HEADING)", angles[0]},
-                 {"(O:VFRNAV_START_PITCH)", angles[1]},
-                 {"(O:VFRNAV_START_BANK)", angles[2]}
+                 {"(O:VFRNAV_START_HEADING)", angles.at(0)},
+                 {"(O:VFRNAV_START_PITCH)", angles.at(1)},
+                 {"(O:VFRNAV_START_BANK)", angles.at(2)}
                };
                auto                  result{Transform(math, vars)};
-               auto                  actual{Orientation({result[31], result[30], result[32]})};
+               auto                  actual{Orientation(
+                 {result.at(HEADING_REGISTER), result.at(PITCH_REGISTER), result.at(BANK_REGISTER)}
+               )};
                auto                  start{Orientation(angles)};
                std::array<double, 3> increment{};
-               increment
-                 [axis == 0   ? 1
-                  : axis == 1 ? 2
-                              : 0] = delta * (fast ? 4 : 1) * (axis == 1 ? -1 : 1);
+               increment.at(
+                 axis == 0   ? 1
+                 : axis == 1 ? 2
+                             : 0
+               ) = delta * (fast ? 4 : 1) * (axis == 1 ? -1 : 1);
                auto local{Orientation(increment)};
                for (int row{0}; row < 3; ++row) {
                   for (int col{0}; col < 3; ++col) {
                      double expected{};
                      for (int k{0}; k < 3; ++k) {
-                        expected += start[row][k] * local[k][col];
+                        expected +=
+                          start.at(static_cast<std::size_t>(row)).at(static_cast<std::size_t>(k))
+                          * local.at(static_cast<std::size_t>(k)).at(static_cast<std::size_t>(col));
                      }
                      {
                         INFO("Rotation must compose around the current tablet-local axis");
-                        REQUIRE((std::abs(expected - actual[row][col]) < 1e-8));
+                        REQUIRE(
+                          (std::abs(
+                             expected
+                             - actual.at(static_cast<std::size_t>(row))
+                                 .at(static_cast<std::size_t>(col))
+                           )
+                           < ANGLE_EPSILON)
+                        );
                      }
                   }
                }
                {
                   INFO("Rotation escaped animation bounds");
                   REQUIRE(
-                    (result[30] >= -180 && result[30] <= 180 && result[31] >= -180
-                     && result[31] <= 180 && result[32] >= -180 && result[32] <= 180)
+                    (result.at(PITCH_REGISTER) >= -DEGREES_PER_RADIAN
+                     && result.at(PITCH_REGISTER) <= DEGREES_PER_RADIAN
+                     && result.at(HEADING_REGISTER) >= -DEGREES_PER_RADIAN
+                     && result.at(HEADING_REGISTER) <= DEGREES_PER_RADIAN
+                     && result.at(BANK_REGISTER) >= -DEGREES_PER_RADIAN
+                     && result.at(BANK_REGISTER) <= DEGREES_PER_RADIAN)
                   );
                }
                {
@@ -375,9 +462,24 @@ public:
       };
       struct Cleanup {
          fs::path root_;
+         Cleanup() = default;
+         explicit Cleanup(fs::path root)
+            : root_(std::move(root)) {}
+         Cleanup(Cleanup const&)            = delete;
+         Cleanup& operator=(Cleanup const&) = delete;
+         Cleanup(Cleanup&&)                 = delete;
+         Cleanup& operator=(Cleanup&&)      = delete;
          ~Cleanup() {
-            std::error_code error;
-            fs::remove_all(root_, error);
+            try {
+               std::error_code error;
+               fs::remove_all(root_, error);
+            } catch (std::exception const& error) {
+               static_cast<void>(std::fputs("Cannot clean rig test directory: ", stderr));
+               static_cast<void>(std::fputs(error.what(), stderr));
+               static_cast<void>(std::fputc('\n', stderr));
+            } catch (...) {
+               static_cast<void>(std::fputs("Cannot clean rig test directory\n", stderr));
+            }
          }
       } cleanup{root};
       // Intentionally nonexistent: stock source must not be required or read.
@@ -455,41 +557,39 @@ public:
       auto localization{Read(attachment / "Localization" / "VFRNAV_EFB.loc")};
       {
          INFO("Localization must follow SDK Version 2 English source schema");
-         REQUIRE(
-           (std::regex_search(localization, std::regex{R"("Version"\s*:\s*2)"})
-            && std::regex_search(
-              localization,
-              std::regex{R"("Languages"\s*:\s*\[\s*"en-US"\s*\])"}
-            ))
-         );
+         REQUIRE((
+           std::regex_search(localization, std::regex{R"("Version"\s*:\s*2)"})
+           && std::regex_search(localization, std::regex{R"("Languages"\s*:\s*\[\s*"en-US"\s*\])"})
+         ));
       }
-      std::array<std::string_view, 5> const entries{{
-        "VFRNAV.EFB.PRESET_NAME",
-        "VFRNAV.EFB.ACTION_NAME",
-        "VFRNAV.EFB.ACTION_FUNCTION",
-        "VFRNAV.EFB.CATEGORY_MAIN",
-        "VFRNAV.EFB.CATEGORY_SUB"
-      }};
+      std::array<std::string_view, 5> const entries{
+        {"VFRNAV.EFB.PRESET_NAME",
+         "VFRNAV.EFB.ACTION_NAME",
+         "VFRNAV.EFB.ACTION_FUNCTION",
+         "VFRNAV.EFB.CATEGORY_MAIN",
+         "VFRNAV.EFB.CATEGORY_SUB"}
+      };
       std::regex token{R"(TT:([A-Z0-9_.]+))"};
       for (auto const& text : {actions, xml}) {
          for (std::sregex_iterator it{text.begin(), text.end(), token}, end{}; it != end; ++it) {
-            auto key{(*it)[1].str()};
-            auto const entry{std::ranges::find_if(
-              entries, [&key](auto item) { return item == key; }
-            )};
+            auto       key{it->str(1)};
+            auto const entry{std::ranges::find_if(entries, [&key](auto item) {
+               return item == key;
+            })};
             {
                INFO("Unresolved authored localization token");
                REQUIRE((entry != entries.end()));
             }
             {
                INFO("Incomplete localized action label");
-               REQUIRE(std::regex_search(
-                 localization,
-                 std::regex{
-                   "\"" + key
-                   + R"("\s*:\s*\{\s*"UUID"\s*:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}".*?"Languages"\s*:\s*\{\s*"en-US"\s*:\s*\{\s*"Text"\s*:\s*"[^"]+".*?"LocalizationStatus"\s*:\s*"TranslationOk")"
-                 }
-               )
+               REQUIRE(
+                 std::regex_search(
+                   localization,
+                   std::regex{
+                     "\"" + key
+                     + R"("\s*:\s*\{\s*"UUID"\s*:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}".*?"Languages"\s*:\s*\{\s*"en-US"\s*:\s*\{\s*"Text"\s*:\s*"[^"]+".*?"LocalizationStatus"\s*:\s*"TranslationOk")"
+                   }
+                 )
                );
             }
          }
@@ -647,7 +747,7 @@ public:
       }
       {
          auto begin{xml.find(
-           "<Update Frequency=\"60\" InteractionModel=\"All\">",
+           R"(<Update Frequency="60" InteractionModel="All">)",
            xml.find("ID=\"VFRNAV_VISIBILITY_SYNC\"")
          )};
          {
@@ -665,7 +765,7 @@ public:
               {"L:VFRNAV_EFB_HIDDEN, Number", initial}, {"L:1:XMLVAR_3D_EFB_Hidden", initial}
             };
             VisibilityUpdate(code, vars);
-            for (unsigned action{0}; action < 16; ++action) {
+            for (unsigned action{0}; action < VISIBILITY_ACTION_COUNT; ++action) {
                bool mount{action % 2 == 0};
                auto expected{1 - vars["L:VFRNAV_EFB_HIDDEN, Number"]};
                vars["L:VFRNAV_EFB_MODE, Number"] = 2;
@@ -676,7 +776,7 @@ public:
                   // A simultaneous stock click must not cancel an explicit toggle.
                   vars["L:1:XMLVAR_3D_EFB_Hidden"] = expected;
                }
-               for (unsigned frame{0}; frame < 60; ++frame) {
+               for (unsigned frame{0}; frame < VISIBILITY_FRAMES; ++frame) {
                   VisibilityUpdate(code, vars);
                   {
                      INFO("Stock mount and VFRNav visibility must settle without flicker");
@@ -741,12 +841,12 @@ public:
       }
       auto trigger_begin{xml.find("<Preset ID=\"VFRNAV_EFB_VISIBILITY_TOGGLE\">")};
       auto trigger{xml.substr(trigger_begin, xml.find("</Preset>", trigger_begin) - trigger_begin)};
-      auto trigger_code_begin{trigger.find("<Set><Code>") + 11};
+      auto trigger_code_begin{trigger.find("<Set>") + SET_TAG_PREFIX_LEN + CODE_TAG.size()};
       auto set_code{trigger.substr(
         trigger_code_begin, trigger.find("</Code>", trigger_code_begin) - trigger_code_begin
       )};
       auto sentinel_branch{set_code.find("p0 -1 == if{ ")};
-      auto branch_begin{sentinel_branch + 13};
+      auto branch_begin{sentinel_branch + SENTINEL_BRANCH_PREFIX_LEN};
       auto branch_end{set_code.find(" } els{ ", branch_begin)};
       auto trigger_code{
         set_code.substr(0, sentinel_branch)
@@ -763,7 +863,7 @@ public:
       std::map<std::string, double> trigger_vars{};
       std::regex                    rpn_token{R"(\([^)]*\)|\S+)"};
       bool                          hidden{false};
-      for (int press{1}; press <= 8; ++press) {
+      for (std::size_t press{1}; press <= TRIGGER_PRESS_COUNT; ++press) {
          std::vector<double> stack{};
          for (std::sregex_iterator it{trigger_code.begin(), trigger_code.end(), rpn_token}, end{};
               it != end;
@@ -779,12 +879,14 @@ public:
                auto right{stack.back()};
                stack.pop_back();
                stack.back() += right;
-            } else if (trigger_token.starts_with("(&gt;L:")) {
+            } else if (trigger_token.starts_with(TRIGGER_WRITE_PREFIX)) {
                {
                   INFO("Trigger write stack underflow");
                   REQUIRE((!stack.empty()));
                }
-               trigger_vars[trigger_token.substr(7, trigger_token.size() - 8)] = stack.back();
+               trigger_vars[trigger_token.substr(
+                 TRIGGER_WRITE_PREFIX.size(), trigger_token.size() - TRIGGER_WRITE_PREFIX.size() - 1
+               )] = stack.back();
                stack.pop_back();
             } else if (trigger_token.starts_with("(L:")) {
                stack.push_back(trigger_vars[trigger_token.substr(3, trigger_token.size() - 4)]);
@@ -880,19 +982,17 @@ public:
       auto const& nodes{model.nodes_};
       {
          INFO("Measured stock SCREEN bounds midpoint changed");
-         REQUIRE((
-           tablet::RigInfo::SCREEN_CENTER_X == (-.060125693678855896 + .059906091541051865) / 2
-           && tablet::RigInfo::SCREEN_CENTER_Y == (-.08903692662715912 + .08903694152832031) / 2
-           && tablet::RigInfo::SCREEN_SURFACE_Z == (-.006342912558466196 - .0063429116271436214) / 2
-         ));
+         REQUIRE(
+           (tablet::RigInfo::SCREEN_CENTER_X == (SCREEN_MIN_X + SCREEN_MAX_X) / 2
+            && tablet::RigInfo::SCREEN_CENTER_Y == (SCREEN_MIN_Y + SCREEN_MAX_Y) / 2
+            && tablet::RigInfo::SCREEN_SURFACE_Z == (SCREEN_MIN_Z - SCREEN_MAX_Z) / 2)
+         );
       }
       auto const& views{model.buffer_views_};
       auto const& access{model.accessors_};
       {
          INFO("Single buffer contract broken");
-         REQUIRE(
-           (model.buffers_.size() == 1 && model.buffers_[0].byte_length_ == bytes.size())
-         );
+         REQUIRE((model.buffers_.size() == 1 && model.buffers_.at(0).byte_length_ == bytes.size()));
       }
       std::set<std::string> names{};
       std::vector<unsigned> parents{};
@@ -916,12 +1016,12 @@ public:
                }
                {
                   INFO("Multiple parents");
-                  REQUIRE((++parents[index] == 1));
+                  REQUIRE((++parents.at(index) == 1));
                }
             }
          }
       }
-      auto cursor{Number(model.scenes_[0].nodes_[0])};
+      auto cursor{Number(model.scenes_.at(0).nodes_.at(0))};
       for (auto name :
            {"VFRNAV_X",
             "VFRNAV_Y",
@@ -933,10 +1033,10 @@ public:
             "TABLET_MOUNT"}) {
          {
             INFO("Wrong transform chain");
-            REQUIRE((nodes[cursor].name_ == name));
+            REQUIRE((nodes.at(cursor).name_ == name));
          }
          if (std::string(name) != "TABLET_MOUNT") {
-            cursor = Number(nodes[cursor].children_->at(0));
+            cursor = Number(nodes.at(cursor).children_->at(0));
          }
       }
       auto mount{cursor};
@@ -945,8 +1045,8 @@ public:
          REQUIRE((xml.find("VISIBLE_NATIVE_TABLET") == std::string::npos));
       }
       bool native_mounted{false};
-      for (auto const child : *nodes[mount].children_) {
-         native_mounted |= nodes[Number(child)].name_ == "VFRNAV_NATIVE_TABLET_MOUNT";
+      for (auto const child : *nodes.at(mount).children_) {
+         native_mounted |= nodes.at(Number(child)).name_ == "VFRNAV_NATIVE_TABLET_MOUNT";
       }
       {
          INFO("Native visibility mount must inherit the tablet pose and scale");
@@ -964,8 +1064,8 @@ public:
          }
       }
       auto floats{[&](std::size_t index) {
-         auto const& a{access[index]};
-         auto const& view{views[a.buffer_view_]};
+         auto const& a{access.at(index)};
+         auto const& view{views.at(a.buffer_view_)};
          unsigned    width{a.type_ == "VEC4" ? 4u : a.type_ == "VEC3" ? 3u : 1u};
          auto        count{a.count_ * width}, offset{view.byte_offset_};
          {
@@ -976,15 +1076,16 @@ public:
          result.resize(count);
          for (std::size_t n{0}; n < count; ++n) {
             std::uint32_t bits{0};
-            for (int c{0}; c < 4; ++c) {
-               bits |=
-                 static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[offset + n * 4 + c]))
-                 << (8 * c);
+            for (std::size_t c{0}; c < BITS_BUFFER_SIZE; ++c) {
+               bits |= static_cast<std::uint32_t>(
+                         static_cast<unsigned char>(bytes.at(offset + n * BITS_BUFFER_SIZE + c))
+                       )
+                       << (BITS_PER_BYTE * c);
             }
-            std::memcpy(&result[n], &bits, 4);
+            std::memcpy(&result.at(n), &bits, BITS_BUFFER_SIZE);
             {
                INFO("Nonfinite sample");
-               REQUIRE((std::isfinite(result[n])));
+               REQUIRE((std::isfinite(result.at(n))));
             }
          }
          if (a.min_) {
@@ -993,7 +1094,7 @@ public:
                {
                   INFO("Wrong accessor bounds");
                   REQUIRE(
-                    (result[n] >= a.min_->at(n % width) && result[n] <= high[n % width])
+                    (result.at(n) >= a.min_->at(n % width) && result.at(n) <= high.at(n % width))
                   );
                }
             }
@@ -1013,9 +1114,9 @@ public:
          REQUIRE((xml.find("VFRNAV_ANIM_NATIVE_PARK") == std::string::npos));
       }
       for (auto const& animation : animations) {
-         auto const& sampler{animation.samplers_[0]};
-         auto times{floats(sampler.input_)}, values{floats(sampler.output_)};
-         auto const& target{animation.channels_[0].target_};
+         auto const& sampler{animation.samplers_.at(0)};
+         auto        times{floats(sampler.input_)}, values{floats(sampler.output_)};
+         auto const& target{animation.channels_.at(0).target_};
          {
             INFO("Wrong animation normalization");
             REQUIRE((times.front() == 0 && times.back() == 100));
@@ -1023,7 +1124,7 @@ public:
          for (std::size_t n{1}; n < times.size(); ++n) {
             {
                INFO("Unsorted keys");
-               REQUIRE((times[n] > times[n - 1]));
+               REQUIRE((times.at(n) > times.at(n - 1)));
             }
          }
          if (target.path_ == "rotation") {
@@ -1034,26 +1135,33 @@ public:
             for (std::size_t n{0}; n < values.size(); n += 4) {
                double norm{0}, dot{0};
                for (int c{0}; c < 4; ++c) {
-                  norm += values[n + c] * values[n + c];
+                  norm += values.at(n + static_cast<std::size_t>(c))
+                          * values.at(n + static_cast<std::size_t>(c));
                   if (n) {
-                     dot += values[n + c] * values[n - 4 + c];
+                     dot += values.at(n + static_cast<std::size_t>(c))
+                            * values.at(n - QUATERNION_STRIDE + static_cast<std::size_t>(c));
                   }
                }
                {
                   INFO("Unnormalized quaternion");
-                  REQUIRE((std::abs(norm - 1) < 1e-6));
+                  REQUIRE((std::abs(norm - 1) < QUATERNION_NORM_EPSILON));
                }
                if (n) {
                   {
                      INFO("Wrong shortest quaternion arc");
-                     REQUIRE((dot > .9));
+                     REQUIRE((dot > MIN_QUATERNION_DOT));
                   }
                }
             }
          } else if (target.path_ == "scale" && animation.name_ == "VFRNAV_ANIM_SCALE") {
             {
                INFO("Resize must be honestly uniform");
-               REQUIRE((values == std::vector<float>({.25f, .25f, .25f, 3, 3, 3})));
+               REQUIRE(
+                 (values
+                  == std::vector<float>(
+                    {RESIZE_MIN_SCALE, RESIZE_MIN_SCALE, RESIZE_MIN_SCALE, 3, 3, 3}
+                  ))
+               );
             }
          }
          auto const& name{animation.name_};
@@ -1066,7 +1174,7 @@ public:
               != std::string::npos
             ));
          }
-         auto begin{xml.find("<Code>", xml.find("Name=\"" + name + "\"")) + 6};
+         auto begin{xml.find(CODE_TAG, xml.find("Name=\"" + name + "\"")) + CODE_TAG.size()};
          auto code{xml.substr(begin, xml.find("</Code>", begin) - begin)};
          if (name == "VFRNAV_ANIM_EDIT_TABLET" || name == "VFRNAV_ANIM_NATIVE_TABLET") {
             bool native{name == "VFRNAV_ANIM_NATIVE_TABLET"};
@@ -1075,7 +1183,7 @@ public:
                  "Native and edit tablets must have complementary scales without hiding the bracket"
                );
                REQUIRE((
-                 nodes[target.node_].name_
+                 nodes.at(target.node_).name_
                    == (native ? "VFRNAV_NATIVE_TABLET_MOUNT" : "VFRNAV_EDIT_INPUT_SHIELD")
                  && values
                       == (native ? std::vector<float>({1, 1, 1, 0, 0, 0}) : std::vector<float>({0, 0, 0, 1, 1, 1}))
@@ -1087,14 +1195,14 @@ public:
             continue;
          }
          double low{
-           target.path_ == "rotation" ? -180
-           : target.path_ == "scale"  ? .25
-                                           : -20
+           target.path_ == "rotation" ? POSE_ROTATION_MIN
+           : target.path_ == "scale"  ? POSE_SCALE_MIN
+                                      : POSE_POSITION_MIN
          };
          double high{
-           target.path_ == "rotation" ? 180.
-           : target.path_ == "scale"  ? 3
-                                           : 20
+           target.path_ == "rotation" ? POSE_ROTATION_MAX
+           : target.path_ == "scale"  ? POSE_SCALE_MAX
+                                      : POSE_POSITION_MAX
          };
          for (double v : {low - 1, low, (low + high) / 2, high, high + 1}) {
             {
@@ -1103,7 +1211,7 @@ public:
                  (std::abs(
                     Evaluate(code, v, 0) - (std::clamp(v, low, high) - low) * 100 / (high - low)
                   )
-                  < 1e-8)
+                  < ANGLE_EPSILON)
                );
             }
          }
@@ -1159,11 +1267,12 @@ public:
             );
          }
       }};
-      for (auto const& node : nodes) {
+      for (std::size_t node_index{0}; node_index < nodes.size(); ++node_index) {
+         auto const& node{nodes.at(node_index)};
          auto const& name{node.name_};
          if (name == "VFRNAV_EDIT_INPUT_SURFACE") {
             auto const& translation{node.translation_.value()};
-            auto        depth{translation[2]};
+            auto        depth{translation.at(2)};
             {
                INFO("Input proxy must sit in front of screen and behind handles");
                REQUIRE(
@@ -1172,25 +1281,21 @@ public:
                                - tablet::RigInfo::GIZMO_SURFACE_CLEARANCE)
                );
             }
-            auto const material{
-              model.meshes_[node.mesh_.value()].primitives_[0].material_
-            };
-            auto const& body_material{model.materials_[material]};
+            auto const  material{model.meshes_.at(node.mesh_.value()).primitives_.at(0).material_};
+            auto const& body_material{model.materials_.at(material)};
             {
                INFO("Proxy must not substitute procedural geometry for the stock tablet");
-               REQUIRE((
-                 body_material.extensions_->invisible_.enabled_
-               ));
+               REQUIRE((body_material.extensions_->invisible_.enabled_));
             }
             auto const position{
-              model.meshes_[node.mesh_.value()].primitives_[0].attributes_.position_
+              model.meshes_.at(node.mesh_.value()).primitives_.at(0).attributes_.position_
             };
-            auto const& bounds{access[position]};
+            auto const& bounds{access.at(position)};
             {
                INFO("Proxy must cover the screen");
                REQUIRE(
-                 (std::abs(bounds.max_->at(0) - .062) < 1e-8
-                  && std::abs(bounds.max_->at(1) - .09) < 1e-8)
+                 (std::abs(bounds.max_->at(0) - PROXY_BOUND_X) < ANGLE_EPSILON
+                  && std::abs(bounds.max_->at(1) - PROXY_BOUND_Y) < ANGLE_EPSILON)
                );
             }
             auto component{xml.find("<Component ID=\"INTERACT_" + name + "\"")};
@@ -1215,30 +1320,26 @@ public:
             auto const& p{node.translation_.value()};
             {
                INFO("Proxy covers native screen");
-               REQUIRE(
-                 (std::abs(p[0]) > .062 || std::abs(p[1]) > .09)
-               );
+               REQUIRE((std::abs(p.at(0)) > PROXY_BOUND_X || std::abs(p.at(1)) > PROXY_BOUND_Y));
             }
             {
                INFO("Proxy detached");
-               REQUIRE((parents[Number(&node - &nodes[0])] == 1));
+               REQUIRE((parents.at(node_index) == 1));
             }
-            auto const& children{nodes[mount].children_.value()};
+            auto const& children{nodes.at(mount).children_.value()};
             bool        found{false};
             for (auto const& c : children) {
-               found |= Number(c) == static_cast<std::size_t>(&node - &nodes[0]);
+               found |= Number(c) == node_index;
             }
             {
                INFO("Proxy does not follow native tablet scale");
                REQUIRE((found));
             }
-            auto const mesh{nodes[static_cast<std::size_t>(&node - &nodes[0])].mesh_.value()};
-            auto const material{model.meshes_[mesh].primitives_[0].material_};
+            auto const mesh{nodes.at(node_index).mesh_.value()};
+            auto const material{model.meshes_.at(mesh).primitives_.at(0).material_};
             {
                INFO("Frame proxy must be invisible");
-               REQUIRE(
-                 model.materials_[material].extensions_->invisible_.enabled_
-               );
+               REQUIRE(model.materials_.at(material).extensions_->invisible_.enabled_);
             }
             auto component{xml.find("<Component ID=\"INTERACT_" + name + "\"")};
             auto callback{xml.substr(component, xml.find("</Component>", component) - component)};
@@ -1263,19 +1364,19 @@ public:
             {
                INFO("Gizmo is not aligned with measured screen center/surface");
                REQUIRE(
-                 (std::abs(translation[0] - tablet::RigInfo::SCREEN_CENTER_X) < 1e-12
-                  && std::abs(translation[1] - tablet::RigInfo::SCREEN_CENTER_Y) < 1e-12
+                 (std::abs(translation.at(0) - tablet::RigInfo::SCREEN_CENTER_X) < POSE_EPSILON
+                  && std::abs(translation.at(1) - tablet::RigInfo::SCREEN_CENTER_Y) < POSE_EPSILON
                   && std::abs(
-                       translation[2] - tablet::RigInfo::SCREEN_SURFACE_Z
+                       translation.at(2) - tablet::RigInfo::SCREEN_SURFACE_Z
                        + tablet::RigInfo::GIZMO_SURFACE_CLEARANCE
-                     ) < 1e-12)
+                     ) < POSE_EPSILON)
                );
             }
             auto component{xml.find("<Component ID=\"INTERACT_" + name + "\"")};
             auto callback{xml.substr(component, xml.find("</Component>", component) - component)};
-            int  mode{name[name.size() - 3] - '0'}, axis{name.back() - '0'};
+            int  mode{name.at(name.size() - 3) - '0'}, axis{name.back() - '0'};
             callback = std::regex_replace(callback, std::regex(R"(\s+)"), " ");
-            ++handle_counts[mode - 1];
+            ++handle_counts.at(static_cast<std::size_t>(mode - 1));
             {
                INFO(
                  "Every moving handle must retain pointer capture after leaving its projected "
@@ -1372,14 +1473,14 @@ public:
                };
                {
                   INFO("Move handle detached");
-                  REQUIRE((parents[Number(&node - &nodes[0])] == 1));
+                  REQUIRE((parents.at(node_index) == 1));
                }
                std::size_t move_group{nodes.size()}, bank_node{nodes.size()};
                for (std::size_t n{0}; n < nodes.size(); ++n) {
-                  if (nodes[n].name_ == "VFRNAV_MODE_1") {
+                  if (nodes.at(n).name_ == "VFRNAV_MODE_1") {
                      move_group = n;
                   }
-                  if (nodes[n].name_ == "VFRNAV_BANK") {
+                  if (nodes.at(n).name_ == "VFRNAV_BANK") {
                      bank_node = n;
                   }
                }
@@ -1388,7 +1489,7 @@ public:
                   REQUIRE((move_group < nodes.size() && bank_node < nodes.size()));
                }
                bool local{false};
-               for (auto const child : nodes[bank_node].children_.value()) {
+               for (auto const child : nodes.at(bank_node).children_.value()) {
                   local |= Number(child) == move_group;
                }
                {
@@ -1398,65 +1499,119 @@ public:
                for (auto angles : std::array<std::array<double, 3>, 4>{
                       {{0, 0, 0}, {90, 0, 0}, {90, 45, 0}, {37, -24, 63}}
                     }) {
-                  double h{angles[0] * std::acos(-1.) / 180}, p{angles[1] * std::acos(-1.) / 180},
-                    b{angles[2] * std::acos(-1.) / 180};
+                  double h{angles.at(0) * std::acos(-1.) / DEGREES_PER_RADIAN},
+                    p{angles.at(1) * std::acos(-1.) / DEGREES_PER_RADIAN},
+                    b{angles.at(2) * std::acos(-1.) / DEGREES_PER_RADIAN};
                   std::array<double, 3> v{};
-                  v[axis] = axis == 0 ? -.04 : .04;
-                  auto x{v[0] * std::cos(b) - v[1] * std::sin(b)},
-                    y{v[0] * std::sin(b) + v[1] * std::cos(b)}, z{v[2]};
+                  v.at(static_cast<std::size_t>(axis)) =
+                    axis == 0 ? -ROTATE_MOVE_GAIN : ROTATE_MOVE_GAIN;
+                  auto x{v.at(0) * std::cos(b) - v.at(1) * std::sin(b)},
+                    y{v.at(0) * std::sin(b) + v.at(1) * std::cos(b)}, z{v.at(2)};
                   auto yy{y * std::cos(p) - z * std::sin(p)}, zz{y * std::sin(p) + z * std::cos(p)};
                   std::array<double, 3> expected{
                     -x * std::cos(h) - zz * std::sin(h),
-                    .35 + yy,
-                    1.2 + zz * std::cos(h) - x * std::sin(h)
+                    DEFAULT_ANCHOR_Y + yy,
+                    DEFAULT_ANCHOR_Z + zz * std::cos(h) - x * std::sin(h)
                   };
-                  for (int repeat{0}; repeat < 20; ++repeat) {
-                     auto actual{Move(math, .1, angles[0], angles[1], angles[2])};
-                     for (int c{0}; c < 3; ++c) {
+                  for (int repeat{0}; repeat < REPEAT_COUNT; ++repeat) {
+                     auto actual{Move(math, MOUSE_STEP, angles.at(0), angles.at(1), angles.at(2))};
+                     for (std::size_t c{0}; c < 3; ++c) {
                         {
                            INFO("Local axis movement does not match glTF rotation chain");
-                           REQUIRE((std::abs(actual[c] - expected[c]) < 1e-10));
+                           REQUIRE((std::abs(actual.at(c) - expected.at(c)) < TINY_EPSILON));
                         }
                      }
                   }
                }
                {
                   INFO("Anchor return must restore pose");
-                  REQUIRE((Move(math, 0, 90, 45, 12) == std::array<double, 3>{0, .35, 1.2}));
+                  REQUIRE(
+                    (Move(math, 0, 90, 45, 12)
+                     == std::array<double, 3>{0, DEFAULT_ANCHOR_Y, DEFAULT_ANCHOR_Z})
+                  );
                }
-               std::array<double, 3> initial{0, .35, 1.2};
-               auto                  normal{Move(math, .1, 37, -24, 63)};
-               auto                  shifted{Move(math, .1, 37, -24, 63, 0, true)};
-               auto                  transition{Move(math, .1, 37, -24, 63, .1, true, normal)};
-               auto                  accelerated{Move(math, .2, 37, -24, 63, .1, true, normal)};
-               auto                  released{Move(math, .2, 37, -24, 63, .2, false, accelerated)};
-               auto                  resumed{Move(math, .3, 37, -24, 63, .2, false, accelerated)};
-               for (int c{0}; c < 3; ++c) {
+               std::array<double, 3> initial{0, DEFAULT_ANCHOR_Y, DEFAULT_ANCHOR_Z};
+               auto normal{Move(math, MOUSE_STEP, TEST_HEADING, TEST_PITCH, TEST_BANK)};
+               auto shifted{Move(math, MOUSE_STEP, TEST_HEADING, TEST_PITCH, TEST_BANK, 0, true)};
+               auto transition{Move(
+                 math, MOUSE_STEP, TEST_HEADING, TEST_PITCH, TEST_BANK, MOUSE_STEP, true, normal
+               )};
+               auto accelerated{Move(
+                 math,
+                 MOUSE_ACCELERATED,
+                 TEST_HEADING,
+                 TEST_PITCH,
+                 TEST_BANK,
+                 MOUSE_STEP,
+                 true,
+                 normal
+               )};
+               auto released{Move(
+                 math,
+                 MOUSE_ACCELERATED,
+                 TEST_HEADING,
+                 TEST_PITCH,
+                 TEST_BANK,
+                 MOUSE_ACCELERATED,
+                 false,
+                 accelerated
+               )};
+               auto resumed{Move(
+                 math,
+                 MOUSE_RELEASED,
+                 TEST_HEADING,
+                 TEST_PITCH,
+                 TEST_BANK,
+                 MOUSE_ACCELERATED,
+                 false,
+                 accelerated
+               )};
+               for (std::size_t c{0}; c < 3; ++c) {
                   {
                      INFO("Shift local move gain must be 4x");
-                     REQUIRE(
-                       (std::abs(shifted[c] - initial[c] - 4 * (normal[c] - initial[c])) < 1e-10)
-                     );
+                     REQUIRE((
+                       std::abs(
+                         shifted.at(c) - initial.at(c) - SHIFT_GAIN * (normal.at(c) - initial.at(c))
+                       )
+                       < TINY_EPSILON
+                     ));
                   }
                   {
                      INFO("Local move jumps on Shift transition");
                      REQUIRE(
-                       (std::abs(transition[c] - normal[c]) < 1e-10
-                        && std::abs(released[c] - accelerated[c]) < 1e-10)
+                       (std::abs(transition.at(c) - normal.at(c)) < TINY_EPSILON
+                        && std::abs(released.at(c) - accelerated.at(c)) < TINY_EPSILON)
                      );
                   }
                   {
                      INFO("Local move resumed gain or anchor incorrect");
                      REQUIRE(
-                       (std::abs(accelerated[c] - normal[c] - 4 * (normal[c] - initial[c])) < 1e-10
-                        && std::abs(resumed[c] - accelerated[c] - (normal[c] - initial[c])) < 1e-10)
+                       (std::abs(
+                          accelerated.at(c) - normal.at(c)
+                          - SHIFT_GAIN * (normal.at(c) - initial.at(c))
+                        ) < TINY_EPSILON
+                        && std::abs(
+                             resumed.at(c) - accelerated.at(c) - (normal.at(c) - initial.at(c))
+                           ) < TINY_EPSILON)
                      );
                   }
                }
-               for (int repeat{0}; repeat < 20; ++repeat) {
+               for (int repeat{0}; repeat < REPEAT_COUNT; ++repeat) {
                   {
                      INFO("Shift local move drifts");
-                     REQUIRE((Move(math, .2, 37, -24, 63, .1, true, normal) == accelerated));
+                     REQUIRE(
+                       (Move(
+                          math,
+                          MOUSE_ACCELERATED,
+                          TEST_HEADING,
+                          TEST_PITCH,
+                          TEST_BANK,
+                          MOUSE_STEP,
+                          true,
+                          normal
+                        )
+                        == accelerated)
+                     );
                   }
                }
                {
@@ -1478,12 +1633,12 @@ public:
                }
                continue;
             }
-            auto        begin{callback.find(" &lt;= and if{ (O:VFRNAV_DRAG_START) ") + 15};
+            auto        begin{callback.find(DRAG_START_PREFIX) + DRAG_START_TOKEN_LENGTH};
             auto        code{callback.substr(begin, callback.find(" s0", begin) - begin)};
             std::string expected_input{
-              mode == 1   ? (axis == 0 ? "(M:RelativeX)" : "(M:RelativeY)")
-              : mode == 2 ? (axis == 0 ? "(M:RelativeY)" : "(M:RelativeX)")
-                          : "(M:RelativeX)"
+              mode == 1   ? std::string_view{axis == 0 ? "(M:RelativeX)" : "(M:RelativeY)"}
+              : mode == 2 ? std::string_view{axis == 0 ? "(M:RelativeY)" : "(M:RelativeX)"}
+                          : std::string_view{"(M:RelativeX)"}
             };
             {
                INFO("Wrong live-feedback mouse-axis mapping");
@@ -1518,49 +1673,72 @@ public:
                INFO("Hidden drag must not edit pose");
                REQUIRE((callback.find("(L:VFRNAV_EFB_HIDDEN, Number) !") != std::string::npos));
             }
-            double speed{mode == 1 ? .4 : mode == 2 ? 180 : 2}, sign{1};
-            double initial{mode == 2 ? 0. : 1.}, expected{initial + sign * .1 * speed};
+            double speed{
+              mode == 1   ? NORMAL_SPEED
+              : mode == 2 ? ROTATE_SPEED
+                          : SCALE_SPEED
+            },
+              sign{1};
+            double initial{mode == 2 ? 0. : 1.}, expected{initial + sign * MOUSE_STEP * speed};
             {
                INFO("Wrong measured press-anchor delta");
-               REQUIRE((std::abs(Evaluate(code, initial, .1) - expected) < 1e-8));
+               REQUIRE((std::abs(Evaluate(code, initial, MOUSE_STEP) - expected) < ANGLE_EPSILON));
             }
-            auto normal{Evaluate(code, initial, .1)};
-            auto fast{Evaluate(code, initial, .1, 0, true)};
+            auto normal{Evaluate(code, initial, MOUSE_STEP)};
+            auto fast{Evaluate(code, initial, MOUSE_STEP, 0, true)};
             {
                INFO("Shift gain must be 4x for rotation/resize");
-               REQUIRE((std::abs(fast - initial - 4 * (normal - initial)) < 1e-8));
+               REQUIRE(
+                 (std::abs(fast - initial - SHIFT_GAIN * (normal - initial)) < ANGLE_EPSILON)
+               );
             }
             {
                INFO("Shift press must not jump");
-               REQUIRE((std::abs(Evaluate(code, normal, .1, .1, true) - normal) < 1e-8));
+               REQUIRE(
+                 (std::abs(Evaluate(code, normal, MOUSE_STEP, MOUSE_STEP, true) - normal)
+                  < ANGLE_EPSILON)
+               );
             }
-            auto accelerated{Evaluate(code, normal, .2, .1, true)};
+            auto accelerated{Evaluate(code, normal, MOUSE_ACCELERATED, MOUSE_STEP, true)};
             {
                INFO("Accelerated segment delta incorrect");
-               REQUIRE((std::abs(accelerated - normal - .1 * speed * 4) < 1e-8));
+               REQUIRE(
+                 (std::abs(accelerated - normal - MOUSE_STEP * speed * SHIFT_GAIN) < ANGLE_EPSILON)
+               );
             }
             {
                INFO("Shift release must not jump");
-               REQUIRE((std::abs(Evaluate(code, accelerated, .2, .2, false) - accelerated) < 1e-8));
+               REQUIRE(
+                 (std::abs(
+                    Evaluate(code, accelerated, MOUSE_ACCELERATED, MOUSE_ACCELERATED, false)
+                    - accelerated
+                  )
+                  < ANGLE_EPSILON)
+               );
             }
             {
                INFO("Normal gain must resume after Shift release");
                REQUIRE(
-                 (std::abs(Evaluate(code, accelerated, .3, .2, false) - accelerated - .1 * speed)
-                  < 1e-8)
+                 (std::abs(
+                    Evaluate(code, accelerated, MOUSE_RELEASED, MOUSE_ACCELERATED, false)
+                    - accelerated - MOUSE_STEP * speed
+                  )
+                  < ANGLE_EPSILON)
                );
             }
-            for (int repeat{0}; repeat < 20; ++repeat) {
+            for (int repeat{0}; repeat < REPEAT_COUNT; ++repeat) {
                {
                   INFO("Stationary mouse drifts");
-                  REQUIRE((std::abs(Evaluate(code, initial, .1) - expected) < 1e-8));
+                  REQUIRE(
+                    (std::abs(Evaluate(code, initial, MOUSE_STEP) - expected) < ANGLE_EPSILON)
+                  );
                }
             }
             {
                INFO("Anchor return does not restore pose");
                REQUIRE((Evaluate(code, initial, 0) == initial));
             }
-            double bound{mode == 1 ? 20. : mode == 2 ? 180. : 3.};
+            double bound{mode == 1 ? DRAG_MOVE_LIMIT : mode == 2 ? ROTATE_SPEED : DRAG_SCALE_LIMIT};
             auto   accepts{[&](double mouse, double start) {
                return std::abs(mouse) <= 1 && std::abs(start) <= bound;
             }};
@@ -1582,17 +1760,23 @@ public:
                   bound + 1}) {
                {
                   INFO("Invalid anchor passed finite/range guard");
-                  REQUIRE((!accepts(.1, invalid)));
+                  REQUIRE((!accepts(MOUSE_STEP, invalid)));
                }
             }
             if (mode == 1) {
                {
                   INFO("Move reverse displacement must be four centimetres");
-                  REQUIRE((std::abs(Evaluate(code, initial, -.1) - (initial - .04)) < 1e-8));
+                  REQUIRE(
+                    (std::abs(Evaluate(code, initial, -MOUSE_STEP) - (initial - ROTATE_MOVE_GAIN))
+                     < ANGLE_EPSILON)
+                  );
                }
                {
                   INFO("Move displacement escaped public bounds");
-                  REQUIRE((Evaluate(code, 100, .1) == 20 && Evaluate(code, -100, -.1) == -20));
+                  REQUIRE(
+                    (Evaluate(code, 100, MOUSE_STEP) == 20
+                     && Evaluate(code, -100, -MOUSE_STEP) == -20)
+                  );
                }
             }
             {
@@ -1613,23 +1797,25 @@ public:
          REQUIRE((handle_counts == std::array<unsigned, 3>{3, 3, 1}));
       }
       for (auto const& mesh : model.meshes_) {
-         auto const& primitive{mesh.primitives_[0]};
-         auto positions{floats(primitive.attributes_.position_)};
-         auto normals{floats(primitive.attributes_.normal_)};
+         auto const& primitive{mesh.primitives_.at(0)};
+         auto        positions{floats(primitive.attributes_.position_)};
+         auto        normals{floats(primitive.attributes_.normal_)};
          {
             INFO("Malformed triangles");
-            REQUIRE((positions.size() == normals.size() && positions.size() % 9 == 0));
+            REQUIRE(
+              (positions.size() == normals.size() && positions.size() % TRIANGLE_VERTEX_FLOATS == 0)
+            );
          }
-         for (std::size_t p{0}; p < positions.size(); p += 9) {
+         for (std::size_t p{0}; p < positions.size(); p += TRIANGLE_VERTEX_FLOATS) {
             std::array<double, 3> u{}, v{};
-            for (int c{0}; c < 3; ++c) {
-               u[c] = positions[p + 3 + c] - positions[p + c];
-               v[c] = positions[p + 6 + c] - positions[p + c];
+            for (std::size_t c{0}; c < TRIANGLE_STRIDE; ++c) {
+               u.at(c) = positions.at(p + TRIANGLE_STRIDE + c) - positions.at(p + c);
+               v.at(c) = positions.at(p + TRIANGLE_THIRD_VERTEX_OFFSET + c) - positions.at(p + c);
             }
             auto dot{
-              (u[1] * v[2] - u[2] * v[1]) * normals[p]
-              + (u[2] * v[0] - u[0] * v[2]) * normals[p + 1]
-              + (u[0] * v[1] - u[1] * v[0]) * normals[p + 2]
+              (u.at(1) * v.at(2) - u.at(2) * v.at(1)) * normals.at(p)
+              + (u.at(2) * v.at(0) - u.at(0) * v.at(2)) * normals.at(p + 1)
+              + (u.at(0) * v.at(1) - u.at(1) * v.at(0)) * normals.at(p + 2)
             };
             {
                INFO("Triangle winding mismatch");
@@ -1689,18 +1875,35 @@ TEST_CASE(
 /** Emits the standalone parent source fixture when given its legacy positional arguments. */
 int
 main(int argc, char** argv) {
-   if (argc == 3 && !std::string_view{argv[1]}.starts_with('-')
-       && !std::string_view{argv[2]}.starts_with('-')) {
-      try {
-         tablet::TransformRig::Write(argv[2], "SimAttachments\\VFRNAV\\TransformRig", argv[1]);
-         std::cout << "Procedural parent source written; SDK/native-child runtime verification "
-                      "required.\n";
-         return 0;
-      } catch (std::exception const& error) {
-         std::cerr << error.what() << '\n';
-         return 1;
+   try {
+      std::span<char*> const args{argv, static_cast<std::size_t>(std::max(argc, 0))};
+      if (args.size() == LEGACY_ARG_COUNT) {
+         auto       it     = args.begin();
+         auto const first  = std::string_view{*++it};
+         auto const second = std::string_view{*++it};
+         if (!first.starts_with('-') && !second.starts_with('-')) {
+            try {
+               tablet::TransformRig::Write(
+                 std::string{second}, "SimAttachments\\VFRNAV\\TransformRig", first
+               );
+               std::cout << "Procedural parent source written; SDK/native-child runtime "
+                            "verification required.\n";
+               return 0;
+            } catch (std::exception const& error) {
+               static_cast<void>(std::fputs(error.what(), stderr));
+               static_cast<void>(std::fputc('\n', stderr));
+               return 1;
+            }
+         }
       }
+      Catch::Session session;
+      return session.run(argc, argv);
+   } catch (std::exception const& error) {
+      static_cast<void>(std::fputs(error.what(), stderr));
+      static_cast<void>(std::fputc('\n', stderr));
+      return 1;
+   } catch (...) {
+      static_cast<void>(std::fputs("Unexpected transform rig test error\n", stderr));
+      return 1;
    }
-   Catch::Session session;
-   return session.run(argc, argv);
 }

@@ -16,16 +16,35 @@
 #include "Simulator.h"
 
 #include <algorithm>
-#include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <limits>
+#include <span>
 #include <sstream>
 
 namespace {
+
+constexpr unsigned int JOYSTICK_CAPTURE_TIMEOUT_SECONDS{8};
+constexpr unsigned int BUTTON_EVENT_STATE_COUNT{2};
+
+std::span<char>
+DeviceNameSpan(SIMCONNECT_CONTROLLER_ITEM& controller) {
+   return std::span<char>{controller.DeviceName};
+}
+
+std::span<char const>
+DeviceNameSpan(SIMCONNECT_CONTROLLER_ITEM const& controller) {
+   return std::span<char const>{controller.DeviceName};
+}
+
 bool
 SameController(SIMCONNECT_CONTROLLER_ITEM const& left, SIMCONNECT_CONTROLLER_ITEM const& right) {
    return left.ProductId == right.ProductId && left.CompositeID == right.CompositeID
-          && std::strncmp(left.DeviceName, right.DeviceName, sizeof(left.DeviceName)) == 0;
+          && std::strncmp(
+               DeviceNameSpan(left).data(),
+               DeviceNameSpan(right).data(),
+               DeviceNameSpan(left).size()
+             ) == 0;
 }
 }  // namespace
 
@@ -35,7 +54,7 @@ WasmHandler::Simulator::JoystickLabel() const {
       return {};
    }
 
-   return std::string{joystick_->controller_.DeviceName} + " - Button "
+   return std::string{DeviceNameSpan(joystick_->controller_).data()} + " - Button "
           + std::to_string(joystick_->button_ + 1);
 }
 
@@ -64,7 +83,9 @@ WasmHandler::Simulator::LoadJoystick() {
      && name.size() < sizeof(binding.controller_.DeviceName)
      && binding.button_ < JOYSTICK_BUTTON_COUNT
    ) {
-      std::copy(name.begin(), name.end(), binding.controller_.DeviceName);
+      std::copy( // NOLINT(modernize-use-ranges)
+        name.begin(), name.end(), DeviceNameSpan(binding.controller_).begin()
+      );
       joystick_ = binding;
    } else {
       std::cerr << "WASM: Invalid saved tablet joystick binding; capture a button again"
@@ -81,7 +102,7 @@ WasmHandler::Simulator::SaveJoystick(
    if (binding) {
       output << binding->controller_.ProductId << ' ' << binding->controller_.CompositeID << ' '
              << binding->button_ << '\n'
-             << binding->controller_.DeviceName << '\n';
+             << DeviceNameSpan(binding->controller_).data() << '\n';
    }
 
    return SaveSettings(JOYSTICK_FILE, output.str(), error);
@@ -231,7 +252,8 @@ WasmHandler::Simulator::JoystickRequest(std::string_view request_id, std::string
    } else {
       joystick_capture_ = JoystickCapture{
         .request_id_ = std::string{request_id},
-        .deadline_   = std::chrono::steady_clock::now() + std::chrono::seconds{8},
+        .deadline_ =
+          std::chrono::steady_clock::now() + std::chrono::seconds{JOYSTICK_CAPTURE_TIMEOUT_SECONDS},
       };
 
       if (!EnumerateJoysticks()) {
@@ -248,9 +270,13 @@ WasmHandler::Simulator::OnControllers(SIMCONNECT_RECV_CONTROLLERS_LIST const& li
       return;
    }
 
-   for (DWORD index{0}; index < list.dwArraySize; ++index) {
-      auto controller{list.rgData[index]};
-      controller.DeviceName[sizeof(controller.DeviceName) - 1] = '\0';
+   auto const* const                                 items{&list.rgData[0]};
+   std::span<SIMCONNECT_CONTROLLER_ITEM const> const controllers{
+     items, static_cast<std::size_t>(list.dwArraySize)
+   };
+   for (auto const& item : controllers) {
+      auto controller{item};
+      DeviceNameSpan(controller).back() = '\0';
       controllers_.push_back(controller);
    }
 
@@ -293,17 +319,21 @@ WasmHandler::Simulator::OnControllers(SIMCONNECT_RECV_CONTROLLERS_LIST const& li
 
 bool
 WasmHandler::Simulator::StartJoystickScan() {
+   if (!joystick_capture_) {
+      return false;
+   }
+
    auto& capture{*joystick_capture_};
    joystick_cleanup_send_ids_.clear();
    for (std::size_t device{0}; device < controllers_.size(); ++device) {
       auto const group{static_cast<SIMCONNECT_INPUT_GROUP_ID>(JOYSTICK_SCAN_GROUP_BASE + device)};
       capture.groups_.push_back(group);
+      auto const& controller{controllers_.at(device)};
 
       for (unsigned int button{0}; button < JOYSTICK_BUTTON_COUNT; ++button) {
          auto const index{static_cast<DWORD>(capture.buttons_.size())};
          auto const definition{
-           "joystick:" + std::to_string(controllers_[device].DeviceId)
-           + ":button:" + std::to_string(button)
+           "joystick:" + std::to_string(controller.DeviceId) + ":button:" + std::to_string(button)
          };
 
          if (!TrackJoystickCall(
@@ -324,7 +354,7 @@ WasmHandler::Simulator::StartJoystickScan() {
 
          capture.buttons_.push_back(
            JoystickCapture::Button{
-             .binding_ = JoystickBinding{controllers_[device], button},
+             .binding_ = JoystickBinding{.controller_ = controller, .button_ = button},
              .packet_  = capture.send_ids_.back(),
              .group_   = group,
            }
@@ -342,12 +372,18 @@ WasmHandler::Simulator::HasJoystickScanButtons(SIMCONNECT_INPUT_GROUP_ID group) 
           && std::any_of(
             joystick_capture_->buttons_.begin(),
             joystick_capture_->buttons_.end(),
-            [group](auto const& button) { return button.group_ == group && !button.rejected_; }
+            [group](auto const& button) {
+               return button.group_ == group && !button.rejected_;
+            }
           );
 }
 
 bool
 WasmHandler::Simulator::ArmJoystickScan() {
+   if (!joystick_capture_) {
+      return false;
+   }
+
    auto&      capture{*joystick_capture_};
    auto const rejected{
      std::count_if(capture.buttons_.begin(), capture.buttons_.end(), [](auto const& button) {
@@ -394,8 +430,9 @@ WasmHandler::Simulator::StopJoystickScan() {
 
    bool                                   success{true};
    std::vector<SIMCONNECT_INPUT_GROUP_ID> remaining{};
+   auto&                                  capture{*joystick_capture_};
 
-   for (auto const group : joystick_capture_->groups_) {
+   for (auto const group : capture.groups_) {
       if (!HasJoystickScanButtons(group)) {
          continue;
       }
@@ -419,7 +456,7 @@ WasmHandler::Simulator::StopJoystickScan() {
       }
    }
 
-   joystick_capture_->groups_ = std::move(remaining);
+   capture.groups_ = std::move(remaining);
    return success;
 }
 
@@ -427,29 +464,32 @@ void
 WasmHandler::Simulator::OnJoystickButton(DWORD value) {
    if (
      !joystick_capture_ || !joystick_capture_->armed_
-     || value / 2 >= joystick_capture_->buttons_.size()
-     || joystick_capture_->buttons_[value / 2].rejected_
+     || value / BUTTON_EVENT_STATE_COUNT >= joystick_capture_->buttons_.size()
+     || joystick_capture_->buttons_.at(value / BUTTON_EVENT_STATE_COUNT).rejected_
    ) {
       return;
    }
 
-   auto& capture{*joystick_capture_};
-   if (value % 2 == 0) {
-      capture.pressed_ = value / 2;
+   auto&      capture{*joystick_capture_};
+   auto const event_index{value / BUTTON_EVENT_STATE_COUNT};
+   if (value % BUTTON_EVENT_STATE_COUNT == 0) {
+      capture.pressed_ = event_index;
       return;
    }
 
    // Only accept a full press/release, not an already-held switch or a repeated down event.
-   if (capture.pressed_ != value / 2) {
+   if (capture.pressed_ != event_index) {
       return;
    }
 
-   auto const binding{capture.buttons_[value / 2].binding_};
+   auto const binding{capture.buttons_.at(event_index).binding_};
    if (
      std::count_if(
        controllers_.begin(),
        controllers_.end(),
-       [&](auto const& controller) { return SameController(controller, binding.controller_); }
+       [&](auto const& controller) {
+          return SameController(controller, binding.controller_);
+       }
      )
      != 1
    ) {
@@ -483,18 +523,19 @@ WasmHandler::Simulator::FailJoystick(std::string const& error) {
    enumerating_joysticks_ = false;
 
    if (joystick_capture_) {
+      auto& capture{*joystick_capture_};
       StopJoystickScan();
-      auto request_id{std::move(joystick_capture_->request_id_)};
+      auto request_id{std::move(capture.request_id_)};
       joystick_capture_.reset();
       RestoreJoystick();
-      handler_.SendResponse(request_id, "error:" + error);
+      handler_->SendResponse(request_id, "error:" + error);
    }
 
    if (joystick_change_) {
       auto request_id{std::move(joystick_change_->request_id_)};
       joystick_change_.reset();
       RestoreJoystick();
-      handler_.SendResponse(request_id, "error:" + error);
+      handler_->SendResponse(request_id, "error:" + error);
    }
 
    std::cerr << "WASM: " << error << std::endl;
@@ -521,25 +562,28 @@ WasmHandler::Simulator::UpdateJoystick() {
    }
 
    if (joystick_change_ && now >= joystick_change_->deadline_) {
+      auto&       change{*joystick_change_};
       std::string error{};
-      if (!SaveJoystick(joystick_change_->requested_, error)) {
+      if (!SaveJoystick(change.requested_, error)) {
          FailJoystick(error);
          return;
       }
 
-      joystick_          = joystick_change_->requested_;
+      joystick_          = change.requested_;
       joystick_resolved_ = joystick_.has_value();
-      auto request_id{std::move(joystick_change_->request_id_)};
+      auto request_id{std::move(change.request_id_)};
       joystick_change_.reset();
       joystick_initial_send_ids_.clear();
-      handler_.SendResponse(request_id, "data:" + JoystickLabel());
+      handler_->SendResponse(request_id, "data:" + JoystickLabel());
    }
 }
 
 bool
 WasmHandler::Simulator::OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exception) {
    auto const contains{[&](std::vector<DWORD> const& ids) {
-      return std::find(ids.begin(), ids.end(), exception.dwSendID) != ids.end();
+      return std::find( // NOLINT(modernize-use-ranges)
+               ids.begin(), ids.end(), exception.dwSendID
+             ) != ids.end();
    }};
 
    auto const error{
@@ -549,12 +593,14 @@ WasmHandler::Simulator::OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exc
 
    if (
      joystick_capture_ && exception.dwException == SIMCONNECT_EXCEPTION_ERROR
-     && exception.dwIndex == static_cast<DWORD>(-1)
+     && exception.dwIndex == (std::numeric_limits<DWORD>::max)()
    ) {
-      auto&      buttons{joystick_capture_->buttons_};
-      auto const button{std::find_if(buttons.begin(), buttons.end(), [&](auto const& candidate) {
-         return candidate.packet_ == exception.dwSendID;
-      })};
+      auto& buttons{joystick_capture_->buttons_};
+      auto const button{std::find_if( // NOLINT(modernize-use-ranges)
+        buttons.begin(), buttons.end(), [&](auto const& candidate) {
+           return candidate.packet_ == exception.dwSendID;
+        }
+      )};
 
       if (button != buttons.end()) {
          // Enumeration includes keyboard/mouse and provides no per-device button count.

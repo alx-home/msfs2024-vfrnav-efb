@@ -42,9 +42,8 @@ TransformRig::Write(
 
    auto model{RigModel::Build()};
 
-   std::filesystem::create_directories(destination / "model");
-
    try {
+      std::filesystem::create_directories(destination / "model");
       RigText::Write(destination / "model" / "rig.gltf", js::Stringify(model.model_));
       RigText::Write(
         destination / "model" / "rig.bin", std::string{model.bytes_.begin(), model.bytes_.end()}

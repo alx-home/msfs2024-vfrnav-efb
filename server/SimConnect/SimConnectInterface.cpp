@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
- * Copyright © 2024 Alexandre GARCIN
+ * Copyright ? 2024 Alexandre GARCIN
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, version 3.
@@ -39,10 +39,16 @@
 
 namespace smc {
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+namespace {
+
+constexpr auto RETRY_DELAY = 5s;
+
+}  // namespace
+
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INITPOSITION pos) {
    return Proxy(
-     [this, title = std::string{title}, pos] -> WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
+     [this, title = std::string{title}, pos] -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         auto handle = handle_.lock();
 
         if (!handle) {
@@ -54,7 +60,7 @@ SimConnect::AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INIT
    );
 }
 
-[[nodiscard]] WPromise<void>
+[[nodiscard]] Promise<void>
 SimConnect::TransmitClientEvent(
   SIMCONNECT_OBJECT_ID objectId,
   smc::EventId         eventId,
@@ -92,7 +98,7 @@ SimConnect::TransmitClientEvent(
    );
 }
 
-[[nodiscard]] WPromise<void>
+[[nodiscard]] Promise<void>
 SimConnect::AIReleaseControl(SIMCONNECT_OBJECT_ID objectId) {
    return Proxy([this, object_id = std::move(objectId)]() mutable -> Promise<void> {
       co_await Connected();
@@ -112,22 +118,22 @@ SimConnect::AIReleaseControl(SIMCONNECT_OBJECT_ID objectId) {
    });
 }
 
-WPromise<bool>
+Promise<bool>
 SimConnect::SetServerPort(uint32_t port) {
    server_port_ = port;
    return PublishServerPort();
 }
 
-WPromise<bool>
+Promise<bool>
 SimConnect::PublishServerPort() {
    auto const set_port_send_id{std::make_shared<std::optional<DWORD>>(std::nullopt)};
    return Proxy([this, set_port_send_id] {
       auto const port = server_port_.load();
 
-      return WPromise{
+      return Promise{
         [this, port, set_port_send_id](
           Resolve<bool> const& resolve, Reject const& reject
-        ) mutable -> Promise<bool, true> {
+        ) mutable -> Promise<bool> {
            while (true) {
               co_await Connected();
 
@@ -220,7 +226,7 @@ SimConnect::PublishServerPort() {
 
               // Retry setting the port after some delay, in case the failure is due to a
               // temporary issue with the connection to the simulator
-              co_await Wait(5s);
+              co_await Wait(RETRY_DELAY);
               assert(std::this_thread::get_id() == MessageQueue::ThreadId());
            }
 
@@ -236,7 +242,7 @@ SimConnect::PublishServerPort() {
    });
 }
 
-WPromise<double>
+Promise<double>
 SimConnect::GetGroundInfo(double lat, double lon) {
    using enum DataId;
 
@@ -289,8 +295,8 @@ SimConnect::GetGroundInfo(double lat, double lon) {
    });
 }
 
-WPromise<TrafficInfo>
-SimConnect::GetUserAircraftInfo() noexcept(true) {
+Promise<TrafficInfo>
+SimConnect::GetUserAircraftInfo() {
    using enum DataId;
 
    return Proxy([this]() -> Promise<TrafficInfo> {
@@ -308,8 +314,8 @@ SimConnect::GetUserAircraftInfo() noexcept(true) {
    });
 }
 
-WPromise<TrafficInfo>
-SimConnect::GetAircraftInfo(ObjectId id) noexcept(true) {
+Promise<TrafficInfo>
+SimConnect::GetAircraftInfo(ObjectId id) {
    using enum DataId;
 
    return Proxy([this, id = std::move(id)]() -> Promise<TrafficInfo> {
@@ -326,8 +332,8 @@ SimConnect::GetAircraftInfo(ObjectId id) noexcept(true) {
    });
 }
 
-WPromise<TrafficStaticInfo>
-SimConnect::GetAircraftStaticInfo(ObjectId id) noexcept(true) {
+Promise<TrafficStaticInfo>
+SimConnect::GetAircraftStaticInfo(ObjectId id) {
    using enum DataId;
 
    return Proxy([this, id = std::move(id)]() -> Promise<TrafficStaticInfo> {
@@ -345,8 +351,8 @@ SimConnect::GetAircraftStaticInfo(ObjectId id) noexcept(true) {
    });
 }
 
-WPromise<facility::AirportData>
-SimConnect::GetAirportFacility(std::string_view icao, std::string_view region) noexcept(true) {
+Promise<facility::AirportData>
+SimConnect::GetAirportFacility(std::string_view icao, std::string_view region) {
    using enum DataId;
 
    return Proxy([this, icao = std::string{icao}, region = std::string{region}] {
@@ -363,7 +369,7 @@ SimConnect::GetAirportFacility(std::string_view icao, std::string_view region) n
    });
 }
 
-WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
+Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
 SimConnect::AICreateNonATCAircraft(
   std::string_view             title,
   std::string_view             livery,
@@ -375,7 +381,7 @@ SimConnect::AICreateNonATCAircraft(
       title       = std::string{title},
       livery      = std::string{livery},
       tail_number = std::string{tail_number},
-      pos] -> WPromise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
+      pos] -> Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID> {
         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
         auto handle = handle_.lock();
@@ -388,15 +394,15 @@ SimConnect::AICreateNonATCAircraft(
    );
 }
 
-WPromise<Liveries>
+Promise<Liveries>
 SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType) {
    auto const request_id = ++request_id_;
 
    return Proxy([this, objectType, request_id] {
-      return WPromise{
-        [this, objectType, request_id](
-          Resolve<Liveries> const& resolve, Reject const& reject
-        ) -> Promise<Liveries, true> {
+      return Promise{
+        [this,
+         objectType,
+         request_id](Resolve<Liveries> const& resolve, Reject const& reject) -> Promise<Liveries> {
            assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
            auto const handle = handle_.lock();
@@ -407,13 +413,13 @@ SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType)
            auto const remaining =
              std::make_shared<std::size_t>(std::numeric_limits<std::size_t>::max());
 
-           WPromise handler{
+           Promise handler{
              [this, reject = reject.shared_from_this(), remaining]() -> Promise<void> {
                 assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
                 std::size_t last_remaining = *remaining;
                 while (last_remaining && *reject) {
-                   co_await Wait(5s);
+                   co_await Wait(RETRY_DELAY);
                    assert(std::this_thread::get_id() == MessageQueue::ThreadId());
 
                    if (*remaining == last_remaining) {
@@ -427,37 +433,65 @@ SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType)
              }
            };
 
-           pending_enumerated_simobjects_.try_emplace(
-             request_id,
-             [result  = Liveries{},
-              resolve = resolve.shared_from_this(),
-              reject  = reject.shared_from_this(),
-              handler = std::move(handler),
-              remaining](SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const& data) mutable {
-                if (*remaining == std::numeric_limits<std::size_t>::max()) {
-                   *remaining = data.dwOutOf;
-                }
-                if (*remaining == 0) {
-                   reject->Apply<UnknownError>(
-                     "Received sim object enumeration with zero total count"
-                   );
-                   return;
-                }
+           try {
+              auto result = std::make_shared<Liveries>();
+              pending_enumerated_simobjects_.try_emplace(
+                request_id,
+                [result,
+                 resolve = resolve.shared_from_this(),
+                 reject  = reject.shared_from_this(),
+                 handler = std::move(handler),
+                 remaining](
+                  SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const& data
+                ) mutable {
+                   try {
+                      if (*remaining == std::numeric_limits<std::size_t>::max()) {
+                         *remaining = data.dwOutOf;
+                      }
+                      if (*remaining == 0) {
+                         reject->Apply<UnknownError>(
+                           "Received sim object enumeration with zero total count"
+                         );
+                         return;
+                      }
 
-                --*remaining;
+                      --*remaining;
 
-                for (std::size_t i = 0; i < data.dwArraySize; ++i) {
-                   auto const& livery = data.rgData[i];
-                   result.emplace(livery.AircraftTitle, livery.LiveryName);
-                }
+                      for (std::size_t i = 0; i < data.dwArraySize; ++i) {
+                         auto const& livery = data.rgData[i];
+                         result->emplace(livery.AircraftTitle, livery.LiveryName);
+                      }
 
-                if (data.dwEntryNumber == (data.dwOutOf - 1)) {
-                   assert(*remaining == 0);
-                   (*resolve)(std::move(result));
-                }
-             },
-             reject.shared_from_this()
-           );
+                      if (data.dwEntryNumber == (data.dwOutOf - 1)) {
+                         assert(*remaining == 0);
+                         (*resolve)(std::move(*result));
+                      }
+                   } catch (std::exception const& error) {
+                      reject->Apply<UnknownError>(
+                        std::string("Failed to process sim object enumeration: ") + error.what()
+                      );
+                   } catch (...) {
+                      reject->Apply<UnknownError>(
+                        "Failed to process sim object enumeration: unknown failure"
+                      );
+                   }
+                },
+                reject.shared_from_this()
+              );
+           } catch (std::exception const& error) {
+              reject.Apply<UnknownError>(
+                std::string("Failed to register sim object enumeration: ") + error.what()
+              );
+
+              co_return;
+           } catch (...) {
+              reject.Apply<UnknownError>(
+                "Failed to register sim object enumeration: unknown failure"
+              );
+
+              co_return;
+           }
+
            if (SimConnect_EnumerateSimObjectsAndLiveries(*handle, request_id, objectType) != S_OK) {
               throw UnknownError("Failed to enumerate sim objects and liveries");
            }
@@ -476,7 +510,7 @@ SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType)
    });
 }
 
-WPromise<void>
+Promise<void>
 SimConnect::SetDataOnSimObjectImpl(
   DataId                   id,
   SIMCONNECT_OBJECT_ID     objectId,

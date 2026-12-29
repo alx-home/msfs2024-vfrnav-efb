@@ -40,6 +40,12 @@ public:
    /** @brief Disallow assignment of directory cleanup ownership. */
    StagingDirectory& operator=(StagingDirectory const&) = delete;
 
+   /** @brief Disallow moving directory cleanup ownership. */
+   StagingDirectory(StagingDirectory&&) = delete;
+
+   /** @brief Disallow move assignment of directory cleanup ownership. */
+   StagingDirectory& operator=(StagingDirectory&&) = delete;
+
 private:
    std::filesystem::path path_{};
 };

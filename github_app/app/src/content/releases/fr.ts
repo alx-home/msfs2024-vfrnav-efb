@@ -175,5 +175,15 @@ export default {
   scrollbarBehavior: "Le comportement des barres de défilement est amélioré.",
   siaV3: "L'intégration des cartes SIA prend en charge l'API v3. (#321)",
   desktopFontSize: "La taille des polices est corrigée en mode bureau.",
-  movable2dPanel: "Le panneau EFB peut être déplacé lorsque l'ajustement de redimensionnement 2D est activé. (#317)"
+  movable2dPanel: "Le panneau EFB peut être déplacé lorsque l'ajustement de redimensionnement 2D est activé. (#317)",
+  settingsSync: "Les paramètres sont désormais partagés entre l'EFB intégré, l'EFB web et l'application de bureau : chaque paramètre peut circuler entre vos appareils ou seulement entre les fenêtres d'un même appareil. (#75)",
+  perSettingSharing: "Chaque paramètre dispose d'un bouton de partage, les choix de partage peuvent être réinitialisés et tous les paramètres peuvent être remis à leur valeur par défaut depuis l'en-tête. (#75)",
+  settingsSearch: "La page des paramètres dispose d'une recherche et d'en-têtes de section fixes. (#75)",
+  chartsAsSettings: "Les courbes de consommation de carburant et de déviation du compas sont désormais des paramètres : leurs préréglages et la courbe utilisée sont partagés, et le préréglage sélectionné est restauré au démarrage. (#334)",
+  storageNamespace: "Les paramètres sont stockés dans leur propre espace de noms et migrés depuis les anciennes clés, ils n'entrent plus en conflit avec d'autres modules. (#75)",
+  syncConvergence: "Correction de la convergence des paramètres lorsque le même paramètre était modifié sur deux clients alors que son partage était désactivé. (#75)",
+  syncBandwidth: "La synchronisation des paramètres ne transfère plus que ce qui a changé depuis la dernière synchronisation. (#75)",
+  donationLinks: "Correction des liens de la page de dons.",
+  navlogCruiseSpeed: "Le journal de navigation suit la vitesse de croisière par défaut de l'avion.",
+  navlogFixes: "Correction de valeurs invalides (NaN) dans le journal de navigation et sur la carte lorsque la vitesse ou une courbe était absente ; une vitesse effacée reprend la valeur par défaut et une courbe de déviation est utilisée en dehors des caps mesurés."
 } satisfies ChangeTranslations;

@@ -14,15 +14,24 @@
  */
 
 import { EventBus, FacilityLoader, FacilityRepository, FacilitySearchType, FacilityType } from "@microsoft/msfs-sdk";
-import { DefaultDeviationPreset, DeleteDeviationPreset, SetDeviationCurve as DeviationCurve, DeviationPresets, GetDeviationPresets } from "@shared/Deviation";
 import { AirportFacility, GetFacilities, GetFacility, GetICAOS, GetLatLon, GetMetar, MetarResult } from "@shared/Facilities";
 import { FileBlob, FileExist, FileExistResponse, GetFile, GetFileResponse, OpenFile, OpenFileResponse } from "@shared/Files";
-import { DefaultFuelPreset, DeleteFuelPreset, SetFuelCurve as FuelCurve, FuelPresets, GetFuel, GetFuelPresets, Tank } from "@shared/Fuel";
+import { GetFuel, Tank } from "@shared/Fuel";
 import { isMessage, MessageType } from "@shared/MessageHandler";
-import { ExportNav } from "@shared/NavData";
+import { ExportNav, FuelPoint } from "@shared/NavData";
 import { ExportPdfs, PdfBlob, PdfProcessed } from "@shared/Pdfs";
-import { Settings, SharedSettings, SharedSettingsRecord } from "@shared/Settings";
+import { DeviationPreset, FuelPreset, Settings, SharedSettingsRecord } from "@shared/Settings";
+import {
+   SyncSettings, SyncedSettingsMessage, SyncedSnapshot, SyncedValue, defaultSyncedSnapshot,
+   encodeSynced, isSyncedPath, knownSyncedDate, knownSyncedPaths, mergeSynced, overlaySynced,
+   parseSyncedDocument, syncedDocumentOf
+} from "@shared/SyncedSettings";
 import { fill } from "@shared/Types";
+import {
+   LEGACY_DEVIATION_PRESETS_RECORD, LEGACY_FUEL_PRESETS_RECORD, LEGACY_PRESET_NAME_RECORD,
+   LANGUAGE_DATE_RECORD, LANGUAGE_RECORD, SETTINGS_RECORD, SYNCED_SETTINGS_RECORD, matchesShape
+} from "@shared/StoredRecords";
+import { DeleteStoredSetting, GetStoredSetting, SetStoredSetting } from "./Storage";
 import { RecordManager } from './RecordManager';
 import { FacilityManager } from "./FacilitiesManager";
 import { GetDate } from "@shared/Date";
@@ -36,27 +45,19 @@ export class Manager {
    private messageHandler: ((_message: MessageType) => void) | undefined = undefined
    private serverMessageHandler: ((_id: number, _message: MessageType) => void) | undefined = undefined
 
-   private readonly fuelPresets = new Map<string, FuelCurve>()
-   private defaultFuelPreset: { name: string, date: number } | undefined = undefined
-   private fuelPresetsInit = true
-
-   private readonly deviationPresets = new Map<string, DeviationCurve>()
-   private defaultDeviationPreset: { name: string, date: number } | undefined = undefined
-   private deviationPresetsInit = true;
-
    public readonly recordManager = new RecordManager(this);
 
    private langWatchers: [number, number][] = [];
+
+   /** @brief Local copy of the settings synchronised with the other EFB clients. */
+   private syncedSettings: SyncedSnapshot = defaultSyncedSnapshot();
 
 
    constructor(private readonly bus: EventBus) {
       this.facilityLoader = new FacilityLoader(FacilityRepository.getRepository(this.bus));
       this.facilityManager.set(0, new FacilityManager(this.facilityLoader));
 
-      this.loadFuelPresets();
-      this.loadDefaultFuelPreset();
-      this.loadDeviationPresets();
-      this.loadDefaultDeviationPreset();
+      this.loadSyncedSettings();
 
       this.recordManager.requestServerPort().catch((error: unknown) => {
          console.error("Failed to request the server port", error);
@@ -64,90 +65,167 @@ export class Manager {
       this.connectToServer();
    }
 
-   private loadFuelPresets() {
-      const presetsStr = GetStoredData("fuel-presets");
-      if (presetsStr === '') {
-         this.fuelPresetsInit = false;
-         return
-      }
+   /**
+    * @brief Read the settings kept by the simulator storage.
+    *
+    * The whole scope is restored, the leaves only this client owns included. A copy written
+    * by another version is kept as-is: its unknown leaves are preserved so the other clients
+    * receive them back instead of losing their values.
+    */
+   private loadSyncedSettings() {
+      this.syncedSettings = parseSyncedDocument(
+         GetStoredSetting("synced-settings", SYNCED_SETTINGS_RECORD)
+      );
 
-      const presets = JSON.parse(presetsStr as string);
+      this.adoptStoredPresets();
 
-      if (!Array.isArray(presets)) {
-         this.fuelPresetsInit = false;
-         return
-      }
+      this.saveSyncedSettings();
+   }
 
-      this.fuelPresets.clear();
-      for (const preset of (presets as FuelCurve[])) {
-         this.fuelPresets.set(preset.name, preset)
+   /**
+    * @brief Seed one leaf of the snapshot with a value an earlier release stored apart.
+    *
+    * A leaf this client already has an opinion on is left alone: the value being restored
+    * comes from a release that came after the one that wrote the entry.
+    *
+    * @param path Dotted path of the leaf.
+    * @param value Value to seed.
+    */
+   private adoptLeaf(path: string, value: SyncedValue) {
+      if ((this.syncedSettings[path]?.date ?? 0) === 0) {
+         this.syncedSettings[path] = { value, date: Date.now() };
       }
    }
 
-   private saveFuelPresets() {
-      SetStoredData('fuel-presets', JSON.stringify(Array.from(this.fuelPresets.values())
-         .filter(elem => elem.curve.length)))
-   }
+   /**
+    * @brief Take over the charts an earlier release kept in their own storage entries.
+    *
+    * The presets and the selection are leaves of the synchronised settings now, so the
+    * entries are read once, seeded into them, and dropped: kept, they would be read again by
+    * a release that no longer owns them.
+    */
+   private adoptStoredPresets() {
+      const fuel = GetStoredSetting("fuel-presets", LEGACY_FUEL_PRESETS_RECORD);
 
-   private loadDefaultFuelPreset() {
-      this.defaultFuelPreset = {
-         name: GetStoredData("fuel-preset.default") as string,
-         date: 0
-      };
-      if (this.defaultFuelPreset.name === '') {
-         this.defaultFuelPreset = undefined
+      // Only an entry that still looks like ours is adopted: anything else under that name
+      // belongs to another add-on, or to a layout this release cannot read, and is left.
+      if (fuel && matchesShape(fuel, LEGACY_FUEL_PRESETS_RECORD.record)) {
+         const presets: FuelPreset[] = fuel
+            .filter(preset => preset.curve.length)
+            .map(preset => ({
+               name: preset.name,
+               curve: preset.curve.map((line): [number, FuelPoint[]] => [
+                  line.thrust,
+                  line.points.map((point): FuelPoint => [point.alt, point.values])
+               ])
+            }));
+
+         if (presets.length) {
+            this.adoptLeaf('fuelPresets', presets);
+         }
+
+         DeleteStoredSetting("fuel-presets");
+      }
+
+      const deviation = GetStoredSetting("deviation-presets", LEGACY_DEVIATION_PRESETS_RECORD);
+
+      if (deviation && matchesShape(deviation, LEGACY_DEVIATION_PRESETS_RECORD.record)) {
+         const presets: DeviationPreset[] = deviation
+            .filter(preset => preset.curve.length)
+            .map(preset => ({ name: preset.name, curve: preset.curve }));
+
+         if (presets.length) {
+            this.adoptLeaf('deviationPresets', presets);
+         }
+
+         DeleteStoredSetting("deviation-presets");
+      }
+
+      const fuelPreset = GetStoredSetting("fuel-preset.default", LEGACY_PRESET_NAME_RECORD);
+
+      if (fuelPreset) {
+         this.adoptLeaf('fuelPreset', fuelPreset);
+         DeleteStoredSetting("fuel-preset.default");
+      }
+
+      const deviationPreset =
+         GetStoredSetting("deviation-preset.default", LEGACY_PRESET_NAME_RECORD);
+
+      if (deviationPreset) {
+         this.adoptLeaf('deviationPreset', deviationPreset);
+         DeleteStoredSetting("deviation-preset.default");
       }
    }
 
-   private saveDefaultFuelPreset() {
-      if (this.defaultFuelPreset) {
-         SetStoredData('fuel-preset.default', this.defaultFuelPreset.name)
-      } else {
-         DeleteStoredData('fuel-preset.default')
-      }
+   /** @brief Persist the synchronised settings in the simulator storage. */
+   private saveSyncedSettings() {
+      SetStoredSetting("synced-settings", syncedDocumentOf(this.syncedSettings),
+         SYNCED_SETTINGS_RECORD);
    }
 
+   /**
+    * @brief Share the settings changed here with the server.
+    *
+    * Only the exchanged leaves are sent: the ones this client owns stay in its storage. An
+    * empty list is a request, answered with the leaves newer than the date of the last sync,
+    * which is how this client adopts the changes made while it was disconnected without
+    * transferring the whole snapshot again.
+    */
+   private publishSyncedSettings() {
+      const entries = encodeSynced(this.syncedSettings)
+         .filter(entry => isSyncedPath(entry.name) && (entry.date > 0));
 
-   private loadDeviationPresets() {
-      const presetsStr = GetStoredData("deviation-presets");
-      if (presetsStr === '') {
-         this.deviationPresetsInit = false;
-         return
-      }
+      this.serverMessageHandler?.(0, {
+         __SYNC_SETTINGS__: true,
 
-      const presets = JSON.parse(presetsStr as string);
-
-      if (!Array.isArray(presets)) {
-         this.deviationPresetsInit = false;
-         return
-      }
-
-      this.deviationPresets.clear();
-      for (const preset of (presets as DeviationCurve[])) {
-         this.deviationPresets.set(preset.name, preset)
-      }
+         entries,
+         since: knownSyncedDate(this.syncedSettings)
+      });
    }
 
-   private saveDeviationPresets() {
-      SetStoredData('deviation-presets', JSON.stringify(Array.from(this.deviationPresets.values())
-         .filter(elem => elem.curve.length)))
-   }
+   /**
+    * @brief Merge the leaves relayed by the server and forward them to the embedded app.
+    *
+    * @param message Leaves accepted by the server, or the ones this client must adopt.
+    */
+   onSyncedSettings(message: SyncedSettingsMessage) {
+      const { merged, adopted } = mergeSynced(this.syncedSettings, message.entries);
 
-   private loadDefaultDeviationPreset() {
-      this.defaultDeviationPreset = {
-         name: GetStoredData("deviation-preset.default") as string,
-         date: 0
-      };
-      if (this.defaultDeviationPreset.name === '') {
-         this.defaultDeviationPreset = undefined
+      if (adopted.length) {
+         this.syncedSettings = merged;
+         this.saveSyncedSettings();
       }
+
+      // Relay to the app embedded in the tablet panel so it adopts the merged values too.
+      this.messageHandler?.(message);
    }
 
-   private saveDefaultDeviationPreset() {
-      if (this.defaultDeviationPreset) {
-         SetStoredData('deviation-preset.default', this.defaultDeviationPreset.name)
-      } else {
-         DeleteStoredData('deviation-preset.default')
+   /**
+    * @brief Relay a change made by the embedded app, merged like any other editor's one.
+    *
+    * @param message Leaves the embedded app changed.
+    */
+   onSyncSettingsFromUI(message: SyncSettings) {
+      const { merged, adopted } = mergeSynced(this.syncedSettings, message.entries);
+
+      if (adopted.length) {
+         this.syncedSettings = merged;
+         this.saveSyncedSettings();
+         this.serverMessageHandler?.(0, {
+            __SYNC_SETTINGS__: true,
+
+            entries: adopted,
+            since: knownSyncedDate(this.syncedSettings)
+         });
+      }
+
+      // Answer with what the other clients already agreed on, which also acknowledges
+      // the entries that were just accepted. Only exchanged leaves are relayed.
+      const known = encodeSynced(this.syncedSettings)
+         .filter(entry => isSyncedPath(entry.name) && (entry.date > 0));
+
+      if (known.length) {
+         this.messageHandler?.({ __SYNCED_SETTINGS__: true, entries: known });
       }
    }
 
@@ -233,7 +311,7 @@ export class Manager {
 
                      // Reconnection: push our stored language so the server can adopt
                      // it when it is the newest selection (last-write-wins by date).
-                     const storedLang = GetStoredData("Language") as string | undefined;
+                     const storedLang = GetStoredSetting("Language", LANGUAGE_RECORD);
                      if (storedLang) {
                         this.serverMessageHandler?.(1, {
                            "__SET_LANG__": true,
@@ -244,6 +322,12 @@ export class Manager {
                      }
 
                      this.recordManager.onGetPlaneRecords(1);
+
+                     // Reconnection: share the settings changed here while the server
+                     // could not be reached, then let it arbitrate by timestamp.
+                     this.publishSyncedSettings();
+                  } else if (isMessage("__SYNCED_SETTINGS__", data.content)) {
+                     this.onSyncedSettings(data.content);
                   } else if (isMessage("__SETTINGS__", data.content)) {
                      console.assert(false);
                   } else if (isMessage("__SET_SETTINGS__", data.content)) {
@@ -287,26 +371,6 @@ export class Manager {
                      this.recordManager.onGetPlaneBlob(data.id, data.content);
                   } else if (isMessage("__EXPORT_NAV__", data.content)) {
                      this.onExportNav(data.content);
-                  } else if (isMessage("__FUEL_PRESETS__", data.content)) {
-                     this.onFuelPresets(data.id, data.content);
-                  } else if (isMessage("__GET_FUEL_PRESETS__", data.content)) {
-                     this.onGetFuelPresets(data.id, data.content);
-                  } else if (isMessage("__DELETE_FUEL_PRESET__", data.content)) {
-                     this.onDeleteFuelPreset(data.content);
-                  } else if (isMessage("__FUEL_CURVE__", data.content)) {
-                     this.onFuelCurve(data.id, data.content);
-                  } else if (isMessage("__DEFAULT_FUEL_PRESET__", data.content)) {
-                     this.onDefaultFuelPreset(data.id, data.content)
-                  } else if (isMessage("__DEVIATION_PRESETS__", data.content)) {
-                     this.onDeviationPresets(data.id, data.content);
-                  } else if (isMessage("__GET_DEVIATION_PRESETS__", data.content)) {
-                     this.onGetDeviationPresets(data.id, data.content);
-                  } else if (isMessage("__DELETE_DEVIATION_PRESET__", data.content)) {
-                     this.onDeleteDeviationPreset(data.content);
-                  } else if (isMessage("__DEVIATION_CURVE__", data.content)) {
-                     this.onDeviationCurve(data.id, data.content);
-                  } else if (isMessage("__DEFAULT_DEVIATION_PRESET__", data.content)) {
-                     this.onDefaultDeviationPreset(data.id, data.content)
                   } else if (isMessage("__EXPORT_PDFS__", data.content)) {
                      this.onExportPdfs(data.id, data.content);
                   } else if (isMessage("__PDF_BLOB__", data.content)) {
@@ -467,17 +531,23 @@ export class Manager {
       return manager.getFacility(icao);
    }
 
+   /**
+    * @brief Settings exposed to the embedded app, with the synchronised leaves applied.
+    *
+    * @returns The stored settings, overlaid with the leaves merged with the other clients.
+    */
    GetSettings() {
-      const storedSettings = GetStoredData("settings");
+      const storedSettings = GetStoredSetting("settings", SETTINGS_RECORD);
       if (storedSettings) {
-         const settings = fill(JSON.parse(storedSettings as string) as SharedSettings, SharedSettingsRecord.defaultValues);
+         const settings = fill(storedSettings, SharedSettingsRecord.defaultValues);
 
          // Patch SIA AZBA addresses with default values (legacy support)
          settings.SIAAZBAAddr = SharedSettingsRecord.defaultValues.SIAAZBAAddr;
          settings.SIAAZBADateAddr = SharedSettingsRecord.defaultValues.SIAAZBADateAddr;
          settings.SIAAuth = SharedSettingsRecord.defaultValues.SIAAuth;
 
-         return settings;
+         // The synchronised settings live in their own timestamped store.
+         return overlaySynced(settings, this.syncedSettings, knownSyncedPaths(this.syncedSettings));
       }
 
       return SharedSettingsRecord.defaultValues;
@@ -523,7 +593,7 @@ export class Manager {
    }
 
    onGetLang(id: number, mId: number) {
-      const lang = GetStoredData("Language");
+      const lang = GetStoredSetting("Language", LANGUAGE_RECORD) ?? '';
 
       this.sendMessage(id, {
          __GET_LANG_RESPONSE__: true,
@@ -535,8 +605,7 @@ export class Manager {
    }
 
    private getLangDate(): number {
-      const date = Number(GetStoredData("LanguageDate"));
-      return Number.isNaN(date) ? 0 : date;
+      return GetStoredSetting("LanguageDate", LANGUAGE_DATE_RECORD) ?? 0;
    }
 
    onSetLang(lang: string, date: number, notify = true) {
@@ -546,8 +615,8 @@ export class Manager {
          return;
       }
 
-      SetStoredData("Language", lang);
-      SetStoredData("LanguageDate", date.toString());
+      SetStoredSetting("Language", lang, LANGUAGE_RECORD);
+      SetStoredSetting("LanguageDate", date, LANGUAGE_DATE_RECORD);
 
       for (const [id, mId] of this.langWatchers) {
          this.sendMessage(id, {
@@ -632,445 +701,11 @@ export class Manager {
    }
 
    onSharedSettings(message: Settings) {
-      SetStoredData("settings", JSON.stringify(message.result));
+      SetStoredSetting("settings", message.result, SETTINGS_RECORD);
    }
 
    onExportNav(message: ExportNav) {
       this.messageHandler?.(message);
-   }
-
-   onFuelPresets(id: number, message: FuelPresets) {
-      console.assert(id === 1 || id === 0);
-
-      if (id === 0) {
-         // From EFB
-
-         if (this.fuelPresetsInit) {
-            this.fuelPresetsInit = false
-
-            message.data.forEach(preset => {
-               if (preset.remove) {
-                  const elem = this.fuelPresets.get(preset.name)
-                  if (elem) {
-                     this.sendMessage(0, {
-                        __FUEL_CURVE__: true,
-
-                        name: elem.name,
-                        date: elem.date,
-                        curve: elem.curve
-                     })
-                  }
-               } else {
-                  const elem = this.fuelPresets.get(preset.name)
-
-                  if (elem) {
-                     this.sendMessage(0, {
-                        __FUEL_CURVE__: true,
-
-                        name: elem.name,
-                        date: elem.date,
-                        curve: elem.curve
-                     })
-                  } else {
-                     this.sendMessage(0, {
-                        __DELETE_FUEL_PRESET__: true,
-
-                        name: preset.name,
-                        date: preset.date,
-                     })
-                  }
-               }
-            })
-
-            this.fuelPresets.forEach(preset => {
-               const elem = message.data.find(elem => elem.name === preset.name);
-
-               if (!elem) {
-                  this.sendMessage(0, {
-                     __FUEL_CURVE__: true,
-
-                     name: preset.name,
-                     date: preset.date,
-                     curve: preset.curve
-                  })
-               }
-            })
-         } else {
-            this.fuelPresets.clear();
-            message.data.forEach(preset => {
-               if (preset.remove) {
-                  this.fuelPresets.set(preset.name, {
-                     __FUEL_CURVE__: true,
-
-                     name: preset.name,
-                     date: preset.date,
-                     curve: []
-                  })
-               } else {
-                  // Will be updated later on fuel curve message
-                  this.sendMessage(0, {
-                     __GET_FUEL_CURVE__: true,
-
-                     name: preset.name
-                  })
-               }
-            })
-
-            this.saveFuelPresets()
-         }
-
-         this.sendMessage(1, {
-            __FUEL_PRESETS__: true,
-
-            data: Array.from(this.fuelPresets.values()).map(preset => ({
-               name: preset.name,
-               date: preset.date,
-               remove: preset.curve.length === 0
-            }))
-         })
-
-         if (this.defaultFuelPreset) {
-            this.sendMessage(0, {
-               __DEFAULT_FUEL_PRESET__: true,
-
-               ...this.defaultFuelPreset
-            })
-         }
-      } else {
-         console.assert(false)
-      }
-   }
-
-   onGetFuelPresets(id: number, message: GetFuelPresets) {
-      console.assert(id === 1);
-      this.sendMessage(0, message)
-   }
-
-   onDeleteFuelPreset(message: DeleteFuelPreset) {
-      // From Server
-
-      const preset = this.fuelPresets.get(message.name)
-
-      if (preset) {
-         if (preset.date < message.date) {
-            this.fuelPresets.delete(message.name)
-            this.saveFuelPresets();
-
-            this.sendMessage(0, message)
-         } else {
-            this.sendMessage(1, {
-               __FUEL_PRESETS__: true,
-
-               data: Array.from(this.fuelPresets.values()).map(elem => ({
-                  name: elem.name,
-                  date: elem.date,
-                  remove: elem.curve.length === 0
-               }))
-            })
-         }
-      }
-   }
-
-   onDefaultFuelPreset(id: number, message: DefaultFuelPreset) {
-      if (message.date > (this.defaultFuelPreset?.date ?? (message.date - 1))) {
-         this.defaultFuelPreset = { name: message.name, date: message.date };
-         this.saveDefaultFuelPreset();
-
-         if (id === 0) {
-            this.sendMessage(1, message)
-         } else {
-            console.assert(id === 1)
-            this.sendMessage(0, message)
-         }
-      } else if (message.date < this.defaultFuelPreset!.date) {
-         console.assert(id === 1)
-         this.sendMessage(1, {
-            __DEFAULT_FUEL_PRESET__: true,
-
-            name: this.defaultFuelPreset!.name,
-            date: this.defaultFuelPreset!.date
-         })
-      }
-   }
-
-   onFuelCurve(id: number, message: FuelCurve) {
-      if (id === 0) {
-         // From EFB
-
-         this.fuelPresets.set(message.name, {
-            __FUEL_CURVE__: true,
-
-            name: message.name,
-            date: message.date,
-            curve: message.curve
-         })
-
-         this.saveFuelPresets();
-         this.sendMessage(1, message)
-      } else {
-         // From Server
-
-         console.assert(id === 1);
-
-         const preset = this.fuelPresets.get(message.name);
-         if (preset) {
-            if (preset.date < message.date) {
-               preset.date = message.date;
-               preset.curve = message.curve;
-
-               this.saveFuelPresets();
-               this.sendMessage(0, message)
-            } else {
-               this.sendMessage(1, {
-                  __FUEL_PRESETS__: true,
-
-                  data: Array.from(this.fuelPresets.values()).map(elem => ({
-                     name: elem.name,
-                     date: elem.date,
-                     remove: elem.curve.length === 0
-                  }))
-               })
-
-               if (this.defaultFuelPreset) {
-                  this.sendMessage(1, {
-                     __DEFAULT_FUEL_PRESET__: true,
-
-                     ...this.defaultFuelPreset
-                  })
-               }
-            }
-         } else {
-            this.fuelPresets.set(message.name, {
-               __FUEL_CURVE__: true,
-
-               name: message.name,
-               date: message.date,
-               curve: message.curve
-            });
-
-            this.saveFuelPresets();
-            this.sendMessage(0, message)
-         }
-      }
-   }
-
-
-
-
-
-   onDeviationPresets(id: number, message: DeviationPresets) {
-      console.assert(id === 1 || id === 0);
-
-      if (id === 0) {
-         // From EFB
-
-         if (this.deviationPresetsInit) {
-            this.deviationPresetsInit = false
-
-            message.data.forEach(preset => {
-               if (preset.remove) {
-                  const elem = this.deviationPresets.get(preset.name)
-                  if (elem) {
-                     this.sendMessage(0, {
-                        __DEVIATION_CURVE__: true,
-
-                        name: elem.name,
-                        date: elem.date,
-                        curve: elem.curve
-                     })
-                  }
-               } else {
-                  const elem = this.deviationPresets.get(preset.name)
-
-                  if (elem) {
-                     this.sendMessage(0, {
-                        __DEVIATION_CURVE__: true,
-
-                        name: elem.name,
-                        date: elem.date,
-                        curve: elem.curve
-                     })
-                  } else {
-                     this.sendMessage(0, {
-                        __DELETE_DEVIATION_PRESET__: true,
-
-                        name: preset.name,
-                        date: preset.date,
-                     })
-                  }
-               }
-            })
-
-            this.deviationPresets.forEach(preset => {
-               const elem = message.data.find(elem => elem.name === preset.name);
-
-               if (!elem) {
-                  this.sendMessage(0, {
-                     __DEVIATION_CURVE__: true,
-
-                     name: preset.name,
-                     date: preset.date,
-                     curve: preset.curve
-                  })
-               }
-            })
-         } else {
-            this.deviationPresets.clear();
-            message.data.forEach(preset => {
-               if (preset.remove) {
-                  this.deviationPresets.set(preset.name, {
-                     __DEVIATION_CURVE__: true,
-
-                     name: preset.name,
-                     date: preset.date,
-                     curve: []
-                  })
-               } else {
-                  // Will be updated later on deviation curve message
-                  this.sendMessage(0, {
-                     __GET_DEVIATION_CURVE__: true,
-
-                     name: preset.name
-                  })
-               }
-            })
-
-            this.saveDeviationPresets()
-         }
-
-         this.sendMessage(1, {
-            __DEVIATION_PRESETS__: true,
-
-            data: Array.from(this.deviationPresets.values()).map(preset => ({
-               name: preset.name,
-               date: preset.date,
-               remove: preset.curve.length === 0
-            }))
-         })
-
-         if (this.defaultDeviationPreset) {
-            this.sendMessage(0, {
-               __DEFAULT_DEVIATION_PRESET__: true,
-
-               ...this.defaultDeviationPreset
-            })
-         }
-      } else {
-         console.assert(false)
-      }
-   }
-
-   onGetDeviationPresets(id: number, message: GetDeviationPresets) {
-      console.assert(id === 1);
-      this.sendMessage(0, message)
-   }
-
-   onDeleteDeviationPreset(message: DeleteDeviationPreset) {
-      // From Server
-
-      const preset = this.deviationPresets.get(message.name)
-
-      if (preset) {
-         if (preset.date < message.date) {
-            this.deviationPresets.delete(message.name)
-            this.saveDeviationPresets();
-
-            this.sendMessage(0, message)
-         } else {
-            this.sendMessage(1, {
-               __DEVIATION_PRESETS__: true,
-
-               data: Array.from(this.deviationPresets.values()).map(elem => ({
-                  name: elem.name,
-                  date: elem.date,
-                  remove: elem.curve.length === 0
-               }))
-            })
-         }
-      }
-   }
-
-   onDefaultDeviationPreset(id: number, message: DefaultDeviationPreset) {
-      if (message.date > (this.defaultDeviationPreset?.date ?? (message.date - 1))) {
-         this.defaultDeviationPreset = { name: message.name, date: message.date };
-         this.saveDefaultDeviationPreset();
-
-         if (id === 0) {
-            this.sendMessage(1, message)
-         } else {
-            console.assert(id === 1)
-            this.sendMessage(0, message)
-         }
-      } else if (message.date < this.defaultDeviationPreset!.date) {
-         console.assert(id === 1)
-         this.sendMessage(1, {
-            __DEFAULT_DEVIATION_PRESET__: true,
-
-            name: this.defaultDeviationPreset!.name,
-            date: this.defaultDeviationPreset!.date
-         })
-      }
-   }
-
-   onDeviationCurve(id: number, message: DeviationCurve) {
-      if (id === 0) {
-         // From EFB
-
-         this.deviationPresets.set(message.name, {
-            __DEVIATION_CURVE__: true,
-
-            name: message.name,
-            date: message.date,
-            curve: message.curve
-         })
-
-         this.saveDeviationPresets();
-         this.sendMessage(1, message)
-      } else {
-         // From Server
-
-         console.assert(id === 1);
-
-         const preset = this.deviationPresets.get(message.name);
-         if (preset) {
-            if (preset.date < message.date) {
-               preset.date = message.date;
-               preset.curve = message.curve;
-
-               this.saveDeviationPresets();
-               this.sendMessage(0, message)
-            } else {
-               this.sendMessage(1, {
-                  __DEVIATION_PRESETS__: true,
-
-                  data: Array.from(this.deviationPresets.values()).map(elem => ({
-                     name: elem.name,
-                     date: elem.date,
-                     remove: elem.curve.length === 0
-                  }))
-               })
-
-               if (this.defaultDeviationPreset) {
-                  this.sendMessage(1, {
-                     __DEFAULT_DEVIATION_PRESET__: true,
-
-                     ...this.defaultDeviationPreset
-                  })
-               }
-            }
-         } else {
-            this.deviationPresets.set(message.name, {
-               __DEVIATION_CURVE__: true,
-
-               name: message.name,
-               date: message.date,
-               curve: message.curve
-            });
-
-            this.saveDeviationPresets();
-            this.sendMessage(0, message)
-         }
-      }
    }
 
    onExportPdfs(id: number, message: ExportPdfs) {

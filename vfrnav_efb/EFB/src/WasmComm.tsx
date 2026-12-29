@@ -14,6 +14,8 @@
  */
 
 const WASM_TIMEOUT_MS = 10000;
+const WASM_INIT_TIMEOUT_MS = 30000;
+const WASM_INIT_RETRY_MS = 500;
 const TIMED_EVENTS = new Set([
    "VFRNAV_GET_TABLET_SHORTCUT",
    "VFRNAV_GET_PORT",
@@ -32,27 +34,65 @@ class WasmCommBusListener extends ViewListener.ViewListener {
 export class WasmComm {
    private commBusListener: Promise<CommBusListener> | undefined;
 
-   /** @brief Initialize the CommBus listener once; failed initialization may be retried. */
+   /**
+    * @brief Initialize the CommBus listener once; failed initialization may be retried.
+    *
+    * The simulator can compile the WASM module after the EFB page starts. Requests sent before
+    * its CommBus handlers are registered are dropped, so initialization is resent until the
+    * module answers.
+    */
    private getListener() {
       this.commBusListener ??= Promise.resolve().then(() => {
          return new Promise<CommBusListener>((resolve, reject) => {
-            const callback = (data: string) => {
-               listener.off("VFRNAV_WASM_INIT", callback);
+            let settled = false;
+            let retry: ReturnType<typeof setTimeout> | undefined;
+            let initTimeout: ReturnType<typeof setTimeout> | undefined;
+
+            const stopRetrying = () => {
+               if (retry !== undefined) {
+                  clearTimeout(retry);
+                  retry = undefined;
+               }
+
+               if (initTimeout !== undefined) {
+                  clearTimeout(initTimeout);
+                  initTimeout = undefined;
+               }
+
+               listener.off("VFRNAV_WASM_INIT", onInit);
+            };
+
+            const fail = (error: Error) => {
+               if (settled) {
+                  return;
+               }
+
+               settled = true;
+               stopRetrying();
+               reject(error);
+            };
+
+            const onInit = (data: string) => {
+               if (settled) {
+                  return;
+               }
 
                if (data.startsWith("error:")) {
-                  reject(new Error(`WASM initialization failed with error: ${data.substring(6)}`));
+                  fail(new Error(`WASM initialization failed with error: ${data.substring(6)}`));
                   return;
                } else if (!data.startsWith("data:")) {
-                  reject(new Error(`Received unexpected initialization data from WASM: ${data}`));
+                  fail(new Error(`Received unexpected initialization data from WASM: ${data}`));
                   return;
                }
 
                const id = +data.substring(5);
                if (!Number.isSafeInteger(id) || id < 0) {
-                  reject(new Error(`Received malformed initialization data from WASM: ${data}`));
+                  fail(new Error(`Received malformed initialization data from WASM: ${data}`));
                   return;
                }
 
+               settled = true;
+               stopRetrying();
                this.nextRequestId = id;
                listener.on("VFRNAV_WASM_RESPONSE", (data: string) => {
                   const sepIndex = data.indexOf(":");
@@ -80,15 +120,46 @@ export class WasmComm {
 
                resolve(listener);
             };
-            const listener = RegisterViewListenerT("JS_LISTENER_COMM_BUS", () => {
-               try {
-                  listener.on("VFRNAV_WASM_INIT", callback);
-                  listener.callWasm("VFRNAV_WASM_INIT", `${this.nextRequestId}:init`);
-               } catch (error) {
-                  listener.off("VFRNAV_WASM_INIT", callback);
-                  reject(error);
+
+            const sendInit = () => {
+               if (settled) {
+                  return;
                }
+
+               listener.on("VFRNAV_WASM_INIT", onInit);
+
+               try {
+                  void Promise.resolve(
+                     listener.callWasm("VFRNAV_WASM_INIT", `${this.nextRequestId}:init`)
+                  ).catch(() => undefined);
+               } catch (error) {
+                  fail(error instanceof Error ? error : new Error(String(error)));
+                  return;
+               }
+
+               if (settled) {
+                  return;
+               }
+
+               retry = setTimeout(() => {
+                  retry = undefined;
+                  if (!settled) {
+                     listener.off("VFRNAV_WASM_INIT", onInit);
+                     sendInit();
+                  }
+               }, WASM_INIT_RETRY_MS);
+            };
+
+            const listener = RegisterViewListenerT("JS_LISTENER_COMM_BUS", () => {
+               void Promise.resolve().then(sendInit);
             }, WasmCommBusListener);
+
+            initTimeout = setTimeout(() => {
+               fail(new Error("Timed out waiting for WASM initialization"));
+            }, WASM_INIT_TIMEOUT_MS);
+            if (settled) {
+               clearTimeout(initTimeout);
+            }
          });
       }).catch((error: unknown) => {
          this.commBusListener = undefined;
@@ -111,56 +182,64 @@ export class WasmComm {
     */
    async callWasm(eventName: string, data: string): Promise<string | undefined> {
       const hasTimeout = TIMED_EVENTS.has(eventName);
-      let timedOut = false;
-      let requestId: number | undefined;
-      const request = async () => {
-         const listener = await this.getListener();
-         if (timedOut) {
-            throw new Error(`Timed out waiting for WASM response to ${eventName}`);
-         }
-
-         const id = ++this.nextRequestId;
-         requestId = id;
-
-         return new Promise<string>((resolve, reject) => {
-            this.pendingResponses.set(id, {
-               resolve,
-               reject: error => reject(new Error(error))
-            });
-
-            try {
-               listener.callWasm(eventName, `${id}:${data}`);
-            } catch (error) {
-               this.pendingResponses.delete(id);
-               reject(error);
-            }
-         });
-      };
-
-      if (!hasTimeout) {
-         return request();
-      }
 
       return new Promise<string>((resolve, reject) => {
-         const timeout = setTimeout(() => {
-            timedOut = true;
+         let settled = false;
+         let requestId: number | undefined;
+         let timeout: ReturnType<typeof setTimeout> | undefined;
+
+         const finish = (action: () => void) => {
+            if (settled) {
+               return;
+            }
+
+            settled = true;
+            if (timeout !== undefined) {
+               clearTimeout(timeout);
+               timeout = undefined;
+            }
+
+            action();
+         };
+
+         const fail = (error: unknown) => {
             if (requestId !== undefined) {
                this.pendingResponses.delete(requestId);
             }
 
-            reject(new Error(`Timed out waiting for WASM response to ${eventName}`));
-         }, WASM_TIMEOUT_MS);
+            finish(() => reject(error instanceof Error ? error : new Error(String(error))));
+         };
 
-         request().then(
-            response => {
-               clearTimeout(timeout);
-               resolve(response);
-            },
-            error => {
-               clearTimeout(timeout);
-               reject(error);
+         void this.getListener().then(listener => {
+            if (settled) {
+               return;
             }
-         );
+
+            if (hasTimeout) {
+               timeout = setTimeout(() => {
+                  if (requestId !== undefined) {
+                     this.pendingResponses.delete(requestId);
+                  }
+
+                  finish(
+                     () => reject(new Error(`Timed out waiting for WASM response to ${eventName}`))
+                  );
+               }, WASM_TIMEOUT_MS);
+            }
+
+            const id = ++this.nextRequestId;
+            requestId = id;
+            this.pendingResponses.set(id, {
+               resolve: response => finish(() => resolve(response)),
+               reject: error => finish(() => reject(new Error(error)))
+            });
+
+            try {
+               void Promise.resolve(listener.callWasm(eventName, `${id}:${data}`)).catch(fail);
+            } catch (error) {
+               fail(error);
+            }
+         }, fail);
       });
    }
 

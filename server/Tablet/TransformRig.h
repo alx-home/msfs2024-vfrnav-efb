@@ -72,7 +72,13 @@ public:
     * @param packageRoot Owned build-output directory; the stock package must not be used.
     * @param rigRoot Package-relative rig path.
     * @param sourceModelPath Retained for compatibility; stock source is neither read nor copied.
-    */
+    *
+    * @throws FleetError If rigRoot is invalid, escapes packageRoot, or the destination already
+    *         exists.
+    * @throws std::out_of_range If rig model generation detects an internal index out of bounds.
+    * @throws std::bad_alloc If model generation or output serialization cannot allocate memory.
+    * @throws std::filesystem::filesystem_error If filesystem checks or writes fail.
+    * @throws std::ios_base::failure If a generated file cannot be written. */
    static void Write(
      std::filesystem::path const& packageRoot,
      std::string const&           rigRoot,

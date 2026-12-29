@@ -20,28 +20,37 @@
 #include <cctype>
 #include <cmath>
 #include <iomanip>
+#include <span>
 #include <sstream>
 
 namespace {
 constexpr std::array<double, 8> DEFAULT_POSE{0, .35, 1.2, 0, 0, 0, 1, 1};
-}
+
+constexpr std::size_t POSITION_VALUE_COUNT{3};
+constexpr std::size_t ROTATION_END_INDEX{6};
+constexpr std::size_t WIDTH_INDEX{6};
+constexpr std::size_t HEIGHT_INDEX{7};
+constexpr double      POSITION_RANGE{20.0};
+constexpr double      ROTATION_RANGE{180.0};
+constexpr double      SCALE_MIN{0.25};
+constexpr double      SCALE_MAX{3.0};
+constexpr auto        POSE_SAVE_DEBOUNCE{std::chrono::milliseconds{500}};
+constexpr auto        POSE_SAVE_INTERVAL{std::chrono::seconds{5}};
+constexpr int         POSE_PRECISION{17};
+}  // namespace
 
 void
 WasmHandler::Simulator::InitializePose() {
-   std::array names{
-     "VFRNAV_EFB_X",
-     "VFRNAV_EFB_Y",
-     "VFRNAV_EFB_Z",
-     "VFRNAV_EFB_PITCH",
-     "VFRNAV_EFB_BANK",
-     "VFRNAV_EFB_HEADING",
-     "VFRNAV_EFB_WIDTH",
-     "VFRNAV_EFB_HEIGHT"
+   pose_variables_ = {
+     fsVarsRegisterLVar("VFRNAV_EFB_X"),
+     fsVarsRegisterLVar("VFRNAV_EFB_Y"),
+     fsVarsRegisterLVar("VFRNAV_EFB_Z"),
+     fsVarsRegisterLVar("VFRNAV_EFB_PITCH"),
+     fsVarsRegisterLVar("VFRNAV_EFB_BANK"),
+     fsVarsRegisterLVar("VFRNAV_EFB_HEADING"),
+     fsVarsRegisterLVar("VFRNAV_EFB_WIDTH"),
+     fsVarsRegisterLVar("VFRNAV_EFB_HEIGHT")
    };
-
-   for (std::size_t index{0}; index < names.size(); ++index) {
-      pose_variables_[index] = fsVarsRegisterLVar(names[index]);
-   }
 
    pose_instance_variable_ = fsVarsRegisterLVar("VFRNAV_EFB_INSTANCE");
    pose_ready_variable_    = fsVarsRegisterLVar("VFRNAV_EFB_READY");
@@ -53,16 +62,27 @@ WasmHandler::Simulator::InitializePose() {
 
 bool
 WasmHandler::Simulator::ValidPose(TabletPose const& pose) {
-   for (std::size_t index{0}; index < pose.size(); ++index) {
-      auto minimum{index < 3 ? -20. : index < 6 ? -180. : .25};
-      auto maximum{index < 3 ? 20. : index < 6 ? 180. : 3.};
+   std::size_t index{0};
+   for (double const value : pose) {
+      auto const minimum{
+        index < POSITION_VALUE_COUNT ? -POSITION_RANGE
+        : index < ROTATION_END_INDEX ? -ROTATION_RANGE
+                                     : SCALE_MIN
+      };
+      auto const maximum{
+        index < POSITION_VALUE_COUNT ? POSITION_RANGE
+        : index < ROTATION_END_INDEX ? ROTATION_RANGE
+                                     : SCALE_MAX
+      };
 
-      if (!std::isfinite(pose[index]) || pose[index] < minimum || pose[index] > maximum) {
+      if (!std::isfinite(value) || value < minimum || value > maximum) {
          return false;
       }
+
+      ++index;
    }
 
-   return pose[6] == pose[7];
+   return std::get<WIDTH_INDEX>(pose) == std::get<HEIGHT_INDEX>(pose);
 }
 
 void
@@ -160,9 +180,15 @@ WasmHandler::Simulator::OnAircraftState(SIMCONNECT_RECV_SYSTEM_STATE const& stat
    }
 
    pose_request_pending_ = false;
-   std::string path{
-     state.szString, std::find(std::begin(state.szString), std::end(state.szString), '\0')
-   };
+   auto const  text{std::span{state.szString}};
+   std::string path{text.data(), text.size()};
+   auto const  nul{std::find( // NOLINT(modernize-use-ranges)
+     path.begin(), path.end(), '\0'
+   )};
+
+   if (nul != path.end()) {
+      path.erase(nul, path.end());
+   }
 
    if (path.empty() || path.size() >= MAX_PATH) {
       std::cerr << "WASM: SimConnect returned an invalid aircraft path for tablet placement"
@@ -170,9 +196,11 @@ WasmHandler::Simulator::OnAircraftState(SIMCONNECT_RECV_SYSTEM_STATE const& stat
       return;
    }
 
-   std::transform(path.begin(), path.end(), path.begin(), [](unsigned char ch) {
-      return ch == '/' ? '\\' : static_cast<char>(std::tolower(ch));
-   });
+   std::transform( // NOLINT(modernize-use-ranges)
+     path.begin(), path.end(), path.begin(), [](unsigned char ch) {
+        return ch == '/' ? '\\' : static_cast<char>(std::tolower(ch));
+     }
+   );
 
    pose_aircraft_ = std::move(path);
 }
@@ -226,14 +254,16 @@ WasmHandler::Simulator::UpdatePose() {
       auto saved{poses_.find(pose_aircraft_)};
       pose_current_ = saved == poses_.end() ? DEFAULT_POSE : saved->second;
 
-      for (std::size_t index{0}; index < pose_variables_.size(); ++index) {
-         if (
-           fsVarsLVarSet(pose_variables_[index], number_unit_, pose_current_[index])
-           != FS_VAR_ERROR_NONE
-         ) {
+      std::span<FsLVarId> variables{pose_variables_};
+      std::span<double>   values{pose_current_};
+      while (!variables.empty()) {
+         if (fsVarsLVarSet(variables.front(), number_unit_, values.front()) != FS_VAR_ERROR_NONE) {
             std::cerr << "WASM: Unable to restore the saved tablet pose; retrying" << std::endl;
             return;
          }
+
+         variables = variables.subspan(1);
+         values    = values.subspan(1);
       }
 
       WriteVariable(pose_mode_variable_, 0);
@@ -247,11 +277,16 @@ WasmHandler::Simulator::UpdatePose() {
       pose_restored_ = true;
    }
 
-   TabletPose current{};
-   for (std::size_t index{0}; index < pose_variables_.size(); ++index) {
-      if (!ReadPoseVariable(pose_variables_[index], current[index])) {
+   TabletPose          current{};
+   std::span<FsLVarId> variables{pose_variables_};
+   std::span<double>   current_span{current};
+   while (!variables.empty()) {
+      if (!ReadPoseVariable(variables.front(), current_span.front())) {
          return;
       }
+
+      variables    = variables.subspan(1);
+      current_span = current_span.subspan(1);
    }
 
    if (!ValidPose(current)) {
@@ -268,12 +303,12 @@ WasmHandler::Simulator::UpdatePose() {
       pose_current_          = current;
       poses_[pose_aircraft_] = current;
       pose_dirty_            = true;
-      pose_save_at_          = now + std::chrono::milliseconds{500};
+      pose_save_at_          = now + POSE_SAVE_DEBOUNCE;
    }
 
    if (pose_dirty_ && now >= pose_save_at_) {
       SavePose();
-      pose_save_at_ = now + std::chrono::seconds{5};
+      pose_save_at_ = now + POSE_SAVE_INTERVAL;
    }
 }
 
@@ -284,7 +319,7 @@ WasmHandler::Simulator::SavePose() {
    }
 
    std::ostringstream output{};
-   output << "VFRNAV_TABLET_POSES 1\n" << std::setprecision(17);
+   output << "VFRNAV_TABLET_POSES 1\n" << std::setprecision(POSE_PRECISION);
 
    for (auto const& [aircraft, pose] : poses_) {
       output << std::quoted(aircraft);

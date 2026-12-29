@@ -153,3 +153,11 @@ Standard: Cpp11
 ##  - QT_REQUIRE_VERSION
 TabWidth: 3
 ##UseTab:          Never
+
+---
+Language: JavaScript
+DisableFormat: true
+
+---
+Language: Json
+DisableFormat: true

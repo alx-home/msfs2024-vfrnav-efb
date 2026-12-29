@@ -24,9 +24,17 @@ export type ReleaseNote = {
   groups: { component: ReleaseComponent; categories: { kind: CategoryKind; items: string[] }[] }[];
 };
 
+/**
+ * @brief Releases the website shows, in the order of the manifest.
+ *
+ * A release marked `draft` is prepared ahead of time and kept here until it is published: it is
+ * left out of the page, the version selector and the search until its flag is removed.
+ */
+export const publishedReleases = releaseManifest.filter(release => !release.draft);
+
 export function getReleaseNotes(language: Language): ReleaseNote[] {
   const changes = releaseChanges[language];
-  return releaseManifest.map((release) => ({
+  return publishedReleases.map((release) => ({
     version: release.version,
     date: release.date,
     groups: release.groups.map((group) => ({
@@ -39,4 +47,4 @@ export function getReleaseNotes(language: Language): ReleaseNote[] {
   }));
 }
 
-export const releaseTopics = releaseManifest.map((release) => ({ id: `release-${release.version}`, label: release.version }));
+export const releaseTopics = publishedReleases.map((release) => ({ id: `release-${release.version}`, label: release.version }));
