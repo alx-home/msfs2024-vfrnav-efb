@@ -38,7 +38,7 @@ function createPanel(ready = 1, failure, acknowledged = true) {
   runInNewContext(readFileSync(process.argv[3], "utf8"), {
     TemplateElement: class {
       classList = {
-        toggle: (name, force) => { if (force) classes.add(name); else classes.delete(name); },
+        toggle: (name, force) => { if (force) { classes.add(name); } else { classes.delete(name); } },
       };
       connectedCallback() {}
       disconnectedCallback() {}

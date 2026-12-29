@@ -151,9 +151,7 @@ const NavItem = ({ name, shortName, active, id, reduced, setDraggable }: {
   ]);
   const [editMode, setEditMode] = useState(false);
 
-  useEffect(() => {
-    return () => setDraggable?.(true);
-  }, [setDraggable])
+  useEffect(() => () => setDraggable?.(true), [setDraggable])
 
   useEffect(() => {
     if (editMode) {
@@ -250,7 +248,7 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
       fuelPreset: settings.fuelPreset,
       reorderNav: settings.reorderNav
     }));
-  const key = useMemo(() => navData.reduce((prev, elem) => { return prev + ";" + elem.name; }, ""), [navData]);
+  const key = useMemo(() => navData.reduce((prev, elem) => prev + ";" + elem.name, ""), [navData]);
   const [draggable, setDraggable] = useState(true);
   const [uploading, setUploading] = useState(false);
   const childs = useMemo(() => navData.map((item, index) => {

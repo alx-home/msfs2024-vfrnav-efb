@@ -38,9 +38,7 @@ export const Element = ({ label, onClick, disabled, hideTaskbar }: {
   </button>
 };
 
-export const Separator = () => {
-  return <div className="flex flex-row w-full h-[2px] bg-slate-200 bg-opacity-30 shadow-black shadow-opacity-1/4 shadow-sm my-2"></div>
-}
+export const Separator = () => <div className="flex flex-row w-full h-[2px] bg-slate-200 bg-opacity-30 shadow-black shadow-opacity-1/4 shadow-sm my-2"></div>
 
 export const App = () => {
   const { t } = useTranslation();

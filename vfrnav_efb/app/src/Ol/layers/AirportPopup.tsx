@@ -92,9 +92,7 @@ const Frequencies = ({ data }: {
       return { type, groups };
    }).filter(value => value !== undefined), [data.frequencies])
 
-   const child = useMemo(() => frequencies.map(({ type, groups }) => {
-      return <FrequencyType key={type} type={type} groups={groups} />
-   }), [frequencies]);
+   const child = useMemo(() => frequencies.map(({ type, groups }) => <FrequencyType key={type} type={type} groups={groups} />), [frequencies]);
 
    return child
 }
