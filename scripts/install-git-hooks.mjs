@@ -14,72 +14,37 @@
  */
 
 /**
- * Installs the versioned git hooks in `.githooks/`.
- *
- * `core.hooksPath` replaces `.git/hooks` entirely, so the Git LFS hooks that `git lfs install`
- * writes there are reproduced in `.githooks/` and keep working.
+ * Imports the shared git hooks from `submodules/cpp_utils` into this repository and every
+ * submodule checkout. The hooks themselves live in cpp_utils; this script only forwards to its
+ * installer so `npm run hooks:install` keeps working from the main project.
  *
  * Usage: node scripts/install-git-hooks.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HOOKS_DIRECTORY = '.githooks';
-const NEWLINE = '\n';
-const SUCCESS = 0;
-/** Mode of an executable hook: wxr-xr-x. */
-const HOOK_MODE = 0o755;
-
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const installer = join(
+  repositoryRoot,
+  'submodules',
+  'cpp_utils',
+  'scripts',
+  'install-git-hooks.mjs'
+);
 
-/**
- * @param {string} text Line to print on stdout.
- */
-function writeLine(text) {
-   process.stdout.write(`${text}${NEWLINE}`);
-}
-
-/**
- * Runs git in the repository.
- *
- * @param {string[]} args git arguments.
- * @returns {boolean} Whether git succeeded.
- */
-function gitSucceeds(args) {
-   // S4036: installing hooks must run the developer's own git; every argument is a literal.
-   const result = spawnSync('git', ['-C', repositoryRoot, ...args], { stdio: 'inherit' }); // NOSONAR
-   return result.status === SUCCESS;
-}
-
-/**
- * @param {string} path Hook path.
- */
-function makeExecutable(path) {
-   if (process.platform === 'win32') {
-      return;
-   }
-
-   chmodSync(path, HOOK_MODE);
-}
-
-const hooksPath = join(repositoryRoot, HOOKS_DIRECTORY);
-
-if (!existsSync(join(repositoryRoot, '.git'))) {
-   writeLine('Not a git checkout, skipping hook installation.');
-} else if (gitSucceeds(['config', 'core.hooksPath', HOOKS_DIRECTORY])) {
-   for (const entry of readdirSync(hooksPath)) {
-      const candidate = join(hooksPath, entry);
-
-      if (statSync(candidate).isFile()) {
-         makeExecutable(candidate);
-         writeLine(`installed ${HOOKS_DIRECTORY}/${entry}`);
-      }
-   }
-
-   writeLine('Git hooks installed. Bypass a commit with `git commit --no-verify`.');
+if (!existsSync(installer)) {
+   process.stdout.write(
+     'cpp_utils submodule is not checked out; skipping shared git hook installation.\n'
+   );
 } else {
-   process.exitCode = 1;
-   writeLine(`Could not set core.hooksPath to ${HOOKS_DIRECTORY}.`);
+   // S4036: hook installation must run the developer's own node and checkout; the arguments are
+   // the repository root and a literal option.
+   const result = spawnSync(
+     process.execPath,
+     [installer, '--repo', repositoryRoot, '--recursive'],
+     { stdio: 'inherit' }
+   ); // NOSONAR
+   process.exitCode = result.status ?? 1;
 }
