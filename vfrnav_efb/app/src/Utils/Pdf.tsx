@@ -75,10 +75,10 @@ const usePdf = (src: Uint8Array, id: string) => {
           setRef(refs);
           setRenderers(Array.from({ length: pdf.numPages }, () => (() => Promise.resolve())));
           setCanvas(Array.from({ length: pdf.numPages }, (_v, index) => {
-            const { canvas, container } = refs[index];
+            const { canvas: canvasRef, container } = refs[index];
 
             return <div ref={container} key={"pdf-" + id} className="relative pdfViewer overflow-hidden">
-              <canvas ref={canvas} className="select-none" />
+              <canvas ref={canvasRef} className="select-none" />
               {/* <div className="absolute left-0 right-0 bottom-0 top-0 overflow-hidden"> */}
               {/* <div ref={text} className="textLayer"></div> */}
               {/* </div> */}
@@ -180,7 +180,7 @@ const usePdf = (src: Uint8Array, id: string) => {
         });
       }
 
-      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => getPage(index))).then(renderers => setRenderers(renderers)).catch(() => undefined);
+      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => getPage(index))).then(pageRenderers => setRenderers(pageRenderers)).catch(() => undefined);
     }
   }, [ref]);
 

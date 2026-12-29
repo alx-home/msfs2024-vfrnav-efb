@@ -29,6 +29,16 @@ import { Properties } from "@shared/NavData";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
 const modes = ['Enroute', 'Vor', 'Weather', 'Remarks', 'Full'] as const;
+const LITERS_PER_GALLON = 3.785411784;
+const SECONDS_PER_HOUR = 3600;
+const SECONDS_PER_HALF_DAY = 43200;
+const SECONDS_PER_DAY = 86400;
+const SECONDS_PER_MINUTE = 60;
+const FULL_MODE_SEPARATORS = [2, 4, 7, 8, 10] as const;
+const FULL_READ_SEPARATORS = [3, 5, 7, 10, 13] as const;
+const WEATHER_SEPARATORS = [3] as const;
+const ENROUTE_EDIT_SEPARATORS = [2, 3] as const;
+const ENROUTE_READ_SEPARATORS = [3, 4] as const;
 type Modes = typeof modes[number];
 
 const GridElem = ({ children, className, col: colProp, row: rowProp, size, active, edit, currentMode }: PropsWithChildren<{
@@ -46,17 +56,17 @@ const GridElem = ({ children, className, col: colProp, row: rowProp, size, activ
    const sep = (() => {
       if (currentMode === "Full") {
          if (edit) {
-            return [2, 4, 7, 8, 10].find(elem => elem === col)
+            return FULL_MODE_SEPARATORS.find(elem => elem === col)
          } else {
-            return [3, 5, 7, 10, 13].find(elem => elem === col)
+            return FULL_READ_SEPARATORS.find(elem => elem === col)
          }
       } else if (currentMode === "Weather") {
-         return [3].find(elem => elem === col)
+         return WEATHER_SEPARATORS.find(elem => elem === col)
       } else if (currentMode === "Enroute") {
          if (edit) {
-            return [2, 3].find(elem => elem === col)
+            return ENROUTE_EDIT_SEPARATORS.find(elem => elem === col)
          } else {
-            return [3, 4].find(elem => elem === col)
+            return ENROUTE_READ_SEPARATORS.find(elem => elem === col)
          }
       }
 
@@ -112,7 +122,7 @@ const useFuel = () => {
 
    const getFuel = useCallback((): Promise<number> => {
       const promise = window.getFuel().then(tanks =>
-         tanks.reduce((result, tank) => result + tank.value, 0) * 3.785411784
+         tanks.reduce((result, tank) => result + tank.value, 0) * LITERS_PER_GALLON
       );
 
       return delayFuel(promise, 1000)
@@ -150,7 +160,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
    const getSimDate = useSimDate();
    const { getFuel } = useFuel();
 
-   let time = (departureTime - new Date().getTimezoneOffset() + taxiTime) * 60;
+   let time = (departureTime - new Date().getTimezoneOffset() + taxiTime) * SECONDS_PER_MINUTE;
    let estFuel = (loadedFuel - taxiConso);
    let estFuel2 = estFuel;
    let deltaEta = 0;
@@ -173,7 +183,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          if (newProperties[index].ata === -1) {
             getSimDate().catch(() => new Date()).then(date => {
                editNavProperties(id, props => {
-                  props[index].ata = date.getHours() * 60 + date.getMinutes();
+                  props[index].ata = date.getHours() * SECONDS_PER_MINUTE + date.getMinutes();
                   return props;
                });
             })
@@ -260,7 +270,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             if (ata === -1) {
                return ''
             }
-            const hours = Math.floor(ata / 60);
+            const hours = Math.floor(ata / SECONDS_PER_MINUTE);
             const minutes = Math.round(ata - 60 * hours);
 
             return `${hours}h${minutes < 10 ? '0' : ''}${minutes}`
@@ -279,9 +289,9 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          time += navProps.dur.full;
 
          const eta = (() => {
-            const displayTime = time + new Date().getTimezoneOffset() * 60;
-            let h = Math.floor(displayTime / 3600);
-            const m = Math.floor((displayTime / 60 - h * 60))
+            const displayTime = time + new Date().getTimezoneOffset() * SECONDS_PER_MINUTE;
+            let h = Math.floor(displayTime / SECONDS_PER_HOUR);
+            const m = Math.floor((displayTime / SECONDS_PER_MINUTE - h * SECONDS_PER_MINUTE))
             h %= 24;
 
             const minutesText = (h || m) ? `${m < 10 ? '0' : ''}${m}` : '';
@@ -289,13 +299,13 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          })()
 
          if (ata !== -1) {
-            deltaEta = Math.round(time - ata * 60);
+            deltaEta = Math.round(time - ata * SECONDS_PER_MINUTE);
 
             //Past Midnight
-            if (deltaEta > 43200) {
-               deltaEta = deltaEta - 86400
-            } else if (deltaEta < -43200) {
-               deltaEta = deltaEta + 86400
+            if (deltaEta > SECONDS_PER_HALF_DAY) {
+               deltaEta = deltaEta - SECONDS_PER_DAY
+            } else if (deltaEta < -SECONDS_PER_HALF_DAY) {
+               deltaEta = deltaEta + SECONDS_PER_DAY
             }
          }
 
@@ -304,9 +314,9 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                return ''
             }
 
-            const time2 = time - deltaEta + new Date().getTimezoneOffset() * 60;
-            let h = Math.floor(time2 / 3600);
-            const m = Math.floor((time2 / 60 - h * 60))
+            const time2 = time - deltaEta + new Date().getTimezoneOffset() * SECONDS_PER_MINUTE;
+            let h = Math.floor(time2 / SECONDS_PER_HOUR);
+            const m = Math.floor((time2 / SECONDS_PER_MINUTE - h * SECONDS_PER_MINUTE))
             h %= 24;
 
             const minutesText = (h || m) ? `${m < 10 ? '0' : ''}${m}` : '';
@@ -422,7 +432,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                         <Input active={true} className="w-16" onChange={value => {
                            if (value.length) {
                               const data = value.split('h');
-                              navProps.ata = +data[0] * 60 + +data[1]
+                              navProps.ata = +data[0] * SECONDS_PER_MINUTE + +data[1]
                            } else {
                               navProps.ata = -1
                            }
@@ -574,22 +584,22 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    const getSimDate = useSimDate();
    const actives = useMemo(() => properties.map(value => edit ? true : value.active), [edit, properties]);
    const toUnit = useCallback((value: number) =>
-      fuelUnit === 'gal' ? value * 3.785411784 : value
+      fuelUnit === 'gal' ? value * LITERS_PER_GALLON : value
       , [fuelUnit])
    const fromUnit = useCallback((value: number) =>
-      fuelUnit === 'gal' ? value / 3.785411784 : value
+      fuelUnit === 'gal' ? value / LITERS_PER_GALLON : value
       , [fuelUnit])
 
    const fuelUnitStr = useMemo(() => fuelUnit === 'gal' ? 'gal' : 'l', [fuelUnit])
    const departureTimeStr = useMemo(() => {
       const time = departureTime;
-      const hours = Math.floor(time / 60);
+      const hours = Math.floor(time / SECONDS_PER_MINUTE);
       const minutes = Math.round(time - 60 * hours);
 
       return `${hours % 24}h${minutes < 10 ? '0' : ''}${minutes}`
    }, [departureTime])
    const taxiTimeStr = useMemo(() => {
-      const hours = Math.floor(taxiTime / 60);
+      const hours = Math.floor(taxiTime / SECONDS_PER_MINUTE);
       const minutes = Math.round(taxiTime - 60 * hours);
 
       return `${hours % 24}h${minutes < 10 ? '0' : ''}${minutes}`
@@ -767,13 +777,13 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     <div className="flex mr-2 m-auto grow">{t('navlog.nav.departureTime')}</div>
                                     <Reset className="justify-end min-w-20" onReset={async () => {
                                        const date = await getSimDate().catch(() => new Date());
-                                       setDepartureTime(id, date.getHours() * 60 + date.getMinutes() + new Date().getTimezoneOffset());
+                                       setDepartureTime(id, date.getHours() * SECONDS_PER_MINUTE + date.getMinutes() + new Date().getTimezoneOffset());
                                     }}>
                                        <div className="flex flex-row [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={departureTimeStr}
                                              onChange={value => {
                                                 const data = value.split('h');
-                                                setDepartureTime(id, +data[0] * 60 + +data[1]);
+                                                setDepartureTime(id, +data[0] * SECONDS_PER_MINUTE + +data[1]);
                                              }} validate={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
@@ -796,7 +806,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                              onChange={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
-                                                   setTaxiTime(id, +data[0] * 60 + +data[1]);
+                                                   setTaxiTime(id, +data[0] * SECONDS_PER_MINUTE + +data[1]);
                                                 } else {
                                                    setTaxiTime(id, +value);
                                                 }
@@ -840,7 +850,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                              onChange={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
-                                                   setTaxiTime(id, +data[0] * 60 + +data[1]);
+                                                   setTaxiTime(id, +data[0] * SECONDS_PER_MINUTE + +data[1]);
                                                 } else {
                                                    setTaxiTime(id, +value);
                                                 }

@@ -239,13 +239,28 @@ const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event:
 const finite = (value: number, fallback: number) =>
   Number.isFinite(value) ? value : fallback;
 
+const SECONDS_PER_HOUR = 3600;
+const DEGREES_PER_CIRCLE = 360;
+const DEGREES_PER_HALF_CIRCLE = 180;
+const DEGREES_PER_QUARTER_CIRCLE = 90;
+const METERS_TO_NAUTICAL_MILES = 0.0005399568;
+const ISA_SEA_LEVEL_TEMP_KELVIN = 273.15;
+const ISA_TEMP_LAPSE_ALTITUDE = 4.635453591185e-5;
+const ISA_TEMP_RATIO = 0.945085118;
+const DEFAULT_OAT = 15;
+const SECONDS_PER_DAY = 86400;
+const FUEL_SETTINGS_DEFAULT_OAT = 20;
+const FUEL_PRESET_MAX_ALTITUDE = 25000;
+const FUEL_PRESET_MIN_ALTITUDE = 0;
+const MILLISECONDS_PER_MINUTE = 60;
+
 const updateFuel = (fuelCurve: [number, FuelPoint[]][], props: Properties): Properties => {
   const fuelConsumption = getFuelConsumption({ fuelCurve, oat: props.oat, altitude: props.altitude })
 
   return {
     ...props, vor: { ...props.vor }, wind: { ...props.wind },
     dur: { ...props.dur },
-    conso: finite(fuelConsumption, 0) / 3600 * finite(props.dur.full, 0),
+    conso: finite(fuelConsumption, 0) / SECONDS_PER_HOUR * finite(props.dur.full, 0),
   }
 }
 
@@ -254,7 +269,7 @@ const CUSTOM_PRESET = 'custom';
 const NONE_PRESET = 'none';
 
 /** @brief Chart of a compass without deviation, which is the one `none` selects. */
-const flatDeviationCurve = (): DeviationCurve => [[0, 0], [360, 0]];
+const flatDeviationCurve = (): DeviationCurve => [[0, 0], [DEGREES_PER_CIRCLE, 0]];
 
 /**
  * @brief Deviation a chart gives at one heading.
@@ -294,47 +309,47 @@ const deviationAt = (curve: Deviation[], value: number): number => {
 const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoords: Coordinate, coords: Coordinate, fuelCurve?: [number, FuelPoint[]][]): Properties => {
   const { wind, magVar } = props;
   const windVel = finite(wind.speed, 0);
-  const windDir = finite(wind.direction, 0) > 180 ? finite(wind.direction, 0) - 180 : finite(wind.direction, 0) + 180;
+  const windDir = finite(wind.direction, 0) > DEGREES_PER_HALF_CIRCLE ? finite(wind.direction, 0) - DEGREES_PER_HALF_CIRCLE : finite(wind.direction, 0) + DEGREES_PER_HALF_CIRCLE;
 
   const vector = [coords[0] - prevCoords[0], coords[1] - prevCoords[1]];
-  const angle = Math.atan2(vector[1], vector[0]) * 180 / Math.PI;
-  let TC = 90 - angle;
+  const angle = Math.atan2(vector[1], vector[0]) * DEGREES_PER_HALF_CIRCLE / Math.PI;
+  let TC = DEGREES_PER_QUARTER_CIRCLE - angle;
 
   if (TC < 0) {
-    TC += 360;
+    TC += DEGREES_PER_CIRCLE;
   }
 
-  const dist = getLength(new LineString([prevCoords, coords])) * 0.0005399568;
+  const dist = getLength(new LineString([prevCoords, coords])) * METERS_TO_NAUTICAL_MILES;
 
-  const tas = finite(props.ias, 0) * Math.sqrt(0.945085118 + finite(props.altitude, 0) * 4.635453591185e-5 + finite(props.oat, 15) / 273.15)
+  const tas = finite(props.ias, 0) * Math.sqrt(ISA_TEMP_RATIO + finite(props.altitude, 0) * ISA_TEMP_LAPSE_ALTITUDE + finite(props.oat, DEFAULT_OAT) / ISA_SEA_LEVEL_TEMP_KELVIN)
 
   // Without an airspeed there is no wind correction angle to speak of: dividing by it would
   // turn every heading of the leg into `NaN`.
   const WCA = (tas > 0)
-    ? Math.asin(Math.max(-1, Math.min(1, windVel * Math.sin((TC - windDir) * (Math.PI / 180)) / tas))) * (180 / Math.PI)
+    ? Math.asin(Math.max(-1, Math.min(1, windVel * Math.sin((TC - windDir) * (Math.PI / DEGREES_PER_HALF_CIRCLE)) / tas))) * (DEGREES_PER_HALF_CIRCLE / Math.PI)
     : 0;
-  const MH = (TC + finite(magVar, 0)) % 360;
+  const MH = (TC + finite(magVar, 0)) % DEGREES_PER_CIRCLE;
   const [CH, dev] = (() => {
     const value = (() => {
-      const value = (MH + WCA) % 360
+      const value = (MH + WCA) % DEGREES_PER_CIRCLE
       if (value < 0) {
-        return value + 360;
+        return value + DEGREES_PER_CIRCLE;
       }
 
       return value;
     })();
     const deviation = deviationAt(deviationCurve, value);
 
-    return [(value + deviation) % 360, deviation];
+    return [(value + deviation) % DEGREES_PER_CIRCLE, deviation];
   })()
 
-  const GS = tas * Math.cos(WCA * (Math.PI / 180)) + windVel * Math.cos((TC - windDir) * (Math.PI / 180));
+  const GS = tas * Math.cos(WCA * (Math.PI / DEGREES_PER_HALF_CIRCLE)) + windVel * Math.cos((TC - windDir) * (Math.PI / DEGREES_PER_HALF_CIRCLE));
 
   // A leg flown at no ground speed has no duration: reporting `Infinity` would reach the
   // table and the map labels as a value nobody can use.
-  const dur = (GS > 0) ? dist * 3600 / GS : 0;
+  const dur = (GS > 0) ? dist * SECONDS_PER_HOUR / GS : 0;
 
-  const fdays = dur / 86400;
+  const fdays = dur / SECONDS_PER_DAY;
   const days = Math.floor(fdays);
   const fhours = (fdays - days) * 24;
   const hours = Math.floor(fhours);
@@ -378,13 +393,13 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       args: []
     };
 
-    const map = new olMap({
+    const mapInstance = new olMap({
       layers,
       interactions: defaults({ doubleClickZoom: false })
     });
 
     const handleDrag = (event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent> | MapEvent) => {
-      for (const layer of map.getAllLayers()) {
+      for (const layer of mapInstance.getAllLayers()) {
         if (layer.isVisible?.() && layer instanceof VectorLayer) {
           const source = layer.getSource();
           if (source instanceof VectorSource || source instanceof Cluster) {
@@ -406,13 +421,13 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       }
     }
 
-    map.on('pointerdrag', disableFollow);
+    mapInstance.on('pointerdrag', disableFollow);
 
-    map.on('movestart', () => {
+    mapInstance.on('movestart', () => {
       dragging.current = true;
     })
 
-    map.on('moveend', event => {
+    mapInstance.on('moveend', event => {
       dragging.current = true;
 
       handleDrag(event)
@@ -424,10 +439,10 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       }
     });
 
-    map.on('pointermove', event => {
+    mapInstance.on('pointermove', event => {
       const coords = event.coordinate;
 
-      map.getTargetElement().style.cursor = '';
+      mapInstance.getTargetElement().style.cursor = '';
 
       const setFocused = (iElem: Interactive | undefined, features: FeatureLike[]) => {
         focused.feature?.onBlur?.(event, focused.args);
@@ -438,7 +453,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
       const focuseElem = (iElem: Interactive, features: FeatureLike[]) => {
         if (iElem.onHover) {
-          map.getTargetElement().style.cursor = 'pointer';
+          mapInstance.getTargetElement().style.cursor = 'pointer';
 
           if (focused.feature === iElem) {
             return true;
@@ -450,12 +465,12 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         return false;
       };
 
-      if (!map.getAllLayers()
+      if (!mapInstance.getAllLayers()
         .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
         .some(layer => {
           const iLayer = (layer as unknown as Interactive);
 
-          const features = getFeaturesAtPixel(map, layer, coords, event);
+          const features = getFeaturesAtPixel(mapInstance, layer, coords, event);
           if (features.length) {
             if (iLayer.onHover || iLayer.onClick || iLayer.onBlur) {
               return focuseElem(iLayer, features)
@@ -475,14 +490,14 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       }
     })
 
-    map.on('click', event => {
+    mapInstance.on('click', event => {
       const coords = event.coordinate;
-      map.getAllLayers()
+      mapInstance.getAllLayers()
         .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
         .find(layer => {
           const iLayer = (layer as unknown as Interactive);
 
-          const features = getFeaturesAtPixel(map, layer, coords, event);
+          const features = getFeaturesAtPixel(mapInstance, layer, coords, event);
           if (features.length) {
             if (iLayer.onClick) {
               return iLayer.onClick?.(event, features);
@@ -500,7 +515,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         })
     })
 
-    return map;
+    return mapInstance;
   }, [disableFollow]);
   const [records, setRecords] = useState<PlaneRecord[]>([]);
   const [activeRecords, setActiveRecords] = useState(new Map<number, boolean>());
@@ -530,13 +545,13 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const [ground, setGround] = useState(true);
 
   const resetProfileOffset = useEvent(() => {
-    const minGround = currentRecord.reduce((acc, curr) => {
-      return curr.reduce((acc, curr) => {
-        if (curr.ground < acc) {
-          return curr.ground;
+    const minGround = currentRecord.reduce((outerMin, record) => {
+      return record.reduce((innerMin, point) => {
+        if (point.ground < innerMin) {
+          return point.ground;
         }
-        return acc;
-      }, acc);
+        return innerMin;
+      }, outerMin);
     }, Infinity);
     setProfileOffset(minGround);
   });
@@ -601,7 +616,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     setNextFuelPreset(value)
   })
 
-  const [fuelSettingsOat, setFuelSettingsOat] = useState(20)
+  const [fuelSettingsOat, setFuelSettingsOat] = useState(FUEL_SETTINGS_DEFAULT_OAT)
 
   const [nextDeviationPreset, setNextDeviationPreset] = useState<string | undefined>(undefined)
   const updateDeviationPreset = useEvent((value: string) => {
@@ -664,7 +679,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       return;
     }
 
-    setNavData(navData => navData.map(elem => ({
+    setNavData(currentNavData => currentNavData.map(elem => ({
       ...elem,
       properties: elem.properties.map((props, index) => updateNavPropsCB(
         // A hand-set speed is left alone, only the default is replaced.
@@ -708,11 +723,11 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const createFuelPreset = useEvent((fuel: number) => {
     setFuelCurve([
       [100, [
-        [0, [[20, fuel]]],
-        [25000, [[20, fuel]]]
+        [FUEL_PRESET_MIN_ALTITUDE, [[FUEL_SETTINGS_DEFAULT_OAT, fuel]]],
+        [FUEL_PRESET_MAX_ALTITUDE, [[FUEL_SETTINGS_DEFAULT_OAT, fuel]]]
       ]],
     ])
-    setFuelSettingsOat(20)
+    setFuelSettingsOat(FUEL_SETTINGS_DEFAULT_OAT)
     setFuelPreset('custom')
   });
 
@@ -747,7 +762,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   }, [createFuelPreset, nextFuelPreset, savedFuelCurves, setFuelCurve, setFuelPreset, setPopup])
 
   useEffect(() => {
-    setNavData(navData => navData.map(elem => ({
+    setNavData(currentNavData => currentNavData.map(elem => ({
       ...elem,
       properties: elem.properties.map((props, index) =>
         updateNavProps(deviationCurve, props, elem.coords[index], elem.coords[index + 1], fuelCurve))
@@ -769,9 +784,9 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   }, [addNavRequest, addNav]);
 
   useEffect(() => {
-    const onPlaneRecords = (records: PlaneRecords) => {
+    const onPlaneRecords = (recordsPayload: PlaneRecords) => {
       const newActiveRecords = new Map<number, boolean>();
-      const newRecords = records.result.map(value => {
+      const newRecords = recordsPayload.result.map(value => {
         const active = activeRecords.get(value.id) ?? false;
 
         newActiveRecords.set(value.id, active);
@@ -789,9 +804,9 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     setNavData(oldNavData => {
       let change = false;
 
-      const data = oldNavData.map(elem => ({
-        conso: elem.taxiConso + elem.properties.reduce((result, elem) => result + elem.conso, 0),
-        dur: elem.taxiTime * 60 + elem.properties.reduce((result, elem) => result + elem.dur.full, 0)
+      const computedData = oldNavData.map(elem => ({
+        conso: elem.taxiConso + elem.properties.reduce((total, leg) => total + leg.conso, 0),
+        dur: elem.taxiTime * MILLISECONDS_PER_MINUTE + elem.properties.reduce((total, leg) => total + leg.dur.full, 0)
       }));
 
       const navData = oldNavData.map(elem => {
@@ -818,26 +833,26 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
         if (elem.link === 'None') {
           return {
-            fuel: elem.loadedFuel - data[index].conso,
-            dur: elem.departureTime * 60 + data[index].dur
+            fuel: elem.loadedFuel - computedData[index].conso,
+            dur: elem.departureTime * MILLISECONDS_PER_MINUTE + computedData[index].dur
           }
         } else {
           const parent = getData(+elem.link);
           return {
-            fuel: parent.fuel - data[index].conso,
-            dur: parent.dur + data[index].dur
+            fuel: parent.fuel - computedData[index].conso,
+            dur: parent.dur + computedData[index].dur
           }
         }
       }
 
       const newNavData = navData.map(elem => {
         if (elem.link !== 'None') {
-          const data = getData(+elem.link)
+          const linkedData = getData(+elem.link)
 
           return {
             ...elem,
-            departureTime: data.dur / 60,
-            loadedFuel: data.fuel
+            departureTime: linkedData.dur / MILLISECONDS_PER_MINUTE,
+            loadedFuel: linkedData.fuel
           }
         }
 
@@ -920,7 +935,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
       // TypeScript modulo is a remainder, not a true modulo, so we need to do some extra work to get a positive result
       const mod = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
-      return items.toSpliced(index, 1, { ...items[index], departureTime: mod(value, 86_400) })
+      return items.toSpliced(index, 1, { ...items[index], departureTime: mod(value, SECONDS_PER_DAY) })
     })
   });
 
@@ -960,7 +975,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const editNavProperties = useEvent((id: number, properties: ((Properties[]) | ((_props: Properties[]) => (Properties[])))) => {
     setNavData(items => {
       const newItems = items.map(item => ({ ...item }));
-      const item = newItems.find(item => item.id === id);
+      const item = newItems.find(candidate => candidate.id === id);
       if (item) {
         const { coords } = item;
         if (typeof properties === 'function') {
@@ -996,7 +1011,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     newActiveRecords.set(id, active);
 
     setActiveRecords(newActiveRecords);
-    setRecords(records => records.map(value => ({ ...value, active: newActiveRecords.get(value.id) ?? false })));
+    setRecords(currentRecords => currentRecords.map(value => ({ ...value, active: newActiveRecords.get(value.id) ?? false })));
   });
 
   const editRecord = useEvent((id: number, newName: string) => {

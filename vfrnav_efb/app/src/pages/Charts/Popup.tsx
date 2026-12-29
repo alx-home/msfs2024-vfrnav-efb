@@ -40,12 +40,12 @@ const useFileDialog = () => {
 
   const input = useMemo(() => {
     if (window.__WEB_SERVER__) {
-      const input = document.createElement('input');
-      input.accept = 'application/pdf'
-      input.multiple = false
-      input.type = 'file';
+      const fileInput = document.createElement('input');
+      fileInput.accept = 'application/pdf'
+      fileInput.multiple = false
+      fileInput.type = 'file';
 
-      input.onchange = e => {
+      fileInput.onchange = e => {
         // @todo fix this issue
         // eslint-disable-next-line react-hooks/globals 
         file = undefined;
@@ -54,7 +54,7 @@ const useFileDialog = () => {
           // @todo fix this issue
           // eslint-disable-next-line react-hooks/globals 
           file = target.files[0];
-          resolver.current!.resolve(input.value);
+          resolver.current!.resolve(fileInput.value);
         } else {
           resolver.current!.reject();
         }
@@ -62,7 +62,7 @@ const useFileDialog = () => {
         resolver.current = undefined;
       };
 
-      return input;
+      return fileInput;
     } else {
       return undefined;
     }
@@ -285,10 +285,10 @@ export const ChartsPopup = ({ setSrcs }: {
     }
   }, [sourceType, t]);
 
-  const setSource = useEvent((sourceType: Source) => {
+  const setSource = useEvent((nextSource: Source) => {
     inputRef.current!.value = ''
     inputRef.current!.focus()
-    setSourceType(sourceType)
+    setSourceType(nextSource)
   });
 
   const switchSource = useEvent((source: Source) => {
