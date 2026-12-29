@@ -256,14 +256,13 @@ function tryFindDraggableTarget(event) {
         var o = cp_1[_i];
         var el = o;
         do {
-            if (el.draggable === false) {
-                continue;
-            }
-            if (el.draggable === true) {
-                return el;
-            }
-            if (el.getAttribute?.("draggable") === "true") {
-                return el;
+            if (el.draggable !== false) {
+                if (el.draggable === true) {
+                    return el;
+                }
+                if (el.getAttribute?.("draggable") === "true") {
+                    return el;
+                }
             }
         } while ((el = el.parentNode) && el !== document.body);
     }
