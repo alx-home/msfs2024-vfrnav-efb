@@ -46,13 +46,14 @@ export const useServer = () => {
    useEffect(() => {
       let stop = false;
 
-      (async () => {
+      const watchServer = async () => {
          setServerState(await window.getServerState())
 
          while (!stop) {
             setServerState(await window.watchServerState())
          }
-      })()
+      };
+      watchServer().catch(() => undefined);
 
       return () => { stop = true; }
    }, []);

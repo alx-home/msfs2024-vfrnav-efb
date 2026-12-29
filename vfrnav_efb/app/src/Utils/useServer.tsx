@@ -37,13 +37,14 @@ export const useServer = () => {
       } else {
          let stop = false;
 
-         (async () => {
+         const watchServer = async () => {
             setConnected(await window.getServerState!() === 'running')
 
             while (!stop) {
                setConnected(await window.watchServerState!() === 'running')
             }
-         })()
+         };
+         watchServer().catch(() => undefined);
 
          return () => { stop = true; }
       }

@@ -133,21 +133,21 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
          }
       };
 
-      refreshLang();
+      refreshLang().catch(() => undefined);
 
       const watchLang = async () => {
          const lang = await window.watchLang();
 
          setLangState(lang as Language);
-         watchLang();
+         watchLang().catch(() => undefined);
       };
 
-      watchLang();
+      watchLang().catch(() => undefined);
 
       // The server only pushes language changes. After a (re)connection, re-sync so a
       // client that missed changes while disconnected doesn't keep its stale value.
       const onServerConnected = () => {
-         refreshLang();
+         refreshLang().catch(() => undefined);
       };
       window.addEventListener('serverConnected', onServerConnected);
 

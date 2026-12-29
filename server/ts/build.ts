@@ -72,21 +72,21 @@ for (const val of process.argv) {
       console.log("Building taskbar...")
 
       await lint("taskbar");
-      buildProject("taskbar", DEV_SERVER_PORTS.taskbar)
+      await buildProject("taskbar", DEV_SERVER_PORTS.taskbar)
 
    } else if (val === "taskbar-tooltip") {
 
       console.log("Building taskbar_tooltip...")
 
       await lint("taskbar_tooltip");
-      buildProject("taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip)
+      await buildProject("taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip)
 
    } else if (val === "app") {
 
       console.log("Building app...")
 
       await lint("app");
-      buildProject("app", DEV_SERVER_PORTS.app)
+      await buildProject("app", DEV_SERVER_PORTS.app)
 
    }
 }

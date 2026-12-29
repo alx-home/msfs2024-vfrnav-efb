@@ -172,4 +172,4 @@ const buildProject = async () => {
 console.log("Building EFB...");
 
 await lint(".")
-buildProject()
+await buildProject()

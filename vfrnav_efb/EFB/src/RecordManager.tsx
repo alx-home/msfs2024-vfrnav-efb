@@ -325,29 +325,27 @@ export class RecordManager {
    };
 
    onEditRecord({ id, name }: EditRecord) {
-      this.promise = this.promise.then(() => {
-         this.flights.then(async flights => {
-            flights.find(elem => elem.id === id)!.name = name
+      this.promise = this.promise.then(async () => {
+         const flights = await this.flights;
+         flights.find(elem => elem.id === id)!.name = name
 
-            await this.StoreFlights(flights);
-            this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
-         });
+         await this.StoreFlights(flights);
+         this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
       });
    }
 
    onRemoveRecord({ id }: RemoveRecord) {
-      this.promise = this.promise.then(() => {
-         this.flights.then(async flights => {
-            const record = flights.splice(flights.findIndex(elem => elem.id === id), 1)[0];
-            const promises: Promise<void>[] = [];
-            for (const blobId of record.blobs) {
-               promises.push(this.deleteBlobFromDisk(`blob-${blobId}`));
-            }
-            await Promise.all(promises);
+      this.promise = this.promise.then(async () => {
+         const flights = await this.flights;
+         const record = flights.splice(flights.findIndex(elem => elem.id === id), 1)[0];
+         const promises: Promise<void>[] = [];
+         for (const blobId of record.blobs) {
+            promises.push(this.deleteBlobFromDisk(`blob-${blobId}`));
+         }
+         await Promise.all(promises);
 
-            await this.StoreFlights(flights);
-            this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
-         });
+         await this.StoreFlights(flights);
+         this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
       });
    }
 
@@ -376,30 +374,27 @@ export class RecordManager {
    }
 
    onGetPlaneRecords(id: number) {
-      this.promise = this.promise.then(() => {
-         this.flights.then(flights => {
-            this.manager.sendMessage(id, fill({ __RECORDS__: true, result: flights }, PlaneRecordsRecord.defaultValues));
-         });
+      this.promise = this.promise.then(async () => {
+         const flights = await this.flights;
+         this.manager.sendMessage(id, fill({ __RECORDS__: true, result: flights }, PlaneRecordsRecord.defaultValues));
       });
    }
 
    onCleanPlaneRecords() {
-      this.promise = this.promise.then(() => {
-         this.flights.then(async flights => {
-            const promise: Promise<void>[] = [];
-            for (const record of flights) {
-               for (const blobId of record.blobs) {
-                  promise.push(this.deleteBlobFromDisk(`blob-${blobId}`));
-               }
+      this.promise = this.promise.then(async () => {
+         const flights = await this.flights;
+         const promise: Promise<void>[] = [];
+         for (const record of flights) {
+            for (const blobId of record.blobs) {
+               promise.push(this.deleteBlobFromDisk(`blob-${blobId}`));
             }
-            await Promise.all(promise);
+         }
+         await Promise.all(promise);
 
-            flights.length = 0;
-            await this.StoreFlights(flights);
-            this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
-         });
+         flights.length = 0;
+         await this.StoreFlights(flights);
+         this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
       });
    }
-
 
 };
