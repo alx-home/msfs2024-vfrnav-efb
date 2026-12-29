@@ -309,7 +309,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                   <div className="flex grow [&_.invalid]:text-red-500">
                      {
                         edit ?
-                           <Input active={true} className="w-16" value={altitude.toFixed(0)} validate={async value => /^\d+$/.test(value)} onChange={value => {
+                           <Input active={true} className="w-16" value={altitude.toFixed(0)} validate={value => Promise.resolve(/^\d+$/.test(value))} onChange={value => {
                               navProps.altitude = +value;
                               editNavProperties(id, properties);
                            }} inputMode="decimal" />
@@ -341,7 +341,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                            <Input active={true} className="w-14" value={vorFreq.toString()} onChange={value => {
                               navProps.vor.freq = +value;
                               editNavProperties(id, properties);
-                           }} validate={async value => /^\d*(\.\d*)?$/.test(value)} inputMode='decimal' />
+                           }} validate={value => Promise.resolve(/^\d*(\.\d*)?$/.test(value))} inputMode='decimal' />
                         </div>
                         :
                         <div className="flex flex-col grow">
@@ -358,7 +358,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                         <Input active={true} className="w-11" value={vorObs.toFixed(0)} onChange={value => {
                            navProps.vor.obs = +value;
                            editNavProperties(id, properties);
-                        }} validate={async value => /^[-+]?\d*$/.test(value)} inputMode='decimal' />
+                        }} validate={value => Promise.resolve(/^[-+]?\d*$/.test(value))} inputMode='decimal' />
                         : <div className="w-11 m-auto text-center">{vorObs}</div>
                   }
                </div>
@@ -372,11 +372,11 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                      <Input active={true} className="w-12" value={windDir.toString()} onChange={value => {
                         navProps.wind.direction = +value;
                         editNavProperties(id, properties);
-                     }} validate={async value => /^[-+]?\d*$/.test(value)} inputMode='decimal' />
+                     }} validate={value => Promise.resolve(/^[-+]?\d*$/.test(value))} inputMode='decimal' />
                      <Input active={true} className="w-12" value={windVel.toString()} onChange={value => {
                         navProps.wind.speed = +value;
                         editNavProperties(id, properties);
-                     }} validate={async value => /^[-+]?\d*$/.test(value)} inputMode='decimal' />
+                     }} validate={value => Promise.resolve(/^[-+]?\d*$/.test(value))} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"OAT"} active={active} edit={edit} mode="Weather" currentMode={mode}>
@@ -384,7 +384,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                      <Input active={true} className="w-10" onChange={value => {
                         navProps.oat = +value;
                         editNavProperties(id, properties);
-                     }} value={oat.toString()} validate={async value => /^[-+]?\d*(\.\d*)?$/.test(value)} inputMode='decimal' />
+                     }} value={oat.toString()} validate={value => Promise.resolve(/^[-+]?\d*(\.\d*)?$/.test(value))} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"VAR"} active={active} edit={edit} mode="Weather" currentMode={mode}>
@@ -392,7 +392,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                      <Input active={true} className="w-12" value={magVar.toString()} onChange={value => {
                         navProps.magVar = +value;
                         editNavProperties(id, properties);
-                     }} validate={async value => /^[-+]?\d*(\.\d*)?$/.test(value)} inputMode='decimal' />
+                     }} validate={value => Promise.resolve(/^[-+]?\d*(\.\d*)?$/.test(value))} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"IAS"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
@@ -400,7 +400,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                      <Input active={true} className="w-12" onChange={value => {
                         navProps.ias = +value;
                         editNavProperties(id, properties);
-                     }} value={ias.toString()} validate={async value => /^[+]?\d*$/.test(value) && (+value > 0)} inputMode='decimal' />
+                     }} value={ias.toString()} validate={value => Promise.resolve(/^[+]?\d*$/.test(value) && (+value > 0))} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"ATA"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
@@ -419,17 +419,17 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
 
                            editNavProperties(id, properties);
                         }} value={ataStr}
-                           validate={async value => {
+                           validate={value => {
                               if (!value.length) {
-                                 return true
+                                 return Promise.resolve(true)
                               }
 
                               if (/^\d+h\d*$/.test(value)) {
                                  const data = value.split('h');
-                                 return (+data[0] < 24) && (+data[1] < 60);
+                                 return Promise.resolve((+data[0] < 24) && (+data[1] < 60));
                               }
 
-                              return false;
+                              return Promise.resolve(false);
                            }} />
                      </Reset>
                   </div>
@@ -498,7 +498,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                         <Input active={true} className="w-12" onChange={value => {
                            navProps.curFuel = fromUnit(+value);
                            editNavProperties(id, properties);
-                        }} value={toUnit(curFuel).toString()} validate={async value => /^[+]?\d*$/.test(value)} inputMode='decimal' />
+                        }} value={toUnit(curFuel).toString()} validate={value => Promise.resolve(/^[+]?\d*$/.test(value))} inputMode='decimal' />
                      </Reset>
                   </div>
                   : <div className="flex flex-col shrink m-auto justify-center">
@@ -750,7 +750,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                           <Input active={true} className="my-1 max-w-16" value={loadedFuelStr} inputMode="decimal"
                                              onChange={value => {
                                                 setLoadedFuel(id, fromUnit(+value));
-                                             }} validate={async value => /^\d*(\.\d*)?$/.test(value)} />
+                                             }} validate={value => Promise.resolve(/^\d*(\.\d*)?$/.test(value))} />
                                        </div>
                                     </Reset>
                                     <div className="flex shrink ml-1 my-auto w-3">{fuelUnitStr}</div>
@@ -766,13 +766,13 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                              onChange={value => {
                                                 const data = value.split('h');
                                                 setDepartureTime(id, +data[0] * 60 + +data[1]);
-                                             }} validate={async value => {
+                                             }} validate={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
-                                                   return (+data[0] < 24) && (+data[1] < 60);
+                                                   return Promise.resolve((+data[0] < 24) && (+data[1] < 60));
                                                 }
 
-                                                return false;
+                                                return Promise.resolve(false);
                                              }} />
                                        </div>
                                     </Reset>
@@ -792,15 +792,15 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                                 } else {
                                                    setTaxiTime(id, +value);
                                                 }
-                                             }} validate={async value => {
+                                             }} validate={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
-                                                   return (+data[0] < 24) && (+data[1] < 60);
+                                                   return Promise.resolve((+data[0] < 24) && (+data[1] < 60));
                                                 } else if (/^\d+$/.test(value)) {
-                                                   return (+value < 60);
+                                                   return Promise.resolve(+value < 60);
                                                 }
 
-                                                return false;
+                                                return Promise.resolve(false);
                                              }} />
                                        </div>
                                     </Reset>
@@ -815,7 +815,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                           <Input active={true} className="my-1 max-w-16" value={taxiFuelStr} inputMode="decimal"
                                              onChange={value => {
                                                 setTaxiConso(id, fromUnit(+value));
-                                             }} validate={async value => /^\d*(\.\d*)?$/.test(value)} />
+                                             }} validate={value => Promise.resolve(/^\d*(\.\d*)?$/.test(value))} />
                                        </div>
                                     </Reset>
                                     <div className="flex ml-1 m-auto w-3"></div>
@@ -836,15 +836,15 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                                 } else {
                                                    setTaxiTime(id, +value);
                                                 }
-                                             }} validate={async value => {
+                                             }} validate={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
-                                                   return (+data[0] < 24) && (+data[1] < 60);
+                                                   return Promise.resolve((+data[0] < 24) && (+data[1] < 60));
                                                 } else if (/^\d+$/.test(value)) {
-                                                   return (+value < 60);
+                                                   return Promise.resolve(+value < 60);
                                                 }
 
-                                                return false;
+                                                return Promise.resolve(false);
                                              }} />
                                        </div>
                                     </Reset>
@@ -859,7 +859,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                           <Input active={true} className="my-1 max-w-16" value={taxiFuelStr} inputMode="decimal"
                                              onChange={value => {
                                                 setTaxiConso(id, fromUnit(+value));
-                                             }} validate={async value => /^\d*(\.\d*)?$/.test(value)} />
+                                             }} validate={value => Promise.resolve(/^\d*(\.\d*)?$/.test(value))} />
                                        </div>
                                     </Reset>
                                     <div className="flex ml-1 m-auto w-3"></div>
