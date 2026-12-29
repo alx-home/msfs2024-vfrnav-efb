@@ -41,7 +41,7 @@ const peerChannel = (): BroadcastChannel | undefined => {
  * application is not running: `watchSyncedSettingsPeers` is a long poll that resolves with
  * the next payload announced by a peer, like `watchServerState`.
  */
-export const createSyncedSettingsMessages = async () => {
+export const createSyncedSettingsMessages = () => {
    window.syncSettings = declareMessage("__SYNC_SETTINGS__",
       (entries: SyncedEntry[], since: number) => ({ entries, since }));
 

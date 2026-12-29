@@ -15,6 +15,6 @@
 
 import { declareRequest } from "@shared/MessageHandler";
 
-export const createFuelMessages = async () => {
+export const createFuelMessages = () => {
    window.getFuel = declareRequest("__GET_FUEL__", "__FUEL__");
 };

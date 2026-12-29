@@ -16,7 +16,7 @@
 import { SharedSettings } from "@shared/Settings";
 import { declareMessage, declareRequest } from "@shared/MessageHandler";
 
-export const createSettingsMessages = async () => {
+export const createSettingsMessages = () => {
    window.getSettings = declareRequest("__GET_SETTINGS__", "__SETTINGS__");
 
    window.setSettings = declareMessage("__SET_SETTINGS__", (value: SharedSettings) => ({ value }));

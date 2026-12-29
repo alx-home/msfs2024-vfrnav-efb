@@ -228,7 +228,7 @@ const bootstrap = async () => {
 
   scheduleDeferredFonts();
 
-  await createMessages();
+  createMessages();
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -33,10 +33,10 @@ export const EditPresetPopup = ({ validate, current }: {
    const [valid, setValid] = useState(false);
    const key = useKeyUp();
 
-   const ValidatePresetName = useEvent(async value => {
+   const ValidatePresetName = useEvent(value => {
       const isValid = (value.length !== 0) && ('custom' !== value);
       setValid(isValid);
-      return isValid;
+      return Promise.resolve(isValid);
    });
 
    // Stable handlers: they are handed to memoized widgets and key listeners.

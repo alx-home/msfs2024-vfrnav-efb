@@ -227,7 +227,7 @@ export class RecordManager {
       return result;
    }
 
-   public async fetchPosition() {
+   public fetchPosition() {
       const info: PlanePos = {
          __PLANE_POS__: true,
 
@@ -351,7 +351,7 @@ export class RecordManager {
       });
    }
 
-   async onGetPlaneBlob(id: number, { id: reqId, blob: blob_id }: GetPlaneBlob) {
+   onGetPlaneBlob(id: number, { id: reqId, blob: blob_id }: GetPlaneBlob) {
       this.promise = this.promise.then(async () => {
          const blob = await this.getBlobFromDisk(`blob-${blob_id}`);
          if (blob) {
@@ -376,7 +376,7 @@ export class RecordManager {
    }
 
    onGetPlaneRecords(id: number) {
-      this.promise = this.promise.then(async () => {
+      this.promise = this.promise.then(() => {
          this.flights.then(flights => {
             this.manager.sendMessage(id, fill({ __RECORDS__: true, result: flights }, PlaneRecordsRecord.defaultValues));
          });
@@ -384,7 +384,7 @@ export class RecordManager {
    }
 
    onCleanPlaneRecords() {
-      this.promise = this.promise.then(async () => {
+      this.promise = this.promise.then(() => {
          this.flights.then(async flights => {
             const promise: Promise<void>[] = [];
             for (const record of flights) {

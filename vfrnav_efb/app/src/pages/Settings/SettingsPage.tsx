@@ -214,15 +214,15 @@ export const SettingsPage = () => {
          sendEfbSize();
       }
    });
-   const setPanelOffsetYCallback = useEvent(async (value: number) => {
+   const setPanelOffsetYCallback = useEvent((value: number) => {
       setPanelOffsetY(value);
       sendEfbSize();
    });
-   const setPanelOffsetXCallback = useEvent(async (value: number) => {
+   const setPanelOffsetXCallback = useEvent((value: number) => {
       setPanelOffsetX(value);
       sendEfbSize();
    });
-   const setShowEFBCaptionCallback = useEvent(async (value: boolean) => {
+   const setShowEFBCaptionCallback = useEvent((value: boolean) => {
       setShowEFBCaption(value);
       sendEfbSize();
    });
@@ -238,12 +238,12 @@ export const SettingsPage = () => {
          sendEfbSize();
       }
    });
-   const setBorderScaleCallback = useEvent(async (value: number) => {
+   const setBorderScaleCallback = useEvent((value: number) => {
       setBorderScale(value);
       sendEfbSize();
    });
 
-   const setEnabledCallback = useEvent(async (value: boolean) => {
+   const setEnabledCallback = useEvent((value: boolean) => {
       setEnabled(value);
       sendEfbSize();
    });

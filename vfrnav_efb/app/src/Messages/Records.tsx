@@ -16,7 +16,7 @@
 import { messageHandler } from "@shared/MessageHandler";
 import { PlaneRecords } from "@shared/PlanPos";
 
-export const createRecordsMessages = async () => {
+export const createRecordsMessages = () => {
    window.getRecords = () => new Promise<PlaneRecords>(resolve => {
       const callback = (message: PlaneRecords) => {
          messageHandler.unsubscribe("__RECORDS__", callback);

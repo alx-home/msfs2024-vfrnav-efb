@@ -37,8 +37,8 @@ export const PresetPopup = ({ validate }: {
 
    const cancel = useEvent(() => setPopup(emptyPopup));
    const onFuelChange = useEvent((value: string) => setFuel(+value));
-   const ValidateFuel = useEvent(async value =>
-      /^\d+(\.\d*)?$/.test(value)
+   const ValidateFuel = useEvent(value =>
+      Promise.resolve(/^\d+(\.\d*)?$/.test(value))
    );
 
    useEffect(() => {
@@ -82,10 +82,10 @@ export const EditPresetPopup = ({ validate, hardPresets, current }: {
    const [valid, setValid] = useState(false);
    const key = useKeyUp();
 
-   const ValidatePresetName = useEvent(async value => {
+   const ValidatePresetName = useEvent(value => {
       const isValid = (value.length !== 0) && ([...hardPresets, 'custom'].includes(value) === undefined);
       setValid(isValid);
-      return isValid;
+      return Promise.resolve(isValid);
    });
 
    const done = useEvent(() => {

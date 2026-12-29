@@ -15,7 +15,7 @@
 
 import { declareMessage, declareRequest } from "@shared/MessageHandler";
 
-export const createPlanePosMessages = async () => {
+export const createPlanePosMessages = () => {
    window.getPlaneBlob = declareRequest("__GET_PLANE_BLOB__", "__PLANE_BLOB__", (blob: number) => ({ blob }));
    window.removeRecord = declareMessage("__REMOVE_RECORD__", (id: number) => ({ id }));
    window.editRecord = declareMessage("__EDIT_RECORD__", (id: number, name: string) => ({ id, name }));

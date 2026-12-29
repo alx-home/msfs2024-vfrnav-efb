@@ -15,7 +15,7 @@
 
 import { messageHandler } from "@shared/MessageHandler";
 
-export const createServerStateMessages = async () => {
+export const createServerStateMessages = () => {
    window.severStateChanged = (() => {
       const state = {
          current: false
@@ -33,9 +33,9 @@ export const createServerStateMessages = async () => {
 
       messageHandler.send({ __GET_SERVER_STATE__: true });
 
-      return async (currentState: boolean) => {
+      return (currentState: boolean) => {
          if (currentState !== state.current) {
-            return state.current
+            return Promise.resolve(state.current)
          } else {
             return new Promise<boolean>(resolve => {
                resolvers.push(resolve)
