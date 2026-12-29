@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Alt, FuelPoint, h125Curve } from "./NavData";
+import { FuelPoint, h125Curve } from "./NavData";
 import { GenRecord } from "./Types";
 const FULL_TURN_DEGREES = 360;
 
@@ -26,7 +26,7 @@ const FULL_TURN_DEGREES = 360;
 export type FuelCurve = [number, FuelPoint[]][];
 
 /** @brief Magnetic deviation against the indicated heading, in degrees. */
-export type DeviationCurve = [Alt, number][];
+export type DeviationCurve = [number, number][];
 
 /** @brief Saved consumption chart, kept under a name the user chooses. */
 export interface FuelPreset {

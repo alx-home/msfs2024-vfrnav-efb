@@ -56,7 +56,7 @@ const fetchRecord = (record: PlaneRecord, generation: number, fetchGeneration: R
           return;
         }
 
-        resolve(blobs.map((blob: PlaneBlobResult) => decodePlaneBlob(blob.value, blob.version ?? 1)).flat());
+        resolve(blobs.flatMap((blob: PlaneBlobResult) => decodePlaneBlob(blob.value, blob.version ?? 1)));
       })
       .catch(error => {
         clearTimeout(timeout);
@@ -417,8 +417,7 @@ export const RecordsLayer = memo(function RecordsLayerComponent({
         const geometry = state.geometry.clone() as SimpleGeometry;
         geometry.setCoordinates(coordsParam);
 
-        const x = (coordsParam as Coordinate)[0];
-        const y = (coordsParam as Coordinate)[1];
+        const [x, y] = coordsParam as Coordinate;
 
         ctx.save()
         {
@@ -535,7 +534,7 @@ export const RecordsLayer = memo(function RecordsLayerComponent({
   useEffect(() => {
     (() => {
       projectionSource.clear();
-      projectionSource.addFeatures([...profile.reduce((result, elem) => [...result, ...elem], [])])
+      projectionSource.addFeatures(profile.flat())
     })()
   }, [profile, projectionSource])
 

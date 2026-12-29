@@ -38,8 +38,9 @@ export const EfbAircraft = () => {
    const pending = pendingAircraftChanges(report?.aircraft ?? [], selected);
    const careerRisk = selectedCareerRisks(report?.aircraft ?? [], selected);
    const hasPendingChanges = pending.toPatch.length > 0 || pending.toRemove.length > 0;
-   const confirmationBlocked = busy || (deepBlocked && hasScanned && confirmation !== "remove")
-      || (confirmation === "apply" && !hasPendingChanges);
+   const removeConfirmationBlocked = deepBlocked && hasScanned && confirmation !== "remove";
+   const applyConfirmationBlocked = confirmation === "apply" && !hasPendingChanges;
+   const confirmationBlocked = busy || removeConfirmationBlocked || applyConfirmationBlocked;
    // A new report may require a fresh acknowledgement after later package changes.
    const [dismissedRestartReport, setDismissedRestartReport] = useState<Report>();
    // Acknowledged notices persist in the registry; start hidden until the stored state loads.

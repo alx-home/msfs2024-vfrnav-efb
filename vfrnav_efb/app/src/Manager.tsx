@@ -53,17 +53,15 @@ export class Manager {
             })
 
             resolve();
+         } else if (this.serverMessageHandler) {
+            this.serverMessageHandler(0, message);
+            resolve();
+         } else if (oneShot) {
+            reject(new Error(translate('app.error.serverNotConnected'), {
+               cause: 'server not connected'
+            }));
          } else {
-            if (this.serverMessageHandler) {
-               this.serverMessageHandler(0, message);
-               resolve();
-            } else if (oneShot) {
-               reject(new Error(translate('app.error.serverNotConnected'), {
-                  cause: 'server not connected'
-               }));
-            } else {
-               this.pendingMessages.push({ message, resolve });
-            }
+            this.pendingMessages.push({ message, resolve });
          }
       });
    }

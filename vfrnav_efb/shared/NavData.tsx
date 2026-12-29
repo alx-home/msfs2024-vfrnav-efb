@@ -17,15 +17,11 @@ import h125CurveData from "./h125Curve.json";
 import { GenRecord } from './Types';
 const FULL_TURN_DEGREES = 360;
 
-export type Temp = number;
-export type Alt = number;
-export type Fuel = number;
-export type Speed = number;
-export type FuelPoint = [Alt, [Temp, Fuel][]]
+export type FuelPoint = [number, [number, number][]]
 
 export type FuelUnit = 'gal' | 'liter';
 export type Deviation = [
-   Alt,
+   number,
    number
 ];
 
@@ -150,12 +146,12 @@ export const h125Curve = h125CurveData as [number, FuelPoint[]][];
 
 export const getDatasets = ({ fuelCurve, oat }: {
    fuelCurve: [number, FuelPoint[]][]
-   oat: Temp
+   oat: number
 }) => {
    return fuelCurve.map(curveEntry => {
       const [, curve] = curveEntry;
 
-      return curve.map((points): [Alt, Fuel, boolean] => {
+      return curve.map((points): [number, number, boolean] => {
          const [alt, point] = points;
          const maxTempIndex = point.findIndex(elem => elem[0] >= oat);
 
@@ -181,7 +177,7 @@ export const getDatasets = ({ fuelCurve, oat }: {
 
 export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
    fuelCurve: [number, FuelPoint[]][]
-   oat: Temp,
+   oat: number,
    altitude: number
 }): number => {
    // A chart that is still empty, or a leg whose temperature or altitude was lost, cannot give
@@ -194,7 +190,7 @@ export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
    const maxAltIndex = fuelCurve[0][1].findIndex(elem => elem[0] >= altitude);
 
 
-   const interpolate = (data: [Temp, Fuel][]) => {
+   const interpolate = (data: [number, number][]) => {
       const maxOatIndex = data.findIndex(elem => elem[0] >= oat)
 
       if (maxOatIndex === -1) {

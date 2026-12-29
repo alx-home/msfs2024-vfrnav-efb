@@ -15,7 +15,7 @@
 
 import type { ReactNode } from "react";
 
-const shortcutPattern = /(?<![A-Za-z0-9_])(?:Ctrl|Control|Alt|Shift|Maj|Strg|Umschalt|Mayús|Maiusc)(?:\s*\+\s*(?:Ctrl|Control|Alt|Shift|Maj|Strg|Umschalt|Mayús|Maiusc|[A-Z0-9]))*(?![A-Za-z0-9_])|\+\s*\/\s*[-\u2212]/gu;
+const shortcutPattern = /(?<!\w)(?:Ctrl|Control|Alt|Shift|Maj|Strg|Umschalt|Mayús|Maiusc)(?:\s*\+\s*(?:Ctrl|Control|Alt|Shift|Maj|Strg|Umschalt|Mayús|Maiusc|[A-Z0-9]))*(?!\w)|\+\s*\/\s*[-\u2212]/gu;
 
 function Keycap({ children }: { readonly children: string }) {
   return <kbd className="rounded-md border border-line border-b-2 bg-raised px-2.5 py-1 font-sans text-sm font-semibold text-ink">{children}</kbd>;
@@ -36,8 +36,7 @@ export function KeyboardText({ children }: { readonly children: string }) {
   const parts: ReactNode[] = [];
   let cursor = 0;
   for (const match of children.matchAll(shortcutPattern)) {
-    parts.push(children.slice(cursor, match.index));
-    parts.push(<span key={match.index} className="mx-1">
+    parts.push(children.slice(cursor, match.index), <span key={match.index} className="mx-1">
       {match[0].startsWith("+")
         ? <span className="inline-flex max-w-full items-center gap-2 align-baseline"><Keycap>+</Keycap>/<Keycap>{match[0].slice(-1)}</Keycap></span>
         : <KeyboardShortcut shortcut={match[0]} />}

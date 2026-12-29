@@ -41,7 +41,7 @@ function UsagePage({ language, locationHash, onSelectTopic }: {
     { id: "controls", label: text.controls[0] }
   ];
   const selectedId = topics.find(topic => `#${topic.id}` === locationHash)?.id ?? usageTopicIds[0];
-  const groupIndex = usageTopicIds.findIndex(id => id === selectedId);
+  const groupIndex = usageTopicIds.indexOf(selectedId as typeof usageTopicIds[number]);
   const group = screenshotGroups[groupIndex];
 
   return (
