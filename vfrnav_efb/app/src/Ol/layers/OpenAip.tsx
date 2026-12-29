@@ -349,6 +349,7 @@ export const OpenAip = ({
           }
         })
       }
+      return undefined;
     },
 
     source: new VectorTileSource({

@@ -795,9 +795,10 @@ export const OlRouteLayer = memo(function OlRouteLayer({
 
 
    useEffect(() => {
-      if (order !== undefined) {
-         layer?.setZIndex(order);
+      if (order === undefined) {
+         return;
       }
+      layer?.setZIndex(order);
    }, [order, layer]);
 
    useEffect(() => {
