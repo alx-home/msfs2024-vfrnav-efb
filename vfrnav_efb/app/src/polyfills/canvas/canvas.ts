@@ -31,16 +31,14 @@ declare global {
 }
 
 const canvasPolyfill = () => {
-  if (CanvasRenderingContext2D.prototype.ellipse === undefined) {
-    CanvasRenderingContext2D.prototype.ellipse ??= function (x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise) {
-      this.save();
-      this.translate(x, y);
-      this.rotate(rotation);
-      this.scale(radiusX, radiusY);
-      this.arc(0, 0, 1, startAngle, endAngle, antiClockwise);
-      this.restore();
-    }
-  }
+  CanvasRenderingContext2D.prototype.ellipse ??= function (x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise: boolean) {
+    this.save();
+    this.translate(x, y);
+    this.rotate(rotation);
+    this.scale(radiusX, radiusY);
+    this.arc(0, 0, 1, startAngle, endAngle, antiClockwise);
+    this.restore();
+  };
 
   (function () {
     if (CanvasRenderingContext2D.prototype.getTransform !== undefined) {
@@ -99,7 +97,7 @@ const canvasPolyfill = () => {
 
     CanvasRenderingContext2D.prototype.setTransform = function (a: number, b: number, c: number, d: number, e: number, f: number): void {
       // setTransform has two signature
-      if (typeof a === "object" || typeof a === "undefined") {
+      if (typeof a === "object" || a === undefined) {
         const { a: aa, b: bb, c: cc, d: dd, e: ee, f: ff } = a;
         return CanvasRenderingContext2D.prototype.setTransform.call(this, aa, bb, cc, dd, ee, ff);
       }

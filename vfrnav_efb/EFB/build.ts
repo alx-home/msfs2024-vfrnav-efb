@@ -68,6 +68,14 @@ for (const val of process.argv) {
 
 const outputDir = "../../build/vfrnav_efb/dist/"
 
+const validateGeneratedBundle = (key: string, code: string): void => {
+  try {
+    new Function(code);
+  } catch (error) {
+    throw new Error(`Generated bundle ${key} is not valid JavaScript: ${error}`);
+  }
+};
+
 const minifyBundles = (): VitePlugin => {
   return {
     name: "minifyBundles",
@@ -85,11 +93,7 @@ const minifyBundles = (): VitePlugin => {
             });
             chunk.code = `(()=>{${code}})()`;
 
-            try {
-              new Function(chunk.code);
-            } catch (error) {
-              throw new Error(`Generated bundle ${key} is not valid JavaScript: ${error}`);
-            }
+            validateGeneratedBundle(key, chunk.code);
           }
         }
       }
