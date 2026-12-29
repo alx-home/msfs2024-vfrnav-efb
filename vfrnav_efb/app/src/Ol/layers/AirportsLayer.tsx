@@ -227,8 +227,8 @@ export const AirportsLayer = memo(function AirportsLayer({
 
   useEffect(() => {
     const onMouseEnd = (coords: Coordinate) => {
-      const pos = toLonLat(coords)
-      setPos({ lat: pos[1], lon: pos[0] });
+      const mousePos = toLonLat(coords)
+      setPos({ lat: mousePos[1], lon: mousePos[0] });
     };
 
     registerMouseEnd(onMouseEnd)
