@@ -44,7 +44,10 @@ const ast = ts.createSourceFile(process.argv[PROCESS_ARGV_SOURCE_INDEX], source,
 const callbacks = new Map();
 function visit(node) {
   if (ts.isVariableDeclaration(node) && node.initializer) {
-    const callback = ts.isCallExpression(node.initializer) ? node.initializer.arguments[0] : node.initializer;
+    let callback = node.initializer;
+    if (ts.isCallExpression(node.initializer)) {
+      callback = node.initializer.arguments[0];
+    }
     if (callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) { callbacks.set(node.name.getText(ast), callback); }
   }
   ts.forEachChild(node, visit);
@@ -151,7 +154,8 @@ switch (process.argv[2]) {
     const Donation = loadCallback("Donation", globals);
     const elements = (node, type) => {
       if (!node || typeof node !== "object") { return []; }
-      return [...(node.type === type ? [node] : []), ...node.children.flatMap(child => elements(child, type))];
+      const matching = node.type === type ? [node] : [];
+    return [...matching, ...node.children.flatMap(child => elements(child, type))];
     };
     const anchors = elements(Donation(), "a");
     for (const anchor of anchors) {
@@ -183,11 +187,12 @@ switch (process.argv[2]) {
     let focused, clicks = 0;
     const button = { blur() { focused = null; } };
     class Element {
-      constructor(button) { this.button = button; }
+      constructor(buttonElement) { this.button = buttonElement; }
       closest() { return this.button; }
     }
     const shared = process.argv[2] === "shared-button-focus";
-    const click = loadCallback(shared ? "handleClick" : "onClickCapture", {
+    const callbackName = shared ? "handleClick" : "onClickCapture";
+    const click = loadCallback(callbackName, {
       Element, onClick: () => { clicks += 1; }
     });
     focused = button;
@@ -315,9 +320,9 @@ switch (process.argv[2]) {
       let time = 1000, active = 0;
       const calls = [];
       const globals = {
-        lastTap: { current: null }, press: { current: undefined },
+        lastTap: { current: null }, press: { current: null },
         unsubscribe: { current: null }, dataset_index: 0, index: 1,
-        Date: { now: () => time }, setPointCount() {},
+        Date: { now: () => time }, DOUBLE_TAP_INTERVAL_MS: 300, setPointCount() {},
         editPoint: () => calls.push("edit"), removePoint: () => calls.push("remove"),
         listenPointerGesture: () => {
           active += 1;
@@ -332,7 +337,7 @@ switch (process.argv[2]) {
       });
       return {
         globals, event, time: value => time = value,
-        observe() { observe(calls); observe(globals.lastTap.current === undefined); observe(active); }
+        observe() { observe(calls); observe(globals.lastTap.current === null); observe(active); }
       };
     }
     const tap = fixture();
@@ -371,8 +376,10 @@ switch (process.argv[2]) {
         setBaseDatasets: update => data = update(data),
         setBaseDatasetsWeak: update => weak = update(weak)
       });
-      remove(0, mode === "None" ? 1 : 0);
-      observe(mode === "Weak" ? weak : data);
+      const removeCount = mode === "None" ? 1 : 0;
+      remove(0, removeCount);
+      const selected = mode === "Weak" ? weak : data;
+      observe(selected);
       observe(edit === undefined);
       observe(editing);
     }

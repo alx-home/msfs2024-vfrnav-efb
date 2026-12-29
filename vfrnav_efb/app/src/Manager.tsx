@@ -20,10 +20,10 @@ const RECONNECT_DELAY_MS = 5000;
 export class Manager {
    private id = 2;
 
-   private socket: WebSocket | undefined = undefined;
-   private socketTimeout: ReturnType<typeof setTimeout> | undefined;
+   private socket: WebSocket | null = null;
+   private socketTimeout: ReturnType<typeof setTimeout> | null = null;
    private readonly messageHandler = (message: MessageType) => window.vfrnav_onmessage!(message)
-   private serverMessageHandler: ((_id: number, _message: MessageType) => void) | undefined = undefined
+   private serverMessageHandler: ((_id: number, _message: MessageType) => void) | null = null
    private pendingMessages: { message: MessageType, resolve: () => void }[] = [];
 
 
@@ -72,7 +72,7 @@ export class Manager {
       if (this.socketTimeout) {
          clearTimeout(this.socketTimeout);
       }
-      this.socketTimeout = undefined;
+      this.socketTimeout = null;
 
       if (this.socket) {
          this.socket.close();
@@ -89,7 +89,7 @@ export class Manager {
          if (!state.done) {
             state.done = true;
             window.dispatchEvent(new Event('serverDisconnected'));
-            this.serverMessageHandler = undefined;
+            this.serverMessageHandler = null;
 
             this.messageHandler({
                __SERVER_STATE__: true,
@@ -102,7 +102,7 @@ export class Manager {
                state: false
             })
 
-            this.socket = undefined;
+            this.socket = null;
             if (this.socketTimeout) {
                clearTimeout(this.socketTimeout)
             }

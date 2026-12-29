@@ -67,6 +67,7 @@ const INVALID_PARAMETER_VALUE = 0xffffffff;
 const SIMCONNECT_UNKNOWN_ERROR = 2147467259;
 
 import { evidence, writeEvidence } from "../../tests/adapters/evidence.mjs";
+const TEST_BINDING = "Test Joystick - Button 4";
 const scenario = process.argv[2];
 let matched = false;
 const cleanup = [];
@@ -93,13 +94,13 @@ const toggleEvent = 0x10007;
 if (scenario === "0") {
   matched = true;
   await (async () => {
-   const transpile = source => ts.transpileModule(source, {
+   const transpile = sourceCode => ts.transpileModule(sourceCode, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
    }).outputText;
    const loadClass = name => {
-      const source = readFileSync(new URL(`../EFB/src/${name}.tsx`, import.meta.url), "utf8");
+      const moduleSource = readFileSync(new URL(`../EFB/src/${name}.tsx`, import.meta.url), "utf8");
       const exports = {};
-      runInNewContext(transpile(source), { exports, require: () => ({}) });
+      runInNewContext(transpile(moduleSource), { exports, require: () => ({}) });
       return exports[name];
    };
    const Manager = loadClass("Manager");
@@ -111,20 +112,20 @@ if (scenario === "0") {
       async callWasm(event, action) {
          calls.push({ event, action });
          if (failure && action !== "get") { throw failure; }
-         return action === "clear" ? "" : "Test Joystick - Button 4";
+         return action === "clear" ? "" : TEST_BINDING;
       }
    };
    const manager = Object.create(Manager.prototype);
    manager.recordManager = records;
-   const source = ts.createSourceFile("MainPage.tsx",
+   const parsedSource = ts.createSourceFile("MainPage.tsx",
       readFileSync(new URL("../EFB/src/Components/MainPage.tsx", import.meta.url), "utf8"),
       ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-   const declaration = source.statements.find(node => ts.isClassDeclaration(node)
+   const declaration = parsedSource.statements.find(node => ts.isClassDeclaration(node)
       && node.name.text === "MainPage");
-   const member = declaration.members.find(node => node.name?.getText(source) === "onTabletJoystickMessage");
+   const member = declaration.members.find(node => node.name?.getText(parsedSource) === "onTabletJoystickMessage");
    evidence.ok(member?.initializer);
    const replies = [];
-   const handler = runInNewContext(transpile(`(${member.initializer.getText(source)})`), {
+   const handler = runInNewContext(transpile(`(${member.initializer.getText(parsedSource)})`), {
       props: { manager },
       messageHandler: { send: message => replies.push(message) },
       Error, console
@@ -135,7 +136,8 @@ if (scenario === "0") {
       evidence.equal(calls.at(-1).action, action);
       evidence.equal(replies.at(-1).requestId, index);
       evidence.equal(replies.at(-1).error, "");
-      evidence.equal(replies.at(-1).binding, action === "clear" ? "" : "Test Joystick - Button 4");
+      const expected = action === "clear" ? "" : TEST_BINDING;
+      evidence.equal(replies.at(-1).binding, expected);
    }
    failure = new Error("Capture failed");
    await handler({ action: "capture", requestId: 5, binding: "" });
@@ -342,10 +344,10 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          clock += BigInt(milliseconds) * 1_000_000n;
          receive(HEARTBEAT_EVENT, view => view.setUint32(16, HEARTBEAT_CODE, true));
       },
-      exception(packet, code = 1, parameter = 0) {
+      exception(exceptionPacket, code = 1, parameter = 0) {
          receive(1, view => {
             view.setUint32(SYSTEM_STATE_REQUEST_OFFSET, code, true);
-            view.setUint32(16, packet, true);
+            view.setUint32(16, exceptionPacket, true);
             view.setUint32(WASI_EEXIST, parameter, true);
          });
       }
@@ -354,7 +356,7 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
 
 if (scenario === "1") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    evidence.equal(h.reply(h.send("get")), "data:");
    const keyboard = h.send("Ctrl+Alt+K", "VFRNAV_SET_TABLET_SHORTCUT");
@@ -397,7 +399,7 @@ if (scenario === "1") {
 
 if (scenario === "2") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const capture = h.send("capture");
    h.controllers();
@@ -418,7 +420,7 @@ if (scenario === "2") {
 
 if (scenario === "3") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, "123 1 3\nTest Joystick\n");
    h.controllers([{ id: 42, name: "Test Joystick", product: 123, composite: 1 }]);
    evidence.ok(h.calls.some(call => call.args[1] === joystickGroup && call.definition === "joystick:42:button:3"));
@@ -439,7 +441,7 @@ if (scenario === "3") {
 
 if (scenario === "4") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const first = h.send("capture");
    const enumeration = h.calls.findLast(call => call.name === "SimConnect_EnumerateControllers");
@@ -465,7 +467,7 @@ if (scenario === "4") {
 
 if (scenario === "5") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const capture = h.send("capture");
    h.controllers();
@@ -481,7 +483,7 @@ if (scenario === "5") {
 
 if (scenario === "6") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, "123 1 3\nTest Joystick\n");
    h.controllers();
    const capture = h.send("capture");
@@ -499,7 +501,7 @@ if (scenario === "6") {
 
 if (scenario === "7") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const capture = h.send("capture");
    h.controllers([{ id: 2, name: "Stick", product: 1, composite: 1 }], 0, 2);
@@ -520,7 +522,7 @@ if (scenario === "7") {
 
 if (scenario === "8") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, "123 1 3\nMissing Joystick\n");
    h.controllers([]);
    const clear = h.send("clear");
@@ -534,7 +536,7 @@ if (scenario === "8") {
 
 if (scenario === "9") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const capture = h.send("capture");
    h.controllers([
@@ -577,7 +579,7 @@ if (scenario === "9") {
 
 if (scenario === "10") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const capture = h.send("capture");
    h.controllers([{ id: 0, name: "Keyboard", product: 1, composite: 0 }]);
@@ -594,7 +596,7 @@ if (scenario === "10") {
 
 if (scenario === "11") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const capture = h.send("capture");
    h.controllers();
@@ -608,7 +610,7 @@ if (scenario === "11") {
 
 if (scenario === "12") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    for (const button of [0, PROCESS_ARGV_BINARY_INDEX]) {
       const capture = h.send("capture");
@@ -622,19 +624,19 @@ if (scenario === "12") {
    const clear = h.send("clear");
    h.frame();
    evidence.equal(h.reply(clear), "data:");
-   const capture = h.send("capture");
+   const recapture = h.send("capture");
    h.controllers();
    h.frame();
    h.event(scanEvent, 2);
    h.event(scanEvent, PROCESS_ARGV_BINARY_INDEX);
    h.frame();
-   evidence.equal(h.reply(capture), "data:Test Joystick - Button 2");
+   evidence.equal(h.reply(recapture), "data:Test Joystick - Button 2");
 })({ after });
 }
 
 if (scenario === "13") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, "123 1 3\nTest Joystick\n");
    h.controllers();
    const clear = h.send("clear");
@@ -655,7 +657,7 @@ if (scenario === "13") {
 
 if (scenario === "14") {
   matched = true;
-  await (t => {
+  (t => {
    const previous = "123 1 3\nTest Joystick\n";
    const h = harness(t, previous);
    h.controllers();
@@ -676,7 +678,7 @@ if (scenario === "14") {
 
 if (scenario === "15") {
   matched = true;
-  await (t => {
+  (t => {
    const previous = "123 1 3\nTest Joystick\n";
    const h = harness(t, previous);
    h.controllers();
@@ -695,7 +697,7 @@ if (scenario === "15") {
 
 if (scenario === "16") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, null, { backup: "123 1 3\nTest Joystick\n" });
    evidence.equal(h.reply(h.send("get")), "data:Test Joystick - Button 4");
    h.controllers();
@@ -709,7 +711,7 @@ if (scenario === "16") {
 
 if (scenario === "17") {
   matched = true;
-  await (t => {
+  (t => {
    const previous = "123 1 3\nTest Joystick\n";
    const h = harness(t, previous);
    h.controllers();
@@ -744,7 +746,7 @@ function loadAircraft(h, path = aircraftA, instance = 1) {
 
 if (scenario === "18") {
   matched = true;
-  await (t => {
+  (t => {
    const initial = [INITIAL_SCALE, INITIAL_Y, -INITIAL_Z, INITIAL_PITCH, -INITIAL_BANK, INITIAL_HEADING, INITIAL_HEIGHT, INITIAL_HEIGHT];
    const h = harness(t, "", { poses: poseFile(aircraftA, initial) });
    h.setLvar("VFRNAV_EFB_READY", 1);
@@ -773,7 +775,7 @@ if (scenario === "18") {
 
 if (scenario === "19") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, "", { missingFileIO: true });
    loadAircraft(h);
    const updated = [UPDATED_SCALE, UPDATED_Y, -DEFAULT_POSE_Z, -SYSTEM_STATE_EVENT, WASI_EEXIST, -UPDATED_BANK, UPDATED_HEIGHT, UPDATED_HEIGHT];
@@ -793,7 +795,7 @@ if (scenario === "19") {
 
 if (scenario === "20") {
   matched = true;
-  await (t => {
+  (t => {
    const original = poseFile(aircraftA, defaultPose);
    const h = harness(t, "", { poses: original, missingFileIO: true, unreadablePoses: true });
    loadAircraft(h);
@@ -806,7 +808,7 @@ if (scenario === "20") {
 
 if (scenario === "21") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    loadAircraft(h);
    const a = [FAILURE_CODE, AIRCRAFT_A_SCALE, 1, INITIAL_PITCH, UPDATED_BANK, AIRCRAFT_A_HEADING, INITIAL_SCALE, INITIAL_SCALE];
@@ -835,7 +837,7 @@ if (scenario === "21") {
 
 if (scenario === "22") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t, "", { poses: poseFile(aircraftA, [1, 1, 1, 0, 0, 0, 1, 1]) });
    h.setLvar("VFRNAV_EFB_INSTANCE", 1);
    h.setLvar("VFRNAV_EFB_READY", 1);
@@ -855,7 +857,7 @@ if (scenario === "22") {
 
 if (scenario === "23") {
   matched = true;
-  await (t => {
+  (t => {
    const saved = [1, FAILURE_CODE, PROCESS_ARGV_BINARY_INDEX, UPDATED_PITCH, -SCAN_FRAME_ADVANCE, DEFAULT_RETRY_DELAY_MS, 1, 1];
    const recovered = harness(t, "", { posesBackup: poseFile(aircraftA, saved) });
    loadAircraft(recovered);
@@ -874,7 +876,7 @@ if (scenario === "23") {
 
 if (scenario === "24") {
   matched = true;
-  await (t => {
+  (t => {
    const initial = poseFile(aircraftA, defaultPose);
    const h = harness(t, "", { poses: initial });
    loadAircraft(h);
@@ -901,7 +903,7 @@ if (scenario === "24") {
 
 if (scenario === "25") {
   matched = true;
-  await (t => {
+  (t => {
    const h = harness(t);
    const mapping = h.calls.find(call => call.name === "SimConnect_MapClientEventToSimEvent"
       && call.definition === "VFRNAV.GET_PORT");
@@ -921,7 +923,7 @@ if (scenario === "25") {
 if (scenario === "26") {
   matched = true;
   await (async () => {
-   const transpile = source => ts.transpileModule(source, {
+   const transpile = sourceCode => ts.transpileModule(sourceCode, {
       compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
    }).outputText;
    const calls = [];

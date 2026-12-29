@@ -18,7 +18,7 @@ export type GestureView = { left: number, top: number, zoom: number };
 
 export class PanZoomGesture {
   private readonly pointers = new Map<number, GesturePoint>();
-  private origin?: { center: GesturePoint, distance: number, view: GestureView };
+  private origin: { center: GesturePoint, distance: number, view: GestureView } | null = null;
 
   get active() { return this.pointers.size !== 0; }
 
@@ -68,7 +68,7 @@ export class PanZoomGesture {
     }
 
     this.pointers.clear();
-    this.origin = undefined;
+    this.origin = null;
   }
 
   private measure() {
@@ -81,6 +81,6 @@ export class PanZoomGesture {
   }
 
   private resetOrigin(view: GestureView) {
-    this.origin = this.pointers.size ? { ...this.measure(), view: { ...view } } : undefined;
+    this.origin = this.pointers.size ? { ...this.measure(), view: { ...view } } : null;
   }
 }

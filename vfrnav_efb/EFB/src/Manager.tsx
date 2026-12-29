@@ -44,10 +44,10 @@ export class Manager {
    private readonly facilityLoader: FacilityLoader;
    private readonly facilityManager = new Map<number, FacilityManager>();
 
-   private socket: WebSocket | undefined;
-   private socketTimeout: NodeJS.Timeout | undefined;
-   private messageHandler: ((_message: MessageType) => void) | undefined = undefined
-   private serverMessageHandler: ((_id: number, _message: MessageType) => void) | undefined = undefined
+   private socket: WebSocket | null = null;
+   private socketTimeout: NodeJS.Timeout | null = null;
+   private messageHandler: ((_message: MessageType) => void) | null = null
+   private serverMessageHandler: ((_id: number, _message: MessageType) => void) | null = null
 
    public readonly recordManager = new RecordManager(this);
 
@@ -242,14 +242,14 @@ export class Manager {
    }
 
    closeEFB() {
-      this.messageHandler = undefined;
+      this.messageHandler = null;
    }
 
    private connectToServer() {
       if (this.socketTimeout) {
          clearTimeout(this.socketTimeout);
       }
-      this.socketTimeout = undefined;
+      this.socketTimeout = null;
 
       if (this.socket) {
          this.socket.close();
@@ -268,14 +268,14 @@ export class Manager {
             const onClose = () => {
                if (!state.done) {
                   state.done = true;
-                  this.serverMessageHandler = undefined;
+                  this.serverMessageHandler = null;
                   this.messageHandler?.({
                      "__SERVER_STATE__": true,
 
                      state: false
                   });
 
-                  this.socket = undefined;
+                  this.socket = null;
                   if (this.socketTimeout) {
                      clearTimeout(this.socketTimeout)
                   }

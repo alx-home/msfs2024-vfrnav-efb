@@ -31,7 +31,7 @@ import { Color } from "ol/color";
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-export const AZBALayer = memo(function AZBALayer({
+export const AZBALayer = memo(function AZBALayerComponent({
   opacity,
   order,
   active,
@@ -112,7 +112,7 @@ export const AZBALayer = memo(function AZBALayer({
       const inactiveHight = new VectorSource();
       const inactiveLow = new VectorSource();
 
-      let nextRefresh: Date | undefined = undefined;
+      let nextRefresh: Date | null = null;
       const now = new Date();
 
       for (const elem of data) {
@@ -120,7 +120,7 @@ export const AZBALayer = memo(function AZBALayer({
           fromLonLat([coord.longitude, coord.latitude])
         )])) as (Feature<Polygon> & Interactive);
 
-        let layer: VectorLayer | undefined = undefined;
+        let layer: VectorLayer | null = null;
         if (elem.timeslots.some(slot => {
           const start = new Date(slot.startTime)
           const end = slot.endTime
@@ -157,10 +157,10 @@ export const AZBALayer = memo(function AZBALayer({
           inactiveHight.addFeature(feature);
         }
 
-        const color = ((layer.getStyle()! as Style).getFill()!.getColor()! as Color).toString();
+        const color = ((layer!.getStyle()! as Style).getFill()!.getColor()! as Color).toString();
         feature.onHover = () => {
           feature.setStyle(new Style({
-            stroke: (layer.getStyle()! as Style).getStroke() ?? undefined,
+            stroke: (layer!.getStyle()! as Style).getStroke() ?? undefined,
             fill: new Fill({
               color: color.replace(/rgba *\( *(\d+) *, *(\d+) *, *(\d+) *, *([\d|.]+) *\)/g, (_, r, g, b, a) =>
                 `rgba(${r}, ${g}, ${b}, ${Math.min(1, a * 2)})`
@@ -187,7 +187,7 @@ export const AZBALayer = memo(function AZBALayer({
 
       timer.current = setTimeout(() => {
         setRefresh(val => val + 1)
-      }, nextRefresh ? ((nextRefresh as Date).getTime() - now.getTime()) : 10000);
+      }, nextRefresh ? (nextRefresh as Date).getTime() - now.getTime() : 10000);
 
       activeHighLayer.setSource(activeHight);
       activeLowLayer.setSource(activeLow);

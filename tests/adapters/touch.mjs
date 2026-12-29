@@ -38,7 +38,13 @@ const { tsImport } = await import("tsx/esm/api");
 const source = await tsImport(pathToFileURL(process.argv[PROCESS_ARGV_SOURCE_INDEX]).href, import.meta.url);
 const gesture = process.argv[2] === "listeners" ? undefined : new source.PanZoomGesture();
 const observations = [];
-const observe = value => observations.push(value === undefined ? "undefined" : JSON.stringify(value));
+const observe = value => {
+  if (value === undefined) {
+    observations.push("undefined");
+  } else {
+    observations.push(JSON.stringify(value));
+  }
+};
 const point = (x, y) => ({ x, y });
 const view = (left, top, zoom) => ({ left, top, zoom });
 

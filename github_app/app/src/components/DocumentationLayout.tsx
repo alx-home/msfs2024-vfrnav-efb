@@ -18,6 +18,8 @@ const MIN_CONTENT_HEIGHT = 160;
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { isPlainLeftClick } from "../navigation";
 
+const DOCUMENTATION_HEIGHT_PROPERTY = "--documentation-height";
+
 export default function DocumentationLayout({
   topics,
   selectedId,
@@ -45,14 +47,14 @@ export default function DocumentationLayout({
     if (!navigation || !footer || !section) { throw new Error("The documentation layout elements were not found."); }
     const updateHeight = () => {
       if (window.matchMedia("(width < 900px)").matches) {
-        container.style.removeProperty("--documentation-height");
+        container.style.removeProperty(DOCUMENTATION_HEIGHT_PROPERTY);
         return;
       }
       const top = article.getBoundingClientRect().top + window.scrollY;
       const bottomSpace = footer.getBoundingClientRect().height + Number.parseFloat(getComputedStyle(section).paddingBottom);
       const height = `${Math.max(MIN_CONTENT_HEIGHT, window.innerHeight - top - bottomSpace)}px`;
-      if (container.style.getPropertyValue("--documentation-height") !== height) {
-        container.style.setProperty("--documentation-height", height);
+      if (container.style.getPropertyValue(DOCUMENTATION_HEIGHT_PROPERTY) !== height) {
+        container.style.setProperty(DOCUMENTATION_HEIGHT_PROPERTY, height);
       }
     };
     updateHeight();

@@ -52,6 +52,7 @@ export const WarnPopup = ({ resolve }: {
    resolve: () => void
 }) => {
    const { t } = useTranslation();
+   const warningsTitle = t('settings.warnings.title');
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const close = useCallback(() => {
@@ -60,7 +61,7 @@ export const WarnPopup = ({ resolve }: {
    }, [setPopup, emptyPopup, resolve]);
 
    return <div className='flex flex-col grow'>
-      <div className='text-2xl text-yellow-500'>{t('settings.warnings.title')}</div>
+      <div className='text-2xl text-yellow-500'>{warningsTitle}</div>
       <div className='text-sm overflow-hidden my-5'>
          <div className="flex flex-col m-auto">
             <div>{t('settings.warnings.resizeHint1')}</div>
@@ -79,6 +80,7 @@ export const CleanupRecordsPopup = ({ resolve }: {
    resolve: () => void
 }) => {
    const { t } = useTranslation();
+   const warningsTitle = t('settings.warnings.title');
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const close = useEvent(() => {
@@ -91,7 +93,7 @@ export const CleanupRecordsPopup = ({ resolve }: {
    });
 
    return <div className='flex flex-col grow'>
-      <div className='text-2xl text-yellow-500'>{t('settings.warnings.title')}</div>
+      <div className='text-2xl text-yellow-500'>{warningsTitle}</div>
       <div className='text-sm overflow-hidden my-5 mb-8'>
          <div className="flex flex-col m-auto">
             <div className="mb-1">{t('settings.warnings.recordsLost1')}</div>
@@ -120,6 +122,7 @@ export const ResetSettingsPopup = ({ resolve }: {
    resolve: () => void
 }) => {
    const { t } = useTranslation();
+   const warningsTitle = t('settings.warnings.title');
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const setSharedSettings = useSettings(settings => settings.setSharedSettings);
@@ -138,7 +141,7 @@ export const ResetSettingsPopup = ({ resolve }: {
    });
 
    return <div className='flex flex-col grow'>
-      <div className='text-2xl text-yellow-500'>{t('settings.warnings.title')}</div>
+      <div className='text-2xl text-yellow-500'>{warningsTitle}</div>
       <div className='text-sm overflow-hidden my-5 mb-8'>
          <div className="flex flex-col m-auto">
             <div>{t('settings.general.resetAllDescription')}</div>
@@ -167,6 +170,7 @@ export const SettingsPage = () => {
    const [initialized, setInitialized] = useState(false);
    const [warned, setWarned] = useState(false);
    const { t, lang, setLang, system } = useTranslation();
+   const layersCategory = t('settings.categories.layers');
    const panelCategory = t('settings.categories.panel');
 
    const warn = useCallback(async () => {
@@ -404,7 +408,7 @@ export const SettingsPage = () => {
                </Group>
             }
             <Group name={t('settings.groups.map')}>
-               <Items name={t('settings.map.sections.airports')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.airports')} category={layersCategory}>
                   <LayerActivationSetting settingKey="airports">
                      {t('settings.map.layers.airports')}
                   </LayerActivationSetting>
@@ -424,7 +428,7 @@ export const SettingsPage = () => {
                      {t('settings.map.layers.waterRunway')}
                   </AirportOptionSetting>
                </Items>
-               <Items name={t('settings.map.sections.vfr')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.vfr')} category={layersCategory}>
                   <LayerActivationSetting settingKey="azba">
                      {t('settings.map.layers.azba')}
                   </LayerActivationSetting>
@@ -449,7 +453,7 @@ export const SettingsPage = () => {
                      {t('settings.map.layers.usSectional')}
                   </LayerActivationSetting>
                </Items>
-               <Items name={t('settings.map.sections.ifr')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.ifr')} category={layersCategory}>
                   <LayerActivationSetting settingKey="USIFRHigh">
                      {t('settings.map.layers.usIfrHigh')}
                   </LayerActivationSetting>
@@ -457,7 +461,7 @@ export const SettingsPage = () => {
                      {t('settings.map.layers.usIfrLow')}
                   </LayerActivationSetting>
                </Items>
-               <Items name={t('settings.map.sections.topographic')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.topographic')} category={layersCategory}>
                   <LayerActivationSetting settingKey="opentopo">
                      {t('settings.map.layers.openTopo')}
                   </LayerActivationSetting>
@@ -465,7 +469,7 @@ export const SettingsPage = () => {
                      {t('settings.map.layers.mapForFree')}
                   </LayerActivationSetting>
                </Items>
-               <Items name={t('settings.map.sections.world')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.world')} category={layersCategory}>
                   <LayerActivationSetting settingKey="googlemap">
                      {t('settings.map.layers.google')}
                   </LayerActivationSetting>
@@ -473,12 +477,12 @@ export const SettingsPage = () => {
                      {t('settings.map.layers.openStreet')}
                   </LayerActivationSetting>
                </Items>
-               <Items name={t('settings.map.sections.cheat')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.cheat')} category={layersCategory}>
                   <LayerActivationSetting settingKey="plane">
                      {t('settings.map.layers.plane')}
                   </LayerActivationSetting>
                </Items>
-               <Items name={t('settings.map.sections.visibility')} category={t('settings.categories.layers')}>
+               <Items name={t('settings.map.sections.visibility')} category={layersCategory}>
                   <Legend>
                      <div className="pb-2">
                         {t('settings.map.visibilityHint')}

@@ -54,7 +54,7 @@ const ExportNavRow = memo(function ExportNavRowComponent({ index, selected, name
 
 const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   navData: NavData[],
-  settingPage?: string,
+  settingPage?: string | null,
   deviationCurve: [number, number][],
   fuelCurve: [number, FuelPoint[]][]
 }) => {
@@ -261,7 +261,7 @@ export const NavLogPage = memo(function NavLogPageComponent() {
   // from inside the render pass.
   const empty = navData.length === 0;
   const editMode = !empty && edit;
-  const settingPage = useRef<string>(undefined)
+  const settingPage = useRef<string | null>(null)
   const exportCb = useEvent(() => {
     setPopup(<ExportPopup navData={navData} deviationCurve={deviationCurve} fuelCurve={fuelCurve} settingPage={settingPage.current} />)
   })
@@ -443,7 +443,7 @@ export const NavLogPage = memo(function NavLogPageComponent() {
   const tabsArray = useMemo(() => Array.from(availableTabs), [availableTabs]);
 
   const switchEdit = useEvent(() => {
-    setEdit(edit => !edit)
+    setEdit(currentEdit => !currentEdit)
   })
 
   const efbConnected = useEFBServer();
@@ -486,8 +486,8 @@ export const NavLogPage = memo(function NavLogPageComponent() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      getAtcId().then(atcId => {
-        setAtcId(atcId);
+      getAtcId().then(identifier => {
+        setAtcId(identifier);
       }).catch(() => setAtcId(""));
     }, 10_000);
 

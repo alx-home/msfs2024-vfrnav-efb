@@ -44,7 +44,7 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
    // `document.activeElement`: an input keeps the focus when clicking a plain element, so a
    // field would otherwise stay "being edited" forever and stop following the settings.
    const editing = useRef(false);
-   const pending = useRef<string | undefined>(undefined);
+   const pending = useRef<string | null>(null);
    const latest = useRef<string>('');
 
    useEffect(() => {
@@ -56,7 +56,7 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
 
       const onFocus = () => {
          editing.current = true;
-         pending.current = undefined;
+         pending.current = null;
       };
       const onBlur = () => {
          editing.current = false;
@@ -65,7 +65,7 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
          // the field had the focus, or the value this client typed once the settings have
          // normalised it (a cleared number is replaced by its default, for instance).
          const blurValue = pending.current ?? latest.current;
-         pending.current = undefined;
+         pending.current = null;
 
          if (input.value !== blurValue) {
             input.value = blurValue;

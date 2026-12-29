@@ -280,9 +280,9 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const { days, hours, minutes, seconds } = navProps.dur;
 
             const dayText = days ? `${days}d` : '';
-            const hoursText = (days || hours) ? `${hours < 10 ? '0' : ''}${hours}h` : '';
-            const minutesText = (days || hours || minutes) ? `${minutes < 10 ? '0' : ''}${minutes}:` : '';
-            const secondsText = `${seconds < 10 ? '0' : ''}${seconds}`;
+            const hoursText = (days || hours) ? `${String(hours).padStart(2, '0')}h` : '';
+            const minutesText = (days || hours || minutes) ? `${String(minutes).padStart(2, '0')}:` : '';
+            const secondsText = String(seconds).padStart(2, '0');
             return `${dayText}${hoursText}${minutesText}${secondsText}`
          })()
 
@@ -294,8 +294,8 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const m = Math.floor((displayTime / SECONDS_PER_MINUTE - h * SECONDS_PER_MINUTE))
             h %= 24;
 
-            const minutesText = (h || m) ? `${m < 10 ? '0' : ''}${m}` : '';
-            return `${h < 10 ? '0' : ''}${h}h${minutesText}`
+            const minutesText = (h || m) ? String(m).padStart(2, '0') : '';
+            return `${String(h).padStart(2, '0')}h${minutesText}`
          })()
 
          if (ata !== -1) {
@@ -319,8 +319,8 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const m = Math.floor((time2 / SECONDS_PER_MINUTE - h * SECONDS_PER_MINUTE))
             h %= 24;
 
-            const minutesText = (h || m) ? `${m < 10 ? '0' : ''}${m}` : '';
-            return `${h < 10 ? '0' : ''}${h}h${minutesText}`
+            const minutesText = (h || m) ? String(m).padStart(2, '0') : '';
+            return `${String(h).padStart(2, '0')}h${minutesText}`
          })()
 
          result.push(
@@ -628,9 +628,9 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    const linkOptions = useMemo(() => {
       const links = new Set<number>()
 
-      const addLinks = (id: number) => {
+      const addLinks = (linkId: number) => {
          for (const elem of navDatas) {
-            if (+elem.link === id) {
+            if (+elem.link === linkId) {
                links.add(elem.id);
                addLinks(elem.id)
             }

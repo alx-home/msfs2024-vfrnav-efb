@@ -17,7 +17,7 @@ import { translations, type Language } from "../content";
 import { releasesText } from "../content/releases";
 import { resourceUrls } from "../content/support";
 import { antivirusText } from "../content/antivirus";
-import { tabLabels } from "../navigation";
+import { isPlainLeftClick, tabLabels } from "../navigation";
 import { findVersionReport } from "../reports";
 import { useAntivirusReports } from "../useAntivirusReports";
 import { getReleaseNotes, releaseTopics } from "../releaseNotes";
@@ -66,7 +66,7 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
             {report && <a href={`#antivirus-${release.version}`}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-page px-4 py-2 text-sm font-semibold text-accent no-underline hover:border-accent"
               onClick={event => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+                if (!isPlainLeftClick(event)) { return; }
                 event.preventDefault();
                 onSelectTopic(`antivirus-${release.version}`);
               }}><SupportIcon name="shield" />{tabLabels[language].antivirus}</a>}

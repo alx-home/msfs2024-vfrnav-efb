@@ -70,7 +70,8 @@ function isDOMElement(object) {
 }
 function addDocumentListener(ev, handler, passive) {
     if (passive === void 0) { passive = true; }
-    document.addEventListener(ev, handler, supportsPassive ? { passive } : false);
+    const options = supportsPassive ? { passive } : false;
+    document.addEventListener(ev, handler, options);
 }
 function removeDocumentListener(ev, handler) {
     document.removeEventListener(ev, handler);
@@ -180,12 +181,12 @@ function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transi
 }
 
 var DataTransfer = (function () {
-    function DataTransfer(_dataStore, _setDragImageHandler) {
+    function dataTransfer(_dataStore, _setDragImageHandler) {
         this._dataStore = _dataStore;
         this._setDragImageHandler = _setDragImageHandler;
         this._dropEffect = DROP_EFFECTS[0];
     }
-    Object.defineProperty(DataTransfer.prototype, "dropEffect", {
+    Object.defineProperty(dataTransfer.prototype, "dropEffect", {
         get() {
             return this._dropEffect;
         },
@@ -198,7 +199,7 @@ var DataTransfer = (function () {
         enumerable: false,
         configurable: true
     });
-    Object.defineProperty(DataTransfer.prototype, "types", {
+    Object.defineProperty(dataTransfer.prototype, "types", {
         get() {
             if (this._dataStore.mode !== 0) {
                 return Object.freeze(this._dataStore.types);
@@ -207,7 +208,7 @@ var DataTransfer = (function () {
         enumerable: false,
         configurable: true
     });
-    Object.defineProperty(DataTransfer.prototype, "effectAllowed", {
+    Object.defineProperty(dataTransfer.prototype, "effectAllowed", {
         get() {
             return this._dataStore.effectAllowed;
         },
@@ -220,7 +221,7 @@ var DataTransfer = (function () {
         enumerable: false,
         configurable: true
     });
-    DataTransfer.prototype.setData = function (type, data) {
+    dataTransfer.prototype.setData = function (type, data) {
         if (this._dataStore.mode === 2) {
             if (type.includes(" ")) {
                 throw new Error("illegal arg: type contains space");
@@ -231,13 +232,13 @@ var DataTransfer = (function () {
             }
         }
     };
-    DataTransfer.prototype.getData = function (type) {
+    dataTransfer.prototype.getData = function (type) {
         if (this._dataStore.mode === 1
             || this._dataStore.mode === 2) {
             return this._dataStore.data[type] || "";
         }
     };
-    DataTransfer.prototype.clearData = function (format) {
+    dataTransfer.prototype.clearData = function (format) {
         if (this._dataStore.mode === 2) {
             if (format && this._dataStore.data[format]) {
                 delete this._dataStore.data[format];
@@ -251,12 +252,12 @@ var DataTransfer = (function () {
             this._dataStore.types = [];
         }
     };
-    DataTransfer.prototype.setDragImage = function (image, x, y) {
+    dataTransfer.prototype.setDragImage = function (image, x, y) {
         if (this._dataStore.mode === 2) {
             this._setDragImageHandler(image, x, y);
         }
     };
-    return DataTransfer;
+    return dataTransfer;
 }());
 
 function tryFindDraggableTarget(event) {
@@ -356,7 +357,7 @@ function elementFromPoint(x, y) {
 }
 
 var DragOperationController = (function () {
-    function DragOperationController(_initialEvent, _config, _sourceNode, _dragOperationEndedCb) {
+    function dragOperationController(_initialEvent, _config, _sourceNode, _dragOperationEndedCb) {
         this._initialEvent = _initialEvent;
         this._config = _config;
         this._sourceNode = _sourceNode;
@@ -371,7 +372,7 @@ var DragOperationController = (function () {
         addDocumentListener("pointerup", this._touchEndOrCancelHandler, false);
         addDocumentListener("pointercancel", this._touchEndOrCancelHandler, false);
     }
-    DragOperationController.prototype._setup = function () {
+    dragOperationController.prototype._setup = function () {
         var _this = this;
         this._dragOperationState = 1;
         this._currentDragOperation = DROP_EFFECTS[0];
@@ -451,7 +452,7 @@ var DragOperationController = (function () {
         }, this._config.iterationInterval);
         return true;
     };
-    DragOperationController.prototype._cleanup = function () {
+    dragOperationController.prototype._cleanup = function () {
         if (this._iterationIntervalId) {
             clearInterval(this._iterationIntervalId);
             this._iterationIntervalId = null;
@@ -465,7 +466,7 @@ var DragOperationController = (function () {
         }
         this._dragOperationEndedCb(this._config, this._lastTouchEvent, this._dragOperationState);
     };
-    DragOperationController.prototype._onTouchMove = function (event) {
+    dragOperationController.prototype._onTouchMove = function (event) {
         var _this = this;
         this._lastTouchEvent = event;
         if (this._dragOperationState === 0) {
@@ -520,7 +521,7 @@ var DragOperationController = (function () {
         }
         translateElementToPoint(this._dragImage, this._dragImagePageCoordinates, this._dragImageTransforms, this._dragImageOffset, this._config.dragImageCenterOnTouch);
     };
-    DragOperationController.prototype._onTouchEndOrCancel = function (event) {
+    dragOperationController.prototype._onTouchEndOrCancel = function (event) {
         if (this._config.dragImageTranslateOverride) {
             try {
                 this._config.dragImageTranslateOverride(undefined, undefined, undefined, function () {
@@ -535,9 +536,13 @@ var DragOperationController = (function () {
             return;
         }
         event.preventDefault();
-        this._dragOperationState = (event.type === "pointercancel") ? DRAG_STATE_CANCELLED : DRAG_STATE_OPERATION;
+        if (event.type === "pointercancel") {
+            this._dragOperationState = DRAG_STATE_CANCELLED;
+        } else {
+            this._dragOperationState = DRAG_STATE_OPERATION;
+        }
     };
-    DragOperationController.prototype._cancelDrag = function () {
+    dragOperationController.prototype._cancelDrag = function () {
         var _this = this;
         var dragFailed = this._dragOperationEnded(this._dragOperationState);
         if (dragFailed) {
@@ -548,7 +553,7 @@ var DragOperationController = (function () {
         }
         this._finishDragOperation();
     };
-    DragOperationController.prototype._dragAndDropProcessModelIteration = function () {
+    dragOperationController.prototype._dragAndDropProcessModelIteration = function () {
         var previousDragOperation = this._currentDragOperation;
         this._dragDataStore.mode = 3;
         this._dataTransfer.dropEffect = DROP_EFFECTS[0];
@@ -608,7 +613,7 @@ var DragOperationController = (function () {
         var currentDragOperationClass = CLASS_PREFIX + this._currentDragOperation;
         this._dragImage.classList.add(currentDragOperationClass);
     };
-    DragOperationController.prototype._dragOperationEnded = function (state) {
+    dragOperationController.prototype._dragOperationEnded = function (state) {
         var dragFailed = (this._currentDragOperation === DROP_EFFECTS[0]
             || this._currentDropTarget === null
             || state === DRAG_STATE_CANCELLED);
@@ -634,14 +639,14 @@ var DragOperationController = (function () {
         }
         return dragFailed;
     };
-    DragOperationController.prototype._finishDragOperation = function () {
+    dragOperationController.prototype._finishDragOperation = function () {
         this._dragDataStore.mode = 3;
         this._dataTransfer.dropEffect = this._currentDragOperation;
         dispatchDragEvent("dragend", this._sourceNode, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false);
         this._dragOperationState = 2;
         this._cleanup();
     };
-    return DragOperationController;
+    return dragOperationController;
 }());
 
 var config = {

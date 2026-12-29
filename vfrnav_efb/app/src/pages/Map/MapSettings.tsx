@@ -330,17 +330,17 @@ const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoor
     : 0;
   const MH = (TC + finite(magVar, 0)) % DEGREES_PER_CIRCLE;
   const [CH, dev] = (() => {
-    const value = (() => {
-      const value = (MH + WCA) % DEGREES_PER_CIRCLE
-      if (value < 0) {
-        return value + DEGREES_PER_CIRCLE;
+    const heading = (() => {
+      const normalized = (MH + WCA) % DEGREES_PER_CIRCLE
+      if (normalized < 0) {
+        return normalized + DEGREES_PER_CIRCLE;
       }
 
-      return value;
+      return normalized;
     })();
-    const deviation = deviationAt(deviationCurve, value);
+    const deviation = deviationAt(deviationCurve, heading);
 
-    return [(value + deviation) % DEGREES_PER_CIRCLE, deviation];
+    return [(heading + deviation) % DEGREES_PER_CIRCLE, deviation];
   })()
 
   const GS = tas * Math.cos(WCA * (Math.PI / DEGREES_PER_HALF_CIRCLE)) + windVel * Math.cos((TC - windDir) * (Math.PI / DEGREES_PER_HALF_CIRCLE));
@@ -386,10 +386,10 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const map = useMemo<olMap>(() => {
     const layers = new Collection<BaseLayer>();
     const focused: {
-      feature: Interactive | undefined,
+      feature: Interactive | null,
       args: FeatureLike[]
     } = {
-      feature: undefined,
+      feature: null,
       args: []
     };
 
@@ -447,7 +447,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       const setFocused = (iElem: Interactive | undefined, features: FeatureLike[]) => {
         focused.feature?.onBlur?.(event, focused.args);
 
-        focused.feature = iElem;
+        focused.feature = iElem ?? null;
         focused.args = features
       }
 
@@ -809,7 +809,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         dur: elem.taxiTime * MILLISECONDS_PER_MINUTE + elem.properties.reduce((total, leg) => total + leg.dur.full, 0)
       }));
 
-      const navData = oldNavData.map(elem => {
+      const updatedNavData = oldNavData.map(elem => {
         if (elem.link === 'None') {
           return elem;
         }
@@ -826,10 +826,10 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
         fuel: number,
         dur: number
       } => {
-        const index = navData.findIndex(elem => elem.id === id);
+        const index = updatedNavData.findIndex(candidate => candidate.id === id);
 
         console.assert(index !== -1)
-        const elem = navData[index];
+        const elem = updatedNavData[index];
 
         if (elem.link === 'None') {
           return {
@@ -934,7 +934,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       }
 
       // TypeScript modulo is a remainder, not a true modulo, so we need to do some extra work to get a positive result
-      const mod = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
+      const mod = (input: number, modulus: number) => ((input % modulus) + modulus) % modulus;
       return items.toSpliced(index, 1, { ...items[index], departureTime: mod(value, SECONDS_PER_DAY) })
     })
   });
@@ -974,7 +974,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
 
   const editNavProperties = useEvent((id: number, properties: ((Properties[]) | ((_props: Properties[]) => (Properties[])))) => {
     setNavData(items => {
-      const newItems = items.map(item => ({ ...item }));
+      const newItems = items.map(candidate => ({ ...candidate }));
       const item = newItems.find(candidate => candidate.id === id);
       if (item) {
         const { coords } = item;

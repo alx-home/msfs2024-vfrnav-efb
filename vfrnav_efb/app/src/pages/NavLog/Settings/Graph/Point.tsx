@@ -42,14 +42,14 @@ const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated
    setSelector: (_value: { dataset: number, pos: [number, number] }) => void,
    parentRef: RefObject<HTMLDivElement | null>,
 }) => {
-   const lastTap = useRef<{ time: number, x: number, y: number } | undefined>(undefined);
-   const press = useRef<{ id: number, x: number, y: number, moved: boolean } | undefined>(undefined);
-   const unsubscribe = useRef<(() => void) | undefined>(undefined);
+   const lastTap = useRef<{ time: number, x: number, y: number } | null>(null);
+   const press = useRef<{ id: number, x: number, y: number, moved: boolean } | null>(null);
+   const unsubscribe = useRef<(() => void) | null>(null);
 
    const stopTracking = useEvent(() => {
       unsubscribe.current?.();
-      unsubscribe.current = undefined;
-      press.current = undefined;
+      unsubscribe.current = null;
+      press.current = null;
    });
 
    const onPointerMove = useEvent((event: PointerEvent) => {
@@ -80,7 +80,7 @@ const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated
       stopTracking();
 
       const previous = lastTap.current;
-      lastTap.current = undefined;
+      lastTap.current = null;
 
       const doubleTap = previous && Date.now() - previous.time < DOUBLE_TAP_INTERVAL_MS
          && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 8;

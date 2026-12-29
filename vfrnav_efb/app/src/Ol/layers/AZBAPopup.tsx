@@ -45,7 +45,7 @@ const SubCategory = ({ children, title }: PropsWithChildren<{
   </div>
 }
 
-export const AZBAPopup = memo(function AZBAPopup({ data }: {
+export const AZBAPopup = memo(function AZBAPopupComponent({ data }: {
   data: Azba
 }) {
   const { t } = useTranslation();

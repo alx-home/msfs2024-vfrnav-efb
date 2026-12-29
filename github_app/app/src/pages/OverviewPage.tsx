@@ -19,7 +19,7 @@ import {
 } from "../content";
 import SectionHeading from "../components/SectionHeading";
 import FeatureIllustration, { featureIllustrations } from "../components/FeatureIllustration";
-import { featureGuideIds } from "../navigation";
+import { featureGuideIds, isPlainLeftClick } from "../navigation";
 import { efbModes } from "../content/efbModes";
 import { workflowTitles } from "../content/workflow";
 import SupportIcon from "../components/SupportIcon";
@@ -56,7 +56,7 @@ function OverviewPage({ language, onSelectTopic }: {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-[.8rem] max-[600px]:flex-col max-[600px]:items-stretch">
               <a className="inline-flex min-h-[46px] items-center justify-center gap-[.55rem] rounded-[9px] border border-accent bg-accent px-[1.05rem] py-[.7rem] text-center font-bold text-[#06201d] no-underline transition-[transform,background] duration-[180ms] hover:-translate-y-0.5 hover:bg-[#8be6d8]" href={downloadUrl}>{text.hero[3]}</a>
               <a className="inline-flex min-h-[46px] items-center justify-center gap-[.55rem] rounded-[9px] border border-line px-[1.05rem] py-[.7rem] text-center font-bold text-ink no-underline transition-[transform,background] duration-[180ms] hover:-translate-y-0.5" href="#using" onClick={event => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+                if (!isPlainLeftClick(event)) { return; }
                 event.preventDefault();
                 onSelectTopic("using");
               }}>{text.hero[4]}</a>
@@ -100,7 +100,7 @@ function OverviewPage({ language, onSelectTopic }: {
                 <FeatureIllustration feature={illustration} />
                 <p>{item}</p>
                 <a className="mt-auto inline-flex min-h-11 items-center pt-2 text-accent underline underline-offset-[.2em] hover:text-[#a4f3e7]" href={`#${guideId}`} onClick={event => {
-                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+                  if (!isPlainLeftClick(event)) { return; }
                   event.preventDefault();
                   onSelectTopic(guideId);
                 }}>{featureGuideLabels[index]}</a>

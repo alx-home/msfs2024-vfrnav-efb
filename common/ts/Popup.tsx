@@ -26,9 +26,16 @@ export const PopupContext = createContext<State | undefined>(undefined);
 let popupRef: Dispatch<SetStateAction<ReactElement | undefined>> | undefined = null;
 
 
+export enum PopupPriority {
+   Info = 0,
+   Warning = 1,
+   Error = 2,
+   Fatal = 3
+}
+
 const currentPopup: {
    ref: ReactElement<unknown> | null,
-   level: 0 | 1 | 2 | 3 | null
+   level: PopupPriority | null
 } = { ref: null, level: null };
 
 const popupProms = [{
@@ -50,7 +57,7 @@ const popupProms = [{
 }];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const addPopup = (element: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
+export const addPopup = (element: ReactElement<any>, priority: PopupPriority) => {
    const proms = popupProms[priority];
 
    ++proms.queue_size
@@ -107,7 +114,7 @@ export const addPopup = (element: ReactElement<any>, priority: 0 | 1 | 2 | 3) =>
                // Found one => display it
 
                currentPopup.ref = lowerProms.stack;
-               currentPopup.level = level as 0 | 1 | 2 | 3;
+               currentPopup.level = level as PopupPriority;
                lowerProms.stack = null;
                popupRef?.(currentPopup.ref)
                return;
@@ -181,28 +188,28 @@ window.display_warning = (messages: string[]) => {
    addPopup(<MessagePopup
       title={<div className='text-2xl text-yellow-500'>Warning !</div>}
       messages={messages}
-   />, 1)
+   />, PopupPriority.Warning)
 };
 
 window.display_error = (messages: string[]) => {
    addPopup(<MessagePopup
       title={<div className='text-2xl text-red-700'>Error !</div>}
       messages={messages}
-   />, 2)
+   />, PopupPriority.Error)
 };
 
 window.display_fatal = (messages: string[]) => {
    addPopup(<MessagePopup
       title={<div className='text-2xl text-red-700'>Fatal Error !</div>}
       messages={messages}
-   />, 3)
+   />, PopupPriority.Fatal)
 };
 
 window.display_info = (messages: string[]) => {
    addPopup(<MessagePopup
       title={<div className='text-2xl text-blue-400'>Info</div>}
       messages={messages}
-   />, 0)
+   />, PopupPriority.Info)
 };
 
 export const Popup = () => {

@@ -25,7 +25,7 @@ export type SettingsTabs = typeof settingsTabs[number];
 
 export const Settings = ({ currentTab: currentPage, pageRef }: {
    currentTab: string,
-   pageRef: RefObject<string | undefined>
+   pageRef: RefObject<string | null>
 }) => {
    const { t } = useTranslation();
    const settingsTabsStr = useMemo((): Record<SettingsTabs, string> => ({
@@ -42,7 +42,7 @@ export const Settings = ({ currentTab: currentPage, pageRef }: {
       if (currentPage === 'Settings') {
          pageRef.current = tab;
       } else {
-         pageRef.current = undefined;
+         pageRef.current = null;
       }
    }, [currentPage, pageRef, tab])
 

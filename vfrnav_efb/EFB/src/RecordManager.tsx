@@ -29,8 +29,8 @@ export class RecordManager {
    private promise = Promise.resolve();
 
    private readonly planePosBlob: PlanePos[] = [];
-   private currentRecord: PlaneRecord | undefined = undefined;
-   private flighStartDate: number | undefined = undefined;
+   private currentRecord: PlaneRecord | null = null;
+   private flighStartDate: number | null = null;
    private blobId = this.GetCurrentBlobID();
    private flying = false;
 
@@ -319,9 +319,9 @@ export class RecordManager {
                await this.StoreCurrentBlobID(blobId);
             }
 
-            this.currentRecord = undefined;
+            this.currentRecord = null;
             this.planePosBlob.length = 0;
-            this.flighStartDate = undefined;
+            this.flighStartDate = null;
          }
 
          this.manager.broadCastMessage(info);

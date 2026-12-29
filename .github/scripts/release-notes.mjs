@@ -52,41 +52,35 @@ export function parseNotes(notes) {
   for (let index = 0; index < notes.length; index += 1) {
     const line = (notes[index] ?? "").trimEnd();
     if (!line.trim()) {
-      continue;
-    }
+      // Blank lines separate areas and sections.
+    } else {
+      const areaMatch = AREA.exec(line.trim());
+      const sectionMatch = SECTION.exec(line.trim());
+      const englishMatch = ENGLISH.exec(line);
+      if (areaMatch) {
+        area = { title: areaMatch.groups.area.trim(), sections: [] };
+        areas.push(area);
+        section = null;
+      } else if (sectionMatch) {
+        if (!area) {
+          throw new Error(`Section "${sectionMatch.groups.section}" has no enclosing area.`);
+        }
+        section = { title: sectionMatch.groups.section.trim(), items: [] };
+        area.sections.push(section);
+      } else if (englishMatch) {
+        if (!section) {
+          throw new Error(`Note "${englishMatch.groups.text}" has no enclosing section.`);
+        }
 
-    const areaMatch = AREA.exec(line.trim());
-    if (areaMatch) {
-      area = { title: areaMatch.groups.area.trim(), sections: [] };
-      areas.push(area);
-      section = null;
-      continue;
-    }
-
-    const sectionMatch = SECTION.exec(line.trim());
-    if (sectionMatch) {
-      if (!area) {
-        throw new Error(`Section "${sectionMatch.groups.section}" has no enclosing area.`);
+        const item = { en: englishMatch.groups.text.trim(), fr: null };
+        const next = notes[index + 1]?.trimEnd() ?? "";
+        const frenchMatch = FRENCH.exec(next);
+        if (frenchMatch) {
+          item.fr = frenchMatch.groups.text.trim();
+          index += 1;
+        }
+        section.items.push(item);
       }
-      section = { title: sectionMatch.groups.section.trim(), items: [] };
-      area.sections.push(section);
-      continue;
-    }
-
-    const englishMatch = ENGLISH.exec(line);
-    if (englishMatch) {
-      if (!section) {
-        throw new Error(`Note "${englishMatch.groups.text}" has no enclosing section.`);
-      }
-
-      const item = { en: englishMatch.groups.text.trim(), fr: null };
-      const next = notes[index + 1]?.trimEnd() ?? "";
-      const frenchMatch = FRENCH.exec(next);
-      if (frenchMatch) {
-        item.fr = frenchMatch.groups.text.trim();
-        index += 1;
-      }
-      section.items.push(item);
     }
   }
 
@@ -102,7 +96,11 @@ export function renderDetails(areas) {
     for (const section of area.sections) {
       lines.push("", `**${section.title}**`, "");
       for (const item of section.items) {
-        lines.push(item.fr ? `- ${item.en}\\` : `- ${item.en}`);
+        let entry = `- ${item.en}`;
+        if (item.fr) {
+          entry += "\\";
+        }
+        lines.push(entry);
         if (item.fr) {
           lines.push(`  ${item.fr}`);
         }
@@ -133,7 +131,10 @@ export function parseBrief(content) {
 
 /** Assemble the complete release body. */
 export function buildReleaseBody({ version, title, brief, details }) {
-  const heading = title ? `VFRNav ${version} — ${title}` : `VFRNav ${version}`;
+  let heading = `VFRNav ${version}`;
+  if (title) {
+    heading += ` — ${title}`;
+  }
   const sections = [`# ${heading}`];
 
   if (brief) {

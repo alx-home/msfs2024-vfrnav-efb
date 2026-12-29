@@ -55,7 +55,7 @@ const usePdf = (src: Uint8Array, id: string) => {
   const [renderers, setRenderers] = useState<((_scale: number) => Promise<void>)[]>([]);
   const [ref, setRef] = useState<(Refs & { renderIndex: number })[]>([]);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
-  const tasks = useRef<(RenderTask | undefined)[]>([]);
+  const tasks = useRef<(RenderTask | null)[]>([]);
 
   useEffect(() => {
     if (pdfRef.current) {
@@ -75,7 +75,7 @@ const usePdf = (src: Uint8Array, id: string) => {
           const refs = Array.from({ length: pdf.numPages }, () => ({ canvas: createRef<HTMLCanvasElement>(), text: createRef<HTMLDivElement>(), container: createRef<HTMLDivElement>(), renderIndex: 0 }));
 
           timeouts.current = Array.from({ length: pdf.numPages });
-          tasks.current = Array.from({ length: pdf.numPages }, () => undefined);
+          tasks.current = Array.from({ length: pdf.numPages }, () => null);
 
           setRef(refs);
           setRenderers(Array.from({ length: pdf.numPages }, () => (() => Promise.resolve())));
@@ -150,7 +150,7 @@ const usePdf = (src: Uint8Array, id: string) => {
                       task.promise.then(() => {
                         if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
                           console.assert(tasks.current[pageNumber] === task);
-                          tasks.current[pageNumber] = undefined;
+                          tasks.current[pageNumber] = null;
 
                           displayedCanvas.width = renderCanvas.width;
                           displayedCanvas.height = renderCanvas.height;
@@ -198,13 +198,13 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
 }>) => {
   const { t } = useTranslation();
   const gesture = useRef(new PanZoomGesture());
-  const gestureView = useRef<GestureView | undefined>(undefined);
+  const gestureView = useRef<GestureView | null>(null);
   const ref = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(INITIAL_ZOOM);
   const zoomRef = useRef(zoom);
   const oldZoom = useRef(0);
   const oldClient = useRef<{ width: number, height: number } | undefined>(undefined);
-  const unsubscribe = useRef<(() => void) | undefined>(undefined);
+  const unsubscribe = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     renderer(zoom).then(() => {
@@ -227,10 +227,10 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
 
   const stopGesture = useEvent(() => {
     unsubscribe.current?.();
-    unsubscribe.current = undefined;
+    unsubscribe.current = null;
 
     gesture.current.cancel();
-    gestureView.current = undefined;
+    gestureView.current = null;
   });
 
   const currentView = useEvent((element: HTMLDivElement): GestureView => {
@@ -275,7 +275,7 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
 
     if (!gesture.current.active) {
       unsubscribe.current?.();
-      unsubscribe.current = undefined;
+      unsubscribe.current = null;
     }
   });
 
@@ -297,7 +297,7 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
   });
 
   const onWheel = useEvent((e: WheelEvent) => {
-    gestureView.current = undefined;
+    gestureView.current = null;
 
     if (e.altKey || e.shiftKey) {
       const delta = -e.deltaY / ZOOM_WHEEL_DIVISOR;
@@ -313,14 +313,14 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
   });
 
   const zoomIn = useEvent((e: MouseEvent<HTMLButtonElement>) => {
-    gestureView.current = undefined;
+    gestureView.current = null;
     e.currentTarget.blur();
     zoomRef.current += 1;
     setZoom(zoomRef.current);
   });
 
   const zoomOut = useEvent((e: MouseEvent<HTMLButtonElement>) => {
-    gestureView.current = undefined;
+    gestureView.current = null;
     e.currentTarget.blur();
     zoomRef.current = Math.max(1, zoomRef.current - 1);
     setZoom(zoomRef.current);
