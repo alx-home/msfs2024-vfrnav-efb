@@ -68,14 +68,14 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
 
       return [(coords[0] - bounds[0][0]) * cbounds.width / span[0], cbounds.height - (coords[1] - bounds[1][0]) * cbounds.height / span[1]]
    }, [bounds, span])
-   const getPointFromPixels = useCallback((coords: [number, number], inside?: boolean): [number, number] => {
+   const getPointFromPixels = useCallback((coords: [number, number], inside = false): [number, number] => {
       const cbounds = graphRef.current?.getBoundingClientRect();
 
       if (!cbounds || (cbounds.width === 0) || (cbounds.height === 0)) {
          return [0, 0]
       }
 
-      const pos = (inside ?? false) ? [coords[0], cbounds.height - coords[1]] : [coords[0] - cbounds.left, cbounds.height - (coords[1] - cbounds.top)];
+      const pos = inside ? [coords[0], cbounds.height - coords[1]] : [coords[0] - cbounds.left, cbounds.height - (coords[1] - cbounds.top)];
 
       return [bounds[0][0] + pos[0] * span[0] / cbounds.width, bounds[1][0] + pos[1] * span[1] / cbounds.height]
    }, [bounds, span])

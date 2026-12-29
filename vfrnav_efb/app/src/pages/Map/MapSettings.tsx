@@ -859,11 +859,11 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     window.getRecords();
   }, []);
 
-  const triggerFlash = useEvent((value?: boolean) => {
-    if (value ?? true) {
+  const triggerFlash = useEvent((value = true) => {
+    if (value) {
       setFlashKey(key => key + 1);
     }
-    setFlash(value ?? true);
+    setFlash(value);
   });
 
   const removeNav = useEvent((id: number) => {

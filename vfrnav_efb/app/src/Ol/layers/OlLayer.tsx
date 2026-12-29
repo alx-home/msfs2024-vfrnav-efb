@@ -41,8 +41,8 @@ const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
 
   const id = useId();
   const layer = useMemo<Source>(() => source instanceof TileImage ? new TileLayer({
-    className: id,
     source,
+    className: id,
     visible: false,
   }) : source, [id, source]);
 
