@@ -18,6 +18,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout } from "node:timers/promises";
 
+const VIRUS_TOTAL_POLL_MS = 16_000;
+const VIRUS_TOTAL_TIMEOUT_MS = 30_000;
 const categories = ["malicious", "suspicious", "harmless", "undetected", "timeout", "confirmed-timeout", "failure", "type-unsupported"];
 const completed = new Set(["malicious", "suspicious", "harmless", "undetected"]);
 const flagged = new Set(["malicious", "suspicious"]);
@@ -70,10 +72,10 @@ export async function collectReports(releases, apiKey, { fetchReport = fetch, pa
   const files = {};
   for (const hash of hashes) {
     // The public API permits four requests per minute, including across minute boundaries.
-    if (Object.keys(files).length) { await pause(16_000); }
+    if (Object.keys(files).length) { await pause(VIRUS_TOTAL_POLL_MS); }
     const response = await fetchReport(`https://www.virustotal.com/api/v3/files/${hash}`, {
       headers: { "x-apikey": apiKey },
-      signal: AbortSignal.timeout(30_000)
+      signal: AbortSignal.timeout(VIRUS_TOTAL_TIMEOUT_MS)
     });
     if (!response.ok) { throw new Error(`VirusTotal request for ${hash} failed: HTTP ${response.status}. Previous results were not replaced.`); }
     files[hash] = extractReport(await response.json(), hash);

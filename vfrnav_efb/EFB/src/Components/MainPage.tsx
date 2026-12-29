@@ -44,6 +44,8 @@ interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
 
 let messageHandler: MessageHandler | undefined = undefined;
 
+const TABLET_READ_RETRY_DELAY_MS = 500;
+
 export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   public readonly tabName = MainPage.name;
   private readonly elementRef = FSComponent.createRef<HTMLIFrameElement>();
@@ -282,7 +284,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     window.clearTimeout(this.updateResizeTimeout);
     this.updateResizeTimeout = window.setTimeout(() => {
       messageHandler!.send(message);
-    }, 500);
+    }, TABLET_READ_RETRY_DELAY_MS);
   }
 
   onGetPanelSize(_message: GetPanelSize) {

@@ -13,6 +13,9 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+
+const PROCESS_ARGV_MODULE_INDEX = 3;
+
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
@@ -35,7 +38,7 @@ function createPanel(ready = 1, failure, acknowledged = true) {
   };
   let constructor;
   const writes = [];
-  runInNewContext(readFileSync(process.argv[3], "utf8"), {
+  runInNewContext(readFileSync(process.argv[PROCESS_ARGV_MODULE_INDEX], "utf8"), {
     TemplateElement: class {
       classList = {
         toggle: (name, force) => { if (force) { classes.add(name); } else { classes.delete(name); } },

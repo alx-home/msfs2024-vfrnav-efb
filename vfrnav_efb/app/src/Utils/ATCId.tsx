@@ -14,13 +14,15 @@
  */
 import { useEvent } from "react-use-event-hook";
 
+const DEFAULT_REFRESH_MS = 200;
+
 export const useATCId = () => {
    return useEvent(async (timeout?: number) => {
 
       return new Promise<string>((resolve, reject) => {
          const timeoutId = setTimeout(() => {
             reject(new Error("Timeout while waiting for ATC ID response"));
-         }, timeout ?? 200);
+         }, timeout ?? DEFAULT_REFRESH_MS);
 
          window.getATCId().then(value => {
             clearTimeout(timeoutId);

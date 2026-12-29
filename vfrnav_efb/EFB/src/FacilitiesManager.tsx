@@ -15,6 +15,7 @@
 
 import { AirportRunway, FacilityLoader, FacilitySearchType, FacilityType, NearestAirportSearchSession, NearestIcaoSearchSessionDataType, UnitType } from "@microsoft/msfs-sdk";
 import { AirportFacility, FrequencyType } from "@shared/Facilities";
+const DEFAULT_SEARCH_LIMIT = 500;
 
 
 export class FacilityManager {
@@ -112,7 +113,7 @@ export class FacilityManager {
          this.lon = lon;
 
          const distanceMeters = UnitType.NMILE.convertTo(100, UnitType.METER);
-         const diff = await this.session.then(session => session.searchNearest(lat, lon, distanceMeters, 500));
+         const diff = await this.session.then(session => session.searchNearest(lat, lon, distanceMeters, DEFAULT_SEARCH_LIMIT));
 
          for (const airport of diff.removed) {
             facilitiesList.delete(airport);

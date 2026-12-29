@@ -28,6 +28,8 @@ const pointStyleClass = (editIndex: [number, number] | undefined, datasetIndex: 
    return ' border-white bg-msfs opacity-60';
 };
 
+const DOUBLE_TAP_INTERVAL_MS = 300;
+
 const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated, dataset_index, setPointCount, setSelector, parentRef }: {
    dataset_index: number
    pos: [number, number],
@@ -80,7 +82,7 @@ const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated
       const previous = lastTap.current;
       lastTap.current = undefined;
 
-      const doubleTap = previous && Date.now() - previous.time < 300
+      const doubleTap = previous && Date.now() - previous.time < DOUBLE_TAP_INTERVAL_MS
          && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 8;
 
       if (doubleTap || event.button === 1 || event.button === 2) {

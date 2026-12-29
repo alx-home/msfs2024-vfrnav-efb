@@ -147,6 +147,8 @@ const RecordItem = ({ name, shortName, active, id, reduced }: {
 };
 
 
+const DEFAULT_PROFILE_RULE2 = 1500;
+
 export const Records = ({ className, style, reduced }: {
   className: string,
   style: CSSProperties,
@@ -268,7 +270,7 @@ export const RecordsToolbar = () => {
   });
 
   const resetProfileRule2 = useEvent(() => {
-    setProfileRule2(1500);
+    setProfileRule2(DEFAULT_PROFILE_RULE2);
   });
 
   const resetProfileSlope1 = useEvent(() => {

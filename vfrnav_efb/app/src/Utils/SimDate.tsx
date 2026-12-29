@@ -15,12 +15,14 @@
 
 import { useEvent } from "react-use-event-hook";
 
+const DEFAULT_REFRESH_MS = 200;
+
 export const useSimDate = () => {
    return useEvent(async (timeout?: number) => {
       return new Promise<Date>((resolve, reject) => {
          const timeoutId = setTimeout(() => {
             reject(new Error("Timeout while waiting for date response"));
-         }, timeout ?? 200);
+         }, timeout ?? DEFAULT_REFRESH_MS);
 
 
          window.getDate().then(date => {

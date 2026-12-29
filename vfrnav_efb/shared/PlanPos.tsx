@@ -50,7 +50,6 @@ export interface PlaneBlob {
 
 const POSES_PER_ENTRY_V1 = 9;
 const POSES_PER_ENTRY_V2 = 3;
-const POSE_TIMESTAMP_OFFSET = 0;
 const POSE_LAT_OFFSET = 1;
 const POSE_LON_OFFSET = 2;
 const POSE_ALTITUDE_OFFSET = 3;

@@ -24,6 +24,16 @@ import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+const RESOURCE_LABELS = resourceUrls;
+const LIMITATION_BODY_INDEX = 3;
+const SPAN_PREFIX_LENGTH = 6;
+const SPAN_OFFSET_FROM_END = -7;
+const CHARTS_GUIDE_INDEX = 11;
+const NAVLOG_GUIDE_INDEX = 8;
+const LONG_INTRO_REPEAT = 50;
+const RENDERED_RESOURCE_INDEX = 5;
+const EXPECTED_LABEL_COUNT = 3;
+
 const server = await createServer({
   configFile: false,
   esbuild: { jsx: "automatic" },
@@ -129,7 +139,7 @@ if (scenario === "4") {
       const html = renderToStaticMarkup(createElement(EfbModesGuide, { language }));
       const documents = createSearchDocuments(language);
       for (const warning of [efbModes[language].careerWarning, efbModes[language].compatibilityWarning]) {
-        const escaped = renderToStaticMarkup(createElement("span", null, warning)).slice(6, -7);
+        const escaped = renderToStaticMarkup(createElement("span", null, warning)).slice(SPAN_PREFIX_LENGTH, SPAN_OFFSET_FROM_END);
         evidence.ok(html.includes(escaped), language);
         evidence.ok(html.indexOf(escaped) < html.indexOf('<h5 class="mb-6'), language);
         evidence.ok(searchHelp(documents, warning).some(result => result.id === "efb-modes"), language);
@@ -147,7 +157,7 @@ if (scenario === "5") {
   (() => {
     for (const language of languages) {
       const limitations = translations[language].notes[2];
-      const [careerTitle, careerBody] = limitations[3];
+      const [careerTitle, careerBody] = limitations[LIMITATION_BODY_INDEX];
       const [patchTitle, patchBody] = limitations[4];
       evidence.ok(careerBody.includes("Asobo C172sp G1000") && careerBody.includes("Microsoft A320neo"), language);
       evidence.ok(patchBody.includes("3D"), language);
@@ -172,7 +182,7 @@ if (scenario === "7") {
   matched = true;
   (() => {
     const results = searchHelp([
-      { id: "body", title: "Other", section: "Usage", body: `${"Intro ".repeat(50)}map instructions` },
+      { id: "body", title: "Other", section: "Usage", body: `${"Intro ".repeat(LONG_INTRO_REPEAT)}map instructions` },
       { id: "title", title: "Map", section: "Usage", body: "Navigation" }
     ], "map");
     evidence.equal(results[0].id, "title");
@@ -185,7 +195,7 @@ if (scenario === "8") {
   matched = true;
   (() => {
     const documents = createSearchDocuments("en");
-    for (const [index, id] of [[11, "charts-guide"], [8, "navlog-guide"]]) {
+    for (const [index, id] of [[CHARTS_GUIDE_INDEX, "charts-guide"], [NAVLOG_GUIDE_INDEX, "navlog-guide"]]) {
       evidence.ok(searchHelp(documents, screenshotWalkthrough.en.items[index]).some(result => result.id === id));
     }
   })();
@@ -274,7 +284,7 @@ if (scenario === "15") {
         evidence.match(html, /<svg/);
         return html.replace(/<[^>]*>/g, "");
       });
-      evidence.equal(new Set(labels).size, 3, language);
+      evidence.equal(new Set(labels).size, EXPECTED_LABEL_COUNT, language);
       evidence.ok(labels.every(label => label.trim().length > 0), language);
     }
   })();
@@ -288,7 +298,7 @@ if (scenario === "16") {
       evidence.equal([...html.matchAll(/<article\b/g)].length, 2, language);
       evidence.match(html, /popovertarget="important-messages"/i);
       evidence.match(html, /popover="auto"/);
-      evidence.ok(html.includes(resourceUrls[5]), language);
+      evidence.ok(html.includes(RESOURCE_LABELS[RENDERED_RESOURCE_INDEX]), language);
       evidence.match(html, /href="#release-1\.5\.0"/);
       evidence.match(html, /<h3[^>]*id="notification-version"[^>]*>[^<]*1\.5\.0/);
       evidence.ok(!html.includes("<details"), language);
@@ -511,7 +521,7 @@ if (scenario === "27") {
     };
     for (const language of languages) {
       const render = value => renderToStaticMarkup(createElement(VirusTotalAnalysis, { language, analysis: value }));
-      const escaped = value => renderToStaticMarkup(createElement("span", null, value)).slice(6, -7);
+      const escaped = value => renderToStaticMarkup(createElement("span", null, value)).slice(SPAN_PREFIX_LENGTH, SPAN_OFFSET_FROM_END);
       const html = render(analysis);
       evidence.ok(html.includes("Test vendor"));
       evidence.ok(html.includes("suspicious"));

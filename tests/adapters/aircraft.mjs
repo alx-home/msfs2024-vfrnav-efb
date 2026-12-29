@@ -13,11 +13,14 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+
+const PROCESS_ARGV_MODULE_INDEX = 3;
+
 import { pathToFileURL } from "node:url";
 process.env.TSX_DISABLE_CACHE = "1";
 const { tsImport } = await import("tsx/esm/api");
 const { blocksCareerMode, matchesAircraft, pendingAircraftChanges, selectedCareerRisks } =
-  await tsImport(pathToFileURL(process.argv[3]).href, import.meta.url);
+  await tsImport(pathToFileURL(process.argv[PROCESS_ARGV_MODULE_INDEX]).href, import.meta.url);
 
 const observations = [];
 const observe = value => observations.push(JSON.stringify(value));

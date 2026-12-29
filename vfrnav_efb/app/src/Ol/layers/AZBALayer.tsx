@@ -29,6 +29,8 @@ import { Interactive } from "@pages/Map/MapSettings";
 import { AZBAPopup } from "./AZBAPopup";
 import { Color } from "ol/color";
 
+const MILLISECONDS_PER_MINUTE = 60_000;
+
 export const AZBALayer = memo(function AZBALayer({
   opacity,
   order,
@@ -122,7 +124,7 @@ export const AZBALayer = memo(function AZBALayer({
         if (elem.timeslots.some(slot => {
           const start = new Date(slot.startTime)
           const end = slot.endTime
-          start.setTime(start.getTime() - azba.range * 60000);
+          start.setTime(start.getTime() - azba.range * MILLISECONDS_PER_MINUTE);
 
           if (start > now) {
             if (!nextRefresh) {

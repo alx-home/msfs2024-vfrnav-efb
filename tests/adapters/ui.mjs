@@ -13,6 +13,25 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+
+const PROCESS_ARGV_SOURCE_INDEX = 3;
+const FRAME_CENTER_Y = 20;
+const FRAME_OFFSET = 50;
+const WORLD_MIN_Y = 60;
+const WORLD_MAX_Y = 80;
+const WORLD_MIN_X = 100;
+const WORLD_MAX_X = 120;
+const POINTER_X = 140;
+const POINTER_END_X = 180;
+const POINTER_MOVE_X = 240;
+const POINTER_DRAG_X = 300;
+const POINTER_CANCEL_X = 500;
+const FRAME_HEIGHT = 600;
+const FRAME_PIXEL_WIDTH = 800;
+const FIRST_TAP_TIME = 1080;
+const DRAG_TIME = 1100;
+const SECOND_TAP_TIME = 1300;
+
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -20,8 +39,8 @@ import { pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
-const source = readFileSync(process.argv[3], "utf8");
-const ast = ts.createSourceFile(process.argv[3], source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = readFileSync(process.argv[PROCESS_ARGV_SOURCE_INDEX], "utf8");
+const ast = ts.createSourceFile(process.argv[PROCESS_ARGV_SOURCE_INDEX], source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const callbacks = new Map();
 function visit(node) {
   if (ts.isVariableDeclaration(node) && node.initializer) {
@@ -39,7 +58,7 @@ function loadCallback(name, globals) {
   }).outputText;
   return runInNewContext(compiled, globals);
 }
-const require = createRequire(pathToFileURL(process.argv[3]));
+const require = createRequire(pathToFileURL(process.argv[PROCESS_ARGV_SOURCE_INDEX]));
 const observe = value => process.stdout.write(`${Buffer.from(JSON.stringify(value), "utf8").toString("hex")}\n`);
 const rounded = values => values.map(value => Math.round(value * 1e6) / 1e6);
 
@@ -47,8 +66,8 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
   const { default: MultiLineString } = await import(pathToFileURL(require.resolve("ol/geom/MultiLineString.js")).href);
   const { rotate } = await import(pathToFileURL(require.resolve("ol/coordinate.js")).href);
   const { apply, compose, makeInverse, multiply } = await import(pathToFileURL(require.resolve("ol/transform.js")).href);
-  const size = [800, 600];
-  const world = [[-100, 80], [120, -60]];
+  const size = [FRAME_PIXEL_WIDTH, FRAME_HEIGHT];
+  const world = [[-WORLD_MIN_X, WORLD_MAX_Y], [WORLD_MAX_X, -WORLD_MIN_Y]];
   const screen = compose([], size[0] / 2, size[1] / 2, 1 / resolution, -1 / resolution, -rotation, -center[0], -center[1]);
   const inverse = makeInverse([], screen);
   const cosine = Math.abs(Math.cos(rotation)), sine = Math.abs(Math.sin(rotation));
@@ -113,7 +132,7 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
 
 switch (process.argv[2]) {
   case "donation": {
-    const bridge = readFileSync(resolve(dirname(process.argv[3]), "../../../Window/template/Bindings/Taskbar.inl"), "utf8");
+    const bridge = readFileSync(resolve(dirname(process.argv[PROCESS_ARGV_SOURCE_INDEX]), "../../../Window/template/Bindings/Taskbar.inl"), "utf8");
     const allowed = new Set([...bridge.matchAll(/url != "(https:\/\/[^"]+)"/g)].map(match => match[1]));
     let error = "", fail = false, opened = "";
     const React = {
@@ -152,12 +171,12 @@ switch (process.argv[2]) {
     break;
   }
   case "dpi":
-    for (const ratio of [1, 2, 3]) { await renderFrame(ratio); }
+    for (const ratio of [1, 2, PROCESS_ARGV_SOURCE_INDEX]) { await renderFrame(ratio); }
     break;
   case "motion":
-    await renderFrame(2, [50, 20]);
+    await renderFrame(2, [FRAME_OFFSET, FRAME_CENTER_Y]);
     await renderFrame(2, [0, 0], 1, Math.PI / 2);
-    await renderFrame(3, [0, 0], 0.5);
+    await renderFrame(PROCESS_ARGV_SOURCE_INDEX, [0, 0], 0.5);
     break;
   case "button-focus":
   case "shared-button-focus": {
@@ -272,17 +291,17 @@ switch (process.argv[2]) {
     tap.observe();
     const drag = fixture();
     drag.globals.onPointerDown(drag.event("pointerdown"));
-    drag.globals.onPointerMove(drag.event("pointermove", 240));
+    drag.globals.onPointerMove(drag.event("pointermove", POINTER_MOVE_X));
     drag.globals.onPointerMove(drag.event("pointermove", 0, 2));
     drag.globals.onPointerDown(drag.event("pointerdown", 0, 2));
     drag.globals.onPointerEnd(drag.event("pointerup", 0, 2));
-    drag.globals.onPointerEnd(drag.event("pointerup", 180));
-    drag.globals.onPointerMove(drag.event("pointermove", 300));
+    drag.globals.onPointerEnd(drag.event("pointerup", POINTER_END_X));
+    drag.globals.onPointerMove(drag.event("pointermove", POINTER_DRAG_X));
     drag.observe();
     const cancel = fixture();
     cancel.globals.onPointerDown(cancel.event("pointerdown"));
     cancel.globals.onPointerMove(cancel.event("pointermove", 100));
-    cancel.globals.onPointerEnd(cancel.event("pointercancel", 500));
+    cancel.globals.onPointerEnd(cancel.event("pointercancel", POINTER_CANCEL_X));
     cancel.observe();
     const unmount = fixture();
     unmount.globals.onPointerDown(unmount.event("pointerdown"));
@@ -318,19 +337,19 @@ switch (process.argv[2]) {
     }
     const tap = fixture();
     tap.globals.onPointerDown(tap.event("pointerdown"));
-    tap.time(1080);
+    tap.time(FIRST_TAP_TIME);
     tap.globals.onPointerEnd(tap.event("pointerup"));
-    tap.time(1300);
+    tap.time(SECOND_TAP_TIME);
     tap.globals.onPointerDown(tap.event("pointerdown"));
     tap.globals.onPointerEnd(tap.event("pointerup"));
     tap.observe();
     const drag = fixture();
     drag.globals.onPointerDown(drag.event("pointerdown"));
-    drag.globals.onPointerMove(drag.event("pointermove", 140));
-    drag.globals.onPointerEnd(drag.event("pointerup", 140));
-    drag.time(1100);
-    drag.globals.onPointerDown(drag.event("pointerdown", 140));
-    drag.globals.onPointerEnd(drag.event("pointercancel", 140));
+    drag.globals.onPointerMove(drag.event("pointermove", POINTER_X));
+    drag.globals.onPointerEnd(drag.event("pointerup", POINTER_X));
+    drag.time(DRAG_TIME);
+    drag.globals.onPointerDown(drag.event("pointerdown", POINTER_X));
+    drag.globals.onPointerEnd(drag.event("pointercancel", POINTER_X));
     drag.observe();
     const secondary = fixture();
     secondary.globals.onPointerDown(secondary.event("pointerdown", 100, 0, false));
@@ -344,7 +363,7 @@ switch (process.argv[2]) {
   }
   case "graph-delete": {
     for (const mode of ["None", "Strong", "Weak"]) {
-      let data = [[[0, 0, false], [50, 50, false], [100, 100, false]]];
+      let data = [[[0, 0, false], [FRAME_OFFSET, FRAME_OFFSET, false], [WORLD_MIN_X, WORLD_MIN_X, false]]];
       let edit = [0, 1], editing = true, weak = data;
       const remove = loadCallback("removePoint", {
         fullCoverMode: mode, baseDatasets: data,
