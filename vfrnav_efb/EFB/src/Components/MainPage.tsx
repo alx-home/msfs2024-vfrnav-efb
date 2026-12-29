@@ -42,7 +42,7 @@ interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
   settings: EfbSettingsManager;
 }
 
-let messageHandler: MessageHandler | undefined = undefined;
+let messageHandler: MessageHandler | null = null;
 
 const TABLET_READ_RETRY_DELAY_MS = 500;
 
@@ -51,13 +51,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   private readonly elementRef = FSComponent.createRef<HTMLIFrameElement>();
 
   private readonly messageHandle = (message: MessageType) => { messageHandler?.send(message) };
-  private resizeCallback: (() => void) | undefined = undefined;
+  private resizeCallback: (() => void) | null = null;
   private resizeEnabled = false;
   private canDrag: boolean | undefined = undefined;
-  private updateResizeTimeout: number | undefined = undefined;
+  private updateResizeTimeout: number | null = null;
   private readonly resizeTimeouts = new Set<number>();
   private readonly resizeStyles = new Map<HTMLElement, Map<string, { value: string; priority: string }>>();
-  private hiddenResizeContent: { element: HTMLElement; display: string; priority: string } | undefined;
+  private hiddenResizeContent: { element: HTMLElement; display: string; priority: string } | null = null;
   private widthRatio = 1;
   private heightRatio = 1;
   private captionBar = true;
@@ -66,7 +66,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   private borderScale = 1;
   private dpiScale = 1;
   private menuDpiScale = 1;
-  private onHideObserver: MutationObserver | undefined = undefined;
+  private onHideObserver: MutationObserver | null = null;
   private resizeOutline: HTMLDivElement | null = null;
   private resizing: {
     type: 'move' | 'resize';
@@ -76,7 +76,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     yRatio: number;
     widthRatio: number;
     heightRatio: number;
-  } | undefined = undefined;
+  } | null = null;
 
   constructor(props: MainPageProps) {
     super(props);
@@ -281,7 +281,9 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   setPanelSize(message: SetPanelSize) {
     this.onSetPanelSize(message);
 
-    window.clearTimeout(this.updateResizeTimeout);
+    if (this.updateResizeTimeout !== null) {
+      window.clearTimeout(this.updateResizeTimeout);
+    }
     this.updateResizeTimeout = window.setTimeout(() => {
       messageHandler!.send(message);
     }, TABLET_READ_RETRY_DELAY_MS);
@@ -341,7 +343,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.stopListenMouseDown();
     this.stopListenCanDrag();
 
-    if (messageHandler !== undefined) {
+    if (messageHandler !== null) {
       this.props.manager.closeEFB();
 
       messageHandler.unsubscribe("__CLEAN_PLANE_RECORDS__", this.onCleanPlaneRecords)
@@ -410,21 +412,21 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     if (this.hiddenResizeContent) {
       const { element, display, priority } = this.hiddenResizeContent;
       element.style.setProperty('display', display, priority);
-      this.hiddenResizeContent = undefined;
+      this.hiddenResizeContent = null;
     }
   }
 
   public disableResize = () => {
     if (this.resizeCallback) {
       window.removeEventListener('resize', this.resizeCallback);
-      this.resizeCallback = undefined;
+      this.resizeCallback = null;
     }
     this.onHideObserver?.disconnect();
-    this.onHideObserver = undefined;
+    this.onHideObserver = null;
 
-    if (this.updateResizeTimeout !== undefined) {
+    if (this.updateResizeTimeout !== null) {
       window.clearTimeout(this.updateResizeTimeout);
-      this.updateResizeTimeout = undefined;
+      this.updateResizeTimeout = null;
     }
 
     for (const timeout of this.resizeTimeouts) {
@@ -432,7 +434,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     }
     this.resizeTimeouts.clear();
 
-    this.resizing = undefined;
+    this.resizing = null;
     this.restoreResizeContent();
     this.resizeOutline?.remove();
     this.resizeOutline = null;
@@ -566,13 +568,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     if (this.resizing && this.resizeEnabled) {
       event.stopPropagation();
 
-      if ((this.resizing.x === undefined) || (this.resizing.y === undefined)) {
+      if ((this.resizing.x === null) || (this.resizing.y === null)) {
         this.resizing.x = event.pageX;
         this.resizing.y = event.pageY;
       }
 
-      const deltaX = event.pageX - this.resizing.x;
-      const deltaY = event.pageY - this.resizing.y;
+      const deltaX = event.pageX - this.resizing.x!;
+      const deltaY = event.pageY - this.resizing.y!;
       const panelWidth = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-width'), 10);
       const panelHeight = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-height'), 10);
 
@@ -676,7 +678,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
 
 
   private readonly mouseUpCallback = (event: MouseEvent) => {
-    this.resizing = undefined;
+    this.resizing = null;
     this.restoreResizeContent();
 
     if (!this.resizeEnabled) {
@@ -795,7 +797,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     console.assert(firstChild !== null);
     console.assert(lastChild !== null);
 
-    if (messageHandler === undefined) {
+    if (messageHandler === null) {
       messageHandler = new MessageHandler(this.elementRef.instance);
 
       this.props.manager.openEFB(this.messageHandle);

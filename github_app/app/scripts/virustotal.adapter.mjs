@@ -19,11 +19,17 @@ import { collectReports, extractReport } from "./update-virustotal.mjs";
 const hash = "a".repeat(64);
 const otherHash = "b".repeat(64);
 const categories = ["malicious", "suspicious", "harmless", "undetected", "timeout", "confirmed-timeout", "failure", "type-unsupported"];
+const maliciousResult = category => {
+  if (category === "malicious") {
+    return "Trojan.Test";
+  }
+  return null;
+};
 const report = (id = hash) => ({ data: { id, attributes: {
   last_analysis_date: 1_794_610_000,
   last_analysis_stats: Object.fromEntries(categories.map(category => [category, 1])),
   last_analysis_results: Object.fromEntries(categories.map((category, index) => [`engine-${index}`, {
-    category, engine_name: `Vendor ${index}`, result: category === "malicious" ? "Trojan.Test" : null
+    category, engine_name: `Vendor ${index}`, result: maliciousResult(category)
   }]))
 } } });
 const manifest = [{ scans: [{ sha256: hash }, { sha256: otherHash }, { sha256: hash }] }];
@@ -86,7 +92,10 @@ switch (process.argv[2]) {
       pause: async () => {},
       fetchReport: async () => {
         requests += 1;
-        return requests === 1 ? Response.json(report()) : new Response("", { status: 429 });
+        if (requests === 1) {
+      return Response.json(report());
+    }
+    return new Response("", { status: 429 });
       }
     }));
     observe(rateLimitFailure.message);

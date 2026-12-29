@@ -17,7 +17,7 @@ import { OlLayer, OlLayerProp } from "./OlLayer";
 import { OSM } from "ol/source";
 import { useMemo, memo } from 'react';
 
-export const OlOSMLayer = memo(function OlOSMLayer({
+export const OlOSMLayer = memo(function OlOSMLayerComponent({
   opacity,
   url,
   crossOrigin,

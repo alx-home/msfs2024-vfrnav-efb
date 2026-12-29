@@ -38,7 +38,7 @@ export type Azba = {
   }[]
 };
 
-let SIAAZBACache: Promise<Azba[]> | undefined = undefined;
+let SIAAZBACache: Promise<Azba[]> | null = null;
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
@@ -190,7 +190,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
             }
           });
 
-          return SIAAZBACache;
+          return SIAAZBACache ?? Promise.reject(new Error('SIA AZBA cache was not initialized'));
         });
       } else {
         throw new Error('SIA AZBA date fetch error: ' + response.statusText);

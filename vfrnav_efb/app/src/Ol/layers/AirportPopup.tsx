@@ -200,7 +200,7 @@ const Charts = ({ data }: {
    const [loading, setLoading] = useState(false);
    const [error, setError] = useState<boolean>(false);
    const [errorMsg, setErrorMsg] = useState<string | undefined>();
-   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
    const download = useCallback(() => {
       setLoading(true);
@@ -224,7 +224,7 @@ const Charts = ({ data }: {
             setLoading(false);
             setError(false);
 
-            timeout.current = undefined;
+            timeout.current = null;
          }, POPUP_RETRY_MS)
       }
    }, [error])

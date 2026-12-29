@@ -108,7 +108,7 @@ const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
   return layer;
 };
 
-export const OlLayer = memo(function OlLayer({ opacity, source, order, active, maxZoom, minZoom, clipAera }:
+export const OlLayer = memo(function OlLayerComponent({ opacity, source, order, active, maxZoom, minZoom, clipAera }:
   OlLayerProp & {
     opacity?: number,
     source: Source | TileImage,

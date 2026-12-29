@@ -20,7 +20,7 @@ import Arrow from '@alx-home/images/arrow.svg?react';
 import { Menu } from "./MapMenu/MapMenu";
 import { RecordsToolbar } from "./MapMenu/Menus/Records";
 
-export const ToolBar = memo(function ToolBar({ menu }: {
+export const ToolBar = memo(function ToolBarComponent({ menu }: {
    menu: Menu
 }) {
    // Open state is tied to the menu it belongs to: switching menus collapses the

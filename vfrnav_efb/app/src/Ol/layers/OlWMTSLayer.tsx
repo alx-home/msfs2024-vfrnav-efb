@@ -21,7 +21,7 @@ import WMTSTileGrid from "ol/tilegrid/WMTS";
 import { useMemo, memo } from 'react';
 import { Coordinate } from "ol/coordinate";
 
-export const OlWMTSLayer = memo(function OlWMTSLayer({
+export const OlWMTSLayer = memo(function OlWMTSLayerComponent({
   opacity,
   url,
   layer,

@@ -25,7 +25,7 @@ import { useEvent } from 'react-use-event-hook';
 
 export enum Menu { layers, nav, records };
 
-export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLayerChange }: {
+export const MapMenu = memo(function MapMenuComponent({ open, setOpen, menu, layers, onLayerChange }: {
   open: boolean,
   setOpen: Dispatch<SetStateAction<boolean>>,
   menu: Menu,
@@ -46,16 +46,16 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
 
   const handleRef = useRef<HTMLDivElement>(null);
   const widthRef = useRef(reduceWidth);
-  const resize = useRef<{ pointerId: number, initialDelta: number } | undefined>(undefined);
-  const unsubscribe = useRef<(() => void) | undefined>(undefined);
+  const resize = useRef<{ pointerId: number, initialDelta: number } | null>(null);
+  const unsubscribe = useRef<(() => void) | null>(null);
   const { cursorChangeHandler } = useContext(MouseContext);
 
   const stopResize = useEvent(() => {
     const active = resize.current !== undefined;
 
     unsubscribe.current?.();
-    unsubscribe.current = undefined;
-    resize.current = undefined;
+    unsubscribe.current = null;
+    resize.current = null;
 
     handleRef.current?.blur();
 

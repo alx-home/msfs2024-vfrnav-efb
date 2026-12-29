@@ -46,12 +46,28 @@ function createPanel(ready = 1, failure, acknowledged = true) {
       connectedCallback() {}
       disconnectedCallback() {}
       querySelector(selector) {
-        return selector === "ingame-ui" ? frame : selector === "button" ? button : output;
+        if (selector === "ingame-ui") {
+          return frame;
+        }
+        if (selector === "button") {
+          return button;
+        }
+        return output;
       }
     },
     SimVar: {
-      GetSimVarValue: name => name === "L:VFRNAV_EFB_READY" ? ready
-        : name === "L:VFRNAV_EFB_HIDDEN" ? hidden : acknowledged ? 0 : 1,
+      GetSimVarValue: name => {
+        if (name === "L:VFRNAV_EFB_READY") {
+          return ready;
+        }
+        if (name === "L:VFRNAV_EFB_HIDDEN") {
+          return hidden;
+        }
+        if (acknowledged) {
+          return 0;
+        }
+        return 1;
+      },
       SetSimVarValue: async (name, unit, value) => {
         if (failure) { throw failure; }
         writes.push([name, unit, value]);
