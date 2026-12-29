@@ -102,7 +102,7 @@ export class RecordManager {
 
    private async GetCurrentBlobID() {
       const result = await this.wasm_comm.callWasm("VFRNAV_GET_CURRENT_BLOB_ID", "")
-      return result ? Number.parseInt(result) : 0;
+      return result ? Number.parseInt(result, 10) : 0;
    }
 
    private async StoreCurrentBlobID(id: number) {
@@ -357,7 +357,7 @@ export class RecordManager {
          if (blob) {
             const sep = blob.indexOf(':');
             if (sep !== -1) {
-               const version = Number.parseInt(blob.substring(0, sep));
+               const version = Number.parseInt(blob.substring(0, sep), 10);
 
                if (Number.isNaN(version) || (version !== 1 && version !== 2)) {
                   console.error(`Received blob with unsupported version ${version} for blob id ${blob_id}`);

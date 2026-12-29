@@ -54,7 +54,7 @@ const Edit = ({ onClick, image, alt, background }: {
   alt: string,
   background: string
 }) => {
-  return <button className={'flex w-8 h-8 hover:brightness-125 focus:border-2 focus:border-with ' + ' ' + background}
+  return <button className={`flex w-8 h-8 hover:brightness-125 focus:border-2 focus:border-with  ${background}`}
     onClick={onClick}>
     <img className='w-6 h-6 min-h-6 max-h-6 grow mt-auto mb-auto justify-center cursor-pointer' src={image} alt={alt} />
   </button>;

@@ -328,10 +328,10 @@ if (scenario === "17") {
 if (scenario === "18") {
   matched = true;
   (() => {
-    const keys = Object.keys(releaseChanges.en).sort();
+    const keys = Object.keys(releaseChanges.en).sort((a, b) => a.localeCompare(b));
     for (const language of languages) {
       const changes = releaseChanges[language];
-      evidence.deepEqual(Object.keys(changes).sort(), keys, language);
+      evidence.deepEqual(Object.keys(changes).sort((a, b) => a.localeCompare(b)), keys, language);
       for (const id of keys) {
         evidence.ok(changes[id].trim(), `${language}: ${id}`);
         if (language !== "en") { evidence.notEqual(changes[id], releaseChanges.en[id], `${language}: ${id}`); }

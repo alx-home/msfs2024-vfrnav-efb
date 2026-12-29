@@ -132,7 +132,7 @@ export const MessagePopup = ({ messages, close, title }: {
 
    const message = useMemo(() =>
       (Array.isArray(messages) ? messages : [messages])
-         .map((message, line) => <div className="flex flex-row grow" key={message + "_" + line}>
+         .map((message, line) => <div className="flex flex-row grow" key={`${message}_${line}`}>
             {message}
          </div>)
       , [messages]);

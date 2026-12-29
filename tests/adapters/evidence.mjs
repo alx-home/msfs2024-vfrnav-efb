@@ -35,7 +35,7 @@ const canonicalValue = value => {
   }
   if (value === null || typeof value !== "object") { return [typeof value, value]; }
   if (Array.isArray(value)) { return ["array", value.map(canonicalValue)]; }
-  return ["object", Object.keys(value).sort().map(key => [key, canonicalValue(value[key])])];
+  return ["object", Object.keys(value).sort((a, b) => a.localeCompare(b)).map(key => [key, canonicalValue(value[key])])];
 };
 const canonical = value => JSON.stringify(canonicalValue(value));
 const text = value => Buffer.from(String(value), "utf8").toString("hex");
