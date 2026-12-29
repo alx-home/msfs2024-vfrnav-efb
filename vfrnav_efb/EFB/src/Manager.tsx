@@ -501,7 +501,8 @@ export class Manager {
    }
 
    async getIcaos(name: string): Promise<string[]> {
-      const result = [...new Set((await this.facilityLoader.searchByIdent(FacilitySearchType.Airport, name.toUpperCase(), 10)).map(value => value.substring(7)))];
+      const matches = await this.facilityLoader.searchByIdent(FacilitySearchType.Airport, name.toUpperCase(), 10);
+      const result = [...new Set(matches.map(value => value.substring(7)))];
       result.sort((a, b) => a.localeCompare(b));
       return result.map(value => value.replace(' ', ''));
    }

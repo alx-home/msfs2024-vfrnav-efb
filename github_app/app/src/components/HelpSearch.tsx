@@ -75,9 +75,9 @@ export default function HelpSearch({ language, onSelectTopic }: {
           input.current?.focus();
         }}><SupportIcon name="close" /></button>}
       {showResults && <div className="absolute top-full right-0 mt-2 max-h-[min(65dvh,28rem)] w-full overflow-y-auto rounded-xl border border-line bg-surface shadow-2xl min-[901px]:w-[min(36rem,calc(100vw_-_3rem))]">
-        <p id="help-search-status" role="status" className="border-b border-line px-4 py-3 text-sm text-muted">
+        <output id="help-search-status" className="block border-b border-line px-4 py-3 text-sm text-muted">
           {results.length ? `${text.results}: ${results.length}` : text.empty}
-        </p>
+        </output>
         <ul id="help-search-results" aria-label={text.results} className="divide-y divide-line">
           {results.map(result => (
             <li key={`${result.id}:${result.title}`}>

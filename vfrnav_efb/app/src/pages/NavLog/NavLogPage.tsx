@@ -157,7 +157,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
           document.body.appendChild(a);
           a.click();
           setTimeout(function () {
-            document.body.removeChild(a);
+            a.remove();
             window.URL.revokeObjectURL(url);
           }, 0);
         }
@@ -269,7 +269,7 @@ export const NavLogPage = memo(function NavLogPage() {
     input.type = 'file';
 
     input.onchange = e => {
-      document.body.removeChild(input);
+      input.remove();
 
       const target = e.target as HTMLInputElement | null
 
@@ -374,7 +374,7 @@ export const NavLogPage = memo(function NavLogPage() {
     };
 
     input.oncancel = () => {
-      document.body.removeChild(input);
+      input.remove();
     }
 
     document.body.appendChild(input);

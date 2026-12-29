@@ -46,7 +46,7 @@ export class RecordManager {
          console.log("Applying cloud error fix for plane records leaks");
 
          // Fix for cloud error due to plane records leaks on previous versions
-         let max = flights.reduce((acc, record) => record.id > acc ? record.id : acc, -1);
+         let max = flights.reduce((acc, record) => Math.max(acc, record.id), -1);
          let start = 0;
 
          // Recursively delete records in batches until all leaked records are deleted
