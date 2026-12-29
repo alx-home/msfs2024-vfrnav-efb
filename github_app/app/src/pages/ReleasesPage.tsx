@@ -82,17 +82,17 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
           <button type="button" className="mt-2 min-h-11 cursor-pointer text-accent underline underline-offset-4" onClick={retry}>{reportText.retry}</button>
         </div>}
         <div className="space-y-7">
-          {release.groups.map((group, groupIndex) => (
-            <section key={groupIndex} aria-labelledby={`release-component-${groupIndex}`}
+          {release.groups.map(group => (
+            <section key={group.component} aria-labelledby={`release-component-${group.component}`}
               className="overflow-hidden rounded-xl border border-line bg-page">
-              <h4 id={`release-component-${groupIndex}`}
+              <h4 id={`release-component-${group.component}`}
                 className="flex items-center gap-3 border-b border-line border-l-4 border-l-accent bg-raised px-5 py-4 text-sm font-bold tracking-wide text-ink uppercase">
                 <span className="shrink-0 text-accent"><SupportIcon name={componentIcons[group.component]} /></span>
                 <span>{text.components[group.component]}</span>
               </h4>
               <div className="space-y-5 p-[clamp(1rem,2vw,1.5rem)] max-[600px]:p-2">
-                {group.categories.map((category, categoryIndex) => (
-                  <div key={categoryIndex} className={`rounded-xl border bg-surface p-5 max-[600px]:p-3 ${category.kind === "fixes"
+                {group.categories.map(category => (
+                  <div key={category.kind} className={`rounded-xl border bg-surface p-5 max-[600px]:p-3 ${category.kind === "fixes"
                     ? "border-amber-400/25" : "border-accent/20"}`}>
                     <h5
                       className={`mb-5 inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed font-bold ${category.kind === "fixes"
@@ -102,7 +102,7 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
                       <span className="min-w-0">{text[category.kind]}</span>
                     </h5>
                     <ul className="list-disc space-y-5 pl-5 text-sm leading-7 marker:text-accent">
-                      {category.items.map((item, itemIndex) => <li key={itemIndex} className="text-ink"><ReleaseText text={item} /></li>)}
+                      {category.items.map(item => <li key={item} className="text-ink"><ReleaseText text={item} /></li>)}
                     </ul>
                   </div>
                 ))}

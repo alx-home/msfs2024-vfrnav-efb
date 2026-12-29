@@ -45,7 +45,7 @@ const PresetOptionBody = function PresetOptionBody({
       onDelete(name);
    });
 
-   return <>
+   return (
       <div className='relative flex flex-row px-2 grow'>
          <div className="flex flex-row grow justify-center min-w-0 py-1 px-1">
             {label}
@@ -67,7 +67,7 @@ const PresetOptionBody = function PresetOptionBody({
                : <></>
          }
       </div>
-   </>;
+   );
 };
 
 export const Settings = ({ active }: {

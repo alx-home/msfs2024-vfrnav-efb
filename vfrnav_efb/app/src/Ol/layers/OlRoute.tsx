@@ -574,7 +574,7 @@ export const OlRouteLayer = memo(function OlRouteLayerComponent({
 
             const vector = [clippedCoords[1][0] - clippedCoords[0][0], clippedCoords[1][1] - clippedCoords[0][1]];
             const center = [(clippedCoords[0][0] + clippedCoords[1][0]) >> 1, (clippedCoords[0][1] + clippedCoords[1][1]) >> 1];
-            const distance = Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1]);
+            const distance = Math.hypot(vector[0], vector[1]);
 
 
             const drawTextAt = (text: string[], background: boolean, bottom: boolean, textIndex: number): boolean => {

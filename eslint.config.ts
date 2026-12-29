@@ -22,11 +22,11 @@ import { fixupConfigRules } from "@eslint/compat";
 import { FlatCompat } from "@eslint/eslintrc";
 import globals from "globals";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const configFilename = fileURLToPath(import.meta.url);
+const configDir = path.dirname(configFilename);
 
 const compat = new FlatCompat({
-    baseDirectory: __dirname,
+    baseDirectory: configDir,
     recommendedConfig: js.configs.recommended,
     allConfig: js.configs.all
 });
