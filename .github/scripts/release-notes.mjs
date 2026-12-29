@@ -59,7 +59,7 @@ export function parseNotes(notes) {
     if (areaMatch) {
       area = { title: areaMatch.groups.area.trim(), sections: [] };
       areas.push(area);
-      section = undefined;
+      section = null;
       continue;
     }
 
@@ -79,7 +79,7 @@ export function parseNotes(notes) {
         throw new Error(`Note "${englishMatch.groups.text}" has no enclosing section.`);
       }
 
-      const item = { en: englishMatch.groups.text.trim(), fr: undefined };
+      const item = { en: englishMatch.groups.text.trim(), fr: null };
       const next = notes[index + 1]?.trimEnd() ?? "";
       const frenchMatch = FRENCH.exec(next);
       if (frenchMatch) {
@@ -117,7 +117,7 @@ export function renderDetails(areas) {
 /** Split brief.md into its title and the brief text. */
 export function parseBrief(content) {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
-  const titleIndex = lines.findIndex((line) => line.trim());
+  const titleIndex = lines.findIndex(line => line.trim());
   if (titleIndex === -1 || !lines[titleIndex].startsWith("# ")) {
     throw new Error("brief.md must start with a level-1 heading holding the release title.");
   }
@@ -149,9 +149,9 @@ export function buildReleaseBody({ version, title, brief, details }) {
 /** Find the release entry matching a tag, accepting the `v` prefix. */
 export function findRelease(entries, version) {
   const wanted = version.replace(/^v/, "");
-  const release = entries.find((entry) => entry.version === wanted);
+  const release = entries.find(entry => entry.version === wanted);
   if (!release) {
-    const available = entries.map((entry) => entry.version).join(", ") || "none";
+    const available = entries.map(entry => entry.version).join(", ") || "none";
     throw new Error(`No release_notes entry for version "${version}". Known versions: ${available}.`);
   }
   return release;

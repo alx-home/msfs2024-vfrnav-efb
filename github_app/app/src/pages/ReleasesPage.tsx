@@ -46,7 +46,7 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
 }) {
   const text = releasesText[language];
   const releaseNotes = getReleaseNotes(language);
-  const selectedIndex = releaseTopics.findIndex((topic) => `#${topic.id}` === locationHash);
+  const selectedIndex = releaseTopics.findIndex(topic => `#${topic.id}` === locationHash);
   const index = selectedIndex < 0 ? 0 : selectedIndex;
   const release = releaseNotes[index];
   const { state, retry } = useAntivirusReports();
@@ -65,8 +65,8 @@ export default function ReleasesPage({ language, locationHash, onSelectTopic }: 
           <div className="flex flex-wrap items-center gap-3">
             {report && <a href={`#antivirus-${release.version}`}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-page px-4 py-2 text-sm font-semibold text-accent no-underline hover:border-accent"
-              onClick={(event) => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              onClick={event => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
                 event.preventDefault();
                 onSelectTopic(`antivirus-${release.version}`);
               }}><SupportIcon name="shield" />{tabLabels[language].antivirus}</a>}

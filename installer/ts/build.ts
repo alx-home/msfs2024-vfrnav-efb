@@ -25,7 +25,7 @@ const __dirname = path.dirname(__filename);
 
 let watch = false;
 process.argv.forEach(function (val) {
-   if (val == "--watch") {
+   if (val === "--watch") {
       watch = true;
    }
 });
@@ -48,7 +48,7 @@ if (watch) {
             ]
          }
       }
-   } as UserConfig).then((server) => server.listen(3999));
+   } as UserConfig).then(server => server.listen(3999));
 } else {
    await lint("app");
    await build(Config);

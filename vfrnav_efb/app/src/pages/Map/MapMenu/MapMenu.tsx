@@ -88,7 +88,7 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
   });
 
   const onPointerEnd = useEvent((event: globalThis.PointerEvent) => {
-    if (resize.current?.pointerId !== event.pointerId) return;
+    if (resize.current?.pointerId !== event.pointerId) { return; }
 
     if (event.type !== 'pointercancel') {
       onPointerMove(event);
@@ -140,11 +140,11 @@ export const MapMenu = memo(function MapMenu({ open, setOpen, menu, layers, onLa
   const layer = useMemo(() => {
     switch (menu) {
       case Menu.layers:
-        return <Layers layers={layers} onLayerChange={onLayerChange} className={className} style={{ width: width, maxWidth: width }} reduced={reduced} />
+        return <Layers layers={layers} onLayerChange={onLayerChange} className={className} style={{ width, maxWidth: width }} reduced={reduced} />
       case Menu.nav:
-        return <Nav closeMenu={closeMenu} className={className} style={{ width: width, maxWidth: width }} reduced={reduced} />
+        return <Nav closeMenu={closeMenu} className={className} style={{ width, maxWidth: width }} reduced={reduced} />
       case Menu.records:
-        return <Records className={className} style={{ width: width, maxWidth: width }} reduced={reduced} />
+        return <Records className={className} style={{ width, maxWidth: width }} reduced={reduced} />
     }
   }, [className, closeMenu, layers, menu, onLayerChange, reduced, width]);
 

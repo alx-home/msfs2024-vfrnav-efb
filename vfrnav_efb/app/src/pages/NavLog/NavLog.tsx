@@ -173,7 +173,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          }
 
          if (newProperties[index].curFuel === 0) {
-            getFuel().then((fuel) => {
+            getFuel().then(fuel => {
                delayedRef.current.push(() => {
                   editNavProperties(id, props => {
                      props[index].curFuel = fromUnit(fuel)
@@ -219,7 +219,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
       result.push(<GridElem key={"Waypoint"} active={true} edit={edit} currentMode={mode}>
          {
             edit ?
-               <Input active={true} className="w-36" value={name} onChange={(value) => {
+               <Input active={true} className="w-36" value={name} onChange={value => {
                   waypoints[row] = value
                   setLastWaypoints(prev => {
                      const newLastWaypoints = [...prev];
@@ -250,7 +250,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          const deltaFuel = Math.round(estFuel2 - estFuel);
 
          const ataStr = (() => {
-            if (ata == -1) {
+            if (ata === -1) {
                return ''
             }
             const hours = Math.floor(ata / 60);
@@ -309,9 +309,9 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                   <div className="flex grow [&_.invalid]:text-red-500">
                      {
                         edit ?
-                           <Input active={true} className="w-16" value={altitude.toFixed(0)} validate={async (value) => {
+                           <Input active={true} className="w-16" value={altitude.toFixed(0)} validate={async value => {
                               return /^\d+$/.test(value);
-                           }} onChange={(value) => {
+                           }} onChange={value => {
                               navProps.altitude = +value;
                               editNavProperties(id, properties);
                            }} inputMode="decimal" />
@@ -336,14 +336,14 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                   {
                      edit ?
                         <div className="flex flex-row [&_.invalid]:text-red-500">
-                           <Input active={true} className="w-14" value={vorIndent} onChange={(value) => {
+                           <Input active={true} className="w-14" value={vorIndent} onChange={value => {
                               navProps.vor.ident = value;
                               editNavProperties(id, properties);
                            }} />
-                           <Input active={true} className="w-14" value={vorFreq.toString()} onChange={(value) => {
+                           <Input active={true} className="w-14" value={vorFreq.toString()} onChange={value => {
                               navProps.vor.freq = +value;
                               editNavProperties(id, properties);
-                           }} validate={async (value) => {
+                           }} validate={async value => {
                               return /^\d*(\.\d*)?$/.test(value);
                            }} inputMode='decimal' />
                         </div>
@@ -359,10 +359,10 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                <div className="[&_.invalid]:text-red-500">
                   {
                      edit ?
-                        <Input active={true} className="w-11" value={vorObs.toFixed(0)} onChange={(value) => {
+                        <Input active={true} className="w-11" value={vorObs.toFixed(0)} onChange={value => {
                            navProps.vor.obs = +value;
                            editNavProperties(id, properties);
-                        }} validate={async (value) => {
+                        }} validate={async value => {
                            return /^[-+]?\d*$/.test(value);
                         }} inputMode='decimal' />
                         : <div className="w-11 m-auto text-center">{vorObs}</div>
@@ -375,46 +375,46 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             result.push(
                <GridElem key={"Wind"} active={active} edit={edit} mode="Weather" currentMode={mode}>
                   <div className="flex flex-row [&_.invalid]:text-red-500">
-                     <Input active={true} className="w-12" value={windDir.toString()} onChange={(value) => {
+                     <Input active={true} className="w-12" value={windDir.toString()} onChange={value => {
                         navProps.wind.direction = +value;
                         editNavProperties(id, properties);
-                     }} validate={async (value) => {
+                     }} validate={async value => {
                         return /^[-+]?\d*$/.test(value);
                      }} inputMode='decimal' />
-                     <Input active={true} className="w-12" value={windVel.toString()} onChange={(value) => {
+                     <Input active={true} className="w-12" value={windVel.toString()} onChange={value => {
                         navProps.wind.speed = +value;
                         editNavProperties(id, properties);
-                     }} validate={async (value) => {
+                     }} validate={async value => {
                         return /^[-+]?\d*$/.test(value);
                      }} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"OAT"} active={active} edit={edit} mode="Weather" currentMode={mode}>
                   <div className="[&_.invalid]:text-red-500">
-                     <Input active={true} className="w-10" onChange={(value) => {
+                     <Input active={true} className="w-10" onChange={value => {
                         navProps.oat = +value;
                         editNavProperties(id, properties);
-                     }} value={oat.toString()} validate={async (value) => {
+                     }} value={oat.toString()} validate={async value => {
                         return /^[-+]?\d*(\.\d*)?$/.test(value);
                      }} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"VAR"} active={active} edit={edit} mode="Weather" currentMode={mode}>
                   <div className="flex flex-row [&_.invalid]:text-red-500">
-                     <Input active={true} className="w-12" value={magVar.toString()} onChange={(value) => {
+                     <Input active={true} className="w-12" value={magVar.toString()} onChange={value => {
                         navProps.magVar = +value;
                         editNavProperties(id, properties);
-                     }} validate={async (value) => {
+                     }} validate={async value => {
                         return /^[-+]?\d*(\.\d*)?$/.test(value);
                      }} inputMode='decimal' />
                   </div>
                </GridElem>,
                <GridElem key={"IAS"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
                   <div className="[&_.invalid]:text-red-500">
-                     <Input active={true} className="w-12" onChange={(value) => {
+                     <Input active={true} className="w-12" onChange={value => {
                         navProps.ias = +value;
                         editNavProperties(id, properties);
-                     }} value={ias.toString()} validate={async (value) => {
+                     }} value={ias.toString()} validate={async value => {
                         return /^[+]?\d*$/.test(value) && (+value > 0);
                      }} inputMode='decimal' />
                   </div>
@@ -425,7 +425,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                      <Reset className="flex-row justify-end" onReset={() => {
                         navProps.ata = -1;
                      }}>
-                        <Input active={true} className="w-16" onChange={(value) => {
+                        <Input active={true} className="w-16" onChange={value => {
                            if (value.length) {
                               const data = value.split('h');
                               navProps.ata = +data[0] * 60 + +data[1]
@@ -435,7 +435,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
 
                            editNavProperties(id, properties);
                         }} value={ataStr}
-                           validate={async (value) => {
+                           validate={async value => {
                               if (!value.length) {
                                  return true
                               }
@@ -511,10 +511,10 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
                         navProps.curFuel = 0;
                         editNavProperties(id, properties);
                      }}>
-                        <Input active={true} className="w-12" onChange={(value) => {
+                        <Input active={true} className="w-12" onChange={value => {
                            navProps.curFuel = fromUnit(+value);
                            editNavProperties(id, properties);
-                        }} value={toUnit(curFuel).toString()} validate={async (value) => {
+                        }} value={toUnit(curFuel).toString()} validate={async value => {
                            return /^[+]?\d*$/.test(value);
                         }} inputMode='decimal' />
                      </Reset>
@@ -538,7 +538,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             <div className="flex flex-row grow h-full">
                {
                   edit ?
-                     <Input active={true} className="w-32" value={remark} onChange={(value) => {
+                     <Input active={true} className="w-32" value={remark} onChange={value => {
                         navProps.remark = value;
                         editNavProperties(id, properties);
                      }} />
@@ -715,7 +715,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                               + (edit ? "hidden " : '')
                               + "select-none transition-all cursor-pointer opacity-40 hocus:opacity-100"}>
                               <button className="flex bg-slate-900 w-4 h-full hocus:bg-msfs select-none transition-all cursor-pointer justify-center text-center"
-                                 onClick={(e) => {
+                                 onClick={e => {
                                     setCollapseWaypoints(value => !value)
                                     e.currentTarget.blur()
                                  }}
@@ -738,7 +738,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                            <div className="flex m-auto grow">{t('navlog.nav.after')}</div>
                            <div className="flex flex-row shrink [&_.invalid]:text-red-500 w-32 mr-4 ml-4">
                               <Select active={true} value={link} className="my-1 max-w-32"
-                                 onChange={(value) => {
+                                 onChange={value => {
                                     setLinks(id, value);
                                  }} >
                                  <SelectOption id='None'>
@@ -754,7 +754,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                  <div className="flex flex-row text-sm justify-center">
                                     <div className="flex m-auto grow">{t('navlog.nav.loadedFuel')}</div>
                                     <Reset className="flex-row justify-end min-w-20" onReset={() => {
-                                       getFuel().then((fuel) => {
+                                       getFuel().then(fuel => {
                                           delayedRef.current.push(() => {
                                              setLoadedFuel(id, fuel)
                                           })
@@ -763,9 +763,9 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     }}>
                                        <div className="flex flex-row shrink [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={loadedFuelStr} inputMode="decimal"
-                                             onChange={(value) => {
+                                             onChange={value => {
                                                 setLoadedFuel(id, fromUnit(+value));
-                                             }} validate={async (value) => {
+                                             }} validate={async value => {
                                                 return /^\d*(\.\d*)?$/.test(value);
                                              }} />
                                        </div>
@@ -780,10 +780,10 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     }}>
                                        <div className="flex flex-row [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={departureTimeStr}
-                                             onChange={(value) => {
+                                             onChange={value => {
                                                 const data = value.split('h');
                                                 setDepartureTime(id, +data[0] * 60 + +data[1]);
-                                             }} validate={async (value) => {
+                                             }} validate={async value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
                                                    return (+data[0] < 24) && (+data[1] < 60);
@@ -802,14 +802,14 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     }}>
                                        <div className="flex flex-row [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={taxiTimeStr}
-                                             onChange={(value) => {
+                                             onChange={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
                                                    setTaxiTime(id, +data[0] * 60 + +data[1]);
                                                 } else {
                                                    setTaxiTime(id, +value);
                                                 }
-                                             }} validate={async (value) => {
+                                             }} validate={async value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
                                                    return (+data[0] < 24) && (+data[1] < 60);
@@ -830,9 +830,9 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     }}>
                                        <div className="flex flex-row [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={taxiFuelStr} inputMode="decimal"
-                                             onChange={(value) => {
+                                             onChange={value => {
                                                 setTaxiConso(id, fromUnit(+value));
-                                             }} validate={async (value) => {
+                                             }} validate={async value => {
                                                 return /^\d*(\.\d*)?$/.test(value);
                                              }} />
                                        </div>
@@ -848,14 +848,14 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     }}>
                                        <div className="flex flex-row [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={taxiTimeStr}
-                                             onChange={(value) => {
+                                             onChange={value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
                                                    setTaxiTime(id, +data[0] * 60 + +data[1]);
                                                 } else {
                                                    setTaxiTime(id, +value);
                                                 }
-                                             }} validate={async (value) => {
+                                             }} validate={async value => {
                                                 if (/^\d+h\d*$/.test(value)) {
                                                    const data = value.split('h');
                                                    return (+data[0] < 24) && (+data[1] < 60);
@@ -876,9 +876,9 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                                     }}>
                                        <div className="flex flex-row [&_.invalid]:text-red-500 w-16">
                                           <Input active={true} className="my-1 max-w-16" value={taxiFuelStr} inputMode="decimal"
-                                             onChange={(value) => {
+                                             onChange={value => {
                                                 setTaxiConso(id, fromUnit(+value));
-                                             }} validate={async (value) => {
+                                             }} validate={async value => {
                                                 return /^\d*(\.\d*)?$/.test(value);
                                              }} />
                                        </div>

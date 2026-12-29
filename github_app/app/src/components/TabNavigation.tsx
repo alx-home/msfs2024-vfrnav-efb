@@ -42,7 +42,7 @@ export default function TabNavigation({
         <button
           className="inline-flex min-h-11 min-w-max shrink-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[9px] border border-line bg-surface p-[.7rem] text-[.9rem] leading-[1.4] whitespace-nowrap text-muted hover:border-accent hover:text-ink aria-selected:border-accent aria-selected:bg-accent aria-selected:font-bold aria-selected:text-[#06201d] [&>svg]:shrink-0"
           key={tab}
-          ref={(element) => { buttons.current[index] = element; }}
+          ref={element => { buttons.current[index] = element; }}
           type="button"
           role="tab"
           id={`tab-${tab}`}
@@ -50,7 +50,7 @@ export default function TabNavigation({
           aria-selected={activeTab === tab}
           tabIndex={activeTab === tab ? 0 : -1}
           onClick={() => onSelect(tab)}
-          onKeyDown={(event) => {
+          onKeyDown={event => {
             let nextIndex: number;
             switch (event.key) {
               case "ArrowRight": nextIndex = (index + 1) % tabIds.length; break;

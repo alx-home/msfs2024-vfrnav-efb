@@ -202,7 +202,7 @@ export const RecordsLayer = memo(function RecordsLayer({
               console.assert(i > 0);
               console.assert(segment.length !== 0);
 
-              const last = segment[segment.length - 1];
+              const last = segment.at(-1)!;
               for (let k = i; k >= begIndex; --k) {
                 segment.push([coords[k][0], coords[k][1]])
               }
@@ -370,7 +370,7 @@ export const RecordsLayer = memo(function RecordsLayer({
 
   const projectionLayer = useMemo(() => new VectorLayer(), []);
 
-  const onDrag = useEvent((event) => {
+  const onDrag = useEvent(event => {
     const size = event.map.getSize();
     if (size) {
       if (size[0] !== mapSize?.[0] || size[1] !== mapSize?.[1]) {
@@ -469,7 +469,7 @@ export const RecordsLayer = memo(function RecordsLayer({
       const touchdowns = activeRecords
         .map((record, index) => {
           const data = results[index];
-          const pos = data[data.length - 1];
+          const pos = data.at(-1)!;
           const coords = fromLonLat([pos.lon, pos.lat])
 
           const feature = new Feature(new Point(coords));
@@ -498,8 +498,8 @@ export const RecordsLayer = memo(function RecordsLayer({
   useEffect(() => {
     if ((fetching.current === 0) &&
       ((records.filter(record => record.active).length !== lastNavData.current?.length)
-        || records.some((record) => record.active && !lastNavData.current!.find(([id,]) => id === record.id))
-        || records.some((record) => !record.active && lastNavData.current!.find(([id,]) => id === record.id)))) {
+        || records.some(record => record.active && !lastNavData.current!.some(([id,]) => id === record.id))
+        || records.some(record => !record.active && lastNavData.current!.find(([id,]) => id === record.id)))) {
       navDataPromise.current = navDataPromise.current.then(updateNavData);
     }
   }, [records, updateNavData])

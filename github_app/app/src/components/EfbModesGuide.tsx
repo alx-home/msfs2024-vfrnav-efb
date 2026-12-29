@@ -75,7 +75,7 @@ export default function EfbModesGuide({ language }: { language: Language }) {
           </h4>
           <p className="max-w-prose leading-8">{modes.threeD[1]}</p>
         </div>
-        {[modes.careerWarning, modes.compatibilityWarning].map((warning) => (
+        {[modes.careerWarning, modes.compatibilityWarning].map(warning => (
           <p key={warning} className="flex items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm leading-7 text-amber-200">
             <span className="mt-1 shrink-0"><SupportIcon name="issue" /></span>
             <span className="min-w-0">{warning}</span>

@@ -39,16 +39,16 @@ export default function HelpSearch({ language, onSelectTopic }: {
 
   return (
     <form role="search" className="relative min-w-0 w-full max-[900px]:col-span-2 max-[900px]:row-start-2"
-      onSubmit={(event) => {
+      onSubmit={event => {
         event.preventDefault();
       }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) { setIsOpen(false); }
       }}
-      onKeyDown={(event) => {
+      onKeyDown={event => {
         if (event.key === "Enter" && event.target === input.current && !event.nativeEvent.isComposing) {
           event.preventDefault();
-          if (showResults && results[0]) selectResult(results[0].id);
+          if (showResults && results[0]) { selectResult(results[0].id); }
         }
         if (event.key === "Escape") {
           event.preventDefault();
@@ -64,7 +64,7 @@ export default function HelpSearch({ language, onSelectTopic }: {
         aria-describedby={showResults ? "help-search-status" : undefined}
         aria-controls={showResults ? "help-search-results" : undefined}
         onFocus={() => setIsOpen(true)}
-        onChange={(event) => {
+        onChange={event => {
           setQuery(event.currentTarget.value);
           setIsOpen(true);
         }} />
@@ -79,11 +79,11 @@ export default function HelpSearch({ language, onSelectTopic }: {
           {results.length ? `${text.results}: ${results.length}` : text.empty}
         </p>
         <ul id="help-search-results" aria-label={text.results} className="divide-y divide-line">
-          {results.map((result) => (
+          {results.map(result => (
             <li key={`${result.id}:${result.title}`}>
               <a href={`#${result.id}`} className="block p-4 text-ink no-underline hover:bg-raised focus-visible:bg-raised focus-visible:-outline-offset-2"
-                onClick={(event) => {
-                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                onClick={event => {
+                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
                   event.preventDefault();
                   selectResult(result.id);
                 }}>

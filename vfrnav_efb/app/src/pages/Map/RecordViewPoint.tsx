@@ -89,7 +89,7 @@ export const RecordViewpoint = memo(function RecordViewpoint({ menu }: {
       }}
          draggable={false}
          onPointerDown={event => {
-            if (!event.isPrimary || event.button !== 0) return;
+            if (!event.isPrimary || event.button !== 0) { return; }
             event.preventDefault();
             stopDrag();
             const bounding = event.currentTarget.getBoundingClientRect();

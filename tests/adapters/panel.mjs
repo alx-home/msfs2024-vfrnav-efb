@@ -26,12 +26,12 @@ function createPanel(ready = 1, failure, acknowledged = true) {
   const frame = {
     visible: true,
     addEventListener: (name, callback) => listeners.set(name, callback),
-    removeEventListener: (name) => listeners.delete(name),
+    removeEventListener: name => listeners.delete(name),
   };
   const classes = new Set();
   const button = {
     addEventListener: (name, callback) => listeners.set(name, callback),
-    removeEventListener: (name) => listeners.delete(name),
+    removeEventListener: name => listeners.delete(name),
   };
   let constructor;
   const writes = [];
@@ -47,12 +47,12 @@ function createPanel(ready = 1, failure, acknowledged = true) {
       }
     },
     SimVar: {
-      GetSimVarValue: (name) => name === "L:VFRNAV_EFB_READY" ? ready
+      GetSimVarValue: name => name === "L:VFRNAV_EFB_READY" ? ready
         : name === "L:VFRNAV_EFB_HIDDEN" ? hidden : acknowledged ? 0 : 1,
       SetSimVarValue: async (name, unit, value) => {
-        if (failure) throw failure;
+        if (failure) { throw failure; }
         writes.push([name, unit, value]);
-        if (acknowledged) hidden = 1 - hidden;
+        if (acknowledged) { hidden = 1 - hidden; }
       },
     },
     customElements: { define: (_name, value) => { constructor = value; } },
@@ -61,21 +61,21 @@ function createPanel(ready = 1, failure, acknowledged = true) {
       setButtonChildActive: (_id, value) => { active.push(value); },
       pushLocalPanelVisibility: (_id, value) => { local.push(value); },
     }),
-    setInterval: (callback) => { tick = callback; return 1; },
-    clearInterval: () => { tick = undefined; },
-    setTimeout: (callback) => callback(),
+    setInterval: callback => { tick = callback; return 1; },
+    clearInterval: () => { tick = null; },
+    setTimeout: callback => callback(),
     console: { info() {} },
   });
   const panel = new constructor();
   panel.connectedCallback();
   return {
     panel, listeners, output, writes, active, local, frame, classes,
-    keyboard: (value) => { hidden = value; tick?.(); }
+    keyboard: value => { hidden = value; tick?.(); }
   };
 }
 
 const observations = [];
-const observe = (value) => observations.push(JSON.stringify(value));
+const observe = value => observations.push(JSON.stringify(value));
 switch (process.argv[2]) {
   case "hidden": {
     const state = createPanel();

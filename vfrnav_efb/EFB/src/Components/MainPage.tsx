@@ -42,7 +42,7 @@ interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
   settings: EfbSettingsManager;
 }
 
-let messageHandler: MessageHandler | undefined = undefined;
+let messageHandler: MessageHandler | undefined = null;
 
 export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   public readonly tabName = MainPage.name;
@@ -408,21 +408,21 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     if (this.hiddenResizeContent) {
       const { element, display, priority } = this.hiddenResizeContent;
       element.style.setProperty('display', display, priority);
-      this.hiddenResizeContent = undefined;
+      this.hiddenResizeContent = null;
     }
   }
 
   public disableResize = () => {
     if (this.resizeCallback) {
       window.removeEventListener('resize', this.resizeCallback);
-      this.resizeCallback = undefined;
+      this.resizeCallback = null;
     }
     this.onHideObserver?.disconnect();
-    this.onHideObserver = undefined;
+    this.onHideObserver = null;
 
     if (this.updateResizeTimeout !== undefined) {
       window.clearTimeout(this.updateResizeTimeout);
-      this.updateResizeTimeout = undefined;
+      this.updateResizeTimeout = null;
     }
 
     for (const timeout of this.resizeTimeouts) {
@@ -430,7 +430,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     }
     this.resizeTimeouts.clear();
 
-    this.resizing = undefined;
+    this.resizing = null;
     this.restoreResizeContent();
     this.resizeOutline?.remove();
     this.resizeOutline = null;
@@ -674,7 +674,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
 
 
   private readonly mouseUpCallback = (event: MouseEvent) => {
-    this.resizing = undefined;
+    this.resizing = null;
     this.restoreResizeContent();
 
     if (!this.resizeEnabled) {
@@ -750,8 +750,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       efb.style.display = "none";
 
       this.resizing = {
-        x: undefined,
-        y: undefined,
+        x: null,
+        y: null,
         xRatio: this.xRatio,
         yRatio: this.yRatio,
         widthRatio: this.widthRatio,

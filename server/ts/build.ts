@@ -31,7 +31,7 @@ const DEV_SERVER_PORTS = {
 
 let watch = false;
 process.argv.forEach(function (val) {
-   if (val == "--watch") {
+   if (val === "--watch") {
       watch = true;
    }
 });
@@ -51,7 +51,7 @@ const buildProject = async (name: string, port: number) => {
       await createServer({
          ...GetConfig(name),
          server: {
-            port: port,
+            port,
             strictPort: true,
             host: 'localhost',
             fs: {
@@ -61,28 +61,28 @@ const buildProject = async (name: string, port: number) => {
                ]
             }
          }
-      }).then((server) => server.listen(port));
+      }).then(server => server.listen(port));
    } else {
       await build(GetConfig(name));
    }
 }
 
-process.argv.forEach(async (val) => {
-   if (val == "taskbar") {
+process.argv.forEach(async val => {
+   if (val === "taskbar") {
 
       console.log("Building taskbar...")
 
       await lint("taskbar");
       buildProject("taskbar", DEV_SERVER_PORTS.taskbar)
 
-   } else if (val == "taskbar-tooltip") {
+   } else if (val === "taskbar-tooltip") {
 
       console.log("Building taskbar_tooltip...")
 
       await lint("taskbar_tooltip");
       buildProject("taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip)
 
-   } else if (val == "app") {
+   } else if (val === "app") {
 
       console.log("Building app...")
 

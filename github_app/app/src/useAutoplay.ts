@@ -28,7 +28,7 @@ export function useAutoplay<Element extends HTMLElement>() {
     const onPreference = () => { if (preference.matches) setPaused(true); };
     const onVisibility = () => setPageVisible(!document.hidden);
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
-    if (ref.current) observer.observe(ref.current);
+    if (ref.current) { observer.observe(ref.current); }
     preference.addEventListener("change", onPreference);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -46,7 +46,7 @@ export function useAutoplay<Element extends HTMLElement>() {
       onMouseLeave: () => setHovered(false),
       onFocusCapture: () => setFocused(true),
       onBlurCapture: (event: FocusEvent<Element>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) { setFocused(false); }
       }
     }
   };

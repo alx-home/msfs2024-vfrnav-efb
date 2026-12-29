@@ -103,7 +103,7 @@ export class FacilityManager {
    }
 
    public async getFacilitiesList(lat: number, lon: number) {
-      this.facilitiesList = this.facilitiesList.then(async (facilitiesList) => {
+      this.facilitiesList = this.facilitiesList.then(async facilitiesList => {
          if (lat === this.lat && lon === this.lon) {
             return facilitiesList;
          }

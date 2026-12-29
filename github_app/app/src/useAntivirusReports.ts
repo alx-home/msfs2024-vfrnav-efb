@@ -28,12 +28,12 @@ function useReportData<T>(path: string, parse: (value: unknown) => T) {
     const load = async () => {
       try {
         const response = await fetch(path, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error(`Reports request failed: HTTP ${response.status}`);
+        if (!response.ok) { throw new Error(`Reports request failed: HTTP ${response.status}`); }
         const data: unknown = await response.json();
         const value = parse(data);
-        if (!controller.signal.aborted) setState({ status: "ready", value });
+        if (!controller.signal.aborted) { setState({ status: "ready", value }); }
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) { return; }
         console.error(`Unable to load VirusTotal reports from ${path}.`, error);
         setState({ status: "error" });
       }
@@ -42,7 +42,7 @@ function useReportData<T>(path: string, parse: (value: unknown) => T) {
     return () => controller.abort();
   }, [attempt, path, parse]);
 
-  return { state, retry: () => setAttempt((value) => value + 1) };
+  return { state, retry: () => setAttempt(value => value + 1) };
 }
 
 export function useAntivirusReports() {

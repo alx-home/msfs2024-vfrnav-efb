@@ -33,7 +33,7 @@ export const OlWMSLayer = memo(function OlWMSLayer({
 }) {
   const source = useMemo(() => new TileWMS({
     params: {
-      url: url,
+      url,
       crossOrigin: crossOrigin ?? "anonymous"
     },
   }), [crossOrigin, url]);

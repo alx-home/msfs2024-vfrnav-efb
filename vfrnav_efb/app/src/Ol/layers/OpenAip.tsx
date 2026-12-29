@@ -72,7 +72,7 @@ export const OpenAip = ({
       const is_overflight = properties['type'] === 'overflight_restriction'
       const is_ctr_tma = is_ctr || is_tma
       const is_wind_turbine = properties['type'] === "wind_turbine"
-      const is_tower = !!['building', "tower", 'chimney', "obstacle"].find(value => value === properties['type'])
+      const is_tower = !!['building', "tower", 'chimney', "obstacle"].some(value => value === properties['type'])
       const is_border = properties['layer'] === 'airspaces_border_offset_2x';
 
       if (is_prohibited || is_restricted || is_danger || is_ctr_tma || is_fir || is_siv || is_rmz || is_overflight || is_matz || is_wind_turbine || is_tower) {
@@ -187,7 +187,7 @@ export const OpenAip = ({
                     })()
 
                     const firstText = properties['name'] + (is_ctr_tma ? ' / ' + properties['icao_class'].toUpperCase() : '');
-                    if (!text.find(value => value[0] === firstText)) {
+                    if (!text.some(value => value[0] === firstText)) {
                       text.push([firstText, (() => {
                         const lowerText = (() => {
                           if (properties['lower_limit_reference_datum'] === 'GND') {
@@ -351,7 +351,7 @@ export const OpenAip = ({
       tileGrid: createXYZ({
         maxZoom: 19
       }),
-      url: url,
+      url,
       tileLoadFunction: (tile_, url) => {
         const tile = (tile_ as VectorTile<Feature>);
         tile.setLoader(async (extent, _, projection) => {
@@ -369,7 +369,7 @@ export const OpenAip = ({
           }>();
           const features = format.readFeatures(data, {
             featureProjection: projection,
-            extent: extent
+            extent
           }).filter(feature => {
             const properties = feature.getProperties();
             return ((
@@ -394,7 +394,7 @@ export const OpenAip = ({
                 .find(layer => (layer === properties['layer'])
                   && (tile.getTileCoord()[0] > 6))
                 || ((properties['layer'] === 'obstacles') && (tile.getTileCoord()[0] > 9))))
-          }).map((feature) => {
+          }).map(feature => {
             const properties = feature.getProperties();
 
             if (properties['layer'] === 'obstacles') {
@@ -421,13 +421,13 @@ export const OpenAip = ({
               };
               const flat = (feature as unknown as Flat);
               const coords = flat.flatCoordinates_.reduce((result, value, index) => {
-                if (index === 0 || flat.ends_.find(value => value === index)) {
+                if (index === 0 || flat.ends_.some(value => value === index)) {
                   result.push([])
                 }
 
-                const coords = result[result.length - 1];
+                const coords = result.at(-1)!;
                 if (index & 1) {
-                  coords[coords.length - 1][1] = value;
+                  coords.at(-1)![1] = value;
                 } else {
                   coords[coords.length] = [value, 0];
                 }
@@ -443,7 +443,7 @@ export const OpenAip = ({
                 zIndex: tile.getTileCoord()[0],
                 xTile: tile.getTileCoord()[1],
                 yTile: tile.getTileCoord()[2],
-                texts: texts,
+                texts,
               });
 
               return new_feature;

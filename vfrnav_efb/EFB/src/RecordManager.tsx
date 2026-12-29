@@ -102,7 +102,7 @@ export class RecordManager {
 
    private async GetCurrentBlobID() {
       const result = await this.wasm_comm.callWasm("VFRNAV_GET_CURRENT_BLOB_ID", "")
-      return result ? parseInt(result) : 0;
+      return result ? Number.parseInt(result) : 0;
    }
 
    private async StoreCurrentBlobID(id: number) {
@@ -288,7 +288,7 @@ export class RecordManager {
                      await this.SaveBlob();
                   }
 
-                  this.currentRecord.id = flights.length ? (+flights[flights.length - 1].id + 1) : 0;
+                  this.currentRecord.id = flights.length ? (+flights.at(-1).id + 1) : 0;
                   this.currentRecord.touchdown = touchDownSpeed;
                   this.currentRecord.active = false;
                   flights.push(this.currentRecord);
@@ -315,9 +315,9 @@ export class RecordManager {
                await this.StoreCurrentBlobID(blob_id);
             }
 
-            this.currentRecord = undefined;
+            this.currentRecord = null;
             this.planePosBlob.length = 0;
-            this.flighStartDate = undefined;
+            this.flighStartDate = null;
          }
 
          this.manager.broadCastMessage(info);
@@ -357,9 +357,9 @@ export class RecordManager {
          if (blob) {
             const sep = blob.indexOf(':');
             if (sep !== -1) {
-               const version = parseInt(blob.substring(0, sep));
+               const version = Number.parseInt(blob.substring(0, sep));
 
-               if (isNaN(version) || (version != 1 && version != 2)) {
+               if (isNaN(version) || (version !== 1 && version != 2)) {
                   console.error(`Received blob with unsupported version ${version} for blob id ${blob_id}`);
                   this.manager.sendMessage(id, { __PLANE_BLOB__: true, id: reqId, result: { blob: blob_id, value: encodePlaneBlob([]), version: 2 } });
                   return;

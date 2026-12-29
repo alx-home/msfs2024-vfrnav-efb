@@ -46,7 +46,7 @@ const Trailer = () => {
     >
       {serverStateStr}
     </Button>
-    <Button className='px-4' active={serverState == 'running'} disabled={serverState != 'running'}
+    <Button className='px-4' active={serverState === 'running'} disabled={serverState != 'running'}
       onClick={openWebEFB}>{t('app.openInBrowser')}</Button>
     <Button className='px-4' active={true} onClick={openEFB}>{t('app.openInApp')}</Button>
     <div className='[&>*]:bg-red-800 [&>*]:hover:bg-red-500 [&>*]:hover:border-white'>

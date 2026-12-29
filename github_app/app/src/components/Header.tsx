@@ -48,13 +48,13 @@ export default function Header({
           className="min-h-11 min-w-0 max-w-[190px] rounded-lg border border-line bg-surface px-[.65rem] py-2 text-ink max-[600px]:w-[122px]"
           id="language-select"
           value={language}
-          onChange={(event) => {
-            const selected = languages.find((option) => option === event.currentTarget.value);
-            if (!selected) throw new Error(`Unsupported language: ${event.currentTarget.value}`);
+          onChange={event => {
+            const selected = languages.find(option => option === event.currentTarget.value);
+            if (!selected) { throw new Error(`Unsupported language: ${event.currentTarget.value}`); }
             onLanguageChange(selected);
           }}
         >
-          {languages.map((option) => (
+          {languages.map(option => (
             <option key={option} value={option}>{languageNames[option]}</option>
           ))}
         </select>

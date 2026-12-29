@@ -31,13 +31,13 @@ import ReleasesPage from "./pages/ReleasesPage";
 
 function getInitialLanguage(): Language {
   const browserLanguage = navigator.language;
-  const exactMatch = languages.find((language) => language === browserLanguage);
-  if (exactMatch) return exactMatch;
-  if (browserLanguage.toLowerCase().startsWith("zh")) return "zh-CN";
+  const exactMatch = languages.find(language => language === browserLanguage);
+  if (exactMatch) { return exactMatch; }
+  if (browserLanguage.toLowerCase().startsWith("zh")) { return "zh-CN"; }
   if (browserLanguage.toLowerCase().startsWith("pt") && browserLanguage.toLowerCase().includes("br")) {
     return "pt-BR";
   }
-  return languages.find((language) => language === browserLanguage.slice(0, 2)) ?? "en";
+  return languages.find(language => language === browserLanguage.slice(0, 2)) ?? "en";
 }
 
 const pages = {
@@ -56,14 +56,14 @@ export default function App() {
   const labels = tabLabels[language];
 
   useEffect(() => {
-    if (!navigation.current) throw new Error("The site navigation was not found.");
+    if (!navigation.current) { throw new Error("The site navigation was not found."); }
     const element = navigation.current;
     const updateHeight = () => {
       document.documentElement.style.setProperty("--navigation-height", `${element.getBoundingClientRect().height}px`);
     };
     const updateBackdrop = () => {
       const scrolled = String(window.scrollY > 8);
-      if (element.dataset.scrolled !== scrolled) element.dataset.scrolled = scrolled;
+      if (element.dataset.scrolled !== scrolled) { element.dataset.scrolled = scrolled; }
     };
     updateHeight();
     updateBackdrop();
@@ -81,7 +81,7 @@ export default function App() {
     document.documentElement.lang = language;
     document.title = text.title;
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (!description) throw new Error("The page description meta element was not found.");
+    if (!description) { throw new Error("The page description meta element was not found."); }
     description.content = text.description;
   }, [language, text]);
 
@@ -95,7 +95,7 @@ export default function App() {
     const changedTab = previousTab.current !== undefined && previousTab.current !== activeTab;
     const sameTab = previousTab.current === activeTab;
     previousTab.current = activeTab;
-    if (sameTab && (activeTab === "using" || activeTab === "details" || activeTab === "releases")) return;
+    if (sameTab && (activeTab === "using" || activeTab === "details" || activeTab === "releases")) { return; }
     if (changedTab) {
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
@@ -103,9 +103,9 @@ export default function App() {
 
     const hash = locationHash.slice(1);
     const target = document.getElementById(hash);
-    if (target && !tabIds.some((tab) => tab === hash)) {
+    if (target && !tabIds.some(tab => tab === hash)) {
       const scrollTarget = target.closest(".documentation-layout") ?? target;
-      if (scrollTarget instanceof HTMLElement) scrollToSection(scrollTarget);
+      if (scrollTarget instanceof HTMLElement) { scrollToSection(scrollTarget); }
     } else {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
@@ -113,13 +113,13 @@ export default function App() {
 
   const selectTopic = (topic: string) => {
     const hash = `#${topic}`;
-    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+    if (window.location.hash !== hash) { window.history.pushState(null, "", hash); }
     setLocationHash(hash);
   };
 
   const selectTab = (tab: TabId) => {
     setLocationHash(`#${tab}`);
-    if (window.location.hash !== `#${tab}`) window.location.hash = tab;
+    if (window.location.hash !== `#${tab}`) { window.location.hash = tab; }
   };
 
   return (
@@ -134,13 +134,13 @@ export default function App() {
         <TabNavigation activeTab={activeTab} labels={labels} label={text.navLabel} onSelect={selectTab} />
       </div>
       <main className="flex-1">
-        {tabIds.map((tab) => {
+        {tabIds.map(tab => {
           const renderPage = () => {
-            if (tab === "overview") return <OverviewPage language={language} onSelectTopic={selectTopic} />;
-            if (tab === "using") return <UsagePage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />;
-            if (tab === "details") return <DetailsPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />;
-            if (tab === "releases") return <ReleasesPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />;
-            if (tab === "antivirus") return <AntivirusPage language={language} locationHash={locationHash} />;
+            if (tab === "overview") { return <OverviewPage language={language} onSelectTopic={selectTopic} />; }
+            if (tab === "using") { return <UsagePage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
+            if (tab === "details") { return <DetailsPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
+            if (tab === "releases") { return <ReleasesPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
+            if (tab === "antivirus") { return <AntivirusPage language={language} locationHash={locationHash} />; }
             const Page = pages[tab];
             return <Page language={language} />;
           };
@@ -164,8 +164,8 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>&copy; 2024 Alexandre GARCIN</span>
             <a href="https://github.com/alx-home/msfs2024-vfrnav-efb/blob/HEAD/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a>
-            <a href="#antivirus" onClick={(event) => {
-              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            <a href="#antivirus" onClick={event => {
+              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
               event.preventDefault();
               selectTopic("antivirus");
             }}>{text.support[4]}</a>

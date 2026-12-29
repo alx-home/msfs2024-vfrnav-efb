@@ -81,7 +81,7 @@ declare global {
 }
 
 export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
-  if (['boolean', 'number', 'bigint', 'string'].find(e => e === typeof type)) {
+  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof type)) {
     return typeof elem === type;
   }
 
@@ -121,7 +121,7 @@ export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
 const reduceImpl = <T,>(elem: T, type: unknown): T => {
   console.assert(type !== undefined)
 
-  if (['boolean', 'number', 'bigint', 'string'].find(e => e === typeof type)) {
+  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof type)) {
     return elem;
   }
 
@@ -231,7 +231,7 @@ export const isObject = (object: object) => {
 }
 
 const GenRecord2 = <T,>(defaultValue: T): PartialTypeRecord<T> => {
-  if (['boolean', 'number', 'bigint', 'string'].find(e => e === typeof defaultValue)) {
+  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof defaultValue)) {
     return typeof defaultValue as PartialTypeRecord<T>;
   }
 
@@ -252,7 +252,7 @@ const GenRecord2 = <T,>(defaultValue: T): PartialTypeRecord<T> => {
 }
 
 const AppendExt = (extensions: any, record?: any): any => {
-  if (['boolean', 'number', 'bigint', 'string'].find(e => e === typeof extensions)) {
+  if (['boolean', 'number', 'bigint', 'string'].some(e => e === typeof extensions)) {
     return extensions;
   }
 
@@ -269,7 +269,7 @@ const AppendExt = (extensions: any, record?: any): any => {
 
   if (record) {
     const result = (Object.keys(extensions).length === 2 && extensions['optional'] && extensions['record'])
-      ? { optional: true, record: record }
+      ? { optional: true, record }
       : record;
 
     for (const key in extensions) {

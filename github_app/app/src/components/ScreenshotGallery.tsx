@@ -24,7 +24,7 @@ import NextSectionButton from "./NextSectionButton";
 const images = Object.entries(import.meta.glob<string>("../assets/gallery/*.{jpg,webp}", {
   eager: true, query: "?url", import: "default"
 })).sort(([first], [second]) => first.localeCompare(second)).map(([, url]) => url);
-if (!images.length) throw new Error("The Flightsim.to gallery contains no images.");
+if (!images.length) { throw new Error("The Flightsim.to gallery contains no images."); }
 
 export default function ScreenshotGallery({ language }: { language: Language }) {
   const text = galleryText[language];
@@ -36,15 +36,15 @@ export default function ScreenshotGallery({ language }: { language: Language }) 
   const changeSlide = (direction: number) => {
     setReady(false);
     setError(false);
-    setSlide((value) => ({ previous: value.current, current: (value.current + direction + images.length) % images.length }));
+    setSlide(value => ({ previous: value.current, current: (value.current + direction + images.length) % images.length }));
   };
 
   useEffect(() => {
-    if (!playing || !ready) return;
+    if (!playing || !ready) { return; }
     const timer = window.setTimeout(() => {
       setReady(false);
       setError(false);
-      setSlide((value) => ({ previous: value.current, current: (value.current + 1) % images.length }));
+      setSlide(value => ({ previous: value.current, current: (value.current + 1) % images.length }));
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [playing, ready, slide.current]);
@@ -79,7 +79,7 @@ export default function ScreenshotGallery({ language }: { language: Language }) 
             <span className="min-w-16 text-center text-sm text-muted tabular-nums" aria-live={paused ? "polite" : "off"}>{slide.current + 1} / {images.length}</span>
             <button type="button" aria-label={paused ? text.play : text.pause}
               className="grid size-11 cursor-pointer place-items-center rounded-lg border border-line text-accent hover:border-accent"
-              onClick={() => setPaused((value) => !value)}><SupportIcon name={paused ? "play" : "pause"} /></button>
+              onClick={() => setPaused(value => !value)}><SupportIcon name={paused ? "play" : "pause"} /></button>
             <button type="button" aria-label={text.next} disabled={!ready && !error}
               className="grid size-11 cursor-pointer place-items-center rounded-lg border border-line text-ink hover:border-accent disabled:cursor-wait disabled:opacity-40"
               onClick={() => changeSlide(1)}><SupportIcon name="next" /></button>

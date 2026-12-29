@@ -51,7 +51,7 @@ export const App = () => {
   return <div className='flex flex-col h-full text-sm '>
     <div className='relative flex flex-col h-full w-full border-2 overflow-hidden px-4 pt-2'>
       <Element onClick={window.openEFB} label={t('taskbar.openInApp')} />
-      <Element disabled={serverState != 'running'} label={t('taskbar.openInBrowser')} onClick={window.openWebEFB} />
+      <Element disabled={serverState !== 'running'} label={t('taskbar.openInBrowser')} onClick={window.openWebEFB} />
       <Separator />
       <Element label={
         serverStateStr

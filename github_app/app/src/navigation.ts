@@ -20,7 +20,7 @@ export type TabId = typeof tabIds[number];
 
 export function scrollToSection(section: HTMLElement, behavior: ScrollBehavior = "auto") {
   const navigation = document.getElementById("site-navigation");
-  if (!navigation) throw new Error("The site navigation was not found.");
+  if (!navigation) { throw new Error("The site navigation was not found."); }
   window.scrollTo({
     top: Math.max(0, section.getBoundingClientRect().top + window.scrollY - navigation.getBoundingClientRect().height - 16),
     behavior
@@ -60,11 +60,11 @@ export const detailTopicIds = [
 
 export function getTabFromHash(locationHash = window.location.hash): TabId {
   const hash = locationHash.slice(1);
-  if (hash.startsWith("release-")) return "releases";
-  if (hash.startsWith("antivirus-")) return "antivirus";
-  if (hash === "workflow" || hash === "features") return "overview";
-  if (usageTopicIds.some((topic) => topic === hash)) return "using";
-  if (detailTopicIds.some((topic) => topic === hash)) return "details";
-  if (hash === "screenshots" || hash === "controls" || hash === "efb-modes") return "using";
-  return tabIds.find((tab) => tab === hash) ?? "overview";
+  if (hash.startsWith("release-")) { return "releases"; }
+  if (hash.startsWith("antivirus-")) { return "antivirus"; }
+  if (hash === "workflow" || hash === "features") { return "overview"; }
+  if (usageTopicIds.some(topic => topic === hash)) { return "using"; }
+  if (detailTopicIds.some(topic => topic === hash)) { return "details"; }
+  if (hash === "screenshots" || hash === "controls" || hash === "efb-modes") { return "using"; }
+  return tabIds.find(tab => tab === hash) ?? "overview";
 }

@@ -31,6 +31,6 @@ export const OlOSMLayer = memo(function OlOSMLayer({
   crossOrigin?: string | null,
   opacity?: number
 }) {
-  const source = useMemo(() => new OSM({ url: url, crossOrigin: crossOrigin ?? null }), [url, crossOrigin]);
+  const source = useMemo(() => new OSM({ url, crossOrigin: crossOrigin ?? null }), [url, crossOrigin]);
   return <OlLayer source={source} opacity={opacity} order={order} active={active} minZoom={minZoom} maxZoom={maxZoom} clipAera={clipAera} />;
 });

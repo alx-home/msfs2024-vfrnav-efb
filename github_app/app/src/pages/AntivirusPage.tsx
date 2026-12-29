@@ -72,28 +72,28 @@ export default function AntivirusPage({ language, locationHash }: { language: La
           <label className="relative min-w-0">
             <span className="sr-only">{text.search}</span>
             <span className="pointer-events-none absolute top-3.5 left-4 text-muted"><SupportIcon name="search" /></span>
-            <input id="report-search" type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)}
+            <input id="report-search" type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}
               placeholder={text.search}
               className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface py-3 pr-4 pl-11 text-ink focus-visible:outline-2 focus-visible:outline-accent" />
           </label>
           <label className="min-w-0">
             <span className="sr-only">{text.releases}</span>
-            <select id="report-release" value={selectedVersion} onChange={(event) => setVersion(event.currentTarget.value)}
+            <select id="report-release" value={selectedVersion} onChange={event => setVersion(event.currentTarget.value)}
               className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-4 py-3 text-ink">
               <option value="">{text.releases}</option>
-              {state.releases.map((release) => <option key={release.version} value={release.version}>{formatReportVersion(release.version, language)}</option>)}
+              {state.releases.map(release => <option key={release.version} value={release.version}>{formatReportVersion(release.version, language)}</option>)}
             </select>
           </label>
         </div>
         {!releases.length && <p role="status" className="py-8 text-muted">{text.empty}</p>}
         <div className="space-y-8">
-          {releases.map((release) => <article key={release.version} className="overflow-hidden rounded-2xl border border-line bg-surface">
+          {releases.map(release => <article key={release.version} className="overflow-hidden rounded-2xl border border-line bg-surface">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-accent/5 px-6 py-5">
               <h3 className="text-xl font-bold text-accent">{formatReportVersion(release.version, language)}</h3>
               <span className="text-sm text-muted">{release.date}</span>
             </header>
             <ul className="divide-y divide-line">
-              {release.scans.map((scan) => <li key={scan.sha256} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-4 p-6 max-[600px]:grid-cols-1">
+              {release.scans.map(scan => <li key={scan.sha256} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-4 p-6 max-[600px]:grid-cols-1">
                 <div className="min-w-0">
                   <span className="mb-1 block text-xs tracking-wide text-muted uppercase">{text.component}</span>
                   <h4 className="font-semibold text-ink">{scan.type}</h4>

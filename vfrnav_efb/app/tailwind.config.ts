@@ -45,7 +45,7 @@ const Tailwind: Config = {
       ({ matchUtilities, theme }: PluginAPI) => {
          matchUtilities(
             {
-               invert: (value) => ({
+               invert: value => ({
                   filter: `invert(${value})`,
                }),
             },

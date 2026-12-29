@@ -32,10 +32,10 @@ export const createServerStateMessages = async () => {
       messageHandler.send({ __GET_SERVER_STATE__: true });
 
       return async (currentState: boolean) => {
-         if (currentState != state.current) {
+         if (currentState !== state.current) {
             return state.current
          } else {
-            return new Promise<boolean>((resolve) => {
+            return new Promise<boolean>(resolve => {
                resolvers.push(resolve)
             });
          }

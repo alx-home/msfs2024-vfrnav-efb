@@ -33,7 +33,7 @@ const __dirname = path.dirname(__filename);
 
 let dev = false;
 process.argv.forEach(function (val) {
-  if (val == "--dev") {
+  if (val === "--dev") {
     dev = true;
   }
 });
@@ -57,7 +57,7 @@ const __SIA_AZBA_DATE_ADDR__ = process.env.__SIA_AZBA_DATE_ADDR__;
 
 let watch = false;
 process.argv.forEach(function (val) {
-  if (val == "--watch") {
+  if (val === "--watch") {
     watch = true;
   }
 });
@@ -98,10 +98,10 @@ const copyFiles = () => {
     name: "copyFiles",
     closeBundle: () => {
       mkdir(path.resolve(__dirname, '../../build/vfrnav_efb/dist/assets/'), { recursive: true }, err => {
-        if (err) throw err;
+        if (err) { throw err; }
       });
       copyFile(path.resolve(__dirname, '../../images/app-icon.svg'), path.resolve(__dirname, '../../build/vfrnav_efb/dist/assets/app-icon.svg'), err => {
-        if (err) throw err;
+        if (err) { throw err; }
       });
     }
   }
@@ -118,7 +118,7 @@ const GetConfig = (): UserConfig => ({
     },
     rollupOptions: {
       output: {
-        manualChunks: undefined
+        manualChunks: null
       },
       external: [...Object.keys(peerDependencies)],
     },
@@ -141,7 +141,7 @@ const GetConfig = (): UserConfig => ({
         copyFiles(),
       ] as VitePlugin[]
     ,
-    output_dir: output_dir,
+    output_dir,
     target: 'es2017',
     with_tailwindcss: false
   }), ...{
@@ -164,7 +164,7 @@ const buildProject = async () => {
           ]
         }
       }
-    }).then((server) => server.listen(4013));
+    }).then(server => server.listen(4013));
   } else {
     await build(GetConfig());
   }

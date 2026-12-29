@@ -34,8 +34,8 @@ export default function BenefitCard({ language, titles, descriptions }: {
   const count = descriptions.length;
 
   useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => setIndex((value) => (value + 1) % count), 6500);
+    if (!playing) { return; }
+    const timer = window.setInterval(() => setIndex(value => (value + 1) % count), 6500);
     return () => window.clearInterval(timer);
   }, [playing, count]);
 
@@ -55,13 +55,13 @@ export default function BenefitCard({ language, titles, descriptions }: {
         <div className="flex gap-2">
           <button type="button" aria-label={labels.previousBenefit}
             className="grid size-11 cursor-pointer place-items-center rounded-lg border border-line text-ink hover:border-accent"
-            onClick={() => setIndex((value) => (value + count - 1) % count)}><SupportIcon name="previous" /></button>
+            onClick={() => setIndex(value => (value + count - 1) % count)}><SupportIcon name="previous" /></button>
           <button type="button" aria-label={paused ? playback.play : playback.pause}
             className="grid size-11 cursor-pointer place-items-center rounded-lg border border-line text-accent hover:border-accent"
-            onClick={() => setPaused((value) => !value)}><SupportIcon name={paused ? "play" : "pause"} /></button>
+            onClick={() => setPaused(value => !value)}><SupportIcon name={paused ? "play" : "pause"} /></button>
           <button type="button" aria-label={labels.nextBenefit}
             className="grid size-11 cursor-pointer place-items-center rounded-lg border border-line text-ink hover:border-accent"
-            onClick={() => setIndex((value) => (value + 1) % count)}><SupportIcon name="next" /></button>
+            onClick={() => setIndex(value => (value + 1) % count)}><SupportIcon name="next" /></button>
         </div>
       </div>
     </div>
