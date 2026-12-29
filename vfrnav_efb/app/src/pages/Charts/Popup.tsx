@@ -149,11 +149,11 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   const validator = useMemo(() => {
     switch (sourceType) {
       case "SIA":
-        return async (value: string) => {
+        return (value: string) => {
           setValid(false);
           const result = /^LF[a-z]{2}$/i.test(value);
           setValid(result);
-          return result
+          return Promise.resolve(result)
         }
 
       case "Local":
@@ -171,8 +171,9 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
         }
 
       default:
-        return async () => {
+        return () => {
           setValid(false);
+          return Promise.resolve();
         }
     }
   }, [path, setValid, sourceType]);
@@ -180,11 +181,11 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   const partialValidator = useMemo(() => {
     switch (sourceType) {
       case "SIA":
-        return async (value: string) => {
+        return (value: string) => {
           const result = /^(L|$)(F|$)([a-z]{1,2})?$/i.test(value)
           setPartialValid(result);
           setPath(value);
-          return result
+          return Promise.resolve(result)
         }
 
       case "Local":
@@ -203,10 +204,10 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
         }
 
       default:
-        return async () => {
+        return () => {
           setPartialValid(false)
           setValid(false);
-          return false
+          return Promise.resolve(false);
         }
     }
   }, [setValid, sourceType]);

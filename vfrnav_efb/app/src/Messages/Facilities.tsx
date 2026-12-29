@@ -15,7 +15,7 @@
 
 import { declareRequest } from "@shared/MessageHandler";
 
-export const createFacilitiesMessages = async () => {
+export const createFacilitiesMessages = () => {
    window.getFacilities = declareRequest("__GET_FACILITIES__", "__FACILITIES__", (lat: number, lon: number) => ({ lat, lon }));
    window.getFacility = declareRequest("__GET_FACILITY__", "__FACILITY__", (icao: string) => ({ icao }));
 

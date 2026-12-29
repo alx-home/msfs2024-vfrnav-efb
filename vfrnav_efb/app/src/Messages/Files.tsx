@@ -16,7 +16,7 @@
 import { translate } from "@shared/i18n/I18nContext";
 import { declareRequest, messageHandler } from "@shared/MessageHandler";
 
-export const createFilesMessages = async () => {
+export const createFilesMessages = () => {
    window.file_exists = declareRequest("__FILE_EXISTS__", "__FILE_EXISTS_RESPONSE__", (path: string) => ({ path }));
 
 

@@ -435,7 +435,7 @@ export const RecordsLayer = memo(function RecordsLayer({
 
   const fetching = useRef(0);
   const navDataPromise = useRef(Promise.resolve());
-  const updateNavData = useEvent(async () => {
+  const updateNavData = useEvent(() => {
     if (fetching.current !== 0) {
       // Already fetching nav data for a previous change, we can skip this update
       return;
@@ -513,7 +513,7 @@ export const RecordsLayer = memo(function RecordsLayer({
   }, [pathLayer, pathSource])
 
   useEffect(() => {
-    (async () => {
+    (() => {
       projectionSource.clear();
       projectionSource.addFeatures([...profile.reduce((result, elem) => [...result, ...elem], [])])
     })()
@@ -525,7 +525,7 @@ export const RecordsLayer = memo(function RecordsLayer({
   }, [navPath, pathSource])
 
   useEffect(() => {
-    (async () => {
+    (() => {
       if (withTouchdown) {
         touchdownLayer.setSource(touchDownSource)
       } else {

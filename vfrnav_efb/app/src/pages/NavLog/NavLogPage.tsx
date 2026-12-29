@@ -78,16 +78,16 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
     , [devValid, exportDev, exportFuel, exportNav, fuelValid])
 
   // Stable validators for the two name fields: they only report validity.
-  const validateDevName = useEvent(async (value: string) => {
+  const validateDevName = useEvent((value: string) => {
     const result = (value !== 'none') && (value !== 'custom');
     setDevValid(result && value.length !== 0);
-    return result;
+    return Promise.resolve(result);
   });
 
-  const validateFuelName = useEvent(async (value: string) => {
+  const validateFuelName = useEvent((value: string) => {
     const result = (value !== 'simple') && (value !== 'custom');
     setFuelValid(result && value.length !== 0);
-    return result;
+    return Promise.resolve(result);
   });
 
   const validate = useEvent(() => {

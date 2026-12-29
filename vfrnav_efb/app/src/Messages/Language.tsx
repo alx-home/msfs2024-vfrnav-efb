@@ -15,7 +15,7 @@
 
 import { declareMessage, declareRequest } from "@shared/MessageHandler";
 
-export const createLanguageMessages = async () => {
+export const createLanguageMessages = () => {
    window.watchLang = declareRequest("__WATCH_LANG__", "__GET_LANG_RESPONSE__");
 
    window.getLang = declareRequest("__GET_LANG__", "__GET_LANG_RESPONSE__");
