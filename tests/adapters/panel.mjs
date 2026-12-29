@@ -153,5 +153,6 @@ switch (process.argv[2]) {
   }
   default: throw new Error(`Unknown panel scenario: ${process.argv[2]}`);
 }
-for (const value of observations)
+for (const value of observations) {
   process.stdout.write(`${Buffer.from(value, "utf8").toString("hex")}\n`);
+}

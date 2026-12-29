@@ -366,10 +366,8 @@ export const ChartsPopup = ({ setSrcs }: {
     , [disabled, download, loading, sourceType]);
 
   useEffect(() => {
-    if (key === 'Escape') {
-      if (!loading) {
-        setPopup(emptyPopup);
-      }
+    if ((key === 'Escape') && !loading) {
+      setPopup(emptyPopup);
     }
   }, [emptyPopup, key, loading, setPopup])
 
