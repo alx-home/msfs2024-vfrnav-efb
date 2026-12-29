@@ -60,16 +60,24 @@ import { useMapSettings, useMapSubSettings } from "./MapSettings";
 import { useEvent } from "react-use-event-hook";
 import type { MouseEvent, PointerEvent } from "react";
 
+const TILE_GRID_LEVELS = 19;
+const TILE_GRID_MIN_LEVEL = 11;
+const TILE_GRID_Z_OFFSET = 6;
+const TILE_GRID_EPSILON = 0.0000000000001;
+const CYCLE_DATE_YEAR = 2003;
+const CYCLE_DAYS = 28;
+const DAY_OFFSET = 23;
+
 const projection = getProjection('EPSG:3857')!;
 const projectionExtent = projection.getExtent();
 const size = projectionExtent ? getWidth(projectionExtent) / 256 : 1;
 const resolutions: number[] = [];
 const matrixIds: string[] = [];
 
-for (let z = 0; z < 19; ++z) {
+for (let z = 0; z < TILE_GRID_LEVELS; ++z) {
   // generate resolutions and matrixIds arrays for this WMTS
-  resolutions.push(size / Math.pow(2, Math.min(11, z + 6)) + (11 - z) * 0.0000000000001);
-  matrixIds.push(`${Math.min(11, z + 6)}`);
+  resolutions.push(size / Math.pow(2, Math.min(TILE_GRID_MIN_LEVEL, z + TILE_GRID_Z_OFFSET)) + (TILE_GRID_MIN_LEVEL - z) * TILE_GRID_EPSILON);
+  matrixIds.push(`${Math.min(TILE_GRID_MIN_LEVEL, z + TILE_GRID_Z_OFFSET)}`);
 }
 
 const OverlayItem = ({ menu, setMenu, setOpen, image, alt, currentMenu }: {
@@ -144,7 +152,7 @@ const SpinAnimation = memo(function SpinAnimationComponent() {
 const openFlightMapUrl = (() => {
   const dateVal = new Date();
 
-  const cDate = new Date(2003, 0, 23);
+  const cDate = new Date(CYCLE_DATE_YEAR, 0, DAY_OFFSET);
   let counter = 0;
   let lastCount = 0;
   let year = dateVal.getFullYear();
@@ -156,7 +164,7 @@ const openFlightMapUrl = (() => {
     if (cDate.getFullYear() === dateVal.getFullYear()) {
       counter++;
     }
-    cDate.setDate(cDate.getDate() + 28);
+    cDate.setDate(cDate.getDate() + CYCLE_DAYS);
   }
 
   if (counter === 0) {

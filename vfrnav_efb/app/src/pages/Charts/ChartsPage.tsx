@@ -30,6 +30,10 @@ import { useEFBServer } from "@Utils/useServer";
 import deleteImg from '@alx-home/images/delete.svg';
 import ExportIcon from '@alx-home/images/export.svg?react';
 import { useEvent } from "react-use-event-hook";
+const PDF_ACK_TIMEOUT_MS = 30_000;
+const PDF_BLOB_TIMEOUT_MS = 15_000;
+const WHEEL_SCROLL_DIVISOR = 3;
+
 
 Chart.register(...registerables);
 
@@ -78,7 +82,7 @@ export const ChartsPage = () => {
 
   const onWheel = useEvent((e: WheelEvent) => {
     scrollRef.current!.scrollBy({
-      left: e.deltaY / 3
+      left: e.deltaY / WHEEL_SCROLL_DIVISOR
     });
     e.preventDefault();
   })
@@ -107,7 +111,7 @@ export const ChartsPage = () => {
           // so we can consider the acknowledgment lost and allow new exports to be sent
           console.error("Did not receive PDF acknowledgment from EFB after 30 seconds");
         }
-      }, 30_000);
+      }, PDF_ACK_TIMEOUT_MS);
 
       const processedCallback = () => {
         clearTimeout(timeout);
@@ -166,7 +170,7 @@ export const ChartsPage = () => {
 
       const blobCallback = (message: PdfBlob) => {
         clearTimeout(timeout.current);
-        timeout.current = setTimeout(timeoutCB.current, 15_000);
+        timeout.current = setTimeout(timeoutCB.current, PDF_BLOB_TIMEOUT_MS);
 
         if (message.pdf_id !== pendingPdf.current) {
           console.error(`Received blob for pdf ${message.pdf_id} but pending pdf is ${pendingPdf.current}`);
@@ -195,7 +199,7 @@ export const ChartsPage = () => {
           exportError.current = true;
           console.error("Did not receive all blobs for pdf export after 15 seconds");
         };
-        timeout.current = setTimeout(timeoutCB.current, 15_000);
+        timeout.current = setTimeout(timeoutCB.current, PDF_BLOB_TIMEOUT_MS);
 
         const newSrcs = new Map<string, Src>();
         // Initialize pending blobs array for each pdf

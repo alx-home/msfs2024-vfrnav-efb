@@ -29,6 +29,11 @@ import zoomOutImg from '@alx-home/images/zoom-out.svg';
 
 import { PDFDocumentProxy, RenderTask } from "@alx-home/pdfjs-dist";
 import { useEvent } from "react-use-event-hook";
+const PDF_RENDER_DELAY_MS = 500;
+const INITIAL_ZOOM = 1.5;
+const ZOOM_WHEEL_DIVISOR = 500;
+const WHEEL_SCROLL_DIVISOR = 3;
+
 
 type PDFJs = typeof import("@alx-home/pdfjs-dist/types/src/pdf");
 
@@ -164,7 +169,7 @@ const usePdf = (src: Uint8Array, id: string) => {
                         }
                       });
                     }
-                  }, 500);
+                  }, PDF_RENDER_DELAY_MS);
                 } else if (pdfRef.current === pdf) {
                   reject(new Error(`pdf rendering (1) aborted ${renderIndex}/${ref[pageNumber].renderIndex}`));
                 } else {
@@ -195,7 +200,7 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
   const gesture = useRef(new PanZoomGesture());
   const gestureView = useRef<GestureView | undefined>(undefined);
   const ref = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1.5);
+  const [zoom, setZoom] = useState(INITIAL_ZOOM);
   const zoomRef = useRef(zoom);
   const oldZoom = useRef(0);
   const oldClient = useRef<{ width: number, height: number } | undefined>(undefined);
@@ -295,13 +300,13 @@ const Page = ({ hidden, children, renderer }: PropsWithChildren<{
     gestureView.current = undefined;
 
     if (e.altKey || e.shiftKey) {
-      const delta = -e.deltaY / 500;
+      const delta = -e.deltaY / ZOOM_WHEEL_DIVISOR;
       zoomRef.current = Math.max(1, zoomRef.current + delta);
       setZoom(zoomRef.current);
       e.preventDefault();
     } else if (e.ctrlKey) {
       ref.current!.scrollBy({
-        left: e.deltaY / 3
+        left: e.deltaY / WHEEL_SCROLL_DIVISOR
       });
       e.preventDefault();
     }

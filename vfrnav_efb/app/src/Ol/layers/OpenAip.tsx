@@ -31,7 +31,26 @@ import { useTranslation } from "@shared/i18n/I18nContext";
 
 const Norm = (coord: Coordinate) => Math.sqrt(Math.pow(coord[0], 2) + Math.pow(coord[0], 1))
 const inExtend = (coord: Coordinate, extend: number[]) => (coord[0] >= extend[0]) && (coord[0] <= extend[2])
-  && (coord[1] >= extend[1]) && (coord[1] <= extend[3])
+  && (coord[1] >= extend[1]) && (coord[1] <= extend[OPEN_AIP_EXTENT_COORDS])
+
+const OPEN_AIP_RESOLUTION_DIVIDER = 20;
+const OPEN_AIP_DASH_HIGHLIGHT = [40, 25];
+const OPEN_AIP_DASH_HIGHLIGHT_BASE = [8, 25];
+const OPEN_AIP_LOW_Z = 12;
+const OPEN_AIP_LOW_Z_SCALE = 0.2;
+const OPEN_AIP_WIDTH = 40;
+const OPEN_AIP_HEIGHT = 70;
+const OPEN_AIP_HEIGHT_LOW = 55;
+const OPEN_AIP_LABEL_OFFSET = -15;
+const OPEN_AIP_MIN_ZOOM_BORDER = 9;
+const OPEN_AIP_LINE_WIDTH_MIN = 3;
+const OPEN_AIP_LINE_WIDTH = 8;
+const OPEN_AIP_LINE_WIDTH_MATZ = 15;
+const OPEN_AIP_LINE_WIDTH_MAX = 30;
+const OPEN_AIP_TILE_ZOOM_MIN = 6;
+const OPEN_AIP_OBSTACLE_TILE_ZOOM_MIN = 9;
+
+const OPEN_AIP_EXTENT_COORDS = 3;
 
 export const OpenAip = ({
   opacity,
@@ -80,7 +99,7 @@ export const OpenAip = ({
             const view = map.getView();
             const resolution = 1000 / view.getResolution()!;
 
-            const zRatio = (resolution / 20)
+            const zRatio = (resolution / OPEN_AIP_RESOLUTION_DIVIDER)
 
 
             const setStyle = (ctx: CanvasRenderingContext2D) => {
@@ -106,10 +125,10 @@ export const OpenAip = ({
                 ctx.strokeStyle = `rgba(255, 0, 0, 1)`
               } else if (isRmz) {
                 ctx.strokeStyle = `rgba(0, 0, 0, 1)`
-                ctx.setLineDash([40 * zRatio, 10 * zRatio, 10 * zRatio, 10 * zRatio]);
+                ctx.setLineDash([OPEN_AIP_DASH_HIGHLIGHT[0] * zRatio, 10 * zRatio, 10 * zRatio, 10 * zRatio]);
               } else if (isMatz) {
                 ctx.strokeStyle = `rgba(14, 72, 131, 1)`
-                ctx.setLineDash([8 * zRatio, 25 * zRatio]);
+                ctx.setLineDash([OPEN_AIP_DASH_HIGHLIGHT_BASE[0] * zRatio, OPEN_AIP_DASH_HIGHLIGHT_BASE[1] * zRatio]);
               } else {
                 ctx.fillStyle = `rgba(255, 0, 0, 0.2)`
                 ctx.strokeStyle = `rgba(255, 0, 0, 1)`
@@ -120,15 +139,15 @@ export const OpenAip = ({
 
             if (isWindTurbine) {
               const coords1 = coordsParam as Coordinate
-              const ratio = zRatio * (properties['zIndex'] > 12 ? 0.2 : 1);
-              const width = 40 * ratio;
-              const height = 70 * ratio;
+              const ratio = zRatio * (properties['zIndex'] > OPEN_AIP_LOW_Z ? OPEN_AIP_LOW_Z_SCALE : 1);
+              const width = OPEN_AIP_WIDTH * ratio;
+              const height = OPEN_AIP_HEIGHT * ratio;
               ctx.drawImage(windTurbine.current!, coords1[0] - width / 2, coords1[1] - height, width, height)
             } else if (isTower) {
               const coords1 = coordsParam as Coordinate
-              const ratio = zRatio * (properties['zIndex'] > 12 ? 0.2 : 1);
-              const width = 40 * ratio;
-              const height = 55 * ratio;
+              const ratio = zRatio * (properties['zIndex'] > OPEN_AIP_LOW_Z ? OPEN_AIP_LOW_Z_SCALE : 1);
+              const width = OPEN_AIP_WIDTH * ratio;
+              const height = OPEN_AIP_HEIGHT_LOW * ratio;
               ctx.drawImage(tower.current!, coords1[0] - width / 2, coords1[1] - height, width, height)
             } else {
               const tileExtent = (() => {
@@ -138,7 +157,7 @@ export const OpenAip = ({
 
               ctx.save()
               {
-                if ((isCtrTma || isSiv || isRmz || isProhibited || isRestricted || isDanger) && properties['layer'] === 'airspaces' && properties['zIndex'] > 9) {
+                if ((isCtrTma || isSiv || isRmz || isProhibited || isRestricted || isDanger) && properties['layer'] === 'airspaces' && properties['zIndex'] > OPEN_AIP_MIN_ZOOM_BORDER) {
                   ctx.save()
                   const coordsResult = (() => {
                     const coords1 = (coordsParam as Coordinate[][]);
@@ -220,7 +239,7 @@ export const OpenAip = ({
                       ctx.textAlign = "center";
                       ctx.translate(coords[0], coords[1]);
 
-                      const trans = -15 * zRatio * labelWay;
+                      const trans = OPEN_AIP_LABEL_OFFSET * zRatio * labelWay;
 
                       ctx.rotate(angle)
                       ctx.translate(0, trans);
@@ -323,13 +342,13 @@ export const OpenAip = ({
                   }
 
                   ///v4/mapbox.mapbox-terrain-v2,mapbox.mapbox-streets-v8/13/4086/2854.vector.pbf
-                  let baseLineWidth = 3;
+                  let baseLineWidth = OPEN_AIP_LINE_WIDTH_MIN;
             if (isCtr || isRmz || isOverflight) {
-              baseLineWidth = 8;
+              baseLineWidth = OPEN_AIP_LINE_WIDTH;
             } else if (isMatz) {
-              baseLineWidth = 15;
+              baseLineWidth = OPEN_AIP_LINE_WIDTH_MATZ;
             }
-            ctx.lineWidth = Math.min(30, baseLineWidth * zRatio)
+            ctx.lineWidth = Math.min(OPEN_AIP_LINE_WIDTH_MAX, baseLineWidth * zRatio)
                   for (const coords of (coordsParam as Coordinate[][])) {
                     ctx.beginPath();
                     ctx.moveTo(coords[0][0], coords[0][1]);
@@ -396,8 +415,8 @@ export const OpenAip = ({
             )
               && (['airspaces', 'airspaces_border_offset_2x']
                 .find(layer => (layer === properties['layer'])
-                  && (tile.getTileCoord()[0] > 6))
-                || ((properties['layer'] === 'obstacles') && (tile.getTileCoord()[0] > 9))))
+                  && (tile.getTileCoord()[0] > OPEN_AIP_TILE_ZOOM_MIN))
+                || ((properties['layer'] === 'obstacles') && (tile.getTileCoord()[0] > OPEN_AIP_OBSTACLE_TILE_ZOOM_MIN))))
           }).map(feature => {
             const properties = feature.getProperties();
 

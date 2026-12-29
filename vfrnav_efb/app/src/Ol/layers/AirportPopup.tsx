@@ -26,6 +26,12 @@ import notToweredImg from '@efb-images/nottowered.svg';
 import { sha256 } from 'js-sha256';
 import { useTranslation } from "@shared/i18n/I18nContext";
 import { useEvent } from "react-use-event-hook";
+const POPUP_RETRY_MS = 3000;
+const DMS_DECIMALS = 3;
+const AIRSPACE_CLASS_MIN = 1;
+const AIRSPACE_CLASS_MAX = 9;
+const AIRSPACE_CLASS_NONE = 0;
+
 
 
 const Category = ({ title, children }: PropsWithChildren<{
@@ -52,7 +58,7 @@ const FrequencyField = ({ name, frequencies }: {
    name: string,
    frequencies: Frequency[]
 }) => {
-   const values = useMemo(() => frequencies.reduce((last, value) => last === "" ? value.value.toFixed(3) : `${last}, ${value.value.toFixed(3)}`, ""), [frequencies]);
+   const values = useMemo(() => frequencies.reduce((last, value) => last === "" ? value.value.toFixed(DMS_DECIMALS) : `${last}, ${value.value.toFixed(DMS_DECIMALS)}`, ""), [frequencies]);
 
    return <SubCategory title={name.length !== 4 ? name.toLowerCase() : name}>
       <div>{values}</div>
@@ -104,7 +110,7 @@ const toDms = (dd: number) => {
       degrees,
       Math.floor(minutes),
       seconds,
-      `${degrees.toString()}° ${Math.floor(minutes)}' ${seconds.toFixed(3)}"`
+      `${degrees.toString()}° ${Math.floor(minutes)}' ${seconds.toFixed(DMS_DECIMALS)}"`
    ]
 }
 
@@ -219,7 +225,7 @@ const Charts = ({ data }: {
             setError(false);
 
             timeout.current = undefined;
-         }, 3000)
+         }, POPUP_RETRY_MS)
       }
    }, [error])
 
@@ -363,7 +369,7 @@ export const AirportPopup = ({ data }: {
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const key = useKeyUp();
 
-   console.assert(data.airspaceType > 1 && data.airspaceType < 9 || data.airspaceType === 0)
+   console.assert(data.airspaceType > AIRSPACE_CLASS_MIN && data.airspaceType < AIRSPACE_CLASS_MAX || data.airspaceType === AIRSPACE_CLASS_NONE)
    const airportClass = useMemo(() => data.airspaceType === 0 ? '' : ` (${String.fromCodePoint('A'.codePointAt(0)! + (data.airspaceType - 2))})`, [data]);
 
    useEffect(() => {

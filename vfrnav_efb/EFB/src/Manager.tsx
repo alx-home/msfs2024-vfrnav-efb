@@ -35,6 +35,10 @@ import { DeleteStoredSetting, GetStoredSetting, SetStoredSetting } from "./Stora
 import { RecordManager } from './RecordManager';
 import { FacilityManager } from "./FacilitiesManager";
 import { GetDate } from "@shared/Date";
+const RECONNECT_DELAY_MS = 5000;
+const ICAO_OFFSET = 7;
+const ICAO_FIELD_WIDTH = 12;
+
 
 export class Manager {
    private readonly facilityLoader: FacilityLoader;
@@ -275,7 +279,7 @@ export class Manager {
                   if (this.socketTimeout) {
                      clearTimeout(this.socketTimeout)
                   }
-                  this.socketTimeout = setTimeout(this.connectToServer.bind(this), 5000);
+                  this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
                }
             }
 
@@ -399,10 +403,10 @@ export class Manager {
             };
          } catch (e) {
             console.error(e);
-            this.socketTimeout = setTimeout(this.connectToServer.bind(this), 5000);
+            this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
          }
       } else {
-         this.socketTimeout = setTimeout(this.connectToServer.bind(this), 5000);
+         this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
       }
    }
 
@@ -502,13 +506,13 @@ export class Manager {
 
    async getIcaos(name: string): Promise<string[]> {
       const matches = await this.facilityLoader.searchByIdent(FacilitySearchType.Airport, name.toUpperCase(), 10);
-      const result = [...new Set(matches.map(value => value.substring(7)))];
+      const result = [...new Set(matches.map(value => value.substring(ICAO_OFFSET)))];
       result.sort((a, b) => a.localeCompare(b));
       return result.map(value => value.replace(' ', ''));
    }
 
    async getLatLon(name: string): Promise<{ lat: number, lon: number }> {
-      const result = await this.facilityLoader.getFacility(FacilityType.Airport, ('A      ' + name).padEnd(12, ' '));
+      const result = await this.facilityLoader.getFacility(FacilityType.Airport, ('A      ' + name).padEnd(ICAO_FIELD_WIDTH, ' '));
       return { lat: result.lat, lon: result.lon };
    }
 

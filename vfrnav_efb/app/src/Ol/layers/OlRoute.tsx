@@ -41,6 +41,15 @@ import { translate, useTranslation } from "@shared/i18n/I18nContext";
 import { State } from "ol/render";
 
 
+const DEGREES_PER_HALF_TURN = 180;
+const DEGREES_PER_QUARTER_TURN = 90;
+const DEGREES_PER_FULL_TURN = 360;
+const NEGATIVE_QUARTER_TURN = -90;
+const NEGATIVE_HALF_TURN = -180;
+const MARKER_OFFSET_RATIO = 0.25;
+const LABEL_OFFSET_RATIO = 1.5;
+const LABEL_VERTICAL_PADDING = 5;
+
 const useMap = () => {
    const defaultSpeed = useSettings(settings => settings.defaultSpeed);
    // A cleared speed is stored as such so the field can stay empty: the route is flown at the
@@ -473,22 +482,22 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             const nextWaypoint = waypoints[index + 1];
             const { days, hours, minutes, seconds } = dur;
 
-            let angle = TC - 90;
-            const mapAngle = mapRotation * 180 / Math.PI;
+            let angle = TC - DEGREES_PER_QUARTER_TURN;
+            const mapAngle = mapRotation * DEGREES_PER_HALF_TURN / Math.PI;
 
             angle += mapAngle
 
-            angle %= 360;
-            if (angle < -180) {
-               angle += 360;
-            } else if (angle > 180) {
-               angle -= 360;
+            angle %= DEGREES_PER_FULL_TURN;
+            if (angle < NEGATIVE_HALF_TURN) {
+               angle += DEGREES_PER_FULL_TURN;
+            } else if (angle > DEGREES_PER_HALF_TURN) {
+               angle -= DEGREES_PER_FULL_TURN;
             }
 
-            const offset = ((angle < 0 && angle < -90) || (angle > 0 && angle < 90)) ? -mapSettings.markerSize * 0.25 : mapSettings.markerSize * 0.25;
+            const offset = ((angle < 0 && angle < NEGATIVE_QUARTER_TURN) || (angle > 0 && angle < 90)) ? -mapSettings.markerSize * MARKER_OFFSET_RATIO : mapSettings.markerSize * MARKER_OFFSET_RATIO;
 
-            if (angle < -90 || angle > 90) {
-               angle = angle - 180;
+            if (angle < NEGATIVE_QUARTER_TURN || angle > DEGREES_PER_QUARTER_TURN) {
+               angle = angle - DEGREES_PER_HALF_TURN;
             }
             angle -= mapAngle
 
@@ -576,7 +585,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                let drawned = false;
 
                if (text.length === 1) {
-                  const textSize = Math.min(maxSize, maxSize * (distance - mapSettings.markerSize * 1.5) / textWidth);
+                  const textSize = Math.min(maxSize, maxSize * (distance - mapSettings.markerSize * LABEL_OFFSET_RATIO) / textWidth);
                   context.font = `900 ${textSize.toFixed(0)}px Inter-bold, sans-serif`;
 
                   if (textSize >= mapSettings.text.minSize) {
@@ -584,10 +593,10 @@ export const OlRouteLayer = memo(function OlRouteLayer({
 
                      context.textAlign = "center";
                      context.translate(center[0], center[1]);
-                     context.rotate(angle * Math.PI / 180);
+                     context.rotate(angle * Math.PI / DEGREES_PER_HALF_TURN);
                      context.translate(offset, (bottom
                         ? textSize + mapSettings.text.borderSize * 0.25 + textIndex * maxSize
-                        : -mapSettings.text.borderSize * 0.25 - 5 - textIndex * maxSize));
+                        : -mapSettings.text.borderSize * MARKER_OFFSET_RATIO - LABEL_VERTICAL_PADDING - textIndex * maxSize));
 
                      if (background) {
                         context.strokeText(textString, 0, 0);
@@ -596,7 +605,7 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                         context.fillText(textString, 0, 0);
                      }
                   }
-               } else if (textWidth < (distance - mapSettings.markerSize * 1.5)) {
+               } else if (textWidth < (distance - mapSettings.markerSize * LABEL_OFFSET_RATIO)) {
                   drawned = drawTextAt([text.join("  ")], background, bottom, 0)
                } else {
                   console.assert(index === 0);
