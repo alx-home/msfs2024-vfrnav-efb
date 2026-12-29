@@ -22,7 +22,7 @@ import { installerGuide } from "../content/installer";
 
 const featureGuideIds = ["detail-server", "charts-guide", "navlog-guide", "efb-modes", "detail-server"];
 
-function InstallPage({ language }: { language: Language }) {
+function InstallPage({ language }: { readonly language: Language }) {
   const text = translations[language];
   const installer = installerGuide[language];
 

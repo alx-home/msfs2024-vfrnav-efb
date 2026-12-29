@@ -28,11 +28,7 @@ const AxisXComp = ({ xValues, xValuesStr, bounds, lastRatio, graphWidth }: {
       }}>
       {
          xValues.toSpliced(0, 1).map((colValue, col) =>
-            <div key={"xAxis-" + col} className={
-               'grow'
-               + (bounds[1][0] === 0 ? " border-t-2 border-t-white" : " border-t-[1px] border-t-slate-600")
-               + (colValue === 0 ? " border-r-2 border-r-white" : " border-r-[1px] border-r-slate-600")
-            }
+            <div key={"xAxis-" + col} className={`grow${bounds[1][0] === 0 ? " border-t-2 border-t-white" : " border-t-[1px] border-t-slate-600"}${colValue === 0 ? " border-r-2 border-r-white" : " border-r-[1px] border-r-slate-600"}`}
                style={
                   (col === xValues.length - 2)
                      ? { flexGrow: lastRatio[0] }

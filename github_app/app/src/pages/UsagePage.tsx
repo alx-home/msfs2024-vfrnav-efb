@@ -29,9 +29,9 @@ import { KeyboardText } from "../components/KeyboardShortcut";
 const controlIcons = ["move", "resize", "panel", "rotate", "book"] as const;
 
 function UsagePage({ language, locationHash, onSelectTopic }: {
-  language: Language;
-  locationHash: string;
-  onSelectTopic: (topic: string) => void;
+  readonly language: Language;
+  readonly locationHash: string;
+  readonly onSelectTopic: (topic: string) => void;
 }) {
   const text = translations[language];
   const screenshotGroups = getUsageGroups(language);

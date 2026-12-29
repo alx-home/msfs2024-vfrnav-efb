@@ -50,7 +50,7 @@ const paths = {
   arrow: "M5 12h14m-6-6 6 6-6 6"
 } as const;
 
-export default function SupportIcon({ name }: { name: keyof typeof paths }) {
+export default function SupportIcon({ name }: { readonly name: keyof typeof paths }) {
   return (
     <svg className="block size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

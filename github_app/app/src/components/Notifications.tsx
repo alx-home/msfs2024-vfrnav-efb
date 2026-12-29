@@ -21,8 +21,8 @@ import { notificationCookie, notificationIds, readNotificationIds } from "../not
 import SupportIcon from "./SupportIcon";
 
 export default function Notifications({ language, onSelectTopic }: {
-  language: Language;
-  onSelectTopic: (topic: string) => void;
+  readonly language: Language;
+  readonly onSelectTopic: (topic: string) => void;
 }) {
   const text = notificationText[language];
   const [readIds, setReadIds] = useState(() => typeof document === "undefined" ? [] : readNotificationIds(document.cookie));

@@ -25,10 +25,7 @@ const AxisYComp = ({ yValues, yValuesStr, bounds, lastRatio }: {
       <div className='flex flex-col h-full'>
          {yValues.toSpliced(-1).map((rowValue, row) =>
             <div key={"yAxis-" + rowValue}
-               className={'w-3 grow'
-                  + (rowValue === 0 ? " border-t-2 border-t-white" : " border-t-[1px] border-t-slate-600")
-                  + (bounds[0][0] === 0 ? " border-r-2 border-r-white" : " border-r-[1px] border-r-slate-600")
-               }
+               className={`w-3 grow${rowValue === 0 ? " border-t-2 border-t-white" : " border-t-[1px] border-t-slate-600"}${bounds[0][0] === 0 ? " border-r-2 border-r-white" : " border-r-[1px] border-r-slate-600"}`}
                style={
                   (row === 0)
                      ? { flexGrow: lastRatio[1] }

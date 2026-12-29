@@ -19,7 +19,7 @@ import {
 } from "../content";
 import SectionHeading from "../components/SectionHeading";
 
-function NotesPage({ language }: { language: Language }) {
+function NotesPage({ language }: { readonly language: Language }) {
   const text = translations[language];
 
   return (
