@@ -15,6 +15,9 @@ AllowAllParametersOfDeclarationOnNextLine: false
 ##AllowShortCaseLabelsOnASingleLine: false
 ##AllowShortFunctionsOnASingleLine: All
 ##AllowShortIfStatementsOnASingleLine: true
+# A lambda body always starts on its own line: `{ return Body(); }` puts two statements on one
+# line, which cxx:TooManyStatementsPerLine rejects.
+AllowShortLambdasOnASingleLine: Empty
 ##AllowShortLoopsOnASingleLine: true
 ##AlwaysBreakAfterDefinitionReturnType: None
 AlwaysBreakAfterReturnType: TopLevelDefinitions
