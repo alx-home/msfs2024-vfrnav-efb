@@ -32,7 +32,7 @@ declare global {
 
 const canvasPolyfill = () => {
   if (CanvasRenderingContext2D.prototype.ellipse === undefined) {
-    CanvasRenderingContext2D.prototype.ellipse = function (x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise) {
+    CanvasRenderingContext2D.prototype.ellipse ??= function (x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise) {
       this.save();
       this.translate(x, y);
       this.rotate(rotation);

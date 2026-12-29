@@ -199,7 +199,9 @@ const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event:
   if (layer instanceof LayerGroup) {
     let result: FeatureLike[] = [];
 
-    layer.getLayers().forEach(child => result = [...result, ...getFeaturesAtPixel(map, child as Layer, coords, event)]);
+    for (const child of layer.getLayers().getArray()) {
+      result = [...result, ...getFeaturesAtPixel(map, child as Layer, coords, event)];
+    }
 
     return result;
   } else if (layer instanceof VectorLayer) {
@@ -381,9 +383,9 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     });
 
     const handleDrag = (event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent> | MapEvent) => {
-      map.getAllLayers().forEach(layer => {
+      for (const layer of map.getAllLayers()) {
         if (!layer.isVisible?.()) {
-          return false;
+          continue;
         }
 
         if (layer instanceof VectorLayer) {
@@ -404,7 +406,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
             }
           }
         }
-      })
+      }
     }
 
     map.on('pointerdrag', disableFollow);

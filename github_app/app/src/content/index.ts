@@ -13,8 +13,8 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-export * from './types';
-export * from './translations';
-export * from './screenshots';
-export * from './details';
-export * from './support';
+export { languages, type Language, type LocaleMap } from './types';
+export { translations } from './translations';
+export { screenshotWalkthrough } from './screenshots';
+export { detailedGuide } from './details';
+export { donationDetails, donationText, donationUrls, resourceUrls } from './support';
