@@ -20,20 +20,20 @@ import { useEvent } from 'react-use-event-hook';
 import { listenPointerGesture } from '@alx-home/Events';
 import { useMapSubSettings } from './MapSettings';
 
-export const RecordViewpoint = memo(function RecordViewpoint({ menu }: {
+export const RecordViewpoint = memo(function RecordViewpointComponent({ menu }: {
    menu: Menu
 }) {
    const { recordsCenter, setRecordsCenter } = useMapSubSettings(settings => ({
       recordsCenter: settings.recordsCenter,
       setRecordsCenter: settings.setRecordsCenter
    }));
-   const drag = useRef<{ x: number, y: number, id: number, button: HTMLButtonElement } | undefined>(undefined);
-   const unsubscribe = useRef<(() => void) | undefined>(undefined);
+   const drag = useRef<{ x: number, y: number, id: number, button: HTMLButtonElement } | null>(null);
+   const unsubscribe = useRef<(() => void) | null>(null);
 
    const stopDrag = useEvent(() => {
-      drag.current = undefined;
+      drag.current = null;
       unsubscribe.current?.();
-      unsubscribe.current = undefined;
+      unsubscribe.current = null;
    });
 
    const onMove = useEvent((event: PointerEvent) => {

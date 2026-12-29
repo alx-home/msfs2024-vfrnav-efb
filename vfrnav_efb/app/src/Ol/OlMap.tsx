@@ -28,7 +28,7 @@ import { useEvent } from "react-use-event-hook";
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
-export const OlMap = memo(function OlMap({ children, id, className }: PropsWithChildren<{ id: string, className: string }>) {
+export const OlMap = memo(function OlMapComponent({ children, id, className }: PropsWithChildren<{ id: string, className: string }>) {
   const { t } = useTranslation();
   const { map, followMode, setFollowMode, cancel } = useMapSubSettings(settings => ({
     map: settings.map,

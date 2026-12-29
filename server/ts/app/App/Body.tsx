@@ -24,6 +24,8 @@ import { useTranslation } from "@vfrnav/i18n";
 
 export type Tabs = 'settings' | '3dtablet' | 'donation';
 
+const TAB_PANEL_CLASS = 'flex w-full h-full';
+
 export const Body = () => {
    const [tab, setTab] = useState<Tabs>('settings');
    const { t } = useTranslation();
@@ -49,13 +51,13 @@ export const Body = () => {
          )}
       </div>
       <div className='flex grow min-w-0 h-full'>
-         <div className={'flex w-full h-full' + (tab === 'settings' ? '' : ' hidden')}>
+         <div className={TAB_PANEL_CLASS + (tab === 'settings' ? '' : ' hidden')}>
             <Settings />
          </div>
-         <div className={'flex w-full h-full' + (tab === '3dtablet' ? '' : ' hidden')}>
+         <div className={TAB_PANEL_CLASS + (tab === '3dtablet' ? '' : ' hidden')}>
             <EfbAircraft />
          </div>
-         <div className={'flex w-full h-full' + (tab === 'donation' ? '' : ' hidden')}>
+         <div className={TAB_PANEL_CLASS + (tab === 'donation' ? '' : ' hidden')}>
             <Donation />
          </div>
       </div>

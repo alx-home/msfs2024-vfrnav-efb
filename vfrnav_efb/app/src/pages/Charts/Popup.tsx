@@ -27,16 +27,18 @@ import { useServer } from "@Utils/useServer";
 import { sha256 } from "js-sha256";
 import { useEvent } from "react-use-event-hook";
 
+const NOT_IMPLEMENTED_KEY = 'charts.source.notImplemented';
+
 const sources = ['Local', 'SIA', 'TEMSI', 'Weather Fronts'] as const;
 type Source = typeof sources[number];
 
-let file: File | undefined = undefined;
+let file: File | null = null;
 
 const useFileDialog = () => {
   const resolver = useRef<{
     resolve: (_value: string) => void,
     reject: () => void
-  } | undefined>(undefined);
+  } | null>(null);
 
   const input = useMemo(() => {
     if (window.__WEB_SERVER__) {
@@ -48,7 +50,7 @@ const useFileDialog = () => {
       fileInput.onchange = e => {
         // @todo fix this issue
         // eslint-disable-next-line react-hooks/globals 
-        file = undefined;
+        file = null;
         const target = e.target as HTMLInputElement | null
         if (target?.files?.length) {
           // @todo fix this issue
@@ -59,7 +61,7 @@ const useFileDialog = () => {
           resolver.current!.reject();
         }
 
-        resolver.current = undefined;
+        resolver.current = null;
       };
 
       return fileInput;
@@ -69,7 +71,7 @@ const useFileDialog = () => {
   }, []);
 
   const openDialog = useEvent(() => {
-    file = undefined;
+    file = null;
     input!.click();
 
     return new Promise<string>((resolve, reject) => {
@@ -108,7 +110,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
         return t('charts.source.error.invalidPath')
 
       default:
-        return t('charts.source.notImplemented')
+        return t(NOT_IMPLEMENTED_KEY)
     }
   }, [sourceType, t]);
 
@@ -120,7 +122,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
         return t('charts.source.selectFile')
 
       default:
-        return t('charts.source.notImplemented')
+        return t(NOT_IMPLEMENTED_KEY)
     }
   }, [sourceType, t]);
 
@@ -190,7 +192,7 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
       case "Local":
         return async (value: string) => {
           if (window.__WEB_SERVER__) {
-            file = undefined;
+            file = null;
             setPartialValid(false)
             setPath(value);
             return false;
@@ -281,7 +283,7 @@ export const ChartsPopup = ({ setSrcs }: {
         return t('charts.popup.pageNameFile')
 
       default:
-        return t('charts.source.notImplemented')
+        return t(NOT_IMPLEMENTED_KEY)
     }
   }, [sourceType, t]);
 

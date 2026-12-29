@@ -17,7 +17,7 @@ import { OlLayer, OlLayerProp } from "./OlLayer";
 import { BingMaps } from "ol/source";
 import { useMemo, memo } from 'react';
 
-export const OlBingLayer = memo(function OlBingLayer({
+export const OlBingLayer = memo(function OlBingLayerComponent({
   opacity,
   order,
   active,

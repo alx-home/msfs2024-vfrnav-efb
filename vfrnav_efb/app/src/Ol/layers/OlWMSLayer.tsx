@@ -17,7 +17,7 @@ import { OlLayer, OlLayerProp } from "./OlLayer";
 import { TileWMS } from "ol/source";
 import { useMemo, memo } from 'react';
 
-export const OlWMSLayer = memo(function OlWMSLayer({
+export const OlWMSLayer = memo(function OlWMSLayerComponent({
   opacity,
   url,
   crossOrigin,

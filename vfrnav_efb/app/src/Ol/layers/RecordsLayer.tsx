@@ -72,7 +72,7 @@ const PROFILE_TEXT_PADDING = [6, 10, 6, 10];
 const PROFILE_STROKE_WIDTH = 2;
 const PROFILE_SPEED_FACTOR = 60;
 
-export const RecordsLayer = memo(function RecordsLayer({
+export const RecordsLayer = memo(function RecordsLayerComponent({
   opacity,
   order,
   active,
@@ -151,7 +151,7 @@ export const RecordsLayer = memo(function RecordsLayer({
 
   const profile = useMemo(() => currentRecord
     .reduce((profiles, record) => {
-      const profileFeatures = (() => {
+      const profileResult = (() => {
         const res = METERS_PER_FOOT / profileScale;
 
         const coords = record
@@ -215,9 +215,9 @@ export const RecordsLayer = memo(function RecordsLayer({
                 segment.push([coords[k][0], coords[k][1]])
               }
               segment.push(segment[0].toSpliced(2))
-              const feature = new Feature(new Polygon([segment]))
-              feature.setStyle(polygonStyle);
-              profileFeatures.push(feature)
+              const closingFeature = new Feature(new Polygon([segment]))
+              closingFeature.setStyle(polygonStyle);
+              profileFeatures.push(closingFeature)
 
               segment = [last.toSpliced(2)];
               begIndex = i - 1;
@@ -241,9 +241,9 @@ export const RecordsLayer = memo(function RecordsLayer({
             }
             segment.push(segment[0].toSpliced(2))
 
-            const feature = new Feature(new Polygon([segment]))
-            feature.setStyle(polygonStyle);
-            profileFeatures.push(feature)
+            const finalFeature = new Feature(new Polygon([segment]))
+            finalFeature.setStyle(polygonStyle);
+            profileFeatures.push(finalFeature)
           }
 
           // Draw bounds
@@ -255,14 +255,14 @@ export const RecordsLayer = memo(function RecordsLayer({
             segment.push([coord[0] + vec[0], coord[1] + vec[1]])
           }
 
-          const feature = new Feature(new LineString(segment));
-          feature.setStyle(new Style({
+          const profileLineFeature = new Feature(new LineString(segment));
+          profileLineFeature.setStyle(new Style({
             fill: new Fill(), stroke: new Stroke({
               color: `rgba(255, 255, 255, ${j === 0 ? '1' : '0.4'})`,
               width: 1,
             })
           }))
-          profileFeatures.push(feature)
+          profileFeatures.push(profileLineFeature)
         }
 
         const fullDistance = coords.reduce((total, pointCoord, index) =>
@@ -277,7 +277,7 @@ export const RecordsLayer = memo(function RecordsLayer({
           const segment: Coordinate[] = [];
           let dist = -fullDistance * profileSlopeOffset / 100;
           let lastDist = dist;
-          let lastCoord: Coordinate | undefined = undefined;
+          let lastCoord: Coordinate | null = null;
           const slope = Math.atan(profileSlope * Math.PI / 180);
           for (const element of coords) {
             if (lastCoord) {
@@ -351,14 +351,14 @@ export const RecordsLayer = memo(function RecordsLayer({
             lastDist = dist;
           }
 
-          const feature = new Feature(new LineString(segment));
-          feature.setStyle(new Style({
+          const boundsFeature = new Feature(new LineString(segment));
+          boundsFeature.setStyle(new Style({
             fill: new Fill(), stroke: new Stroke({
               color: `rgba(${color}, 1)`,
               width: 2,
             })
           }))
-          profileFeatures.push(feature)
+          profileFeatures.push(boundsFeature)
         }
 
         drawRule('255, 0, 0', profileSlopeOffset1, profileSlope1, profileRule1 / FEET_PER_METER);
@@ -367,7 +367,7 @@ export const RecordsLayer = memo(function RecordsLayer({
         return profileFeatures;
       })();
 
-      return [...profiles, profileFeatures] as Feature[][];
+      return [...profiles, profileResult] as Feature[][];
     }, [] as Feature[][]), [currentRecord, profileScale, center, profileRange.min, profileRange.max, withGround, profileOffset, zoom, profileSlopeOffset1, profileSlope1, profileRule1, profileSlopeOffset2, profileSlope2, profileRule2]);
 
   const projectionSource = useMemo(() => new VectorSource<Feature<Geometry>>({}), []);

@@ -398,7 +398,7 @@ const useDraw = (source?: VectorSource<Feature>) => {
    return { draw };
 }
 
-export const OlRouteLayer = memo(function OlRouteLayer({
+export const OlRouteLayer = memo(function OlRouteLayerComponent({
    order,
    zIndex
 }: {

@@ -36,7 +36,7 @@ import PlaneImg from '@efb-images/plane.svg';
 import { useEvent } from "react-use-event-hook";
 import { useTranslation } from "@shared/i18n/I18nContext";
 
-export const PlaneLayer = memo(function PlaneLayer({
+export const PlaneLayer = memo(function PlaneLayerComponent({
   opacity,
   order,
   active,

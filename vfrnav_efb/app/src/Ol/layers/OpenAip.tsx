@@ -102,36 +102,36 @@ export const OpenAip = ({
             const zRatio = (resolution / OPEN_AIP_RESOLUTION_DIVIDER)
 
 
-            const setStyle = (ctx: CanvasRenderingContext2D) => {
+            const setStyle = (styleContext: CanvasRenderingContext2D) => {
               if (isCtrTma) {
                 const classType = properties['icao_class'];
 
                 if (isCtr) {
-                  ctx.setLineDash([60 * zRatio, 10 * zRatio]);
+                  styleContext.setLineDash([60 * zRatio, 10 * zRatio]);
                 }
 
                 if (classType === "a" || classType === "b" || classType === "c" || classType === "d") {
-                  ctx.fillStyle = `rgba(115, 142, 195, 0.6)`
+                  styleContext.fillStyle = `rgba(115, 142, 195, 0.6)`
                 } else {
-                  ctx.fillStyle = `rgba(180, 204, 232, 0.6)`
+                  styleContext.fillStyle = `rgba(180, 204, 232, 0.6)`
                 }
-                ctx.strokeStyle = `rgba(14, 72, 131, 1)`
+                styleContext.strokeStyle = `rgba(14, 72, 131, 1)`
               } else if (isFir) {
-                ctx.strokeStyle = `rgba(0, 0, 0, 1)`
+                styleContext.strokeStyle = `rgba(0, 0, 0, 1)`
               } else if (isSiv) {
-                ctx.strokeStyle = `rgba(0, 92, 32, 1)`
-                ctx.setLineDash([4 * zRatio, 10 * zRatio]);
+                styleContext.strokeStyle = `rgba(0, 92, 32, 1)`
+                styleContext.setLineDash([4 * zRatio, 10 * zRatio]);
               } else if (isOverflight) {
-                ctx.strokeStyle = `rgba(255, 0, 0, 1)`
+                styleContext.strokeStyle = `rgba(255, 0, 0, 1)`
               } else if (isRmz) {
-                ctx.strokeStyle = `rgba(0, 0, 0, 1)`
-                ctx.setLineDash([OPEN_AIP_DASH_HIGHLIGHT[0] * zRatio, 10 * zRatio, 10 * zRatio, 10 * zRatio]);
+                styleContext.strokeStyle = `rgba(0, 0, 0, 1)`
+                styleContext.setLineDash([OPEN_AIP_DASH_HIGHLIGHT[0] * zRatio, 10 * zRatio, 10 * zRatio, 10 * zRatio]);
               } else if (isMatz) {
-                ctx.strokeStyle = `rgba(14, 72, 131, 1)`
-                ctx.setLineDash([OPEN_AIP_DASH_HIGHLIGHT_BASE[0] * zRatio, OPEN_AIP_DASH_HIGHLIGHT_BASE[1] * zRatio]);
+                styleContext.strokeStyle = `rgba(14, 72, 131, 1)`
+                styleContext.setLineDash([OPEN_AIP_DASH_HIGHLIGHT_BASE[0] * zRatio, OPEN_AIP_DASH_HIGHLIGHT_BASE[1] * zRatio]);
               } else {
-                ctx.fillStyle = `rgba(255, 0, 0, 0.2)`
-                ctx.strokeStyle = `rgba(255, 0, 0, 1)`
+                styleContext.fillStyle = `rgba(255, 0, 0, 0.2)`
+                styleContext.strokeStyle = `rgba(255, 0, 0, 1)`
               }
             }
 
@@ -287,11 +287,11 @@ export const OpenAip = ({
                         canvas.width = tileWidth
                         canvas.height = tileHeight
 
-                        const ctx = canvas.getContext('2d')!;
+                        const borderContext = canvas.getContext('2d')!;
                         setStyle(ctx);
 
                         if (isDanger || isCtrTma) {
-                          ctx.fillRect(0, 0, tileWidth, tileHeight);
+                          borderContext.fillRect(0, 0, tileWidth, tileHeight);
                         }
 
                         if (isProhibited || isRestricted || isDanger) {
@@ -303,21 +303,21 @@ export const OpenAip = ({
                             numStep -= 1;
                           }
 
-                          ctx.lineWidth = 2
-                          ctx.strokeStyle = `rgba(255, 0, 0, 1)`
+                          borderContext.lineWidth = 2
+                          borderContext.strokeStyle = `rgba(255, 0, 0, 1)`
 
                           const delta = 1 / numStep;
                           for (let pos = 0; pos < 1; pos += delta) {
-                            ctx.beginPath()
-                            ctx.moveTo(tileWidth * 2 * pos, 0);
-                            ctx.lineTo(0, tileHeight * 2 * pos);
-                            ctx.stroke()
+                            borderContext.beginPath()
+                            borderContext.moveTo(tileWidth * 2 * pos, 0);
+                            borderContext.lineTo(0, tileHeight * 2 * pos);
+                            borderContext.stroke()
 
                             if (isProhibited) {
-                              ctx.beginPath()
-                              ctx.moveTo(tileWidth * (1 - 2 * pos), 0);
-                              ctx.lineTo(tileWidth, tileHeight * 2 * pos);
-                              ctx.stroke()
+                              borderContext.beginPath()
+                              borderContext.moveTo(tileWidth * (1 - 2 * pos), 0);
+                              borderContext.lineTo(tileWidth, tileHeight * 2 * pos);
+                              borderContext.stroke()
                             }
                           }
                         }

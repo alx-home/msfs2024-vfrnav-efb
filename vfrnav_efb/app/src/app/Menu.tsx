@@ -18,7 +18,7 @@ import { ServerState } from "@pages/Map/ServerState";
 import { memo, useRef } from "react";
 import { useEvent } from "react-use-event-hook";
 
-const MenuButton = memo(function MenuButton({ page, active, onSelect }: {
+const MenuButton = memo(function MenuButtonComponent({ page, active, onSelect }: {
   page: Page,
   active: boolean,
   onSelect: (_name: string) => void

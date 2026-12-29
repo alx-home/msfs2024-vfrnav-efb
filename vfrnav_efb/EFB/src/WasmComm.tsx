@@ -35,7 +35,7 @@ class WasmCommBusListener extends ViewListener.ViewListener {
 
 /** @brief Exchange correlated requests and responses with the simulator WASM module. */
 export class WasmComm {
-   private commBusListener: Promise<CommBusListener> | undefined;
+   private commBusListener: Promise<CommBusListener> | null = null;
 
    /**
     * @brief Initialize the CommBus listener once; failed initialization may be retried.
@@ -48,18 +48,18 @@ export class WasmComm {
       this.commBusListener ??= Promise.resolve().then(() => {
          return new Promise<CommBusListener>((resolve, reject) => {
             let settled = false;
-            let retry: ReturnType<typeof setTimeout> | undefined;
-            let initTimeout: ReturnType<typeof setTimeout> | undefined;
+            let retry: ReturnType<typeof setTimeout> | null = null;
+            let initTimeout: ReturnType<typeof setTimeout> | null = null;
 
             const stopRetrying = () => {
-               if (retry !== undefined) {
+               if (retry !== null) {
                   clearTimeout(retry);
-                  retry = undefined;
+                  retry = null;
                }
 
-               if (initTimeout !== undefined) {
+               if (initTimeout !== null) {
                   clearTimeout(initTimeout);
-                  initTimeout = undefined;
+                  initTimeout = null;
                }
 
                listener.off("VFRNAV_WASM_INIT", onInit);
@@ -145,7 +145,7 @@ export class WasmComm {
                }
 
                retry = setTimeout(() => {
-                  retry = undefined;
+                  retry = null;
                   if (!settled) {
                      listener.off("VFRNAV_WASM_INIT", onInit);
                      sendInit();
@@ -165,7 +165,7 @@ export class WasmComm {
             }
          });
       }).catch((error: unknown) => {
-         this.commBusListener = undefined;
+         this.commBusListener = null;
          throw error;
       });
       return this.commBusListener;
@@ -189,7 +189,7 @@ export class WasmComm {
       return new Promise<string>((resolve, reject) => {
          let settled = false;
          let requestId: number | undefined;
-         let timeout: ReturnType<typeof setTimeout> | undefined;
+         let timeout: ReturnType<typeof setTimeout> | null = null;
 
          const finish = (action: () => void) => {
             if (settled) {
@@ -197,9 +197,9 @@ export class WasmComm {
             }
 
             settled = true;
-            if (timeout !== undefined) {
+            if (timeout !== null) {
                clearTimeout(timeout);
-               timeout = undefined;
+               timeout = null;
             }
 
             action();
