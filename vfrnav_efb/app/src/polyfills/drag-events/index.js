@@ -58,7 +58,8 @@ export function supportsPassiveEventListener() {
         });
         window.addEventListener("test", null, opts);
     }
-    catch (e) {
+    catch {
+        // Passive options are optional on older engines; the feature probe simply fails.
     }
     return supportsPassiveEventListeners;
 }
@@ -69,8 +70,11 @@ function isDOMElement(object) {
 }
 function addDocumentListener(ev, handler, passive) {
     if (passive === void 0) { passive = true; }
-    const options = supportsPassive ? { passive } : false;
-    document.addEventListener(ev, handler, options);
+    if (supportsPassive) {
+        document.addEventListener(ev, handler, { passive });
+    } else {
+        document.addEventListener(ev, handler, false);
+    }
 }
 function removeDocumentListener(ev, handler) {
     document.removeEventListener(ev, handler);
@@ -78,8 +82,7 @@ function removeDocumentListener(ev, handler) {
 function prepareNodeCopyAsDragImage(srcNode, dstNode) {
     if (srcNode.nodeType === 1) {
         var cs = getComputedStyle(srcNode);
-        for (var i = 0; i < cs.length; i++) {
-            var csName = cs[i];
+        for (const csName of Array.from(cs)) {
             dstNode.style.setProperty(csName, cs.getPropertyValue(csName), cs.getPropertyPriority(csName));
         }
         dstNode.style.pointerEvents = "none";
@@ -104,14 +107,14 @@ function removePointerEventsFromShadoDomChildNodes(node) {
     if (node instanceof HTMLElement) {
         node.style.pointerEvents = "none";
     }
-    if (node.children && node.children.length) {
-        for (var i = 0; i < node.children.length; i++) {
-            removePointerEventsFromShadoDomChildNodes(node.children[i]);
+    if (node.children?.length) {
+        for (const child of node.children) {
+            removePointerEventsFromShadoDomChildNodes(child);
         }
     }
-    if (node.shadowRoot && node.shadowRoot.children.length) {
-        for (var i = 0; i < node.shadowRoot.children.length; i++) {
-            removePointerEventsFromShadoDomChildNodes(node.shadowRoot.children[i]);
+    if (node.shadowRoot?.children.length) {
+        for (const child of node.shadowRoot.children) {
+            removePointerEventsFromShadoDomChildNodes(child);
         }
     }
 }
@@ -236,6 +239,7 @@ var DataTransfer = (function () {
             || this._dataStore.mode === 2) {
             return this._dataStore.data[type] || "";
         }
+        return "";
     };
     dataTransfer.prototype.clearData = function (format) {
         if (this._dataStore.mode === 2) {
@@ -260,20 +264,22 @@ var DataTransfer = (function () {
 }());
 
 function tryFindDraggableTarget(event) {
-    var cp = event.composedPath();
-    for (const o of cp) {
-        var el = o;
-        do {
-            if (el.draggable !== false) {
-                if (el.draggable === true) {
-                    return el;
-                }
-                if (el.getAttribute?.("draggable") === "true") {
-                    return el;
-                }
+    for (const element of event.composedPath()) {
+        let el = element;
+        while (el) {
+            if (el.draggable === true) {
+                return el;
             }
-        } while ((el = el.parentNode) && el !== document.body);
+            if (el.draggable !== false && el.getAttribute?.("draggable") === "true") {
+                return el;
+            }
+            el = el.parentNode;
+            if (el === document.body) {
+                break;
+            }
+        }
     }
+    return undefined;
 }
 function determineDropEffect(effectAllowed, sourceNode) {
     if (!effectAllowed) {
