@@ -169,7 +169,7 @@ switch (process.argv[2]) {
     }
     const shared = process.argv[2] === "shared-button-focus";
     const click = loadCallback(shared ? "handleClick" : "onClickCapture", {
-      Element, onClick: () => ++clicks
+      Element, onClick: () => { clicks += 1; }
     });
     focused = button;
     click({ detail: 1, target: new Element(button), currentTarget: button });
@@ -232,7 +232,10 @@ switch (process.argv[2]) {
         handleRef: { current: { blur() {} } },
         setUserWidth: value => userWidth = value, setDefaultWidth: value => defaultWidth = value,
         setOpen: value => open = value, cursorChangeHandler: value => cursor = value,
-        listenPointerGesture: () => { ++active; return () => --active; }
+        listenPointerGesture: () => {
+          active += 1;
+          return () => { active -= 1; };
+        }
       };
       // The effective width is read by the pointer handlers as a free variable, so it is
       // recomputed on every access rather than captured once.
@@ -297,7 +300,10 @@ switch (process.argv[2]) {
         unsubscribe: { current: null }, dataset_index: 0, index: 1,
         Date: { now: () => time }, setPointCount() {},
         editPoint: () => calls.push("edit"), removePoint: () => calls.push("remove"),
-        listenPointerGesture: () => { ++active; return () => --active; }
+        listenPointerGesture: () => {
+          active += 1;
+          return () => { active -= 1; };
+        }
       };
       for (const name of ["stopTracking", "onPointerMove", "onPointerEnd", "onPointerDown", "onRef"]) {
         globals[name] = loadCallback(name, globals);

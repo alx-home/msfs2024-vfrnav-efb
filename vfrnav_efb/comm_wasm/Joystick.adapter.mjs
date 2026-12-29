@@ -158,7 +158,8 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       evidence.match(entry.name, /^(SimConnect_|__wasm_eac_reserved_import_slot)/,
          `Unexpected unresolved project import: ${entry.name}`);
       env[entry.name] = (...args) => {
-         calls.push({ name: entry.name, args, packet: ++packet,
+         packet += 1;
+         calls.push({ name: entry.name, args, packet,
             definition: (entry.name === "SimConnect_MapInputEventToClientEvent_EX1"
                || entry.name === "SimConnect_MapClientEventToSimEvent") && args[2] ? text(args[2]) : undefined });
          if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) { return -2147467259; }
@@ -246,7 +247,8 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       failWrite() { failWrite = true; },
       restoreStorage() { failSave = false; failCommit = false; failRestore = false; failWrite = false; },
       send(action, event = "VFRNAV_TABLET_JOYSTICK") {
-         const id = ++request;
+         request += 1;
+         const id = request;
          const registration = registrations.get(event);
          evidence.ok(registration, `Missing CommBus event ${event}`);
          invoke(registration.callback, registration.context, new TextEncoder().encode(`${id}:${action}\0`));
