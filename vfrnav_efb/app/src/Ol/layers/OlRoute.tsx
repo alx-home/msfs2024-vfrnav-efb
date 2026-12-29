@@ -621,7 +621,10 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             for (const background of [true, false]) {
                const hoursString = (days && (hours < 10) ? '0' : '') + hours.toString();
                const minutesString = (minutes < 10 ? "0" : '') + minutes.toString();
-               const deltaString = cDelta === 0 ? '' : `${(cDelta > 0 ? ' +' : ' ') + cDelta.toFixed()}`;
+               let deltaString = '';
+            if (cDelta !== 0) {
+               deltaString = `${cDelta > 0 ? ' +' : ' '}${cDelta.toFixed()}`;
+            }
                const secondsString = (seconds < 10 ? '0' : '') + seconds.toString();
 
                drawText([`${ch.toString() + deltaString}\u00b0 ${Math.round(dist).toString()} nm`,

@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import Header from "./components/Header";
 import TabNavigation from "./components/TabNavigation";
 import { languages, translations, type Language } from "./content";
-import { getTabFromHash, scrollToSection, tabIds, tabLabels, type TabId } from "./navigation";
+import { getTabFromHash, isPlainLeftClick, scrollToSection, tabIds, tabLabels, type TabId } from "./navigation";
 import OverviewPage from "./pages/OverviewPage";
 import InstallPage from "./pages/InstallPage";
 import UsagePage from "./pages/UsagePage";
@@ -165,7 +165,7 @@ export default function App() {
             <span>&copy; 2024 Alexandre GARCIN</span>
             <a href="https://github.com/alx-home/msfs2024-vfrnav-efb/blob/HEAD/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a>
             <a href="#antivirus" onClick={event => {
-              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+              if (!isPlainLeftClick(event)) { return; }
               event.preventDefault();
               selectTopic("antivirus");
             }}>{text.support[4]}</a>

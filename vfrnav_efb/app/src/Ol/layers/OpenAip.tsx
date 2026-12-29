@@ -325,7 +325,13 @@ export const OpenAip = ({
                   }
 
                   ///v4/mapbox.mapbox-terrain-v2,mapbox.mapbox-streets-v8/13/4086/2854.vector.pbf
-                  ctx.lineWidth = Math.min(30, ((isCtr || isRmz || isOverflight) ? 8 : isMatz ? 15 : 3) * zRatio)
+                  let baseLineWidth = 3;
+            if (isCtr || isRmz || isOverflight) {
+              baseLineWidth = 8;
+            } else if (isMatz) {
+              baseLineWidth = 15;
+            }
+            ctx.lineWidth = Math.min(30, baseLineWidth * zRatio)
                   for (const coords of (coordsParam as Coordinate[][])) {
                     ctx.beginPath();
                     ctx.moveTo(coords[0][0], coords[0][1]);

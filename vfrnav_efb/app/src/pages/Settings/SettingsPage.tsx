@@ -167,6 +167,7 @@ export const SettingsPage = () => {
    const [initialized, setInitialized] = useState(false);
    const [warned, setWarned] = useState(false);
    const { t, lang, setLang, system } = useTranslation();
+   const panelCategory = t('settings.categories.panel');
 
    const warn = useCallback(async () => {
       if (!warned) {
@@ -340,28 +341,28 @@ export const SettingsPage = () => {
                __MSFS_EMBEDED__ &&
                <Group name={t('settings.groups.efb')}>
                   <TabletBindingsSettings />
-                  <CheckItem category={t('settings.categories.panel')} name={t('settings.efb.enabled')} value={enabled} onChange={setEnabledCallback} defaultValue={true} >
+                  <CheckItem category={panelCategory} name={t('settings.efb.enabled')} value={enabled} onChange={setEnabledCallback} defaultValue={true} >
                      {t('settings.efb.enabledDescription')}
                   </CheckItem>
                   {enabled && <>
-                     <CheckItem category={t('settings.categories.panel')} name={t('settings.efb.captionBar')} value={showEFBCaption} onChange={setShowEFBCaptionCallback} defaultValue={true} >
+                     <CheckItem category={panelCategory} name={t('settings.efb.captionBar')} value={showEFBCaption} onChange={setShowEFBCaptionCallback} defaultValue={true} >
                         {t('settings.efb.captionBarDescription')}
                      </CheckItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.xOffset')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.xOffset')}
                         range={{ min: 0, max: 1 }}
                         defaultValue={0}
                         value={panelOffsetX}
                         onChange={setPanelOffsetXCallback}>
                         {t('settings.efb.xOffsetDescription')}
                      </SliderItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.yOffset')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.yOffset')}
                         range={{ min: 0, max: 1 }}
                         defaultValue={0}
                         value={panelOffsetY}
                         onChange={setPanelOffsetYCallback}>
                         {t('settings.efb.yOffsetDescription')}
                      </SliderItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.width')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.width')}
                         range={{ min: 0.05, max: 1 }}
                         defaultValue={1}
                         oneShot={true}
@@ -369,14 +370,14 @@ export const SettingsPage = () => {
                         onChange={setPanelWidthCallback}>
                         {t('settings.efb.widthDescription')}
                      </SliderItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.height')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.height')}
                         range={{ min: 0.05, max: 1 }}
                         defaultValue={1}
                         value={panelHeight}
                         onChange={setPanelHeightCallback}>
                         {t('settings.efb.heightDescription')}
                      </SliderItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.dpiScale')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.dpiScale')}
                         range={{ min: 0.1, max: 2 }}
                         defaultValue={1}
                         oneShot={true}
@@ -384,7 +385,7 @@ export const SettingsPage = () => {
                         onChange={setDpiScaleCallback}>
                         {t('settings.efb.dpiScaleDescription')}
                      </SliderItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.menuDpiScale')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.menuDpiScale')}
                         range={{ min: 0.1, max: 1 }}
                         defaultValue={1}
                         oneShot={true}
@@ -392,7 +393,7 @@ export const SettingsPage = () => {
                         onChange={setMenuDpiCallback}>
                         {t('settings.efb.menuDpiScaleDescription')}
                      </SliderItem>
-                     <SliderItem category={t('settings.categories.panel')} name={t('settings.efb.border')}
+                     <SliderItem category={panelCategory} name={t('settings.efb.border')}
                         range={{ min: 0.1, max: 1 }}
                         defaultValue={1}
                         oneShot={true}
