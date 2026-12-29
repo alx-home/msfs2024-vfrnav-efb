@@ -65,7 +65,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
     const slots = data.timeslots.filter(slot => slot.endTime > new Date());
     const result = new Map<string, string[][]>();
 
-    slots.forEach(slot => {
+    for (const slot of slots) {
       const startTime = `${slot.startTime.getHours().toString().padStart(2, '0')}:${slot.startTime.getMinutes().toString().padStart(2, '0')}`;
       const endTime = `${slot.endTime.getHours().toString().padStart(2, '0')}:${slot.endTime.getMinutes().toString().padStart(2, '0')}`;
       const startDate = slot.startTime.toLocaleDateString("en-US", { month: 'long', year: 'numeric', day: 'numeric' });
@@ -86,7 +86,7 @@ export const AZBAPopup = memo(function AZBAPopup({ data }: {
 
         result.get(endDate)!.push(['-', endTime]);
       }
-    })
+    }
 
     return result;
   }, [data.timeslots]);

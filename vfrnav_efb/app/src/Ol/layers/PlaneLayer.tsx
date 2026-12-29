@@ -74,11 +74,9 @@ export const PlaneLayer = memo(function PlaneLayer({
       const radius = 15;
 
       ctx.save()
-      {
-        ctx.translate(x, y)
-        ctx.rotate(angle * Math.PI / 180)
-        ctx.drawImage(PlaneIcon.current!, - radius, - radius, 2 * radius, 2 * radius)
-      }
+      ctx.translate(x, y)
+      ctx.rotate(angle * Math.PI / 180)
+      ctx.drawImage(PlaneIcon.current!, - radius, - radius, 2 * radius, 2 * radius)
       ctx.restore();
     }
   }));

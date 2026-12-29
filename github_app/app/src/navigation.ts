@@ -63,8 +63,8 @@ export function getTabFromHash(locationHash = window.location.hash): TabId {
   if (hash.startsWith("release-")) { return "releases"; }
   if (hash.startsWith("antivirus-")) { return "antivirus"; }
   if (hash === "workflow" || hash === "features") { return "overview"; }
-  if (usageTopicIds.some(topic => topic === hash)) { return "using"; }
-  if (detailTopicIds.some(topic => topic === hash)) { return "details"; }
+  if ((usageTopicIds as readonly string[]).includes(hash)) { return "using"; }
+  if ((detailTopicIds as readonly string[]).includes(hash)) { return "details"; }
   if (hash === "screenshots" || hash === "controls" || hash === "efb-modes") { return "using"; }
   return tabIds.find(tab => tab === hash) ?? "overview";
 }

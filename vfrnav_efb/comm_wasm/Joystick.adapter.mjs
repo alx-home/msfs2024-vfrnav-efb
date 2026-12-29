@@ -260,13 +260,13 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
             view.setUint32(16, items.length, true);
             view.setUint32(20, page, true);
             view.setUint32(24, pages, true);
-            items.forEach((item, index) => {
+            for (const [index, item] of items.entries()) {
                const offset = 28 + index * 276;
                bytes.set(new TextEncoder().encode(item.name), offset);
                view.setUint32(offset + 256, item.id, true);
                view.setUint32(offset + 260, item.product, true);
                view.setUint32(offset + 264, item.composite, true);
-            });
+            }
          }, 28 + 276 * items.length);
       },
       event(event, value = 0) {
@@ -673,7 +673,7 @@ const aircraftA = "SimObjects\\Airplanes\\Test\\presets\\Vendor\\A\\config\\airc
 const aircraftB = aircraftA.replace("\\A\\", "\\B\\");
 const poseFile = (path, values) => `VFRNAV_TABLET_POSES 1\n${JSON.stringify(path.toLowerCase())} ${values.join(" ")}\n`;
 const readPose = h => poseFields.map(field => h.getLvar(`VFRNAV_EFB_${field}`));
-const setPose = (h, pose) => poseFields.forEach((field, index) => h.setLvar(`VFRNAV_EFB_${field}`, pose[index]));
+const setPose = (h, pose) => { for (const [index, field] of poseFields.entries()) h.setLvar(`VFRNAV_EFB_${field}`, pose[index]); };
 function loadAircraft(h, path = aircraftA, instance = 1) {
    h.setLvar("VFRNAV_EFB_INSTANCE", instance);
    h.setLvar("VFRNAV_EFB_READY", 1);

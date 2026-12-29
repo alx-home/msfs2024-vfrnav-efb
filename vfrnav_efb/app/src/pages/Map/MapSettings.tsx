@@ -398,10 +398,10 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
               iLayer.onDrag(event, features)
             }
 
-            features.forEach(feature => {
+            for (const feature of features) {
               const iFeature = (feature as unknown as Interactive);
               iFeature.onDrag?.(event, features)
-            })
+            }
           }
         }
       })

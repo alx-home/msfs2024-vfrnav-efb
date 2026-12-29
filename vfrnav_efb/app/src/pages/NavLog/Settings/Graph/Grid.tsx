@@ -20,7 +20,7 @@ const GridComp = ({ xValues, yValues, lastRatio }: {
    yValues: number[],
    lastRatio: [number, number]
 }) => {
-   return yValues.toSpliced(yValues.length - 1).map((rowValue, row) =>
+   return yValues.toSpliced(-1).map((rowValue, row) =>
       <div key={'row-' + row} className='flex flex-row w-full grow pointer-events-none select-none'
          style={
             (row === 0)

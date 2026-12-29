@@ -199,9 +199,9 @@ export const ChartsPage = () => {
 
         const newSrcs = new Map<string, Src>();
         // Initialize pending blobs array for each pdf
-        message.pdfs.forEach(pdf => {
+        for (const pdf of message.pdfs) {
           pendingBlobs.push(Array.from({ length: pdf.num_blobs }).map(() => () => { }));
-        });
+        }
 
         Promise.all(message.pdfs.map((pdf, pdfIndex) => {
           return Promise.all(Array.from({ length: pdf.num_blobs }).map((_, blobId) => {

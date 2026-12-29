@@ -113,7 +113,7 @@ export const AZBALayer = memo(function AZBALayer({
       let nextRefresh: Date | undefined = undefined;
       const now = new Date();
 
-      data.forEach(elem => {
+      for (const elem of data) {
         const feature = new Feature(new Polygon([elem.coordinates.map(coord =>
           fromLonLat([coord.longitude, coord.latitude])
         )])) as (Feature<Polygon> & Interactive);
@@ -177,7 +177,7 @@ export const AZBALayer = memo(function AZBALayer({
           setPopup(<AZBAPopup data={elem} />);
           return true;
         }
-      })
+      }
 
       if (timer.current) {
         clearTimeout(timer.current)

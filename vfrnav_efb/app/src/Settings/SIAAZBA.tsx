@@ -37,12 +37,12 @@ export type Azba = {
 let SIAAZBACache: Promise<Azba[]> | undefined = undefined;
 
 const dmsToDD = (value: string) => {
-  const float = value.slice(value.length - 4, value.length - 3) === '.';
+  const float = value.slice(-4, -3) === '.';
   const pos = float ? 3 : 0;
 
-  const direction = value.slice(value.length - 1)
+  const direction = value.slice(-1)
   const degrees = +value.slice(0, value.length - (5 + pos))
-  const minutes = +value.slice(value.length - (5 + pos), value.length - (3 + pos))
+  const minutes = +value.slice(-(5 + pos), -(3 + pos))
   const seconds = +value.slice(value.length - (3 + pos), value.length - 1)
 
   return ((direction === 'S' || direction === 'W') ? -1 : 1) * (degrees + minutes / 60 + seconds / 3600)
@@ -79,7 +79,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
               return response.json().then(json => {
                 const result: Azba[] = [];
 
-                json["hydra:member"].forEach((elem: {
+                for (const elem of (json["hydra:member"] as {
                   codeId: string,
                   txtRmk: string,
                   name: string,
@@ -94,7 +94,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                     startTime: string,
                     endTime: string,
                   }[]
-                }) => {
+                }[])) {
                   const toDate = (raw_date: string) => {
                     const [date, time] = raw_date.substring(0, raw_date.length - 9).split('T');
 
@@ -166,7 +166,7 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                       endTime: toDate(slot.endTime),
                     }))
                   });
-                });
+                }
 
                 return result;
               });

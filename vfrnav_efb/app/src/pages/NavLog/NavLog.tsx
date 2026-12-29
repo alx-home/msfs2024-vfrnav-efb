@@ -609,12 +609,12 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
       const links = new Set<number>()
 
       const addLinks = (id: number) => {
-         navDatas.forEach(elem => {
+         for (const elem of navDatas) {
             if (+elem.link === id) {
                links.add(elem.id);
                addLinks(elem.id)
             }
-         })
+         }
       }
 
       addLinks(navData.id);

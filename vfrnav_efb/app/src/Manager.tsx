@@ -42,7 +42,7 @@ export class Manager {
       }
    }
 
-   async postMessage(message: MessageType, oneShot: boolean = true) {
+   async postMessage(message: MessageType, oneShot = true) {
       return new Promise<void>((resolve, reject) => {
          if (isMessage('__GET_SERVER_STATE__', message)) {
             this.messageHandler({
