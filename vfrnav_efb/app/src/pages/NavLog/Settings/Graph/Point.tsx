@@ -18,6 +18,16 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { listenPointerGesture } from '@alx-home/Events';
 import { useEvent } from 'react-use-event-hook';
 
+const pointStyleClass = (editIndex: [number, number] | undefined, datasetIndex: number, index: number, interpolated: boolean) => {
+   if ((editIndex?.[1] === index) && (editIndex?.[0] === datasetIndex)) {
+      return ' bg-white border-msfs opacity-100';
+   }
+   if (interpolated) {
+      return ' border-slate-700 group-hover:border-white bg-slate-800 opacity-80';
+   }
+   return ' border-white bg-msfs opacity-60';
+};
+
 const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated, dataset_index, setPointCount, setSelector, parentRef }: {
    dataset_index: number
    pos: [number, number],
@@ -110,14 +120,7 @@ const PointComp = ({ pos, index, editIndex, editPoint, removePoint, interpolated
          onPointerLeave={onPointerLeave}
          onPointerDownCapture={onPointerDown}
       >
-         <div className={"group-hover:opacity-100 transition-all border-2 rounded-xl m-auto w-3 h-3 group-hover:w-4 group-hover:h-4"
-            + ((editIndex?.[1] === index) && (editIndex?.[0] === dataset_index)
-               ? ' bg-white border-msfs opacity-100'
-               : (interpolated
-                  ? ' border-slate-700 group-hover:border-white bg-slate-800 opacity-80'
-                  : ' border-white bg-msfs opacity-60'
-               )
-            )} />
+         <div className={`group-hover:opacity-100 transition-all border-2 rounded-xl m-auto w-3 h-3 group-hover:w-4 group-hover:h-4${pointStyleClass(editIndex, dataset_index, index, interpolated)}`} />
       </div>
    </div>
 }

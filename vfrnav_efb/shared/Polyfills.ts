@@ -27,9 +27,16 @@
 type AnyRecord = Record<string, unknown>;
 
 /** @brief The global object, whatever the engine calls it. */
-const globalScope = ((typeof globalThis === 'undefined')
-   ? ((typeof self === 'undefined') ? window : self)
-   : globalThis) as unknown as AnyRecord;
+const getGlobalScope = () => {
+   if (typeof globalThis !== 'undefined') {
+      return globalThis;
+   }
+   if (typeof self !== 'undefined') {
+      return self;
+   }
+   return window;
+};
+const globalScope = getGlobalScope() as unknown as AnyRecord;
 
 /**
  * @brief Add a member an engine does not have yet.
@@ -141,10 +148,11 @@ const toSpliced = function toSpliced(
 ) {
    const length = this.length;
    const from = relativeIndex(length, start);
-   const removed = (arguments.length < 2)
-      ? length - from
-      : Math.max(Math.min(Number.isFinite(deleteCount ?? 0) ? Math.trunc(deleteCount!) : 0,
-         length - from), 0);
+   let removed = length - from;
+   if (arguments.length >= 2) {
+      const count = Number.isFinite(deleteCount ?? 0) ? Math.trunc(deleteCount!) : 0;
+      removed = Math.max(Math.min(count, length - from), 0);
+   }
 
    return [...this.slice(0, from), ...items, ...this.slice(from + removed)];
 };
