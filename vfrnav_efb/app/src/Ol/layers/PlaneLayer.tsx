@@ -108,10 +108,11 @@ export const PlaneLayer = memo(function PlaneLayer({
   });
 
   useEffect(() => {
-    if (active) {
-      messageHandler.subscribe("__PLANE_POS__", onGetPlanePosition)
-      return () => messageHandler.unsubscribe("__PLANE_POS__", onGetPlanePosition);
+    if (!active) {
+      return undefined;
     }
+    messageHandler.subscribe("__PLANE_POS__", onGetPlanePosition)
+    return () => messageHandler.unsubscribe("__PLANE_POS__", onGetPlanePosition);
   }, [onGetPlanePosition, active])
 
   useEffect(() => {

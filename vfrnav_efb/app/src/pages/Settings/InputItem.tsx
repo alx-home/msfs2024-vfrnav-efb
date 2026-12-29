@@ -51,7 +51,7 @@ export const InputItem = ({ children, name, category, placeholder, pattern, clas
       const input = inputRef.current;
 
       if (!input) {
-         return;
+         return undefined;
       }
 
       const onFocus = () => {

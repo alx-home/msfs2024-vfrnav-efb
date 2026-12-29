@@ -72,6 +72,7 @@ export const useEFBServer = () => {
          return () => messageHandler.unsubscribe("__EFB_STATE__", onStateChanged);
       }
       // Lifetime subscription: see useServer above.
+      return undefined;
    }, []);
 
    return connected;

@@ -247,6 +247,7 @@ export const ChartsPage = () => {
         messageHandler.unsubscribe('__PDF_BLOB__', blobCallback);
       }
     }
+    return undefined;
   }, []);
 
   useEffect(() => {

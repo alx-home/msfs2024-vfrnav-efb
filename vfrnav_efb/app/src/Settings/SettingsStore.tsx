@@ -615,6 +615,7 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
       observer.observe(obj);
       return () => observer?.unobserve(obj);
     }
+    return undefined;
   }, []);
 
   return children;

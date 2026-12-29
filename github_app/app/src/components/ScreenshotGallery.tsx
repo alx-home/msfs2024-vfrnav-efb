@@ -40,7 +40,7 @@ export default function ScreenshotGallery({ language }: { readonly language: Lan
   };
 
   useEffect(() => {
-    if (!playing || !ready) { return; }
+    if (!playing || !ready) { return undefined; }
     const timer = window.setTimeout(() => {
       setReady(false);
       setError(false);

@@ -88,17 +88,19 @@ const useLayer = (source: Source | TileImage, clipAera?: Coordinate[]) => {
   }, [clipAera, layer]);
 
   useEffect(() => {
-    if (clipLayer && map) {
-      map.addLayer(clipLayer)
-      return () => { map.removeLayer(clipLayer) }
+    if (!clipLayer || !map) {
+      return undefined;
     }
+    map.addLayer(clipLayer)
+    return () => { map.removeLayer(clipLayer) }
   }, [clipLayer, map]);
 
   useEffect(() => {
-    if (map) {
-      map.addLayer(layer);
-      return () => { map.removeLayer(layer) };
+    if (!map) {
+      return undefined;
     }
+    map.addLayer(layer);
+    return () => { map.removeLayer(layer) };
   }, [map, layer]);
 
   return layer;
