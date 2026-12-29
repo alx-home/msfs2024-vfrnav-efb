@@ -329,12 +329,12 @@ public:
    [[nodiscard]] Promise<TrafficInfo> GetAircraftInfo(ObjectId id);
    /** @brief GetAircraftStaticInfo declaration. */
    [[nodiscard]] Promise<TrafficStaticInfo> GetAircraftStaticInfo(ObjectId id);
-   [[nodiscard]] Promise<facility::AirportData>
    /** @brief GetAirportFacility declaration. */
+   [[nodiscard]] Promise<facility::AirportData>
    GetAirportFacility(std::string_view icao, std::string_view region = {});
 
-   [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
    /** @brief AICreateSimulatedObject declaration. */
+   [[nodiscard]] Promise<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID>
    AICreateSimulatedObject(std::string_view title, SIMCONNECT_DATA_INITPOSITION pos);
 
    /** @brief AICreateNonATCAircraft declaration. */
@@ -350,8 +350,8 @@ public:
      SIMCONNECT_SIMOBJECT_TYPE objectType
    );
 
-   [[nodiscard]] Promise<void>
    /** @brief TransmitClientEvent declaration. */
+   [[nodiscard]] Promise<void>
    TransmitClientEvent(SIMCONNECT_OBJECT_ID objectId, smc::EventId eventId, DWORD eventData);
    /** @brief AIReleaseControl declaration. */
    [[nodiscard]] Promise<void> AIReleaseControl(SIMCONNECT_OBJECT_ID objectId);
@@ -478,11 +478,11 @@ private:
    template <class T>
    static std::size_t Size();
 
-   [[nodiscard]] bool
    /** @brief TrackRequestSendId declaration. */
+   [[nodiscard]] bool
    TrackRequestSendId(std::shared_ptr<void*> const& handle, SIMCONNECT_DATA_REQUEST_ID requestId);
-   [[nodiscard]] std::optional<DWORD>
    /** @brief TrackPendingSendId declaration. */
+   [[nodiscard]] std::optional<DWORD>
    TrackPendingSendId(std::shared_ptr<void*> const& handle, std::shared_ptr<Reject const> reject);
    /** @brief ClearTrackedSendId declaration. */
    void ClearTrackedSendId(SIMCONNECT_DATA_REQUEST_ID requestId);
