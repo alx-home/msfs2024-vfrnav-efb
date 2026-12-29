@@ -50,22 +50,22 @@ const popupProms = [{
 }];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const addPopup = (elem_: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
+export const addPopup = (element: ReactElement<any>, priority: 0 | 1 | 2 | 3) => {
    const proms = popupProms[priority];
 
    ++proms.queue_size
    proms.ref = proms.ref.then(() =>
       new Promise<void>(resolve => {
          let close: (() => void) | 'steady' = resolve;
-         if (elem_.props.close === 'steady') {
+         if (element.props.close === 'steady') {
             close = 'steady';
-         } else if (elem_.props.close) {
+         } else if (element.props.close) {
             close = () => {
-               elem_.props.close()
+               element.props.close()
                resolve()
             };
          }
-         const popup = <elem_.type {...elem_.props} close={close} />;
+         const popup = <element.type {...element.props} close={close} />;
 
          if (priority < (currentPopup.level ?? 0)) {
             // There is a higher priority popup ongoing go to the stack will be resume later by one of them

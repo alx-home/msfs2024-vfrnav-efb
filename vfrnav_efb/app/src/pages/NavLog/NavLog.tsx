@@ -31,7 +31,7 @@ import { useTranslation } from "@shared/i18n/I18nContext";
 const modes = ['Enroute', 'Vor', 'Weather', 'Remarks', 'Full'] as const;
 type Modes = typeof modes[number];
 
-const GridElem = ({ children, className, col: col_, row: row_, size, active, edit, currentMode }: PropsWithChildren<{
+const GridElem = ({ children, className, col: colProp, row: rowProp, size, active, edit, currentMode }: PropsWithChildren<{
    col?: number,
    size?: number,
    row?: number,
@@ -41,8 +41,8 @@ const GridElem = ({ children, className, col: col_, row: row_, size, active, edi
    mode?: Modes,
    currentMode: Modes
 }>) => {
-   const row = row_ ?? 0;
-   const col = col_ ?? 0;
+   const row = rowProp ?? 0;
+   const col = colProp ?? 0;
    const sep = (() => {
       if (currentMode === "Full") {
          if (edit) {

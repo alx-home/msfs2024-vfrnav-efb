@@ -47,8 +47,8 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
 }) => {
    const graphRef = useRef<HTMLDivElement>(null);
 
-   const [selectorPos_, setSelectorPos] = useState<{ dataset: number, pos: [number, number] }>({ dataset: 0, pos: [0, 0] })
-   const [selectorPos, selectorDataset] = useMemo(() => [selectorPos_.pos, selectorPos_.dataset], [selectorPos_])
+   const [selectorState, setSelectorPos] = useState<{ dataset: number, pos: [number, number] }>({ dataset: 0, pos: [0, 0] })
+   const [selectorPos, selectorDataset] = useMemo(() => [selectorState.pos, selectorState.dataset], [selectorState])
    const [selectorCount, setSelectorCount] = useState(0)
    const [pointCount, setPointCount] = useState(0)
 
@@ -114,18 +114,18 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    }, [baseDatasets, bounds, editMode, fullCoverMode, xMargin])
 
 
-   const addPoint = useCallback((dataset_index: number, index: number, mouse_pos: [number, number]) => {
+   const addPoint = useCallback((dataset_index: number, index: number, mousePos: [number, number]) => {
       const cbounds = graphRef.current!.getBoundingClientRect();
-      const pos = [mouse_pos[0] - cbounds.left, cbounds.height - (mouse_pos[1] - cbounds.top)];
+      const pos = [mousePos[0] - cbounds.left, cbounds.height - (mousePos[1] - cbounds.top)];
 
       setEditCursor([...toBounds(dataset_index, index, [bounds[0][0] + pos[0] * span[0] / cbounds.width, bounds[1][0] + pos[1] * span[1] / cbounds.height]), false])
       setEditIndex([dataset_index, index])
       setPointCount(1)
    }, [toBounds, span, bounds])
 
-   const editPoint = useCallback((dataset_index: number, index: number, mouse_pos: [number, number]) => {
+   const editPoint = useCallback((dataset_index: number, index: number, mousePos: [number, number]) => {
       setEditMode(true)
-      addPoint(dataset_index, index, mouse_pos)
+      addPoint(dataset_index, index, mousePos)
    }, [addPoint, setEditMode])
 
    const removePoint = useCallback((dataset_index: number, index: number) => {

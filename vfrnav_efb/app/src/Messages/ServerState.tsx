@@ -24,9 +24,9 @@ export const createServerStateMessages = () => {
 
       messageHandler.subscribe("__SERVER_STATE__", message => {
          state.current = message.state;
-         const resolvers_ = [...resolvers];
+         const pendingResolvers = [...resolvers];
          resolvers.length = 0;
-         for (const resolve of resolvers_) {
+         for (const resolve of pendingResolvers) {
             resolve(state.current);
          };
       });

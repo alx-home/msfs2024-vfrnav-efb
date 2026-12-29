@@ -564,15 +564,15 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             const distance = Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1]);
 
 
-            const drawText_ = (text: string[], background: boolean, bottom: boolean, index: number): boolean => {
+            const drawTextAt = (text: string[], background: boolean, bottom: boolean, index: number): boolean => {
                context.save();
 
                context.lineJoin = 'round';
                context.strokeStyle = `rgba(${mapSettings.text.borderColor.red.toFixed(0)}, ${mapSettings.text.borderColor.green.toFixed(0)}, ${mapSettings.text.borderColor.blue.toFixed(0)}, ${mapSettings.text.borderColor.alpha})`;
                context.lineWidth = Math.floor(mapSettings.text.borderSize);
                context.font = `900 ${maxSize.toFixed(0)}px Inter-bold, sans-serif`;
-               const text_str = text.join(' ');
-               const textWidth = context.measureText(text_str).width;
+               const textString = text.join(' ');
+               const textWidth = context.measureText(textString).width;
                let drawned = false;
 
                if (text.length === 1) {
@@ -590,21 +590,21 @@ export const OlRouteLayer = memo(function OlRouteLayer({
                         : -mapSettings.text.borderSize * 0.25 - 5 - index * maxSize));
 
                      if (background) {
-                        context.strokeText(text_str, 0, 0);
+                        context.strokeText(textString, 0, 0);
                      } else {
                         context.fillStyle = `rgba(${mapSettings.text.color.red.toFixed(0)}, ${mapSettings.text.color.green.toFixed(0)}, ${mapSettings.text.color.blue.toFixed(0)}, ${mapSettings.text.color.alpha})`;
-                        context.fillText(text_str, 0, 0);
+                        context.fillText(textString, 0, 0);
                      }
                   }
                } else if (textWidth < (distance - mapSettings.markerSize * 1.5)) {
-                  drawned = drawText_([text.join("  ")], background, bottom, 0)
+                  drawned = drawTextAt([text.join("  ")], background, bottom, 0)
                } else {
                   console.assert(index === 0);
 
-                  let sub_index = 0;
+                  let subIndex = 0;
                   for (const subtext of text) {
-                     if (drawText_([subtext], background, bottom, sub_index)) {
-                        ++sub_index;
+                     if (drawTextAt([subtext], background, bottom, subIndex)) {
+                        ++subIndex;
                      }
                   }
                }
@@ -614,21 +614,21 @@ export const OlRouteLayer = memo(function OlRouteLayer({
             }
 
             const drawText = (text: string[], background: boolean, bottom = false, index = 0) => {
-               drawText_(text, background, bottom, index)
+               drawTextAt(text, background, bottom, index)
             }
 
 
             for (const background of [true, false]) {
-               const hours_str = (days && (hours < 10) ? '0' : '') + hours.toString();
-               const minutes_str = (minutes < 10 ? "0" : '') + minutes.toString();
-               const delta_str = cDelta === 0 ? '' : `${(cDelta > 0 ? ' +' : ' ') + cDelta.toFixed()}`;
-               const seconds_str = (seconds < 10 ? '0' : '') + seconds.toString();
+               const hoursString = (days && (hours < 10) ? '0' : '') + hours.toString();
+               const minutesString = (minutes < 10 ? "0" : '') + minutes.toString();
+               const deltaString = cDelta === 0 ? '' : `${(cDelta > 0 ? ' +' : ' ') + cDelta.toFixed()}`;
+               const secondsString = (seconds < 10 ? '0' : '') + seconds.toString();
 
-               drawText([`${ch.toString() + delta_str}\u00b0 ${Math.round(dist).toString()} nm`,
+               drawText([`${ch.toString() + deltaString}\u00b0 ${Math.round(dist).toString()} nm`,
                (days ? days.toString() + 'd ' : '')
-               + ((days || hours) ? (hours_str + ":") : "")
-               + ((days || hours || minutes) ? (minutes_str + ":") : "")
-               + seconds_str], background);
+               + ((days || hours) ? (hoursString + ":") : "")
+               + ((days || hours || minutes) ? (minutesString + ":") : "")
+               + secondsString], background);
 
                const from = waypoint + (waypoint.length && !nextWaypoint.length ? " →" : "");
                const to = (nextWaypoint.length ? "→ " : "") + nextWaypoint;

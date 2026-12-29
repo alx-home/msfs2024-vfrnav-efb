@@ -95,8 +95,8 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
                     endTime: string,
                   }[]
                 }[])) {
-                  const toDate = (raw_date: string) => {
-                    const [date, time] = raw_date.substring(0, raw_date.length - 9).split('T');
+                  const toDate = (rawDate: string) => {
+                    const [date, time] = rawDate.substring(0, rawDate.length - 9).split('T');
 
                     const [year, month, day] = date.split('-');
                     const [hour, minutes] = time.split(':');
