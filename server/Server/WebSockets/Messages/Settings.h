@@ -35,6 +35,7 @@ struct Color {
    /** @brief alpha declaration. */
    uint8_t alpha_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"red", &Color::red_},
      js::_{"green", &Color::green_},
@@ -46,14 +47,15 @@ struct Color {
 /** @brief LayerSetting declaration. */
 struct LayerSetting {
    /** @brief active declaration. */
-   bool                  active_{};
+   bool active_{};
    /** @brief enabled declaration. */
-   bool                  enabled_{};
+   bool enabled_{};
    /** @brief Member declaration. */
    std::optional<double> min_zoom_{};
    /** @brief Member declaration. */
    std::optional<double> max_zoom_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"active", &LayerSetting::active_},
      js::_{"enabled", &LayerSetting::enabled_},
@@ -75,6 +77,7 @@ struct AirportsSetting : LayerSetting {
    /** @brief helipads declaration. */
    bool helipads_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::Extend{
      LayerSetting::PROTOTYPE,
 
@@ -91,10 +94,11 @@ struct SyncChoice {
    /** @brief Setting or leaf path the choice applies to, such as `azba` or `azba.minZoom`. */
    std::string name_{};
    /** @brief global declaration. */
-   bool        global_{};
+   bool global_{};
    /** @brief local declaration. */
-   bool        local_{};
+   bool local_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &SyncChoice::name_},
      js::_{"global", &SyncChoice::global_},
@@ -116,10 +120,11 @@ using FuelLine = std::tuple<double, std::vector<FuelPoint>>;
 /** @brief Consumption chart saved by the clients under a name the user chooses. */
 struct FuelPreset {
    /** @brief Member declaration. */
-   std::string           name_{};
+   std::string name_{};
    /** @brief Member declaration. */
    std::vector<FuelLine> curve_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &FuelPreset::name_},
      js::_{"curve", &FuelPreset::curve_},
@@ -129,10 +134,11 @@ struct FuelPreset {
 /** @brief Deviation chart saved by the clients under a name the user chooses. */
 struct DeviationPreset {
    /** @brief Member declaration. */
-   std::string                             name_{};
+   std::string name_{};
    /** @brief Member declaration. */
    std::vector<std::tuple<double, double>> curve_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &DeviationPreset::name_},
      js::_{"curve", &DeviationPreset::curve_},
@@ -142,7 +148,7 @@ struct DeviationPreset {
 /** @brief SettingsResult declaration. */
 struct SettingsResult {
    /** @brief default_speed declaration. */
-   double      default_speed_{};
+   double default_speed_{};
    /** @brief Member declaration. */
    std::string sia_auth_{};
    /** @brief Member declaration. */
@@ -153,9 +159,9 @@ struct SettingsResult {
    std::string sia_azba_date_addr_{};
 
    /** @brief azba declaration. */
-   LayerSetting    azba_{};
+   LayerSetting azba_{};
    /** @brief plane declaration. */
-   LayerSetting    plane_{};
+   LayerSetting plane_{};
    /** @brief airports declaration. */
    AirportsSetting airports_{};
 
@@ -195,10 +201,11 @@ struct SettingsResult {
          /** @brief border_size declaration. */
          double border_size_{};
          /** @brief color declaration. */
-         Color  color_{};
+         Color color_{};
          /** @brief border_color declaration. */
-         Color  border_color_{};
+         Color border_color_{};
 
+         /** @brief JSON prototype metadata for this message type. */
          static constexpr js::Proto PROTOTYPE{
            js::_{"maxSize", &Text::max_size_},
            js::_{"minSize", &Text::min_size_},
@@ -213,16 +220,17 @@ struct SettingsResult {
       /** @brief Azba declaration. */
       struct Azba {
          /** @brief inactive_high_color declaration. */
-         Color  inactive_high_color_{};
+         Color inactive_high_color_{};
          /** @brief inactive_low_color declaration. */
-         Color  inactive_low_color_{};
+         Color inactive_low_color_{};
          /** @brief active_high_color declaration. */
-         Color  active_high_color_{};
+         Color active_high_color_{};
          /** @brief active_low_color declaration. */
-         Color  active_low_color_{};
+         Color active_low_color_{};
          /** @brief range declaration. */
          double range_{};
 
+         /** @brief JSON prototype metadata for this message type. */
          static constexpr js::Proto PROTOTYPE{
            js::_{"inactiveHighColor", &Azba::inactive_high_color_},
            js::_{"inactiveLowColor", &Azba::inactive_low_color_},
@@ -237,6 +245,7 @@ struct SettingsResult {
       /** @brief marker_size declaration. */
       double marker_size_{};
 
+      /** @brief JSON prototype metadata for this message type. */
       static constexpr js::Proto PROTOTYPE{
         js::_{"text", &Map::text_},
         js::_{"azba", &Map::azba_},
@@ -250,15 +259,15 @@ struct SettingsResult {
    /* The charts of the aircraft, exchanged like the other settings. They are optional so a
     * settings document written by an older release, or sent by an older client, still
     * parses: the server only relays them, the clients own their meaning. */
-   std::optional<std::vector<FuelPreset>>                 fuel_presets_{};
+   std::optional<std::vector<FuelPreset>> fuel_presets_{};
    /** @brief Member declaration. */
-   std::optional<std::string>                             fuel_preset_{};
+   std::optional<std::string> fuel_preset_{};
    /** @brief Member declaration. */
-   std::optional<std::vector<FuelLine>>                   fuel_curve_{};
+   std::optional<std::vector<FuelLine>> fuel_curve_{};
    /** @brief Member declaration. */
-   std::optional<std::vector<DeviationPreset>>            deviation_presets_{};
+   std::optional<std::vector<DeviationPreset>> deviation_presets_{};
    /** @brief Member declaration. */
-   std::optional<std::string>                             deviation_preset_{};
+   std::optional<std::string> deviation_preset_{};
    /** @brief Member declaration. */
    std::optional<std::vector<std::tuple<double, double>>> deviation_curve_{};
 
@@ -266,6 +275,7 @@ struct SettingsResult {
     * on what is shared. */
    std::vector<SyncChoice> sync_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"defaultSpeed", &SettingsResult::default_speed_},
      js::_{"SIAAuth", &SettingsResult::sia_auth_},
@@ -309,6 +319,7 @@ struct Settings {
    /** @brief result declaration. */
    SettingsResult result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SETTINGS__", &Settings::header_},
 
@@ -325,6 +336,7 @@ struct SetSettings {
    /** @brief value declaration. */
    SettingsResult value_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SET_SETTINGS__", &SetSettings::header_},
 
@@ -340,6 +352,7 @@ struct GetSettings {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_SETTINGS__", &GetSettings::header_},
 
@@ -372,6 +385,7 @@ struct Entry {
    /** @brief Member declaration. */
    std::size_t date_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &Entry::name_},
      js::_{"value", &Entry::value_},
@@ -401,6 +415,7 @@ struct SyncSettings {
     */
    std::optional<std::size_t> since_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SYNC_SETTINGS__", &SyncSettings::header_},
 
@@ -423,6 +438,7 @@ struct SyncedSettings {
    /** @brief Member declaration. */
    std::vector<Entry> entries_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SYNCED_SETTINGS__", &SyncedSettings::header_},
 

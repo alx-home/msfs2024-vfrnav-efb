@@ -23,18 +23,19 @@ namespace ws::msg {
 /** @brief Record declaration. */
 struct Record {
    /** @brief Member declaration. */
-   std::string              name_{};
+   std::string name_{};
    /** @brief Member declaration. */
-   std::size_t              id_{};
+   std::size_t id_{};
    /** @brief active declaration. */
-   bool                     active_{};
+   bool active_{};
    /** @brief touchdown declaration. */
-   double                   touchdown_{};
+   double touchdown_{};
    /** @brief Member declaration. */
    std::vector<std::size_t> blobs_{};
    /** @brief size declaration. */
-   double                   size_{};
+   double size_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &Record::name_},
      js::_{"id", &Record::id_},
@@ -53,6 +54,7 @@ struct Records {
    /** @brief Member declaration. */
    std::vector<Record> records_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__RECORDS__", &Records::header_},
 
@@ -70,6 +72,7 @@ struct EditRecord {
    /** @brief Member declaration. */
    std::string name_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__EDIT_RECORD__", &EditRecord::header_},
 
@@ -86,6 +89,7 @@ struct RemoveRecord {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__REMOVE_RECORD__", &RemoveRecord::header_},
 
@@ -103,6 +107,7 @@ struct GetPlaneBlob {
    /** @brief Member declaration. */
    std::size_t blob_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_PLANE_BLOB__", &GetPlaneBlob::header_},
 
@@ -116,6 +121,7 @@ struct GetRecords {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_RECORDS__", &GetRecords::header_},
    };

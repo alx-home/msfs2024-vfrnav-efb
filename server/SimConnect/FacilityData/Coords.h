@@ -23,6 +23,7 @@
 #include <array>
 
 template <std::size_t N = 2>
+/** @brief Coords class. */
 class Coords : public std::array<double, N> {
 public:
    using std::array<double, N>::array;
@@ -314,6 +315,7 @@ template <class... ARGS>
 Coords(ARGS&&...) -> Coords<sizeof...(ARGS)>;
 
 // Deduction guide to allow Coords{a, b} to deduce Coords<2>
+/** @brief template <std::size_t T, class... ARGS> operation. */
 template <std::size_t T, class... ARGS>
    requires(std::is_arithmetic_v<std::remove_cvref_t<ARGS>> && ...)
 Coords(Coords<T> const&, ARGS&&...) -> Coords<T + sizeof...(ARGS)>;

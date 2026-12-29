@@ -31,10 +31,11 @@ struct GetMetar {
    /** @brief Member declaration. */
    std::string icao_{};
    /** @brief lat declaration. */
-   double      lat_{};
+   double lat_{};
    /** @brief lon declaration. */
-   double      lon_{};
+   double lon_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_METAR__", &GetMetar::header_},
 
@@ -56,10 +57,11 @@ struct MetarResult {
    /** @brief Member declaration. */
    std::optional<std::string> local_taf_{};
    /** @brief Member declaration. */
-   std::optional<bool>        cavok_{};
+   std::optional<bool> cavok_{};
    /** @brief Member declaration. */
-   std::string                icao_{};
+   std::string icao_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"metar", &MetarResult::metar_},
      js::_{"taf", &MetarResult::taf_},
@@ -80,6 +82,7 @@ struct Metar {
    /** @brief result declaration. */
    MetarResult result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__METAR__", &Metar::header_},
 

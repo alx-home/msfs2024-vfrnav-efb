@@ -114,8 +114,13 @@ export class FacilityManager {
          const distanceMeters = UnitType.NMILE.convertTo(100, UnitType.METER);
          const diff = await this.session.then(session => session.searchNearest(lat, lon, distanceMeters, 500));
 
-         diff.removed.forEach(airport => facilitiesList.delete(airport));
-         diff.added.forEach(icao => facilitiesList.add(icao));
+         for (const airport of diff.removed) {
+            facilitiesList.delete(airport);
+         };
+
+         for (const icao of diff.added) {
+            facilitiesList.add(icao);
+         };
 
          return facilitiesList;
       });

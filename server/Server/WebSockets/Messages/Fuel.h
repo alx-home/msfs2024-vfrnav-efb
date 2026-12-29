@@ -28,6 +28,7 @@ struct GetFuel {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FUEL__", &GetFuel::header_},
 
@@ -42,6 +43,7 @@ struct Tank {
    /** @brief Member declaration. */
    std::size_t value_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"capacity", &Tank::capacity_},
      js::_{"value", &Tank::value_},
@@ -54,10 +56,11 @@ struct Fuel {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::size_t       id_{};
+   std::size_t id_{};
    /** @brief Member declaration. */
    std::vector<Tank> result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FUEL__", &Fuel::header_},
 

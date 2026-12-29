@@ -27,6 +27,7 @@ struct GetATCId {
    /** @brief Member declaration. */
    std::size_t id_{0};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_ATC_ID__", &GetATCId::header_},
 
@@ -45,6 +46,7 @@ struct ATCId {
    /** @brief Member declaration. */
    std::string value_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__ATC_ID_RESPONSE__", &ATCId::header_},
 

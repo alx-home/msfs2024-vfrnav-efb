@@ -40,8 +40,9 @@ struct FleetDiagnostic {
    /** @brief Member declaration. */
    std::optional<std::string> error_{};
    /** @brief Member declaration. */
-   std::string                code_{};
+   std::string code_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"path", &FleetDiagnostic::path_},
      js::_{"name", &FleetDiagnostic::name_},
@@ -53,12 +54,13 @@ struct FleetDiagnostic {
 /** @brief VfsStatusJson declaration. */
 struct VfsStatusJson {
    /** @brief available declaration. */
-   bool        available_{};
+   bool available_{};
    /** @brief state declaration. */
-   int         state_{};
+   int state_{};
    /** @brief Member declaration. */
    std::string detail_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"available", &VfsStatusJson::available_},
      js::_{"status", &VfsStatusJson::state_},
@@ -72,80 +74,137 @@ public:
    /** @brief class declaration. */
    enum class Code {
       // Fleet
+      /** @brief Error code MSFS_NOT_FOUND. */
       MSFS_NOT_FOUND,
+      /** @brief Error code COMMUNITY_FROM_CFG_NOT_FOUND. */
       COMMUNITY_FROM_CFG_NOT_FOUND,
+      /** @brief Error code INVALID_OPERATION. */
       INVALID_OPERATION,
+      /** @brief Error code OPERATION_RUNNING. */
       OPERATION_RUNNING,
+      /** @brief Error code COMMUNITY_MISSING. */
       COMMUNITY_MISSING,
+      /** @brief Error code SELECTION_NOT_ARRAY. */
       SELECTION_NOT_ARRAY,
+      /** @brief Error code SELECTION_IDS_NOT_STRINGS. */
       SELECTION_IDS_NOT_STRINGS,
+      /** @brief Error code MANAGED_PACKAGE_WRONG_AIRCRAFT. */
       MANAGED_PACKAGE_WRONG_AIRCRAFT,
 
       // FileSystem
+      /** @brief Error code SHA256_INIT_FAILED. */
       SHA256_INIT_FAILED,
+      /** @brief Error code REPARSE_PATH_UNSUPPORTED. */
       REPARSE_PATH_UNSUPPORTED,
+      /** @brief Error code CANNOT_READ_FILE. */
       CANNOT_READ_FILE,
+      /** @brief Error code READ_FAILED. */
       READ_FAILED,
+      /** @brief Error code INVALID_UTF16_FILE. */
       INVALID_UTF16_FILE,
+      /** @brief Error code INVALID_UTF16_CONFIG. */
       INVALID_UTF16_CONFIG,
+      /** @brief Error code SHA256_FAILED. */
       SHA256_FAILED,
+      /** @brief Error code EMPTY_VIRTUAL_PATH. */
       EMPTY_VIRTUAL_PATH,
+      /** @brief Error code ABSOLUTE_ATTACHMENT_PATH. */
       ABSOLUTE_ATTACHMENT_PATH,
+      /** @brief Error code ATTACHMENT_TRAVERSAL. */
       ATTACHMENT_TRAVERSAL,
+      /** @brief Error code DEPENDENCY_NOT_READABLE. */
       DEPENDENCY_NOT_READABLE,
+      /** @brief Error code CANNOT_WRITE_PATCH_FILE. */
       CANNOT_WRITE_PATCH_FILE,
 
       // INI
+      /** @brief Error code MALFORMED_INI_SECTION. */
       MALFORMED_INI_SECTION,
+      /** @brief Error code DUPLICATE_INI_SECTION. */
       DUPLICATE_INI_SECTION,
 
       // Template
+      /** @brief Error code INVALID_TEMPLATE_REPLACEMENT. */
       INVALID_TEMPLATE_REPLACEMENT,
+      /** @brief Error code MISSING_TEMPLATE_REPLACEMENT. */
       MISSING_TEMPLATE_REPLACEMENT,
+      /** @brief Error code UNUSED_TEMPLATE_REPLACEMENT. */
       UNUSED_TEMPLATE_REPLACEMENT,
 
       // Rig
+      /** @brief Error code RIG_DESTINATION_EXISTS. */
       RIG_DESTINATION_EXISTS,
 
       // VFS
+      /** @brief Error code CANNOT_WATCH_VFS. */
       CANNOT_WATCH_VFS,
+      /** @brief Error code VFS_WATCHER_FAILED. */
       VFS_WATCHER_FAILED,
+      /** @brief Error code CANNOT_REARM_VFS_WATCHER. */
       CANNOT_REARM_VFS_WATCHER,
+      /** @brief Error code VFS_WATCH_DIR_NOT_FOUND. */
       VFS_WATCH_DIR_NOT_FOUND,
 
       // Package
+      /** @brief Error code INVALID_OWNERSHIP_METADATA. */
       INVALID_OWNERSHIP_METADATA,
+      /** @brief Error code INVALID_OWNERSHIP_FILE_LIST. */
       INVALID_OWNERSHIP_FILE_LIST,
+      /** @brief Error code EMPTY_OWNERSHIP_FILE_LIST. */
       EMPTY_OWNERSHIP_FILE_LIST,
+      /** @brief Error code PACKAGE_MODIFIED. */
       PACKAGE_MODIFIED,
+      /** @brief Error code PACKAGE_INCOMPLETE. */
       PACKAGE_INCOMPLETE,
+      /** @brief Error code MISSING_GENERATOR_RESOURCE. */
       MISSING_GENERATOR_RESOURCE,
+      /** @brief Error code INVALID_GENERATOR_RESOURCE. */
       INVALID_GENERATOR_RESOURCE,
 
       // Planer
+      /** @brief Error code INVALID_ATTACH_OFFSET. */
       INVALID_ATTACH_OFFSET,
+      /** @brief Error code NON_FINITE_ATTACH_OFFSET. */
       NON_FINITE_ATTACH_OFFSET,
+      /** @brief Error code SOURCE_OUTSIDE_ROOTS. */
       SOURCE_OUTSIDE_ROOTS,
+      /** @brief Error code UNREADABLE_TABLET_ATTACHMENT. */
       UNREADABLE_TABLET_ATTACHMENT,
+      /** @brief Error code MULTIFUNCTION_COCKPIT_EFB. */
       MULTIFUNCTION_COCKPIT_EFB,
+      /** @brief Error code INVALID_CAMERA_COORDINATES. */
       INVALID_CAMERA_COORDINATES,
+      /** @brief Error code MISSING_CAMERA_EYEPOINT. */
       MISSING_CAMERA_EYEPOINT,
+      /** @brief Error code NON_FINITE_CAMERA_POSITION. */
       NON_FINITE_CAMERA_POSITION,
+      /** @brief Error code NO_READABLE_ATTACHED_OBJECTS. */
       NO_READABLE_ATTACHED_OBJECTS,
+      /** @brief Error code TABLET_NESTED_TOO_DEEP. */
       TABLET_NESTED_TOO_DEEP,
+      /** @brief Error code CANNOT_DETERMINE_NESTED_PATH. */
       CANNOT_DETERMINE_NESTED_PATH,
+      /** @brief Error code NO_MODULAR_PRESETS. */
       NO_MODULAR_PRESETS,
+      /** @brief Error code NO_SELECTABLE_MODULAR_PRESETS. */
       NO_SELECTABLE_MODULAR_PRESETS,
+      /** @brief Error code DEPENDENCY_REQUIRES_DEEP_SCAN. */
       DEPENDENCY_REQUIRES_DEEP_SCAN,
 
       // Rig path
+      /** @brief Error code RIG_PATH_MUST_BE_RELATIVE. */
       RIG_PATH_MUST_BE_RELATIVE,
+      /** @brief Error code RIG_PATH_TRAVERSAL. */
       RIG_PATH_TRAVERSAL,
+      /** @brief Error code RIG_FRAGMENT_TERMINAL_LF. */
       RIG_FRAGMENT_TERMINAL_LF,
 
       // Transaction
+      /** @brief Error code UNKNOWN_AIRCRAFT_SELECTION. */
       UNKNOWN_AIRCRAFT_SELECTION,
+      /** @brief Error code CANNOT_PATCH_AIRCRAFT. */
       CANNOT_PATCH_AIRCRAFT,
+      /** @brief Error code UNABLE_TO_ALLOCATE_STAGING. */
       UNABLE_TO_ALLOCATE_STAGING,
    };
 
@@ -319,7 +378,7 @@ public:
    }
 
    /** @brief GetCode declaration. */
-   [[nodiscard]] Code                         GetCode() const noexcept { return code_; }
+   [[nodiscard]] Code GetCode() const noexcept { return code_; }
    /** @brief Member declaration. */
    [[nodiscard]] std::filesystem::path const& GetPath() const noexcept { return path_; }
 
@@ -341,21 +400,35 @@ class FleetMessage {
 public:
    /** @brief class declaration. */
    enum class Code {
+      /** @brief Error code PACKAGE_REMOVED. */
       PACKAGE_REMOVED,
+      /** @brief Error code DUPLICATE_CONTAINER. */
       DUPLICATE_CONTAINER,
+      /** @brief Error code VFS_MASK_STOCK_UPDATES. */
       VFS_MASK_STOCK_UPDATES,
+      /** @brief Error code CANNOT_INSPECT_MANIFEST. */
       CANNOT_INSPECT_MANIFEST,
+      /** @brief Error code CANNOT_VERIFY_OVERLAY. */
       CANNOT_VERIFY_OVERLAY,
+      /** @brief Error code NON_OWNED_OVERLAY. */
       NON_OWNED_OVERLAY,
+      /** @brief Error code LEGACY_MANAGED_PACKAGE. */
       LEGACY_MANAGED_PACKAGE,
+      /** @brief Error code INSTALLED_VERIFIED_LOCALLY. */
       INSTALLED_VERIFIED_LOCALLY,
+      /** @brief Error code VFS_MONITORING_STOPPED. */
       VFS_MONITORING_STOPPED,
 
       // Planer
+      /** @brief Error code CANNOT_READ_PILOT_CAMERA. */
       CANNOT_READ_PILOT_CAMERA,
+      /** @brief Error code POSITION_ESTIMATED. */
       POSITION_ESTIMATED,
+      /** @brief Error code CANNOT_RECOVER_STOCK_METADATA. */
       CANNOT_RECOVER_STOCK_METADATA,
+      /** @brief Error code PRESET_NO_FLTSIM0. */
       PRESET_NO_FLTSIM0,
+      /** @brief Error code PRESET_AIRCRAFT_CFG_UNREADABLE. */
       PRESET_AIRCRAFT_CFG_UNREADABLE,
    };
 

@@ -29,10 +29,11 @@ struct GetFacilities {
    /** @brief Member declaration. */
    std::size_t id_{};
    /** @brief lat declaration. */
-   double      lat_{};
+   double lat_{};
    /** @brief lon declaration. */
-   double      lon_{};
+   double lon_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FACILITIES__", &GetFacilities::header_},
 
@@ -52,6 +53,7 @@ struct GetIcaos {
    /** @brief Member declaration. */
    std::string icao_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_ICAOS__", &GetIcaos::header_},
 
@@ -70,6 +72,7 @@ struct GetLatLon {
    /** @brief Member declaration. */
    std::string icao_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_LAT_LON__", &GetLatLon::header_},
 
@@ -83,10 +86,11 @@ struct LatLonResult {
    /** @brief Member declaration. */
    std::string icao_{};
    /** @brief lat declaration. */
-   double      lat_{};
+   double lat_{};
    /** @brief lon declaration. */
-   double      lon_{};
+   double lon_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"icao", &LatLonResult::icao_},
      js::_{"lat", &LatLonResult::lat_},
@@ -100,10 +104,11 @@ struct LatLon {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::size_t  id_{};
+   std::size_t id_{};
    /** @brief result declaration. */
    LatLonResult result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__LAT_LON__", &LatLon::header_},
 
@@ -119,10 +124,11 @@ struct Frequency {
    /** @brief Member declaration. */
    std::string icao_{};
    /** @brief value declaration. */
-   double      value_{};
+   double value_{};
    /** @brief Member declaration. */
    std::size_t type_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"name", &Frequency::name_},
      js::_{"icao", &Frequency::icao_},
@@ -136,20 +142,21 @@ struct Runway {
    /** @brief Member declaration. */
    std::string designation_{};
    /** @brief length declaration. */
-   double      length_{};
+   double length_{};
    /** @brief width declaration. */
-   double      width_{};
+   double width_{};
    /** @brief direction declaration. */
-   double      direction_{};
+   double direction_{};
    /** @brief elevation declaration. */
-   double      elevation_{};
+   double elevation_{};
    /** @brief Member declaration. */
    std::size_t surface_{};
    /** @brief latitude declaration. */
-   double      latitude_{};
+   double latitude_{};
    /** @brief longitude declaration. */
-   double      longitude_{};
+   double longitude_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"designation", &Runway::designation_},
      js::_{"length", &Runway::length_},
@@ -172,6 +179,7 @@ struct GetFacility {
    /** @brief Member declaration. */
    std::string icao_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FACILITY__", &GetFacility::header_},
 
@@ -192,6 +200,7 @@ struct Facility {
      /** @brief result declaration. */
      result_{};  //@todo improve json parser performance to avoid stringifying the whole object
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FACILITY__", &Facility::header_},
 
@@ -206,10 +215,11 @@ struct Facilities {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::size_t              id_{};
+   std::size_t id_{};
    /** @brief Member declaration. */
    std::vector<std::string> facilities_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FACILITIES__", &Facilities::header_},
 
@@ -224,10 +234,11 @@ struct Icaos {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::size_t              id_{};
+   std::size_t id_{};
    /** @brief Member declaration. */
    std::vector<std::string> result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__ICAOS__", &Icaos::header_},
 

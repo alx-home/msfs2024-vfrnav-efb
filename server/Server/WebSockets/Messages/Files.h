@@ -33,6 +33,7 @@ struct FileExists {
    /** @brief Member declaration. */
    std::string path_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FILE_EXISTS__", &SELF::header_},
 
@@ -52,8 +53,9 @@ struct FileExistsResponse {
    /** @brief Member declaration. */
    std::size_t id_{};
    /** @brief result declaration. */
-   bool        result_{};
+   bool result_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FILE_EXISTS_RESPONSE__", &SELF::header_},
 
@@ -71,12 +73,13 @@ struct OpenFile {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::size_t                 id_{};
+   std::size_t id_{};
    /** @brief Member declaration. */
-   std::string                 path_{};
+   std::string path_{};
    /** @brief Member declaration. */
    std::vector<dialog::Filter> filters_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__OPEN_FILE__", &SELF::header_},
 
@@ -99,6 +102,7 @@ struct OpenFileResponse {
    /** @brief Member declaration. */
    std::string path_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__OPEN_FILE_RESPONSE__", &SELF::header_},
 
@@ -120,6 +124,7 @@ struct GetFile {
    /** @brief Member declaration. */
    std::string path_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FILE__", &SELF::header_},
 
@@ -141,6 +146,7 @@ struct GetFileResponse {
    /** @brief Member declaration. */
    std::size_t num_blobs_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_FILE_RESPONSE__", &SELF::header_},
 
@@ -164,6 +170,7 @@ struct FileBlob {
    /** @brief Member declaration. */
    std::string data_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__FILE_BLOB__", &SELF::header_},
 

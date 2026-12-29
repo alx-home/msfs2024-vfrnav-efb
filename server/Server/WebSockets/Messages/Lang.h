@@ -27,6 +27,7 @@ struct GetLang {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_LANG__", &GetLang::header_},
 
@@ -42,6 +43,7 @@ struct WatchLang {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__WATCH_LANG__", &WatchLang::header_},
      js::_{"id", &WatchLang::id_}
@@ -58,6 +60,7 @@ struct SetLang {
    /** @brief Member declaration. */
    std::size_t date_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SET_LANG__", &SetLang::header_},
 
@@ -78,6 +81,7 @@ struct GetLangResponse {
    /** @brief Member declaration. */
    std::size_t date_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_LANG_RESPONSE__", &GetLangResponse::header_},
 

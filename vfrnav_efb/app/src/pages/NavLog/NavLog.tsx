@@ -688,7 +688,10 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
 
    useEffect(() => {
       if (delayedFlush) {
-         delayedRef.current.forEach(callback => callback())
+         for (const callback of delayedRef.current) {
+            callback();
+         }
+
          delayedRef.current = []
       }
    }, [delayedFlush])

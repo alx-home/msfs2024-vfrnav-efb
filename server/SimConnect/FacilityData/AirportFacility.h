@@ -32,14 +32,22 @@ struct AirportData : ProcessorImpl<AirportData> {
    struct Runway : ProcessorImpl<Runway> {
       /** @brief class declaration. */
       enum class Designator : int32_t {
-         NONE   = 0,
-         LEFT   = 1,
-         RIGHT  = 2,
+         /** @brief NONE   = 0, operation. */
+         NONE = 0,
+         /** @brief LEFT   = 1, operation. */
+         LEFT = 1,
+         /** @brief RIGHT  = 2, operation. */
+         RIGHT = 2,
+         /** @brief CENTER = 3, operation. */
          CENTER = 3,
-         WATER  = 4,
-         A      = 5,
-         B      = 6,
-         LAST   = 7
+         /** @brief WATER  = 4, operation. */
+         WATER = 4,
+         /** @brief A      = 5, operation. */
+         A = 5,
+         /** @brief B      = 6, operation. */
+         B = 6,
+         /** @brief LAST   = 7 operation. */
+         LAST = 7
       };
 
       /** @brief latitude declaration. */
@@ -49,24 +57,24 @@ struct AirportData : ProcessorImpl<AirportData> {
       /** @brief altitude declaration. */
       double altitude_{};
       /** @brief length declaration. */
-      float  length_{};
+      float length_{};
       /** @brief heading declaration. */
-      float  heading_{};
+      float heading_{};
 
       /** @brief prim_number declaration. */
-      int32_t    prim_number_{};
+      int32_t prim_number_{};
       /** @brief prim_designator declaration. */
       Designator prim_designator_{};
 
       /** @brief sec_number declaration. */
-      int32_t    sec_number_{};
+      int32_t sec_number_{};
       /** @brief sec_designator declaration. */
       Designator sec_designator_{};
 
       /** @brief Threshold declaration. */
       struct Threshold : ProcessorImpl<Threshold> {
          /** @brief length declaration. */
-         float   length_{};
+         float length_{};
          /** @brief enabled declaration. */
          int32_t enabled_{};
 
@@ -143,21 +151,30 @@ struct AirportData : ProcessorImpl<AirportData> {
    struct TaxiPath : ProcessorImpl<TaxiPath> {
       /** @brief class declaration. */
       enum class Type : int32_t {
-         NONE        = 0,
-         TAXI        = 1,
-         RUNWAY      = 2,
-         PARKING     = 3,
-         PATH        = 4,
-         CLOSED      = 5,
-         VEHICLE     = 6,
-         ROAD        = 7,
+         /** @brief NONE        = 0, operation. */
+         NONE = 0,
+         /** @brief TAXI        = 1, operation. */
+         TAXI = 1,
+         /** @brief RUNWAY      = 2, operation. */
+         RUNWAY = 2,
+         /** @brief PARKING     = 3, operation. */
+         PARKING = 3,
+         /** @brief PATH        = 4, operation. */
+         PATH = 4,
+         /** @brief CLOSED      = 5, operation. */
+         CLOSED = 5,
+         /** @brief VEHICLE     = 6, operation. */
+         VEHICLE = 6,
+         /** @brief ROAD        = 7, operation. */
+         ROAD = 7,
+         /** @brief PAINTEDLINE = 8 operation. */
          PAINTEDLINE = 8
       };
 
       /** @brief type declaration. */
-      Type               type_{};
+      Type type_{};
       /** @brief runway_number declaration. */
-      int32_t            runway_number_{};
+      int32_t runway_number_{};
       /** @brief Runway declaration. */
       Runway::Designator runway_designator_{};
 
@@ -185,7 +202,7 @@ struct AirportData : ProcessorImpl<AirportData> {
    /** @brief TaxiName declaration. */
    struct TaxiName : ProcessorImpl<TaxiName> {
       /** @brief Member declaration. */
-      static constexpr std::size_t  NAME_LENGTH = 32;
+      static constexpr std::size_t NAME_LENGTH = 32;
       /** @brief Member declaration. */
       std::array<char, NAME_LENGTH> name_{};
 
@@ -200,26 +217,34 @@ struct AirportData : ProcessorImpl<AirportData> {
    struct TaxiPoint : ProcessorImpl<TaxiPoint> {
       /** @brief class declaration. */
       enum class Type : int32_t {
-         NONE                   = 0,
-         NORMAL                 = 1,
-         HOLD_SHORT             = 2,
-         ILS_HOLD_SHORT         = 4,
-         HOLD_SHORT_NO_DRAW     = 5,
+         /** @brief NONE                   = 0, operation. */
+         NONE = 0,
+         /** @brief NORMAL                 = 1, operation. */
+         NORMAL = 1,
+         /** @brief HOLD_SHORT             = 2, operation. */
+         HOLD_SHORT = 2,
+         /** @brief ILS_HOLD_SHORT         = 4, operation. */
+         ILS_HOLD_SHORT = 4,
+         /** @brief HOLD_SHORT_NO_DRAW     = 5, operation. */
+         HOLD_SHORT_NO_DRAW = 5,
+         /** @brief ILS_HOLD_SHORT_NO_DRAW = 6 operation. */
          ILS_HOLD_SHORT_NO_DRAW = 6
       };
       /** @brief type declaration. */
       Type type_{};
       /** @brief class declaration. */
       enum class Orientation : int32_t {
+         /** @brief FORWARD = 0, operation. */
          FORWARD = 0,
+         /** @brief REVERSE = 1, operation. */
          REVERSE = 1,
       };
       /** @brief orientation declaration. */
       Orientation orientation_{};
       /** @brief x declaration. */
-      float       x_{};  // meters offset from airport reference point
+      float x_{};  // meters offset from airport reference point
       /** @brief y declaration. */
-      float       y_{};  // meters offset from airport reference point
+      float y_{};  // meters offset from airport reference point
 
       using ProcessorImpl::GetProcessor;
       /** @brief MEMBERS declaration. */
@@ -237,33 +262,55 @@ struct AirportData : ProcessorImpl<AirportData> {
    struct TaxiParking : ProcessorImpl<TaxiParking> {
       /** @brief class declaration. */
       enum class ParkingType : int32_t {
-         NONE            = 0,
-         RAMP_GA         = 1,
-         RAMP_GA_SMALL   = 2,
-         RAMP_GA_MEDIUM  = 3,
-         RAMP_GA_LARGE   = 4,
-         RAMP_CARGO      = 5,
-         RAMP_MIL_CARGO  = 6,
+         /** @brief NONE            = 0, operation. */
+         NONE = 0,
+         /** @brief RAMP_GA         = 1, operation. */
+         RAMP_GA = 1,
+         /** @brief RAMP_GA_SMALL   = 2, operation. */
+         RAMP_GA_SMALL = 2,
+         /** @brief RAMP_GA_MEDIUM  = 3, operation. */
+         RAMP_GA_MEDIUM = 3,
+         /** @brief RAMP_GA_LARGE   = 4, operation. */
+         RAMP_GA_LARGE = 4,
+         /** @brief RAMP_CARGO      = 5, operation. */
+         RAMP_CARGO = 5,
+         /** @brief RAMP_MIL_CARGO  = 6, operation. */
+         RAMP_MIL_CARGO = 6,
+         /** @brief RAMP_MIL_COMBAT = 7, operation. */
          RAMP_MIL_COMBAT = 7,
-         GATE_SMALL      = 8,
-         GATE_MEDIUM     = 9,
-         GATE_HEAVY      = 10,
-         DOCK_GA         = 11,
-         FUEL            = 12,
-         VEHICLE         = 13,
-         RAMP_GA_EXTRA   = 14,
-         GATE_EXTRA      = 15
+         /** @brief GATE_SMALL      = 8, operation. */
+         GATE_SMALL = 8,
+         /** @brief GATE_MEDIUM     = 9, operation. */
+         GATE_MEDIUM = 9,
+         /** @brief GATE_HEAVY      = 10, operation. */
+         GATE_HEAVY = 10,
+         /** @brief DOCK_GA         = 11, operation. */
+         DOCK_GA = 11,
+         /** @brief FUEL            = 12, operation. */
+         FUEL = 12,
+         /** @brief VEHICLE         = 13, operation. */
+         VEHICLE = 13,
+         /** @brief RAMP_GA_EXTRA   = 14, operation. */
+         RAMP_GA_EXTRA = 14,
+         /** @brief GATE_EXTRA      = 15 operation. */
+         GATE_EXTRA = 15
       };
       /** @brief parking_type declaration. */
       ParkingType parking_type_{};
 
       /** @brief class declaration. */
       enum class Type : int32_t {
-         NONE                   = 0,
-         NORMAL                 = 1,
-         HOLD_SHORT             = 2,
-         ILS_HOLD_SHORT         = 4,
-         HOLD_SHORT_NO_DRAW     = 5,
+         /** @brief NONE                   = 0, operation. */
+         NONE = 0,
+         /** @brief NORMAL                 = 1, operation. */
+         NORMAL = 1,
+         /** @brief HOLD_SHORT             = 2, operation. */
+         HOLD_SHORT = 2,
+         /** @brief ILS_HOLD_SHORT         = 4, operation. */
+         ILS_HOLD_SHORT = 4,
+         /** @brief HOLD_SHORT_NO_DRAW     = 5, operation. */
+         HOLD_SHORT_NO_DRAW = 5,
+         /** @brief ILS_HOLD_SHORT_NO_DRAW = 6 operation. */
          ILS_HOLD_SHORT_NO_DRAW = 6
       };
       /** @brief type declaration. */
@@ -271,16 +318,18 @@ struct AirportData : ProcessorImpl<AirportData> {
 
       /** @brief class declaration. */
       enum class Orientation : int32_t {
+         /** @brief FORWARD = 0, operation. */
          FORWARD = 0,
+         /** @brief REVERSE = 1, operation. */
          REVERSE = 1,
       };
       /** @brief orientation declaration. */
       Orientation orientation_{};
 
       /** @brief name declaration. */
-      int32_t  name_{};
+      int32_t name_{};
       /** @brief suffix declaration. */
-      int32_t  suffix_{};
+      int32_t suffix_{};
       /** @brief number declaration. */
       uint32_t number_{};
 

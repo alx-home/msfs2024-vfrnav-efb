@@ -72,7 +72,7 @@ export const OpenAip = ({
       const is_overflight = properties['type'] === 'overflight_restriction'
       const is_ctr_tma = is_ctr || is_tma
       const is_wind_turbine = properties['type'] === "wind_turbine"
-      const is_tower = !!['building', "tower", 'chimney', "obstacle"].some(value => value === properties['type'])
+      const is_tower = !!['building', "tower", 'chimney', "obstacle"].includes(properties['type'])
       const is_border = properties['layer'] === 'airspaces_border_offset_2x';
 
       if (is_prohibited || is_restricted || is_danger || is_ctr_tma || is_fir || is_siv || is_rmz || is_overflight || is_matz || is_wind_turbine || is_tower) {
@@ -421,7 +421,7 @@ export const OpenAip = ({
               };
               const flat = (feature as unknown as Flat);
               const coords = flat.flatCoordinates_.reduce((result, value, index) => {
-                if (index === 0 || flat.ends_.some(value => value === index)) {
+                if (index === 0 || flat.ends_.includes(index)) {
                   result.push([])
                 }
 
