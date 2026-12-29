@@ -13,6 +13,59 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+
+const FAILURE_CODE = 2;
+const PROCESS_ARGV_BINARY_INDEX = 3;
+const AIRCRAFT_INSTANCE_COUNT = 5;
+const AIRCRAFT_LOADED_EVENT = 6;
+const HEARTBEAT_EVENT = 7;
+const AIRCRAFT_A_SCALE = 0.4;
+const INITIAL_Y = 0.6;
+const UPDATED_HEIGHT = 0.8;
+const SYSTEM_STATE_REQUEST_OFFSET = 12;
+const SYSTEM_STATE_EVENT = 15;
+const WASI_EEXIST = 20;
+const INVALID_POSE_X = 21;
+const DEVICE_LIST_HEADER_SIZE = 28;
+const WASI_ENOENT = 29;
+const UPDATED_PITCH = 30;
+const INITIAL_PITCH = 35;
+const SCAN_FRAME_ADVANCE = 40;
+const AIRCRAFT_B_BANK = 45;
+const DEFAULT_RETRY_DELAY_MS = 50;
+const UPDATED_BANK = 60;
+const INITIAL_BANK = 72;
+const AIRCRAFT_A_HEADING = 75;
+const DEFAULT_POSE_X = 0.35;
+const UPDATED_Y = 0.75;
+const DEFAULT_POSE_Z = 1.2;
+const UPDATED_ALTITUDE = 1.3;
+const UPDATED_SCALE = 1.4;
+const INITIAL_HEIGHT = 1.5;
+const LAST_BUTTON_INDEX = 127;
+const INITIAL_HEADING = 140;
+const INITIAL_Z = 2.3;
+const DEVICE_PRODUCT_OFFSET = 260;
+const DEVICE_COMPOSITE_OFFSET = 264;
+const DEVICE_RECORD_SIZE = 276;
+const SYSTEM_STATE_REPLY_SIZE = 284;
+const AIRCRAFT_LOADED_REPLY_SIZE = 288;
+const EXPECTED_MAPPING_COUNT = 384;
+const FRAME_BEFORE_RECORD = 499;
+const FRAME_STEP = 500;
+const DEFAULT_FRAME_STEP = 600;
+const RETRY_DELAY_MS = 650;
+const INITIAL_SCALE = 1.25;
+const UPDATED_GROUND = 2.45;
+const MAX_POSITION_COUNT_PLUS_ONE = 3001;
+const SECOND_SCAN_FRAME_ADVANCE = 3100;
+const RETRY_TIMEOUT_FRAME = 5000;
+const SCAN_SETTLE_FRAME = 8100;
+const HEARTBEAT_CODE = 0x10005;
+const AIRCRAFT_LOADED_CODE = 0x10008;
+const INVALID_PARAMETER_VALUE = 0xffffffff;
+const SIMCONNECT_UNKNOWN_ERROR = 2147467259;
+
 import { evidence, writeEvidence } from "../../tests/adapters/evidence.mjs";
 const scenario = process.argv[2];
 let matched = false;
@@ -30,7 +83,7 @@ import { runInNewContext } from "node:vm";
 const require = createRequire(import.meta.url);
 const ts = require("../node_modules/typescript");
 
-const binary = readFileSync(process.argv[3]);
+const binary = readFileSync(process.argv[PROCESS_ARGV_BINARY_INDEX]);
 const module = new WebAssembly.Module(binary);
 const scanGroup = 0x20000;
 const joystickGroup = 0x10002;
@@ -162,7 +215,7 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          calls.push({ name: entry.name, args, packet,
             definition: (entry.name === "SimConnect_MapInputEventToClientEvent_EX1"
                || entry.name === "SimConnect_MapClientEventToSimEvent") && args[2] ? text(args[2]) : undefined });
-         if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) { return -2147467259; }
+         if (entry.name === "SimConnect_TransmitClientEvent" && failPortTransmit) { return -SIMCONNECT_UNKNOWN_ERROR; }
          if (entry.name === "SimConnect_MapInputEventToClientEvent_EX1") {
             inputGroups.add(args[1]);
          } else if (entry.name === "SimConnect_ClearInputGroup" && !inputGroups.delete(args[1])) {
@@ -180,12 +233,12 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
          path_open(...args) {
             if (failSave && text(args[2]).startsWith("tablet-joystick.txt")) { return 2; }
             const path = text(args[2]);
-            if (unreadablePoses && path === "tablet-poses.txt") { return 29; }
-            if (missingFileIO && !existsSync(join(folder, path)) && !(args[4] & 1)) { return 29; }
+            if (unreadablePoses && path === "tablet-poses.txt") { return WASI_ENOENT; }
+            if (missingFileIO && !existsSync(join(folder, path)) && !(args[4] & 1)) { return WASI_ENOENT; }
             return wasi.wasiImport.path_open(...args);
          },
          path_unlink_file(...args) {
-            if (missingFileIO && !existsSync(join(folder, text(args[1])))) { return 29; }
+            if (missingFileIO && !existsSync(join(folder, text(args[1])))) { return WASI_ENOENT; }
             return wasi.wasiImport.path_unlink_file(...args);
          },
          path_rename(...args) {
@@ -194,7 +247,7 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
             renameCalls.push({ from, to });
             if ((failCommit && from.endsWith(".tmp")) || (failRestore && from.endsWith(".bak"))) { return 2; }
             // MSFS uses a Windows-backed filesystem: rename must not assume replacement.
-            if (existsSync(join(folder, to))) { return 20; }
+            if (existsSync(join(folder, to))) { return WASI_EEXIST; }
             return wasi.wasiImport.path_rename(...args);
          },
          fd_write(...args) {
@@ -235,12 +288,12 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       getLvar(name) { return lvars.get(lvarIds.get(name)) ?? 0; },
       aircraft(path, requestId = calls.findLast(call => call.name === "SimConnect_RequestSystemState")?.args[1]) {
          evidence.notEqual(requestId, undefined);
-         receive(15, (view, bytes) => {
-            view.setUint32(12, requestId, true);
+         receive(SYSTEM_STATE_EVENT, (view, bytes) => {
+            view.setUint32(SYSTEM_STATE_REQUEST_OFFSET, requestId, true);
             bytes.set(new TextEncoder().encode(path), 24);
-         }, 284);
+         }, SYSTEM_STATE_REPLY_SIZE);
       },
-      aircraftLoaded() { receive(6, view => view.setUint32(16, 0x10008, true), 288); },
+      aircraftLoaded() { receive(AIRCRAFT_LOADED_EVENT, view => view.setUint32(16, AIRCRAFT_LOADED_CODE, true), AIRCRAFT_LOADED_REPLY_SIZE); },
       shutdown() { instance.exports.module_deinit(); },
       failSave() { failSave = true; },
       failCommit() { failCommit = true; },
@@ -261,39 +314,39 @@ function harness(t, saved = "", { backup, poses, posesBackup, missingFileIO = fa
       controllers(items = [{ id: 7, name: "Test Joystick", product: 123, composite: 1 }], page = 0, pages = 1) {
          receive(32, (view, bytes) => {
             view.setUint32(16, items.length, true);
-            view.setUint32(20, page, true);
+            view.setUint32(WASI_EEXIST, page, true);
             view.setUint32(24, pages, true);
             for (const [index, item] of items.entries()) {
-               const offset = 28 + index * 276;
+               const offset = DEVICE_LIST_HEADER_SIZE + index * DEVICE_RECORD_SIZE;
                bytes.set(new TextEncoder().encode(item.name), offset);
                view.setUint32(offset + 256, item.id, true);
-               view.setUint32(offset + 260, item.product, true);
-               view.setUint32(offset + 264, item.composite, true);
+               view.setUint32(offset + DEVICE_PRODUCT_OFFSET, item.product, true);
+               view.setUint32(offset + DEVICE_COMPOSITE_OFFSET, item.composite, true);
             }
-         }, 28 + 276 * items.length);
+         }, DEVICE_LIST_HEADER_SIZE + DEVICE_RECORD_SIZE * items.length);
       },
       event(event, value = 0) {
          receive(4, view => {
             view.setUint32(16, event, true);
-            view.setUint32(20, value, true);
+            view.setUint32(WASI_EEXIST, value, true);
          });
       },
       frame(milliseconds = 600) {
          for (const error of pendingExceptions.splice(0)) {
             receive(1, view => {
-               view.setUint32(12, error.code, true);
+               view.setUint32(SYSTEM_STATE_REQUEST_OFFSET, error.code, true);
                view.setUint32(16, error.packet, true);
-               view.setUint32(20, error.parameter, true);
+               view.setUint32(WASI_EEXIST, error.parameter, true);
             });
          }
          clock += BigInt(milliseconds) * 1_000_000n;
-         receive(7, view => view.setUint32(16, 0x10005, true));
+         receive(HEARTBEAT_EVENT, view => view.setUint32(16, HEARTBEAT_CODE, true));
       },
       exception(packet, code = 1, parameter = 0) {
          receive(1, view => {
-            view.setUint32(12, code, true);
+            view.setUint32(SYSTEM_STATE_REQUEST_OFFSET, code, true);
             view.setUint32(16, packet, true);
-            view.setUint32(20, parameter, true);
+            view.setUint32(WASI_EEXIST, parameter, true);
          });
       }
    };
@@ -314,12 +367,12 @@ if (scenario === "1") {
       && call.args[1] === scanGroup);
    evidence.equal(mappings.length, 128);
    evidence.equal(mappings[0].definition, "joystick:7:button:0");
-   evidence.equal(mappings[127].definition, "joystick:7:button:127");
-   evidence.ok(mappings.every(call => call.args[7] === 0), "capture must not mask aircraft controls");
-   h.event(scanEvent, 7);
+   evidence.equal(mappings[LAST_BUTTON_INDEX].definition, "joystick:7:button:127");
+   evidence.ok(mappings.every(call => call.args[HEARTBEAT_EVENT] === 0), "capture must not mask aircraft controls");
+   h.event(scanEvent, HEARTBEAT_EVENT);
    evidence.equal(h.reply(id), undefined, "a release without a captured press is ignored");
-   h.event(scanEvent, 6);
-   h.event(scanEvent, 7);
+   h.event(scanEvent, AIRCRAFT_LOADED_EVENT);
+   h.event(scanEvent, HEARTBEAT_EVENT);
    evidence.equal(h.reply(id), undefined, "mapping must be acknowledged before success");
    h.frame();
    evidence.equal(h.reply(id), "data:Test Joystick - Button 4");
@@ -357,7 +410,7 @@ if (scenario === "2") {
    evidence.equal(h.reply(h.send("get")), "data:");
    const timeout = h.send("capture");
    h.controllers();
-   h.frame(8100);
+   h.frame(SCAN_SETTLE_FRAME);
    evidence.match(h.reply(timeout), /^error:No button captured/);
    evidence.equal(readFileSync(join(h.folder, "tablet-joystick.txt"), "utf8"), "");
 })({ after });
@@ -405,7 +458,7 @@ if (scenario === "4") {
    h.event(scanEvent, 1);
    evidence.match(h.reply(duplicate), /^error:Identical controllers/);
    const stalled = h.send("capture");
-   h.frame(3100);
+   h.frame(SECOND_SCAN_FRAME_ADVANCE);
    evidence.match(h.reply(stalled), /^error:Timed out enumerating/);
 })({ after });
 }
@@ -491,13 +544,13 @@ if (scenario === "9") {
    ]);
    const mappings = h.calls.filter(call => call.name === "SimConnect_MapInputEventToClientEvent_EX1"
       && call.args[1] >= scanGroup);
-   evidence.equal(mappings.length, 384);
+   evidence.equal(mappings.length, EXPECTED_MAPPING_COUNT);
    evidence.ok(!h.calls.some(call => call.name === "SimConnect_SetInputGroupState"
       && call.args[1] >= scanGroup), "wait for mapping exceptions before enabling capture");
    for (const mapping of mappings) {
       const [, device, button] = /joystick:(\d+):button:(\d+)/.exec(mapping.definition);
       if (device !== "6" || Number(button) >= 64) {
-         h.exception(mapping.packet, 1, 0xffffffff);
+         h.exception(mapping.packet, 1, INVALID_PARAMETER_VALUE);
       }
    }
    evidence.equal(h.reply(capture), undefined);
@@ -530,7 +583,7 @@ if (scenario === "10") {
    h.controllers([{ id: 0, name: "Keyboard", product: 1, composite: 0 }]);
    for (const mapping of h.calls.filter(call =>
       call.name === "SimConnect_MapInputEventToClientEvent_EX1" && call.args[1] === scanGroup)) {
-      h.exception(mapping.packet, 1, 0xffffffff);
+      h.exception(mapping.packet, 1, INVALID_PARAMETER_VALUE);
    }
    h.frame();
    evidence.match(h.reply(capture), /^error:SimConnect found no usable joystick buttons/);
@@ -548,7 +601,7 @@ if (scenario === "11") {
    h.frame();
    const enable = h.calls.findLast(call => call.name === "SimConnect_SetInputGroupState"
       && call.args[1] === scanGroup);
-   h.exception(enable.packet, 1, 0xffffffff);
+   h.exception(enable.packet, 1, INVALID_PARAMETER_VALUE);
    evidence.match(h.reply(capture), /^error:SimConnect exception/);
 })({ after });
 }
@@ -557,7 +610,7 @@ if (scenario === "12") {
   matched = true;
   await (t => {
    const h = harness(t);
-   for (const button of [0, 3]) {
+   for (const button of [0, PROCESS_ARGV_BINARY_INDEX]) {
       const capture = h.send("capture");
       h.controllers();
       h.frame();
@@ -573,7 +626,7 @@ if (scenario === "12") {
    h.controllers();
    h.frame();
    h.event(scanEvent, 2);
-   h.event(scanEvent, 3);
+   h.event(scanEvent, PROCESS_ARGV_BINARY_INDEX);
    h.frame();
    evidence.equal(h.reply(capture), "data:Test Joystick - Button 2");
 })({ after });
@@ -671,7 +724,7 @@ if (scenario === "17") {
 }
 
 const poseFields = ["X", "Y", "Z", "PITCH", "BANK", "HEADING", "WIDTH", "HEIGHT"];
-const defaultPose = [0, .35, 1.2, 0, 0, 0, 1, 1];
+const defaultPose = [0, DEFAULT_POSE_X, DEFAULT_POSE_Z, 0, 0, 0, 1, 1];
 const aircraftA = String.raw`SimObjects\Airplanes\Test\presets\Vendor\A\config\aircraft.cfg`;
 const aircraftB = aircraftA.replace("\\A\\", "\\B\\");
 const poseFile = (path, values) => `VFRNAV_TABLET_POSES 1\n${JSON.stringify(path.toLowerCase())} ${values.join(" ")}\n`;
@@ -692,7 +745,7 @@ function loadAircraft(h, path = aircraftA, instance = 1) {
 if (scenario === "18") {
   matched = true;
   await (t => {
-   const initial = [1.25, .6, -2.3, 35, -72, 140, 1.5, 1.5];
+   const initial = [INITIAL_SCALE, INITIAL_Y, -INITIAL_Z, INITIAL_PITCH, -INITIAL_BANK, INITIAL_HEADING, INITIAL_HEIGHT, INITIAL_HEIGHT];
    const h = harness(t, "", { poses: poseFile(aircraftA, initial) });
    h.setLvar("VFRNAV_EFB_READY", 1);
    h.frame(0);
@@ -704,10 +757,10 @@ if (scenario === "18") {
    loadAircraft(h);
    evidence.deepEqual(readPose(h), initial);
    evidence.equal(h.getLvar("VFRNAV_EFB_MODE"), 0);
-   const updated = [1.4, .75, -1.2, -15, 20, -60, .8, .8];
+   const updated = [UPDATED_SCALE, UPDATED_Y, -DEFAULT_POSE_Z, -SYSTEM_STATE_EVENT, WASI_EEXIST, -UPDATED_BANK, UPDATED_HEIGHT, UPDATED_HEIGHT];
    setPose(h, updated);
    h.frame(0);
-   h.frame(499);
+   h.frame(FRAME_BEFORE_RECORD);
    evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), poseFile(aircraftA, initial));
    h.frame(1);
    const saved = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
@@ -723,17 +776,17 @@ if (scenario === "19") {
   await (t => {
    const h = harness(t, "", { missingFileIO: true });
    loadAircraft(h);
-   const updated = [1.4, .75, -1.2, -15, 20, -60, .8, .8];
+   const updated = [UPDATED_SCALE, UPDATED_Y, -DEFAULT_POSE_Z, -SYSTEM_STATE_EVENT, WASI_EEXIST, -UPDATED_BANK, UPDATED_HEIGHT, UPDATED_HEIGHT];
    setPose(h, updated);
    h.frame(0);
-   h.frame(500);
+   h.frame(FRAME_STEP);
    const saved = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
    const next = harness(t, "", { poses: saved, missingFileIO: true });
    loadAircraft(next);
    evidence.deepEqual(readPose(next), updated);
    setPose(next, defaultPose);
    next.frame(0);
-   next.frame(500);
+   next.frame(FRAME_STEP);
    evidence.ok(!existsSync(join(next.folder, "tablet-poses.txt.bak")));
 })({ after });
 }
@@ -744,9 +797,9 @@ if (scenario === "20") {
    const original = poseFile(aircraftA, defaultPose);
    const h = harness(t, "", { poses: original, missingFileIO: true, unreadablePoses: true });
    loadAircraft(h);
-   setPose(h, [1, 2, 3, 10, 20, 30, 1, 1]);
+   setPose(h, [1, FAILURE_CODE, PROCESS_ARGV_BINARY_INDEX, 10, WASI_EEXIST, UPDATED_PITCH, 1, 1]);
    h.frame(0);
-   h.frame(500);
+   h.frame(FRAME_STEP);
    evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), original);
 })({ after });
 }
@@ -756,22 +809,22 @@ if (scenario === "21") {
   await (t => {
    const h = harness(t);
    loadAircraft(h);
-   const a = [2, .4, 1, 35, 60, 75, 1.25, 1.25];
+   const a = [FAILURE_CODE, AIRCRAFT_A_SCALE, 1, INITIAL_PITCH, UPDATED_BANK, AIRCRAFT_A_HEADING, INITIAL_SCALE, INITIAL_SCALE];
    setPose(h, a);
    h.frame(0);
    h.aircraftLoaded();
    loadAircraft(h, aircraftB, 2);
    evidence.deepEqual(readPose(h), defaultPose, "new aircraft must not inherit the previous pose");
-   const b = [-2, 1, 1.5, -20, -45, 50, 2, 2];
+   const b = [-FAILURE_CODE, 1, INITIAL_HEIGHT, -WASI_EEXIST, -AIRCRAFT_B_BANK, DEFAULT_RETRY_DELAY_MS, FAILURE_CODE, FAILURE_CODE];
    setPose(h, b);
    h.frame(0);
-   loadAircraft(h, aircraftA, 3);
+   loadAircraft(h, aircraftA, PROCESS_ARGV_BINARY_INDEX);
    evidence.deepEqual(readPose(h), a);
    loadAircraft(h, aircraftB, 4);
    evidence.deepEqual(readPose(h), b);
    setPose(h, defaultPose);
    h.frame(0);
-   loadAircraft(h, aircraftB, 5);
+   loadAircraft(h, aircraftB, AIRCRAFT_INSTANCE_COUNT);
    evidence.deepEqual(readPose(h), defaultPose, "reset pose must be persisted too");
    const persisted = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
    const next = harness(t, "", { poses: persisted });
@@ -791,7 +844,7 @@ if (scenario === "22") {
    h.setLvar("VFRNAV_EFB_INSTANCE", 2);
    h.frame(0);
    h.aircraft(aircraftA, old);
-   h.frame(3001);
+   h.frame(MAX_POSITION_COUNT_PLUS_ONE);
    const newest = h.calls.findLast(call => call.name === "SimConnect_RequestSystemState").args[1];
    evidence.notEqual(newest, old);
    h.aircraft(aircraftB);
@@ -803,17 +856,17 @@ if (scenario === "22") {
 if (scenario === "23") {
   matched = true;
   await (t => {
-   const saved = [1, 2, 3, 30, -40, 50, 1, 1];
+   const saved = [1, FAILURE_CODE, PROCESS_ARGV_BINARY_INDEX, UPDATED_PITCH, -SCAN_FRAME_ADVANCE, DEFAULT_RETRY_DELAY_MS, 1, 1];
    const recovered = harness(t, "", { posesBackup: poseFile(aircraftA, saved) });
    loadAircraft(recovered);
    evidence.deepEqual(readPose(recovered), saved);
-   for (const invalid of ["bad header\n", poseFile(aircraftA, [21, 0, 1, 0, 0, 0, 1, 1]),
+   for (const invalid of ["bad header\n", poseFile(aircraftA, [INVALID_POSE_X, 0, 1, 0, 0, 0, 1, 1]),
       poseFile(aircraftA, [0, 0, 1, 0, 0, 0, 1, 2]), poseFile(aircraftA, [0, 0, 1, NaN, 0, 0, 1, 1])]) {
       const h = harness(t, "", { poses: invalid });
       loadAircraft(h);
       setPose(h, saved);
       h.frame(0);
-      h.frame(600);
+      h.frame(DEFAULT_FRAME_STEP);
       evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), invalid);
    }
 })({ after });
@@ -825,14 +878,14 @@ if (scenario === "24") {
    const initial = poseFile(aircraftA, defaultPose);
    const h = harness(t, "", { poses: initial });
    loadAircraft(h);
-   const updated = [.125, 1.3, 2.45, 15, 30, 60, .5, .5];
+   const updated = [.125, UPDATED_ALTITUDE, UPDATED_GROUND, SYSTEM_STATE_EVENT, UPDATED_PITCH, UPDATED_BANK, .5, .5];
    h.failCommit();
    setPose(h, updated);
    h.frame(0);
-   h.frame(500);
+   h.frame(FRAME_STEP);
    evidence.equal(readFileSync(join(h.folder, "tablet-poses.txt"), "utf8"), initial);
    h.restoreStorage();
-   h.frame(5000);
+   h.frame(RETRY_TIMEOUT_FRAME);
    const saved = readFileSync(join(h.folder, "tablet-poses.txt"), "utf8");
    const next = harness(t, "", { poses: saved });
    loadAircraft(next);
@@ -911,7 +964,7 @@ if (scenario === "26") {
    const until = async (predicate, message) => {
       for (let attempt = 0; attempt < 100; ++attempt) {
          if (predicate()) { return; }
-         await delay(50);
+         await delay(DEFAULT_RETRY_DELAY_MS);
       }
       throw new Error(message);
    };
@@ -923,7 +976,7 @@ if (scenario === "26") {
    const first = comm.callWasm("VFRNAV_GET_PORT", "");
    await until(() => connected !== undefined, "the listener must be registered");
    connected();
-   await until(() => inits().length >= 3, "initialization must be retried while the module loads");
+   await until(() => inits().length >= PROCESS_ARGV_BINARY_INDEX, "initialization must be retried while the module loads");
    evidence.equal(requests().length, 0, "requests must wait for a loaded module to answer init");
    evidence.equal(inits().every(call => call.args[1] === "0:init"), true);
 
@@ -934,7 +987,7 @@ if (scenario === "26") {
    evidence.equal(await first, "");
 
    const settledInits = inits().length;
-   await delay(650);
+   await delay(RETRY_DELAY_MS);
    evidence.equal(inits().length, settledInits, "retries must stop once initialized");
 
    const second = comm.callWasm("VFRNAV_GET_TABLET_SHORTCUT", "");

@@ -20,13 +20,15 @@ import { useEffect, useState } from 'react';
 import { useEvent } from 'react-use-event-hook';
 import { useTranslation } from "@shared/i18n/I18nContext";
 
+const DEFAULT_FUEL_LITERS = 145;
+
 export const PresetPopup = ({ validate }: {
    validate: (_fuel: number) => void
 }) => {
    const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
-   const [fuel, setFuel] = useState(145);
+   const [fuel, setFuel] = useState(DEFAULT_FUEL_LITERS);
    const key = useKeyUp();
 
    // Stable handlers: passed to memoized widgets and to the key listener.

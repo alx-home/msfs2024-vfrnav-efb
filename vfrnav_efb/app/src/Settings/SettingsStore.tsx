@@ -81,6 +81,8 @@ const useAirportLayer = (sharedSettings: SharedSettings, setSharedSettings: Disp
   }), [enableHardRunway, enableHelipads, enablePrivate, enableSoftRunway, enableWaterRunway, layer, airports]);
 };
 
+const SMALL_PANEL_HEIGHT = 700;
+
 const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: PropsWithChildren<{
   setPopup: Dispatch<SetStateAction<ReactElement<unknown, string | JSXElementConstructor<unknown>>>>,
   emptyPopup: ReactElement,
@@ -599,7 +601,7 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
         document.documentElement.style.setProperty('--base-height', baseHeight)
         document.documentElement.style.setProperty('--viewportWidth', viewportWidth)
 
-        if (+height < 700) {
+        if (+height < SMALL_PANEL_HEIGHT) {
           document.documentElement.style.setProperty('--menu-padding', '35px')
         } else {
           document.documentElement.style.setProperty('--menu-padding', 'calc(35px*var(--panel-height)/var(--base-height))')

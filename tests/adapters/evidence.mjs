@@ -13,6 +13,9 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+
+const STACK_TRACE_FRAME_LIMIT = 5;
+
 // Collect values for comparison by the Catch2 process; this module makes no assertions.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,7 +46,7 @@ const canonicalValue = value => {
 const canonical = value => JSON.stringify(canonicalValue(value));
 const text = value => Buffer.from(String(value), "utf8").toString("hex");
 const emit = (kind, actual, expected, message = "", flags = "") => {
-  const location = new Error().stack.split("\n").slice(2, 5).join("\n");
+  const location = new Error().stack.split("\n").slice(2, STACK_TRACE_FRAME_LIMIT).join("\n");
   records.push([kind, text(actual), text(expected), text(message || location), text(flags)].join("\t"));
 };
 export const evidence = {

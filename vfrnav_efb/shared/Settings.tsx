@@ -15,6 +15,7 @@
 
 import { Alt, FuelPoint, h125Curve } from "./NavData";
 import { GenRecord } from "./Types";
+const FULL_TURN_DEGREES = 360;
 
 /**
  * @brief Consumption of an aircraft at one thrust level.
@@ -347,7 +348,7 @@ export const SharedSettingsRecord = GenRecord<SharedSettings>({
   fuelCurve: h125Curve,
   deviationPresets: [],
   deviationPreset: 'none',
-  deviationCurve: [[0, 0], [360, 0]],
+  deviationCurve: [[0, 0], [FULL_TURN_DEGREES, 0]],
 
   map: {
     azba: {

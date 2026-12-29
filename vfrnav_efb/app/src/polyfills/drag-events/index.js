@@ -19,6 +19,15 @@
 /* eslint-disable getter-return */
 /* eslint-disable no-undef */
 'use strict';
+const TEXT_NODE_TYPE = 3;
+const ALLOWED_EFFECT_LINK_INDEX = 7;
+const ALLOWED_EFFECT_MOVE_INDEX = 6;
+const DRAG_OPERATION_COPY_INDEX = 3;
+const DRAG_STATE_CANCELLED = 3;
+const DRAG_STATE_OPERATION = 2;
+const ALLOWED_EFFECT_COPY_INDEX = 1;
+const DRAG_STATE_END_PHASE = 3;
+
 
 var CLASS_PREFIX = "dnd-poly-";
 var CLASS_DRAG_IMAGE = CLASS_PREFIX + "drag-image";
@@ -269,21 +278,21 @@ function tryFindDraggableTarget(event) {
 }
 function determineDropEffect(effectAllowed, sourceNode) {
     if (!effectAllowed) {
-        if (sourceNode.nodeType === 3 && sourceNode.tagName === "A") {
-            return DROP_EFFECTS[3];
+        if (sourceNode.nodeType === TEXT_NODE_TYPE && sourceNode.tagName === "A") {
+            return DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX];
         }
         return DROP_EFFECTS[1];
     }
     if (effectAllowed === ALLOWED_EFFECTS[0]) {
         return DROP_EFFECTS[0];
     }
-    if (effectAllowed.indexOf(ALLOWED_EFFECTS[1]) === 0 || effectAllowed === ALLOWED_EFFECTS[7]) {
+    if (effectAllowed.indexOf(ALLOWED_EFFECTS[ALLOWED_EFFECT_COPY_INDEX]) === 0 || effectAllowed === ALLOWED_EFFECTS[ALLOWED_EFFECT_LINK_INDEX]) {
         return DROP_EFFECTS[1];
     }
     if (effectAllowed.indexOf(ALLOWED_EFFECTS[4]) === 0) {
-        return DROP_EFFECTS[3];
+        return DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX];
     }
-    if (effectAllowed === ALLOWED_EFFECTS[6]) {
+    if (effectAllowed === ALLOWED_EFFECTS[ALLOWED_EFFECT_MOVE_INDEX]) {
         return DROP_EFFECTS[2];
     }
     return DROP_EFFECTS[1];
@@ -316,15 +325,15 @@ function dispatchDragEvent(dragEvent, targetElement, touchEvent, dataStore, data
     return cancelled;
 }
 function determineDragOperation(effectAllowed, dropEffect) {
-    if (!effectAllowed || effectAllowed === ALLOWED_EFFECTS[7]) {
+    if (!effectAllowed || effectAllowed === ALLOWED_EFFECTS[ALLOWED_EFFECT_LINK_INDEX]) {
         return dropEffect;
     }
     if (dropEffect === DROP_EFFECTS[1] && effectAllowed.indexOf(DROP_EFFECTS[1]) === 0) {
         return DROP_EFFECTS[1];
     }
-    else if (dropEffect === DROP_EFFECTS[3]
-        && (effectAllowed.indexOf(DROP_EFFECTS[3]) === 0 || effectAllowed.includes("Link"))) {
-        return DROP_EFFECTS[3];
+    else if (dropEffect === DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX]
+        && (effectAllowed.indexOf(DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX]) === 0 || effectAllowed.includes("Link"))) {
+        return DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX];
     }
     else if (dropEffect === DROP_EFFECTS[2]
         && (effectAllowed.indexOf(DROP_EFFECTS[2]) === 0 || effectAllowed.includes("Move"))) {
@@ -526,7 +535,7 @@ var DragOperationController = (function () {
             return;
         }
         event.preventDefault();
-        this._dragOperationState = (event.type === "pointercancel") ? 3 : 2;
+        this._dragOperationState = (event.type === "pointercancel") ? DRAG_STATE_CANCELLED : DRAG_STATE_OPERATION;
     };
     DragOperationController.prototype._cancelDrag = function () {
         var _this = this;
@@ -548,7 +557,7 @@ var DragOperationController = (function () {
             this._currentDragOperation = DROP_EFFECTS[0];
         }
 
-        if (dragCancelled || this._dragOperationState === 2 || this._dragOperationState === 3) {
+        if (dragCancelled || this._dragOperationState === DRAG_STATE_OPERATION || this._dragOperationState === DRAG_STATE_CANCELLED) {
             this._cancelDrag();
             return;
         }
@@ -602,7 +611,7 @@ var DragOperationController = (function () {
     DragOperationController.prototype._dragOperationEnded = function (state) {
         var dragFailed = (this._currentDragOperation === DROP_EFFECTS[0]
             || this._currentDropTarget === null
-            || state === 3);
+            || state === DRAG_STATE_CANCELLED);
         if (dragFailed) {
             if (isDOMElement(this._currentDropTarget)) {
                 this._dragDataStore.mode = 3;
@@ -655,7 +664,7 @@ function onTouchstart(e) {
         activeDragOperation = new DragOperationController(e, config, dragTarget, dragOperationEnded);
     }
     catch (err) {
-        dragOperationEnded(config, e, 3);
+        dragOperationEnded(config, e, DRAG_STATE_END_PHASE);
         throw err;
     }
 }
