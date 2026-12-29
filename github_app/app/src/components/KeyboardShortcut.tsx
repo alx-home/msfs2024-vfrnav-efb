@@ -17,14 +17,14 @@ import type { ReactNode } from "react";
 
 const shortcutPattern = /(?<![A-Za-z0-9_])(?:Ctrl|Control|Alt|Shift|Maj|Strg|Umschalt|Mayús|Maiusc)(?:\s*\+\s*(?:Ctrl|Control|Alt|Shift|Maj|Strg|Umschalt|Mayús|Maiusc|[A-Z0-9]))*(?![A-Za-z0-9_])|\+\s*\/\s*[-\u2212]/gu;
 
-function Keycap({ children }: { children: string }) {
+function Keycap({ children }: { readonly children: string }) {
   return <kbd className="rounded-md border border-line border-b-2 bg-raised px-2.5 py-1 font-sans text-sm font-semibold text-ink">{children}</kbd>;
 }
 
-export default function KeyboardShortcut({ shortcut }: { shortcut: string }) {
+export default function KeyboardShortcut({ shortcut }: { readonly shortcut: string }) {
   return (
     <span className="inline-flex max-w-full flex-wrap items-center gap-2 align-baseline">
-      {shortcut.split("+").map((key, index) => <span key={index} className="inline-flex items-center gap-2">
+      {shortcut.split("+").map((key, index) => <span key={`${index}-${key}`} className="inline-flex items-center gap-2">
         {index > 0 && <span>+</span>}
         <Keycap>{key.trim()}</Keycap>
       </span>)}
@@ -32,7 +32,7 @@ export default function KeyboardShortcut({ shortcut }: { shortcut: string }) {
   );
 }
 
-export function KeyboardText({ children }: { children: string }) {
+export function KeyboardText({ children }: { readonly children: string }) {
   const parts: ReactNode[] = [];
   let cursor = 0;
   for (const match of children.matchAll(shortcutPattern)) {

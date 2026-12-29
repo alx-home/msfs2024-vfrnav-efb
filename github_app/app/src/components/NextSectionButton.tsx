@@ -19,8 +19,8 @@ import { scrollToSection } from "../navigation";
 import SupportIcon from "./SupportIcon";
 
 export default function NextSectionButton({ language, targetId }: {
-  language: Language;
-  targetId: keyof typeof overviewText.en.nextSection;
+  readonly language: Language;
+  readonly targetId: keyof typeof overviewText.en.nextSection;
 }) {
   const label = overviewText[language].nextSection[targetId];
   return (

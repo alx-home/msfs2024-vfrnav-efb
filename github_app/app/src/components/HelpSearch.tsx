@@ -20,8 +20,8 @@ import { createSearchDocuments, searchHelp } from "../search";
 import SupportIcon from "./SupportIcon";
 
 export default function HelpSearch({ language, onSelectTopic }: {
-  language: Language;
-  onSelectTopic: (topic: string) => void;
+  readonly language: Language;
+  readonly onSelectTopic: (topic: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);

@@ -63,13 +63,7 @@ const GridElem = ({ children, className, col: col_, row: row_, size, active, edi
       return false;
    })()
 
-   return <div className={"flex border-slate-700 p-2 grow h-14"
-      + (((row === 0) || (col < (size ?? 0) - 1) || (size === 1) || edit) ? ' border-r-2 border-b-2 [--tw-shadow-opacity:0.2] shadow-xl' : '')
-      + ((col > 0) ? ((row > 0) ? ' -translate-y-1/2' : ' translate-y-1/2') : '')
-      + (((col === 1) || (col === 0)) ? ' border-l-2' : '')
-      + ((sep || (col === 1)) ? " ml-1 border-l-2" : "")
-      + ((row === 0) ? ' border-t-2' : '')
-      + (className ?? "")}
+   return <div className={`flex border-slate-700 p-2 grow h-14${((row === 0) || (col < (size ?? 0) - 1) || (size === 1) || edit) ? ' border-r-2 border-b-2 [--tw-shadow-opacity:0.2] shadow-xl' : ''}${(col > 0) ? ((row > 0) ? ' -translate-y-1/2' : ' translate-y-1/2') : ''}${((col === 1) || (col === 0)) ? ' border-l-2' : ''}${(sep || (col === 1)) ? " ml-1 border-l-2" : ""}${(row === 0) ? ' border-t-2' : ''}${className ?? ""}`}
       style={{ gridColumn: col + 1, gridRow: row + 1 }}>
       <div className={
          "flex justify-center m-auto w-full whitespace-nowrap"
@@ -262,21 +256,18 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
          const dur = (() => {
             const { days, hours, minutes, seconds } = navProps.dur;
 
-            return (days ? days + 'd' : '')
-               + ((days || hours) ? (hours < 10 ? '0' : '') + hours + 'h' : '')
-               + ((days || hours || minutes) ? (minutes < 10 ? '0' : '') + minutes + ':' : '')
-               + ((seconds < 10 ? '0' : '') + seconds)
+            return `${days ? `${days}d` : ''}${(days || hours) ? `${hours < 10 ? '0' : ''}${hours}h` : ''}${(days || hours || minutes) ? `${minutes < 10 ? '0' : ''}${minutes}:` : ''}${seconds < 10 ? '0' : ''}${seconds}`
          })()
 
          time += navProps.dur.full;
 
          const eta = (() => {
-            const time_ = time + new Date().getTimezoneOffset() * 60;
-            let h = Math.floor(time_ / 3600);
-            const m = Math.floor((time_ / 60 - h * 60))
+            const displayTime = time + new Date().getTimezoneOffset() * 60;
+            let h = Math.floor(displayTime / 3600);
+            const m = Math.floor((displayTime / 60 - h * 60))
             h %= 24;
 
-            return (h < 10 ? '0' : '') + h + "h" + ((h || m) ? (m < 10 ? '0' : '') + m : '')
+            return `${h < 10 ? '0' : ''}${h}h${(h || m) ? `${m < 10 ? '0' : ''}${m}` : ''}`
          })()
 
          if (ata !== -1) {
@@ -300,7 +291,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const m = Math.floor((time2 / 60 - h * 60))
             h %= 24;
 
-            return (h < 10 ? '0' : '') + h + "h" + ((h || m) ? (m < 10 ? '0' : '') + m : '')
+            return `${h < 10 ? '0' : ''}${h}h${(h || m) ? `${m < 10 ? '0' : ''}${m}` : ''}`
          })()
 
          result.push(
@@ -696,9 +687,7 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
                   <div className='flex flex-col min-h-max ml-5 min-w-max'>
                      <div className={"flex flex-col w-full h-full pb-8"}>
                         <div className={"relative max-w-min"}>
-                           <div className={"absolute top-0 bottom-0 left-0 w-4 bg-slate-900 hocus:bg-msfs shadow-md m-[0.1rem] "
-                              + (edit ? "hidden " : '')
-                              + "select-none transition-all cursor-pointer opacity-40 hocus:opacity-100"}>
+                           <div className={`absolute top-0 bottom-0 left-0 w-4 bg-slate-900 hocus:bg-msfs shadow-md m-[0.1rem] ${edit ? "hidden " : ''}select-none transition-all cursor-pointer opacity-40 hocus:opacity-100`}>
                               <button className="flex bg-slate-900 w-4 h-full hocus:bg-msfs select-none transition-all cursor-pointer justify-center text-center"
                                  onClick={e => {
                                     setCollapseWaypoints(value => !value)

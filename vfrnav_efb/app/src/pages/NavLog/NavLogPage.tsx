@@ -139,10 +139,7 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
         if (window.showSaveFilePicker) {
           const handle = await window.showSaveFilePicker({
             suggestedName:
-              navs.reduce((result, elem, index) => result + (index ? "-" : "") + elem.name, "")
-              + (exportDev ? (navs.length ? "+" : "") + exportDevName : '')
-              + (exportFuel ? ((navs.length || exportDev) ? "+" : "") + exportFuelName : '')
-              + ".json",
+              `${navs.reduce((result, elem, index) => `${result}${index ? "-" : ""}${elem.name}`, "")}${exportDev ? `${navs.length ? "+" : ""}${exportDevName}` : ''}${exportFuel ? `${(navs.length || exportDev) ? "+" : ""}${exportFuelName}` : ''}.json`,
             types: [{
               description: t('navlog.export.fileType'),
               accept: { 'application/json': ['.json'] },
@@ -513,7 +510,7 @@ export const NavLogPage = memo(function NavLogPage() {
           <div className="flex flex-row text-2xl pt-6 px-8 pb-4 shadow-md border-slate-700/60 border-b-2">
             <div className="flex flex-row grow">
               <div>{t('navlog.title')}</div>
-              <div className="ml-3">{atcId.length ? ' [' + atcId + ']' : ''}</div>
+              <div className="ml-3">{atcId.length ? ` [${atcId}]` : ''}</div>
             </div>
             <div className="">{simDate.toLocaleTimeString("en-US", { timeZone: "UTC" })}</div>
           </div>

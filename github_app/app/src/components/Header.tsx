@@ -30,10 +30,10 @@ export default function Header({
   onLanguageChange,
   children
 }: {
-  language: Language;
-  label: string;
-  onLanguageChange: (language: Language) => void;
-  children: ReactNode;
+  readonly language: Language;
+  readonly label: string;
+  readonly onLanguageChange: (language: Language) => void;
+  readonly children: ReactNode;
 }) {
   return (
     <header className="relative z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-4 border-b border-line py-4 max-[900px]:grid-cols-[minmax(0,1fr)_auto] max-[600px]:gap-x-3">

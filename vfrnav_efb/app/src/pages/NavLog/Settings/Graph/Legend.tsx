@@ -48,15 +48,11 @@ const LegendComp = ({ showLegend, datasetLegend, datasetStr, hoverValue, bounds,
          paddingLeft: hoverPos[0],
       }}
    >
-      <div className={'absolute flex flex-col bg-slate-800 m-1 py-2 px-4 border-white border-2 transition-all'
-         + (hoverValue[0] > bounds[0][0] + span[0] * 0.5
+      <div className={`absolute flex flex-col bg-slate-800 m-1 py-2 px-4 border-white border-2 transition-all${hoverValue[0] > bounds[0][0] + span[0] * 0.5
             ? ' right-2'
-            : ' ml-2'
-         ) + (hoverValue[1] > bounds[1][0] + span[1] * 0.5
+            : ' ml-2'}${hoverValue[1] > bounds[1][0] + span[1] * 0.5
             ? ' mt-2'
-            : ' -translate-y-full -mt-2'
-         )
-         + ((selectorCount || pointCount || (editIndex !== undefined)) ? '' : ' opacity-0 scale-0')}>
+            : ' -translate-y-full -mt-2'}${(selectorCount || pointCount || (editIndex !== undefined)) ? '' : ' opacity-0 scale-0'}`}>
          {
             (showLegend ?? false) ?
                <div className='flex'>

@@ -29,10 +29,10 @@ export default function TabNavigation({
   label,
   onSelect
 }: {
-  activeTab: TabId;
-  labels: Record<TabId, string>;
-  label: string;
-  onSelect: (tab: TabId) => void;
+  readonly activeTab: TabId;
+  readonly labels: Record<TabId, string>;
+  readonly label: string;
+  readonly onSelect: (tab: TabId) => void;
 }) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 

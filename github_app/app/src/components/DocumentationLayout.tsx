@@ -22,11 +22,11 @@ export default function DocumentationLayout({
   onSelectTopic,
   children
 }: {
-  topics: ReadonlyArray<{ id: string; label: string }>;
-  selectedId: string;
-  label: string;
-  onSelectTopic: (topic: string) => void;
-  children: ReactNode;
+  readonly topics: ReadonlyArray<{ id: string; label: string }>;
+  readonly selectedId: string;
+  readonly label: string;
+  readonly onSelectTopic: (topic: string) => void;
+  readonly children: ReactNode;
 }) {
   const content = useRef<HTMLElement>(null);
   const layout = useRef<HTMLDivElement>(null);

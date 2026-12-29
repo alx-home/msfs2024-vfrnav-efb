@@ -136,10 +136,10 @@ function translateElementToPoint(element, pnt, originalTransforms, offset, cente
         x -= (Number.parseInt(element.offsetWidth, 10) / 2);
         y -= (Number.parseInt(element.offsetHeight, 10) / 2);
     }
-    var translate = "translate3d(" + x + "px," + y + "px, 0)";
+    var translate = `translate3d(${x}px,${y}px, 0)`;
     for (var i = 0; i < TRANSFORM_CSS_VENDOR_PREFIXES.length; i++) {
-        var transformProp = TRANSFORM_CSS_VENDOR_PREFIXES[i] + "transform";
-        element.style[transformProp] = translate + " " + originalTransforms[i];
+        var transformProp = `${TRANSFORM_CSS_VENDOR_PREFIXES[i]}transform`;
+        element.style[transformProp] = `${translate} ${originalTransforms[i]}`;
     }
 }
 function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transitionEndCb) {

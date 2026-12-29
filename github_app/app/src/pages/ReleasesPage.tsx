@@ -28,21 +28,21 @@ import { KeyboardText } from "../components/KeyboardShortcut";
 
 const componentIcons = { all: "layers", server: "download", efb: "tablet" } as const;
 
-function ReleaseText({ text }: { text: string }) {
+function ReleaseText({ text }: { readonly text: string }) {
   return <>{text.split(/(#\d+)/g).map((part, index) => {
     const issue = /^#(\d+)$/.exec(part);
     return issue
-      ? <a key={index} href={`https://github.com/alx-home/msfs2024-vfrnav-efb/issues/${issue[1]}`}
+      ? <a key={part} href={`https://github.com/alx-home/msfs2024-vfrnav-efb/issues/${issue[1]}`}
         target="_blank" rel="noopener noreferrer"
         className="text-accent underline underline-offset-2 hover:text-ink">{part}</a>
-      : <KeyboardText key={index}>{part}</KeyboardText>;
+      : <KeyboardText key={`${index}-${part}`}>{part}</KeyboardText>;
   })}</>;
 }
 
 export default function ReleasesPage({ language, locationHash, onSelectTopic }: {
-  language: Language;
-  locationHash: string;
-  onSelectTopic: (topic: string) => void;
+  readonly language: Language;
+  readonly locationHash: string;
+  readonly onSelectTopic: (topic: string) => void;
 }) {
   const text = releasesText[language];
   const releaseNotes = getReleaseNotes(language);

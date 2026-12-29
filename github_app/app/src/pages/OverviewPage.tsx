@@ -31,8 +31,8 @@ const downloadUrl = "https://flightsim.to/addon/86883/efb-msfs2024-vfrnav";
 const workflowIcons = ["download", "launch", "route", "review"] as const;
 
 function OverviewPage({ language, onSelectTopic }: {
-  language: Language;
-  onSelectTopic: (topic: string) => void;
+  readonly language: Language;
+  readonly onSelectTopic: (topic: string) => void;
 }) {
   const text = translations[language];
   const featureItems = text.featureItems ?? text.features.slice(2);
