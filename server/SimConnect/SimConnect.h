@@ -74,6 +74,7 @@ struct UnknownError : std::runtime_error {
 
 /** @brief class declaration. */
 enum class Message : UINT {
+   /** @brief SIMCONNECT_SET_SERVER_PORT = WM_APP, operation. */
    SIMCONNECT_SET_SERVER_PORT = WM_APP,
 };
 
@@ -92,60 +93,105 @@ using ServerPortParam = Parameter<Message::SIMCONNECT_SET_SERVER_PORT>;
 
 /** @brief class declaration. */
 enum class DataId : uint32_t {
+   /** @brief Error code SET_PORT. */
    SET_PORT,
+   /** @brief Error code EVENT_FRAME. */
    EVENT_FRAME,
+   /** @brief Error code TRAFFIC. */
    TRAFFIC,
+   /** @brief Error code TRAFFIC_INFO. */
    TRAFFIC_INFO,
+   /** @brief Error code TRAFFIC_STATIC_INFO. */
    TRAFFIC_STATIC_INFO,
+   /** @brief Error code HELI_TRAFFIC_INFO. */
    HELI_TRAFFIC_INFO,
+   /** @brief Error code TAXIWAY_PATH. */
    TAXIWAY_PATH,
+   /** @brief Error code USER_INFO. */
    USER_INFO,
+   /** @brief Error code GROUND_INFO. */
    GROUND_INFO,
 
+   /** @brief Error code SET_WAYPOINTS. */
    SET_WAYPOINTS,
+   /** @brief Error code WAYPOINT_INDEX. */
    WAYPOINT_INDEX,
+   /** @brief Error code SET_AI_HEADING. */
    SET_AI_HEADING,
+   /** @brief Error code SET_AI_SPEED. */
    SET_AI_SPEED,
 
+   /** @brief Error code GET_SIMRATE. */
    GET_SIMRATE,
 
+   /** @brief Error code GET_AIRPORT_FACILITY. */
    GET_AIRPORT_FACILITY,
 
+   /** @brief Error code SET_AIRSPEED_CONTROL. */
    SET_AIRSPEED_CONTROL,
+   /** @brief Error code SET_ALTITUDE_CONTROL. */
    SET_ALTITUDE_CONTROL,
+   /** @brief Error code SET_BANK_CONTROL. */
    SET_BANK_CONTROL,
+   /** @brief Error code SET_BREAK. */
    SET_BREAK,
+   /** @brief Error code SET_CONTROL_SURFACES. */
    SET_CONTROL_SURFACES,
+   /** @brief Error code SET_FLAPS. */
    SET_FLAPS,
+   /** @brief Error code SET_GEAR. */
    SET_GEAR,
+   /** @brief Error code SET_GROUND_ALTITUDE_CONTROL. */
    SET_GROUND_ALTITUDE_CONTROL,
+   /** @brief Error code SET_GROUND_ALTITUDE. */
    SET_GROUND_ALTITUDE,
+   /** @brief Error code SET_HEADING_CONTROL. */
    SET_HEADING_CONTROL,
+   /** @brief Error code SET_ON_GROUND. */
    SET_ON_GROUND,
+   /** @brief Error code SET_PITCH_CONTROL. */
    SET_PITCH_CONTROL,
+   /** @brief Error code SET_ROTATION_CONTROL. */
    SET_ROTATION_CONTROL,
+   /** @brief Error code SET_SPEED_CONTROL. */
    SET_SPEED_CONTROL,
+   /** @brief Error code SET_VSPEED_CONTROL. */
    SET_VSPEED_CONTROL,
+   /** @brief Error code SET_THROTTLE. */
    SET_THROTTLE,
 
+   /** @brief Error code SET_INIT_POSISION. */
    SET_INIT_POSISION,
 
+   /** @brief Error code MAX_VALUE. */
    MAX_VALUE,
 };
 
 /** @brief class declaration. */
 enum class EventId : uint32_t {
+   /** @brief Error code AP_MASTER. */
    AP_MASTER,
+   /** @brief Error code AP_ALT_HOLD. */
    AP_ALT_HOLD,
+   /** @brief Error code AP_ATT_HOLD. */
    AP_ATT_HOLD,
+   /** @brief Error code FREEZE_LATLON_SET. */
    FREEZE_LATLON_SET,
+   /** @brief Error code FREEZE_ALTITUDE_SET. */
    FREEZE_ALTITUDE_SET,
+   /** @brief Error code FREEZE_ATTITUDE_SET. */
    FREEZE_ATTITUDE_SET,
+   /** @brief Error code FREEZE_SLEW. */
    FREEZE_SLEW,
+   /** @brief Error code SET_SLEW. */
    SET_SLEW,
+   /** @brief Error code AXIS_SLEW_BANK_SET. */
    AXIS_SLEW_BANK_SET,
+   /** @brief Error code AXIS_ELEVATOR_SET. */
    AXIS_ELEVATOR_SET,
+   /** @brief Error code AXIS_AILERONS_SET. */
    AXIS_AILERONS_SET,
+   /** @brief Error code AXIS_RUDDER_SET. */
    AXIS_RUDDER_SET,
    /** @brief THROTTLE_SET declaration. */
    THROTTLE_SET
@@ -153,8 +199,11 @@ enum class EventId : uint32_t {
 
 /** @brief class declaration. */
 enum class ClientEventId : uint32_t {
+   /** @brief FLAPS_SET = 0x10000, operation. */
    FLAPS_SET = 0x10000,
+   /** @brief Error code PARKING_BRAKES_SET. */
    PARKING_BRAKES_SET,
+   /** @brief Error code GET_PORT. */
    GET_PORT,
 };
 
@@ -164,7 +213,7 @@ struct SimobjectData {
    /** @brief dw_version declaration. */
    DWORD dw_version_{};  // interface version
    /** @brief dw_id declaration. */
-   DWORD dw_id_{};       // see SIMCONNECT_RECV_ID
+   DWORD dw_id_{};  // see SIMCONNECT_RECV_ID
 
    /** @brief dw_request_id declaration. */
    DWORD dw_request_id_{};
@@ -173,12 +222,12 @@ struct SimobjectData {
    /** @brief dw_define_id declaration. */
    DWORD dw_define_id_{};
    /** @brief dw_flags declaration. */
-   DWORD dw_flags_{};         // SIMCONNECT_DATA_REQUEST_FLAG
+   DWORD dw_flags_{};  // SIMCONNECT_DATA_REQUEST_FLAG
    /** @brief dw_entry_number declaration. */
    DWORD dw_entry_number_{};  // if multiple objects returned, this is number <entrynumber> out of
                               // <outof>.
    /** @brief dw_out_of declaration. */
-   DWORD dw_out_of_{};        // note: starts with 1, not 0.
+   DWORD dw_out_of_{};  // note: starts with 1, not 0.
    /** @brief dw_define_count declaration. */
    DWORD dw_define_count_{};  // data count (number of datums, *not* byte count)
                               //
@@ -188,7 +237,7 @@ struct SimobjectData {
      last_update_time_{};  // not part of SimConnect data, but useful
                            // for tracking when the data was received
    /** @brief dw_data declaration. */
-   DATA_TYPE dw_data_{};   // data begins here, dw_define_count_ data items
+   DATA_TYPE dw_data_{};  // data begins here, dw_define_count_ data items
 };
 
 /** @brief Type alias. */
@@ -201,11 +250,11 @@ struct AirportInfo {
    /** @brief Member declaration. */
    std::string region_;
    /** @brief lat declaration. */
-   double      lat_;
+   double lat_;
    /** @brief lon declaration. */
-   double      lon_;
+   double lon_;
    /** @brief altitude declaration. */
-   double      altitude_;
+   double altitude_;
 };
 /** @brief Type alias. */
 using Airports = std::vector<AirportInfo>;
@@ -247,6 +296,7 @@ public:
    /** @brief Stop declaration. */
    void Stop();
 
+   /** @brief template <class TYPE, size_t N> operation. */
    template <class TYPE, size_t N>
    [[nodiscard]] Promise<void> SetDataOnSimObject(
      DataId                     id,
@@ -272,11 +322,11 @@ public:
    SetDataOnSimObject(DataId id, SIMCONNECT_OBJECT_ID objectId, DWORD flags, TYPE&& data);
 
    /** @brief GetGroundInfo declaration. */
-   [[nodiscard]] Promise<double>            GetGroundInfo(double lat, double lon);
+   [[nodiscard]] Promise<double> GetGroundInfo(double lat, double lon);
    /** @brief GetUserAircraftInfo declaration. */
-   [[nodiscard]] Promise<TrafficInfo>       GetUserAircraftInfo();
+   [[nodiscard]] Promise<TrafficInfo> GetUserAircraftInfo();
    /** @brief GetAircraftInfo declaration. */
-   [[nodiscard]] Promise<TrafficInfo>       GetAircraftInfo(ObjectId id);
+   [[nodiscard]] Promise<TrafficInfo> GetAircraftInfo(ObjectId id);
    /** @brief GetAircraftStaticInfo declaration. */
    [[nodiscard]] Promise<TrafficStaticInfo> GetAircraftStaticInfo(ObjectId id);
    [[nodiscard]] Promise<facility::AirportData>
@@ -325,13 +375,13 @@ public:
 
 private:
    /** @brief ShouldStop declaration. */
-   bool          ShouldStop(std::stop_token const& stoken) const noexcept;
+   bool ShouldStop(std::stop_token const& stoken) const noexcept;
    /** @brief ReconnectIfPipeBroken declaration. */
-   bool          ReconnectIfPipeBroken(HRESULT result);
+   bool ReconnectIfPipeBroken(HRESULT result);
    /** @brief PublishServerPort declaration. */
    Promise<bool> PublishServerPort();
    /** @brief Run declaration. */
-   void          Run(std::stop_token const& stoken);
+   void Run(std::stop_token const& stoken);
    /** @brief Wait declaration. */
    Promise<void> Wait(std::chrono::milliseconds timeout) const;
 
@@ -356,8 +406,10 @@ private:
      std::optional<std::string_view> unitsName = std::nullopt,
      std::optional<DWORD>            groupId   = std::nullopt
    );
+   /** @brief template <DataId ID, class T> operation. */
    template <DataId ID, class T>
    [[nodiscard]] bool AddToDataDefinition(std::shared_ptr<void*> const& handle);
+   /** @brief template <DataId ID, class T> operation. */
    template <DataId ID, class T>
    [[nodiscard]] bool AddToDataDefinition();
 
@@ -368,11 +420,14 @@ private:
    template <DataId ID>
    [[nodiscard]] bool
    AddToFacilityDefinition(std::shared_ptr<void*> const& handle, std::string_view datumName);
+   /** @brief template <DataId ID, class T> operation. */
    template <DataId ID, class T>
    [[nodiscard]] bool AddToFacilityDefinition(std::shared_ptr<void*> const& handle);
+   /** @brief template <DataId ID, class T> operation. */
    template <DataId ID, class T>
    [[nodiscard]] bool AddToFacilityDefinition();
 
+   /** @brief template <DataId ID, class T> operation. */
    template <DataId ID, class T>
    [[nodiscard]] Promise<std::vector<T>> RequestDataOnSimObjectType(
      SIMCONNECT_SIMOBJECT_TYPE objectType,
@@ -380,6 +435,7 @@ private:
      std::shared_ptr<void*>    handle = nullptr
    );
 
+   /** @brief template <DataId ID, class DATA_TYPE> operation. */
    template <DataId ID, class DATA_TYPE>
    [[nodiscard]] Promise<DATA_TYPE>
    RequestFacilityData(std::string_view icao, std::string_view region = {});
@@ -393,6 +449,7 @@ private:
      SIMCONNECT_FACILITY_LIST_TYPE type
    );
 
+   /** @brief template <DataId ID, class DATA_TYPE> operation. */
    template <DataId ID, class DATA_TYPE>
    [[nodiscard]] Promise<SimobjectData<DATA_TYPE>>
    RequestDataOnSimObject(uint32_t objectId, std::shared_ptr<void*> handle);
@@ -511,9 +568,9 @@ private:
    );
 
    /** @brief Member declaration. */
-   std::map<DWORD, SIMCONNECT_DATA_REQUEST_ID>    send_id_to_request_id_{};
+   std::map<DWORD, SIMCONNECT_DATA_REQUEST_ID> send_id_to_request_id_{};
    /** @brief Member declaration. */
-   std::map<SIMCONNECT_DATA_REQUEST_ID, DWORD>    request_id_to_send_id_{};
+   std::map<SIMCONNECT_DATA_REQUEST_ID, DWORD> request_id_to_send_id_{};
    /** @brief Member declaration. */
    std::map<DWORD, std::shared_ptr<Reject const>> send_id_to_reject_{};
 
@@ -524,13 +581,13 @@ private:
    mutable std::shared_mutex mutex_{};
 
    /** @brief main declaration. */
-   Main&                 main_;
+   Main& main_;
    /** @brief win32 declaration. */
-   win32::Event          event_{win32::CreateEvent()};
+   win32::Event event_{win32::CreateEvent()};
    /** @brief Member declaration. */
    std::atomic<uint32_t> server_port_{DEFAULT_SERVER_PORT};
    /** @brief Member declaration. */
-   std::atomic<bool>     reconnect_requested_{false};
+   std::atomic<bool> reconnect_requested_{false};
 
    /** @brief Member declaration. */
    std::weak_ptr<HANDLE> handle_{};

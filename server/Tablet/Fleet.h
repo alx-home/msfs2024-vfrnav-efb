@@ -36,6 +36,7 @@ struct Entry {
    /** @brief Member declaration. */
    std::string message_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"source", &Entry::source_},
      js::_{"state", &Entry::state_},
@@ -46,24 +47,25 @@ struct Entry {
 /** @brief Aircraft container metadata, ownership status, and patch diagnostics. */
 struct Aircraft {
    /** @brief Member declaration. */
-   std::string              id_{};
+   std::string id_{};
    /** @brief Member declaration. */
-   std::string              name_{};
+   std::string name_{};
    /** @brief Member declaration. */
-   std::string              container_{};
+   std::string container_{};
    /** @brief Member declaration. */
-   std::string              status_{};
+   std::string status_{};
    /** @brief Member declaration. */
-   std::string              efb_{};
+   std::string efb_{};
    /** @brief Member declaration. */
-   std::string              reason_{};
+   std::string reason_{};
    /** @brief Member declaration. */
-   std::size_t              preset_count_{};
+   std::size_t preset_count_{};
    /** @brief Member declaration. */
    std::vector<std::string> preset_names_{};
    /** @brief Member declaration. */
    std::vector<std::string> warnings_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"id", &Aircraft::id_},
      js::_{"name", &Aircraft::name_},
@@ -90,24 +92,25 @@ struct Report {
    bool restart_required_{};
 
    /** @brief Member declaration. */
-   std::size_t           available_{};
+   std::size_t available_{};
    /** @brief Member declaration. */
-   std::size_t           patched_{};
+   std::size_t patched_{};
    /** @brief Member declaration. */
-   std::size_t           outdated_{};
+   std::size_t outdated_{};
    /** @brief Member declaration. */
-   std::size_t           unsupported_{};
+   std::size_t unsupported_{};
    /** @brief Member declaration. */
-   std::size_t           foreign_{};
+   std::size_t foreign_{};
    /** @brief Member declaration. */
-   std::size_t           generated_{};
+   std::size_t generated_{};
    /** @brief Member declaration. */
-   std::size_t           removed_{};
+   std::size_t removed_{};
    /** @brief Member declaration. */
    std::vector<Aircraft> aircraft_{};
    /** @brief Member declaration. */
-   std::vector<Entry>    entries_{};
+   std::vector<Entry> entries_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"mode", &Report::mode_},
      js::_{"action", &Report::action_},
@@ -128,11 +131,11 @@ struct Report {
 /** @brief Fleet inputs and output location; optional containers restrict discovery. */
 struct Paths {
    /** @brief Member declaration. */
-   std::filesystem::path    community_{};
+   std::filesystem::path community_{};
    /** @brief Member declaration. */
-   std::filesystem::path    projection_{};
+   std::filesystem::path projection_{};
    /** @brief Member declaration. */
-   std::filesystem::path    output_{};
+   std::filesystem::path output_{};
    /** @brief Member declaration. */
    std::vector<std::string> containers_{};
 };

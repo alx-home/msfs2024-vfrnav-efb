@@ -25,7 +25,7 @@ struct SetPanelSize {
    bool header_{true};
 
    /** @brief enabled declaration. */
-   bool   enabled_{};
+   bool enabled_{};
    /** @brief x declaration. */
    double x_{};
    /** @brief y declaration. */
@@ -41,8 +41,9 @@ struct SetPanelSize {
    /** @brief menu_dpi_scale declaration. */
    double menu_dpi_scale_{};
    /** @brief caption_bar declaration. */
-   bool   caption_bar_{};
+   bool caption_bar_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SET_PANEL_SIZE__", &SetPanelSize::header_},
 
@@ -63,6 +64,7 @@ struct GetPanelSize {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_PANEL_SIZE__", &GetPanelSize::header_},
    };

@@ -28,10 +28,11 @@ struct VorProperty {
    /** @brief Member declaration. */
    std::string ident_{};
    /** @brief freq declaration. */
-   double      freq_{};
+   double freq_{};
    /** @brief obs declaration. */
-   double      obs_{};
+   double obs_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"ident", &VorProperty::ident_},
      js::_{"freq", &VorProperty::freq_},
@@ -46,6 +47,7 @@ struct WindProperty {
    /** @brief speed declaration. */
    double speed_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"direction", &WindProperty::direction_},
      js::_{"speed", &WindProperty::speed_},
@@ -65,6 +67,7 @@ struct Duration {
    /** @brief full declaration. */
    double full_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"days", &Duration::days_},
      js::_{"hours", &Duration::hours_},
@@ -80,42 +83,43 @@ struct NavProperties {
    bool active_{};
 
    /** @brief altitude declaration. */
-   double       altitude_{};
+   double altitude_{};
    /** @brief vor declaration. */
-   VorProperty  vor_{};
+   VorProperty vor_{};
    /** @brief wind declaration. */
    WindProperty wind_{};
    /** @brief ias declaration. */
-   double       ias_{};
+   double ias_{};
    /** @brief oat declaration. */
-   double       oat_{};
+   double oat_{};
    /** @brief dist declaration. */
-   double       dist_{};
+   double dist_{};
    /** @brief dur declaration. */
-   Duration     dur_{};
+   Duration dur_{};
    /** @brief tc declaration. */
-   double       tc_{};
+   double tc_{};
    /** @brief ch declaration. */
-   double       ch_{};
+   double ch_{};
    /** @brief mh declaration. */
-   double       mh_{};
+   double mh_{};
    /** @brief dev declaration. */
-   double       dev_{};
+   double dev_{};
    /** @brief gs declaration. */
-   double       gs_{};
+   double gs_{};
    /** @brief tas declaration. */
-   double       tas_{};
+   double tas_{};
    /** @brief ata declaration. */
-   double       ata_{};
+   double ata_{};
    /** @brief conso declaration. */
-   double       conso_{};
+   double conso_{};
    /** @brief cur_fuel declaration. */
-   double       cur_fuel_{};
+   double cur_fuel_{};
    /** @brief mag_var declaration. */
-   double       mag_var_{};
+   double mag_var_{};
    /** @brief Member declaration. */
-   std::string  remark_{};
+   std::string remark_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"active", &NavProperties::active_},
      js::_{"altitude", &NavProperties::altitude_},
@@ -142,32 +146,33 @@ struct NavProperties {
 /** @brief NavData declaration. */
 struct NavData {
    /** @brief Member declaration. */
-   std::size_t                        id_{};
+   std::size_t id_{};
    /** @brief Member declaration. */
-   std::string                        name_{};
+   std::string name_{};
    /** @brief Member declaration. */
-   std::string                        short_name_{};
+   std::string short_name_{};
    /** @brief Member declaration. */
-   std::size_t                        order_{};
+   std::size_t order_{};
    /** @brief Member declaration. */
-   std::optional<bool>                active_{};
+   std::optional<bool> active_{};
    /** @brief Member declaration. */
    std::vector<std::array<double, 2>> coords_{};
    /** @brief Member declaration. */
-   std::vector<NavProperties>         properties_{};
+   std::vector<NavProperties> properties_{};
    /** @brief Member declaration. */
-   std::vector<std::string>           waypoints_{};
+   std::vector<std::string> waypoints_{};
    /** @brief loaded_fuel declaration. */
-   double                             loaded_fuel_{};
+   double loaded_fuel_{};
    /** @brief departure_time declaration. */
-   double                             departure_time_{};
+   double departure_time_{};
    /** @brief taxi_time declaration. */
-   double                             taxi_time_{};
+   double taxi_time_{};
    /** @brief taxi_conso declaration. */
-   double                             taxi_conso_{};
+   double taxi_conso_{};
    /** @brief Member declaration. */
-   std::string                        link_{};
+   std::string link_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"id", &NavData::id_},
      js::_{"name", &NavData::name_},
@@ -188,10 +193,11 @@ struct NavData {
 /** @brief FuelCurve declaration. */
 struct FuelCurve {
    /** @brief alt declaration. */
-   uint16_t                                  alt_{};
+   uint16_t alt_{};
    /** @brief Member declaration. */
    std::vector<std::pair<int16_t, uint16_t>> values_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"alt", &FuelCurve::alt_},
      js::_{"values", &FuelCurve::values_},
@@ -201,10 +207,11 @@ struct FuelCurve {
 /** @brief FuelCurves declaration. */
 struct FuelCurves {
    /** @brief thrust declaration. */
-   uint16_t               thrust_{};
+   uint16_t thrust_{};
    /** @brief Member declaration. */
    std::vector<FuelCurve> curves_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"thrust", &FuelCurves::thrust_},
      js::_{"curves", &FuelCurves::curves_},
@@ -217,18 +224,19 @@ struct ExportNav {
    bool header_{true};
 
    /** @brief Member declaration. */
-   std::vector<NavData>               data_{};
+   std::vector<NavData> data_{};
    /** @brief Member declaration. */
    std::vector<std::array<double, 2>> deviation_curve_{};
    /** @brief Member declaration. */
-   std::string                        deviation_preset_{};
+   std::string deviation_preset_{};
    /** @brief Member declaration. */
-   std::vector<FuelCurves>            fuel_curve_{};
+   std::vector<FuelCurves> fuel_curve_{};
    /** @brief Member declaration. */
-   std::string                        fuel_preset_{};
+   std::string fuel_preset_{};
    /** @brief js declaration. */
-   js::Enum<"gal", "liter">           fuel_unit_{"gal"};
+   js::Enum<"gal", "liter"> fuel_unit_{"gal"};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__EXPORT_NAV__", &ExportNav::header_},
      js::_{"data", &ExportNav::data_},
@@ -245,6 +253,7 @@ struct ImportNav {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__IMPORT_NAV__", &ImportNav::header_},
    };

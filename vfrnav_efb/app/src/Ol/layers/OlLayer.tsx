@@ -141,7 +141,7 @@ export const OlLayer = memo(function OlLayer({ opacity, source, order, active, m
   useEffect(() => {
     if (order !== undefined) {
       if (layer instanceof LayerGroup) {
-        layer.getLayers().forEach(layer => layer.setZIndex(order))
+        layer.getLayers().forEach(child => child.setZIndex(order));
       } else {
         layer?.setZIndex(order);
       }

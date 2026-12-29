@@ -27,6 +27,7 @@ struct GetDate {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_DATE__", &GetDate::header_},
 
@@ -47,14 +48,16 @@ struct Date {
       /** @brief Member declaration. */
       std::size_t date_{};
       /** @brief timezone declaration. */
-      int64_t     timezone_{};
+      int64_t timezone_{};
 
+      /** @brief JSON prototype metadata for this message type. */
       static constexpr js::Proto PROTOTYPE{
         js::_{"date", &Result::date_},
         js::_{"timezone", &Result::timezone_},
       };
    } result_;
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__DATE_RESPONSE__", &Date::header_},
 

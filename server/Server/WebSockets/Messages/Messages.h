@@ -23,6 +23,7 @@ struct HelloWorld {
    /** @brief js declaration. */
    js::Enum<"EFB", "Web", "Server"> type_{"Server"};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__HELLO_WORLD__", &HelloWorld::type_},
    };
@@ -33,6 +34,7 @@ struct ByeBye {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__BYE_BYE__", &ByeBye::header_},
    };
@@ -43,6 +45,7 @@ struct SetId {
    /** @brief Member declaration. */
    std::size_t id_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SET_ID__", &SetId::id_},
    };
@@ -56,6 +59,7 @@ struct ServerState {
    /** @brief state declaration. */
    bool state_{false};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__SERVER_STATE__", &ServerState::header_},
      js::_{"state", &ServerState::state_},
@@ -67,6 +71,7 @@ struct GetServerState {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_SERVER_STATE__", &GetServerState::header_},
    };
@@ -80,6 +85,7 @@ struct EFBState {
    /** @brief state declaration. */
    bool state_{false};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__EFB_STATE__", &EFBState::header_},
      js::_{"state", &EFBState::state_},
@@ -91,6 +97,7 @@ struct GetEFBState {
    /** @brief header declaration. */
    bool header_{true};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__GET_EFB_STATE__", &GetEFBState::header_},
    };
@@ -175,8 +182,9 @@ struct Proxy {
    /** @brief Member declaration. */
    std::size_t id_{};
    /** @brief content declaration. */
-   Message     content_{};
+   Message content_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"id", &Proxy::id_},
      js::_{"content", &Proxy::content_},

@@ -46,6 +46,7 @@ MemberEntry(std::string_view name, T CLASS::* member) {
 }
 
 struct Processor;
+/** @brief Type alias. */
 using ProcessorReturn = std::tuple<std::shared_ptr<Processor>, std::string>;
 
 /** @brief Processor declaration. */

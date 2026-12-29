@@ -149,7 +149,9 @@ export const ChartsPage = () => {
         })
       });
 
-      blobs.forEach(blob => window.sendPdfBlob(blob.document, blob.id, blob.data));
+      for (const blob of blobs) {
+        window.sendPdfBlob(blob.document, blob.id, blob.data);
+      };
     }
   });
 

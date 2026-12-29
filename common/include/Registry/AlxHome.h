@@ -22,6 +22,7 @@
 namespace registry {
 
 template <Store STORE, class PARENT>
+/** @brief AlxHome class. */
 class AlxHome : public Key<STORE, "Software\\Alx Home", PARENT, true> {
 public:
    /** @brief Type alias. */
@@ -44,7 +45,7 @@ public:
    }
 
    /** @brief VALUES declaration. */
-   static constexpr Values  VALUES{};
+   static constexpr Values VALUES{};
    /** @brief KEYS declaration. */
    static constexpr KeysPtr KEYS{&AlxHome::settings_};
 };

@@ -83,7 +83,7 @@ export const EditPresetPopup = ({ validate, hardPresets, current }: {
    const key = useKeyUp();
 
    const ValidatePresetName = useEvent(async value => {
-      const isValid = (value.length !== 0) && ([...hardPresets, 'custom'].some(elem => elem === value) === undefined);
+      const isValid = (value.length !== 0) && ([...hardPresets, 'custom'].includes(value) === undefined);
       setValid(isValid);
       return isValid;
    });

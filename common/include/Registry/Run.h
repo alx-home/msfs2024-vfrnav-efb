@@ -23,6 +23,7 @@
 namespace registry {
 
 template <Store STORE, class PARENT>
+/** @brief Run class. */
 class Run : public Key<STORE, "Run", PARENT, true> {
 public:
    /** @brief Type alias. */

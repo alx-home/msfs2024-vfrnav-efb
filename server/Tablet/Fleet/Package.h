@@ -32,6 +32,7 @@ struct PackageFileJson {
    /** @brief Member declaration. */
    std::string hash_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"path", &PackageFileJson::path_},
      js::_{"hash", &PackageFileJson::hash_}
@@ -49,6 +50,7 @@ struct PackageSourceJson {
    /** @brief Member declaration. */
    std::string text_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"path", &PackageSourceJson::path_},
      js::_{"origin", &PackageSourceJson::origin_},
@@ -60,22 +62,23 @@ struct PackageSourceJson {
 /** JSON ownership marker stored in each generated package. */
 struct PackageOwnerJson {
    /** @brief Member declaration. */
-   std::string                                   owner_{};
+   std::string owner_{};
    /** @brief schema declaration. */
-   unsigned                                      schema_{};
+   unsigned schema_{};
    /** @brief Member declaration. */
-   std::string                                   package_{};
+   std::string package_{};
    /** @brief Member declaration. */
-   std::optional<std::string>                    container_{};
+   std::optional<std::string> container_{};
    /** @brief Member declaration. */
-   std::optional<std::string>                    efb_{};
+   std::optional<std::string> efb_{};
    /** @brief Member declaration. */
-   std::vector<PackageFileJson>                  files_{};
+   std::vector<PackageFileJson> files_{};
    /** @brief Member declaration. */
    std::optional<std::vector<PackageSourceJson>> source_files_{};
    /** @brief Member declaration. */
-   std::optional<std::vector<PackageFileJson>>   generator_files_{};
+   std::optional<std::vector<PackageFileJson>> generator_files_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"owner", &PackageOwnerJson::owner_},
      js::_{"schema", &PackageOwnerJson::schema_},
@@ -91,12 +94,13 @@ struct PackageOwnerJson {
 /** JSON representation of a package layout entry. */
 struct PackageLayoutItemJson {
    /** @brief Member declaration. */
-   std::string   path_{};
+   std::string path_{};
    /** @brief Member declaration. */
    std::uint64_t size_{};
    /** @brief Member declaration. */
    std::uint64_t date_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"path", &PackageLayoutItemJson::path_},
      js::_{"size", &PackageLayoutItemJson::size_},
@@ -109,6 +113,7 @@ struct PackageLayoutJson {
    /** @brief Member declaration. */
    std::vector<PackageLayoutItemJson> content_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::_{"content", &PackageLayoutJson::content_}};
 };
 
@@ -121,6 +126,7 @@ struct PackageManifestJson {
       /** @brief Member declaration. */
       std::string older_history_{};
 
+      /** @brief JSON prototype metadata for this message type. */
       static constexpr js::Proto PROTOTYPE{
         js::_{"LastUpdate", &NeutralReleaseNotes::last_update_},
         js::_{"OlderHistory", &NeutralReleaseNotes::older_history_}
@@ -131,36 +137,38 @@ struct PackageManifestJson {
       /** @brief neutral declaration. */
       NeutralReleaseNotes neutral_{};
 
+      /** @brief JSON prototype metadata for this message type. */
       static constexpr js::Proto PROTOTYPE{js::_{"neutral", &ReleaseNotes::neutral_}};
    };
 
    /** @brief Member declaration. */
    std::vector<std::string> dependencies_{};
    /** @brief Member declaration. */
-   std::string              content_type_{};
+   std::string content_type_{};
    /** @brief Member declaration. */
-   std::string              title_{};
+   std::string title_{};
    /** @brief Member declaration. */
-   std::string              manufacturer_{};
+   std::string manufacturer_{};
    /** @brief Member declaration. */
-   std::string              creator_{};
+   std::string creator_{};
    /** @brief Member declaration. */
-   std::string              package_version_{};
+   std::string package_version_{};
    /** @brief Member declaration. */
-   std::string              minimum_game_version_{};
+   std::string minimum_game_version_{};
    /** @brief Member declaration. */
-   std::string              minimum_compatibility_version_{};
+   std::string minimum_compatibility_version_{};
    /** @brief Member declaration. */
-   std::string              export_type_{};
+   std::string export_type_{};
    /** @brief Member declaration. */
-   std::string              builder_{};
+   std::string builder_{};
    /** @brief Member declaration. */
-   std::string              package_order_hint_{};
+   std::string package_order_hint_{};
    /** @brief release_notes declaration. */
-   ReleaseNotes             release_notes_{};
+   ReleaseNotes release_notes_{};
    /** @brief Member declaration. */
-   std::string              total_package_size_{};
+   std::string total_package_size_{};
 
+   /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"dependencies", &PackageManifestJson::dependencies_},
      js::_{"content_type", &PackageManifestJson::content_type_},
