@@ -34,7 +34,7 @@ function useReportData<T>(path: string, parse: (value: unknown) => T) {
         if (!controller.signal.aborted) { setState({ status: "ready", value }); }
       } catch (error) {
         if (controller.signal.aborted) { return; }
-        console.error(`Unable to load VirusTotal reports from ${path}.`, error); // NOSONAR: diagnostic logging is intentional
+        console.error(`Unable to load VirusTotal reports from ${path}.`, error);
         setState({ status: "error" });
       }
     };

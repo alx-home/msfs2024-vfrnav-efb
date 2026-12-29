@@ -91,7 +91,7 @@ async function main() {
   const temporary = `${output}.tmp`;
   await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`);
   await rename(temporary, output);
-  console.log(`Updated VirusTotal results for ${Object.keys(snapshot.files).length} unique files.`); // NOSONAR: diagnostic logging is intentional
+  console.log(`Updated VirusTotal results for ${Object.keys(snapshot.files).length} unique files.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

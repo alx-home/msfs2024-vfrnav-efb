@@ -109,7 +109,7 @@ export const ChartsPage = () => {
         if (efbConnected) {
           // Simulator may have been restarted or EFB closed, 
           // so we can consider the acknowledgment lost and allow new exports to be sent
-          console.error("Did not receive PDF acknowledgment from EFB after 30 seconds"); // NOSONAR: diagnostic logging is intentional
+          console.error("Did not receive PDF acknowledgment from EFB after 30 seconds");
         }
       }, PDF_ACK_TIMEOUT_MS);
 
@@ -173,7 +173,7 @@ export const ChartsPage = () => {
         timeout.current = setTimeout(timeoutCB.current, PDF_BLOB_TIMEOUT_MS);
 
         if (message.pdf_id !== pendingPdf.current) {
-          console.error(`Received blob for pdf ${message.pdf_id} but pending pdf is ${pendingPdf.current}`); // NOSONAR: diagnostic logging is intentional
+          console.error(`Received blob for pdf ${message.pdf_id} but pending pdf is ${pendingPdf.current}`);
           return;
         }
 
@@ -181,13 +181,13 @@ export const ChartsPage = () => {
         if (blobResolver) {
           blobResolver(message.data);
         } else {
-          console.error(`Received blob with id ${message.id} but no pending callback was found`); // NOSONAR: diagnostic logging is intentional
+          console.error(`Received blob with id ${message.id} but no pending callback was found`);
         }
       }
 
       const callback = (message: ExportPdfs) => {
         if (pendingPdf.current !== -1) {
-          console.error("Received export request while another export is still pending"); // NOSONAR: diagnostic logging is intentional
+          console.error("Received export request while another export is still pending");
           return;
         }
 
@@ -197,7 +197,7 @@ export const ChartsPage = () => {
 
         timeoutCB.current = () => {
           exportError.current = true;
-          console.error("Did not receive all blobs for pdf export after 15 seconds"); // NOSONAR: diagnostic logging is intentional
+          console.error("Did not receive all blobs for pdf export after 15 seconds");
         };
         timeout.current = setTimeout(timeoutCB.current, PDF_BLOB_TIMEOUT_MS);
 
@@ -233,7 +233,7 @@ export const ChartsPage = () => {
         })).then(() => {
           setSrcs(newSrcs);
         }).catch(error => {
-          console.error("Error while loading pdfs", error); // NOSONAR: diagnostic logging is intentional
+          console.error("Error while loading pdfs", error);
         }).finally(() => {
           clearTimeout(timeout.current);
           timeout.current = -1;

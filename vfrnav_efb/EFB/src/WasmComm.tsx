@@ -101,7 +101,7 @@ export class WasmComm {
                   const sepIndex = response.indexOf(":");
 
                   if (sepIndex === -1) {
-                     console.error(`Received malformed response from WASM: ${response}`); // NOSONAR: diagnostic logging is intentional
+                     console.error(`Received malformed response from WASM: ${response}`);
                      return;
                   }
 

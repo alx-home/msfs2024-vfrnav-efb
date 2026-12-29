@@ -31,5 +31,5 @@ const start = async () => {
 };
 
 void start().catch((error: unknown) => {
-  console.error(error); // NOSONAR: diagnostic logging is intentional
+  console.error(error);
 });

@@ -43,7 +43,7 @@ export default function Notifications({ language, onSelectTopic }: {
           document.cookie = notificationCookie(currentIds, window.location.pathname, window.location.protocol === "https:");
           const savedIds = readNotificationIds(document.cookie);
           if (currentIds.some(id => !savedIds.includes(id))) {
-            console.warn("Read notification IDs could not be saved. Browser cookies may be disabled."); // NOSONAR: diagnostic logging is intentional
+            console.warn("Read notification IDs could not be saved. Browser cookies may be disabled.");
           }
         }}
         className="fixed inset-auto top-[calc(var(--navigation-height,10rem)_+_.5rem)] right-[max(.75rem,calc((100%_-_1120px)/2))] m-0 max-h-[calc(100dvh_-_var(--navigation-height,10rem)_-_1.5rem)] w-[min(30rem,calc(100%_-_1.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl">

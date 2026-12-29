@@ -171,7 +171,7 @@ const buildProject = async () => {
   }
 }
 
-console.log("Building EFB..."); // NOSONAR: diagnostic logging is intentional
+console.log("Building EFB...");
 
 await lint(".")
 await buildProject()

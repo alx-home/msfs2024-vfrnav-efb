@@ -64,7 +64,7 @@ export default function ScreenshotGallery({ language }: { readonly language: Lan
             decoding="async"
             onLoad={() => setReady(true)}
             onError={() => {
-              console.error("Unable to load gallery image.", images[slide.current]); // NOSONAR: diagnostic logging is intentional
+              console.error("Unable to load gallery image.", images[slide.current]);
               setError(true);
             }}
             className={`gallery-image absolute inset-0 size-full object-contain transition-opacity duration-1000 motion-reduce:transition-none ${ready || slide.previous === null ? "opacity-100" : "opacity-0"}`} />
