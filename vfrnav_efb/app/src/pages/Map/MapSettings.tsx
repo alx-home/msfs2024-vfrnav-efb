@@ -987,9 +987,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   });
 
   const reorderNav = useEvent((orders: number[]) => {
-    setNavData(data => {
-      return orders.map((order, index) => ({ ...data[index], order }))
-    });
+    setNavData(data => orders.map((order, index) => ({ ...data[index], order })));
   });
 
   const removeRecord = useEvent((id: number) => window.removeRecord(id));

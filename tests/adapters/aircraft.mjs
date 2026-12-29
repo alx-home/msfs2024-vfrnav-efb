@@ -33,7 +33,7 @@ switch (process.argv[2]) {
       { name: "A320neo", container: "microsoft-aircraft-a320neo" },
       { name: "C172sp", container: "asobo_c172sp" },
       { name: "A320neo", container: "community/other-a320neo" }
-    ]) observe(blocksCareerMode({ ...aircraft, ...identity }));
+    ]) { observe(blocksCareerMode({ ...aircraft, ...identity })); }
     const risks = [
       { ...aircraft, id: "c172", name: "C172sp G1000" },
       { ...aircraft, id: "a320", container: "microsoft-aircraft-a320neo" },
@@ -61,8 +61,9 @@ switch (process.argv[2]) {
   case "search": {
     const item = { ...aircraft, id: "h500", name: "Oh6a", container: "SimObjects/Airplanes/oh6a",
       presetCount: 3, presetNames: ["500c", "500c_cargo", "oh6a"], status: "patched" };
-    for (const search of ["500", "500C", " 500c_cargo ", "OH6A", "SimObjects/Airplanes", "", "Praetor"])
+    for (const search of ["500", "500C", " 500c_cargo ", "OH6A", "SimObjects/Airplanes", "", "Praetor"]) {
       observe(matchesAircraft(item, search));
+    }
     observe(matchesAircraft({ ...item, presetNames: [] }, "500"));
     observe(matchesAircraft({ ...item, reason: "Requires Deep scan" }, "deep"));
     break;
@@ -85,10 +86,12 @@ switch (process.argv[2]) {
       observe(pendingAircraftChanges([item], new Set([item.id])));
       observe(item);
     }
-    for (const status of ["unsupported", "foreign", "available"])
+    for (const status of ["unsupported", "foreign", "available"]) {
       observe(pendingAircraftChanges([{ ...base, status }], new Set()));
-    for (const status of ["unsupported", "foreign"])
+    }
+    for (const status of ["unsupported", "foreign"]) {
       observe(pendingAircraftChanges([{ ...base, status }], new Set([base.id])));
+    }
     const installed = { ...base, status: "outdated", installedOnly: true };
     observe(pendingAircraftChanges([installed], new Set([installed.id])));
     observe(pendingAircraftChanges([installed], new Set()));
@@ -97,5 +100,6 @@ switch (process.argv[2]) {
   }
   default: throw new Error(`Unknown aircraft scenario: ${process.argv[2]}`);
 }
-for (const value of observations)
+for (const value of observations) {
   process.stdout.write(`${Buffer.from(value, "utf8").toString("hex")}\n`);
+}

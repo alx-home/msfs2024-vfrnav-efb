@@ -101,7 +101,7 @@ if (scenario === "2") {
         const label = formatReportVersion(version, language);
         evidence.ok(label.startsWith("v1.5.0 ("), language);
         if (language === "en") { evidence.equal(label, version); }
-        else evidence.notEqual(label, version, language);
+        else { evidence.notEqual(label, version, language); }
       }
       evidence.equal(formatReportVersion("alpha-1.5.0", language), "alpha-1.5.0");
       evidence.equal(formatReportVersion("v1.5.0 (preview)", language), "v1.5.0 (preview)");
@@ -526,5 +526,5 @@ if (scenario === "27") {
 }
 
 if (!matched) { throw new Error(`Unknown help scenario: ${scenario}`); }
-for (const callback of cleanup.reverse()) await callback();
+for (const callback of cleanup.reverse()) { await callback(); }
 writeEvidence();
