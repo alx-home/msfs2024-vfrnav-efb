@@ -250,7 +250,7 @@ export const RecordsLayer = memo(function RecordsLayer({
           const feature = new Feature(new LineString(segment));
           feature.setStyle(new Style({
             fill: new Fill(), stroke: new Stroke({
-              color: 'rgba(255, 255, 255, ' + (j === 0 ? '1' : '0.4') + ')',
+              color: `rgba(255, 255, 255, ${j === 0 ? '1' : '0.4'})`,
               width: 1,
             })
           }))
@@ -289,7 +289,7 @@ export const RecordsLayer = memo(function RecordsLayer({
               });
               point.setStyle(new Style({
                 fill: new Fill({
-                  color: 'rgba(' + color + ', 0.8)',
+                  color: `rgba(${color}, 0.8)`,
                 }), stroke: new Stroke({
                   color: 'rgba(255, 255, 255, 0.8)',
                   width: 1.5,
@@ -326,8 +326,8 @@ export const RecordsLayer = memo(function RecordsLayer({
                     font: '16px Calibri,sans-serif',
                     fill: new Fill({ color: '#FFF' }),
                     padding: [6, 10, 6, 10],
-                    backgroundFill: new Fill({ color: 'rgba(' + color + ', 0.5)' }),
-                    backgroundStroke: new Stroke({ color: 'rgba(' + color + ', 0.8)', width: 2 }),
+                    backgroundFill: new Fill({ color: `rgba(${color}, 0.5)` }),
+                    backgroundStroke: new Stroke({ color: `rgba(${color}, 0.8)`, width: 2 }),
                     textAlign: 'left',
                     textBaseline: 'bottom',
 
@@ -346,7 +346,7 @@ export const RecordsLayer = memo(function RecordsLayer({
           const feature = new Feature(new LineString(segment));
           feature.setStyle(new Style({
             fill: new Fill(), stroke: new Stroke({
-              color: 'rgba(' + color + ', 1)',
+              color: `rgba(${color}, 1)`,
               width: 2,
             })
           }))

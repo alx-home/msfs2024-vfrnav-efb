@@ -169,7 +169,7 @@ export const OpenAip = ({
                     const coords = coords__[0] as number[];
                     const way = coords__[2] as number;
                     const texts = properties['texts'];
-                    const key = Math.floor(coords[0] / 100) + ' ' + Math.floor(coords[1] / 100) + ' ' + way.toString();
+                    const key = `${Math.floor(coords[0] / 100)} ${Math.floor(coords[1] / 100)} ${way.toString()}`;
 
                     const [owner, text] = (() => {
                       const text = texts.get(key);
@@ -207,7 +207,7 @@ export const OpenAip = ({
                           }
                         })()
 
-                        return lowerText + ' / ' + upperText
+                        return `${lowerText} / ${upperText}`
                       })()])
                     }
 

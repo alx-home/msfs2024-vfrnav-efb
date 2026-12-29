@@ -256,7 +256,7 @@ const useLegs = ({ departureTime, taxiTime, loadedFuel, taxiConso, coords, waypo
             const hours = Math.floor(ata / 60);
             const minutes = Math.round(ata - 60 * hours);
 
-            return hours + 'h' + (minutes < 10 ? '0' + minutes : minutes)
+            return `${hours}h${minutes < 10 ? '0' : ''}${minutes}`
          })()
 
          const dur = (() => {
@@ -576,13 +576,13 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
       const hours = Math.floor(time / 60);
       const minutes = Math.round(time - 60 * hours);
 
-      return (hours % 24) + 'h' + (minutes < 10 ? '0' + minutes : minutes)
+      return `${hours % 24}h${minutes < 10 ? '0' : ''}${minutes}`
    }, [departureTime])
    const taxiTimeStr = useMemo(() => {
       const hours = Math.floor(taxiTime / 60);
       const minutes = Math.round(taxiTime - 60 * hours);
 
-      return (hours % 24) + 'h' + (minutes < 10 ? '0' + minutes : minutes)
+      return `${hours % 24}h${minutes < 10 ? '0' : ''}${minutes}`
    }, [taxiTime])
 
    const loadedFuelStr = useMemo(() => toUnit(loadedFuel).toString(), [loadedFuel, toUnit])
