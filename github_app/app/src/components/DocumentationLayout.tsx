@@ -14,6 +14,7 @@
  */
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { isPlainLeftClick } from "../navigation";
 
 export default function DocumentationLayout({
   topics,
@@ -38,7 +39,8 @@ export default function DocumentationLayout({
     const navigation = document.getElementById("site-navigation");
     const footer = document.querySelector("footer");
     const section = article?.closest("section");
-    if (!article || !container || !navigation || !footer || !section) { throw new Error("The documentation layout elements were not found."); }
+    if (!article || !container) { throw new Error("The documentation layout elements were not found."); }
+    if (!navigation || !footer || !section) { throw new Error("The documentation layout elements were not found."); }
     const updateHeight = () => {
       if (window.matchMedia("(width < 900px)").matches) {
         container.style.removeProperty("--documentation-height");
@@ -85,7 +87,7 @@ export default function DocumentationLayout({
             key={topic.id}
             aria-current={selectedId === topic.id ? "page" : undefined}
             onClick={event => {
-              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+              if (!isPlainLeftClick(event)) { return; }
               event.preventDefault();
               onSelectTopic(topic.id);
             }}

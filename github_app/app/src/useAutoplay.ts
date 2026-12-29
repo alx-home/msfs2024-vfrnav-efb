@@ -40,7 +40,7 @@ export function useAutoplay<Element extends HTMLElement>() {
 
   return {
     ref, paused, setPaused,
-    playing: !paused && !hovered && !focused && visible && pageVisible,
+    playing: !paused && !hovered && !focused && Boolean(visible && pageVisible),
     interactions: {
       onMouseEnter: () => setHovered(true),
       onMouseLeave: () => setHovered(false),

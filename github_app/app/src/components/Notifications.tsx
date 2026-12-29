@@ -16,6 +16,7 @@
 import { useState } from "react";
 import type { Language } from "../content";
 import { notificationText } from "../content/notifications";
+import { isPlainLeftClick } from "../navigation";
 import { resourceUrls } from "../content/support";
 import { notificationCookie, notificationIds, readNotificationIds } from "../notificationRead";
 import SupportIcon from "./SupportIcon";
@@ -73,7 +74,7 @@ export default function Notifications({ language, onSelectTopic }: {
             <a href="#release-1.5.0"
               className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent no-underline hover:text-[#a4f3e7]"
               onClick={event => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+                if (!isPlainLeftClick(event)) { return; }
                 event.preventDefault();
                 const panel = document.getElementById("important-messages");
                 if (!panel) { throw new Error("The notification popover was not found."); }

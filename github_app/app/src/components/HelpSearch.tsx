@@ -16,6 +16,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { Language } from "../content";
 import { searchText } from "../content/search";
+import { isPlainLeftClick } from "../navigation";
 import { createSearchDocuments, searchHelp } from "../search";
 import SupportIcon from "./SupportIcon";
 
@@ -83,7 +84,7 @@ export default function HelpSearch({ language, onSelectTopic }: {
             <li key={`${result.id}:${result.title}`}>
               <a href={`#${result.id}`} className="block p-4 text-ink no-underline hover:bg-raised focus-visible:bg-raised focus-visible:-outline-offset-2"
                 onClick={event => {
-                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+                  if (!isPlainLeftClick(event)) { return; }
                   event.preventDefault();
                   selectResult(result.id);
                 }}>
