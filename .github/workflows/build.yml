@@ -43,12 +43,14 @@ jobs:
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
         with:
-          # Analyze as a pull request preview so the main-branch metrics stay untouched, and fail
-          # the check when the quality gate reports any new issue.
+          # Community Branch Plugin: analyze the PR as a pull request preview so main-branch
+          # metrics stay untouched, and fail the check when the quality gate reports any issue.
+          # sonar.scm.revision is required by the plugin to decorate GitHub pull requests.
           args: >
             -Dsonar.pullrequest.key=${{ github.event.pull_request.number }}
             -Dsonar.pullrequest.branch=${{ github.head_ref }}
             -Dsonar.pullrequest.base=${{ github.base_ref }}
+            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=600
         env:
