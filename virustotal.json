@@ -1,0 +1,128 @@
+{
+  "checkedAt": "2026-12-30T18:44:11.718Z",
+  "files": {
+    "b01203571591f15fdc88eb57f87c05c55be8921d85799b8abe344acf11ba3093": {
+      "analyzedAt": "2026-12-21T03:33:43.000Z",
+      "score": "2 / 62",
+      "vendors": [
+        {
+          "name": "APEX",
+          "category": "malicious",
+          "label": "Malicious"
+        },
+        {
+          "name": "Bkav",
+          "category": "malicious",
+          "label": "W32.Malware.283A48CD"
+        }
+      ]
+    },
+    "2ccb783534edfa1b1677bcadda1fb09f0ec98cade4d591d2b01067488c3a688c": {
+      "analyzedAt": "2026-12-06T20:05:14.000Z",
+      "score": "0 / 69",
+      "vendors": []
+    },
+    "f5cab5c1de1fad249419a1bc3f3c27c4e72be5d8b9d8f4515c84ede6a806025c": {
+      "analyzedAt": "2026-12-06T20:04:57.000Z",
+      "score": "0 / 54",
+      "vendors": []
+    },
+    "7b18bbb4ff34bf8bdfd2b5e09ba42a390d4ebaa1ec0c289cbd6a26e6e69aa7f3": {
+      "analyzedAt": "2026-12-05T22:44:53.000Z",
+      "score": "14 / 69",
+      "vendors": [
+        {
+          "name": "Antiy-AVL",
+          "category": "malicious",
+          "label": "Trojan/Win32.Inject"
+        },
+        {
+          "name": "Bkav",
+          "category": "malicious",
+          "label": "W32.Malware.344CEF1"
+        },
+        {
+          "name": "Cylance",
+          "category": "malicious",
+          "label": "Unsafe"
+        },
+        {
+          "name": "DeepInstinct",
+          "category": "malicious",
+          "label": "MALICIOUS"
+        },
+        {
+          "name": "Elastic",
+          "category": "malicious",
+          "label": "malicious (moderate confidence)"
+        },
+        {
+          "name": "Fortinet",
+          "category": "malicious",
+          "label": "W32/PossibleThreat"
+        },
+        {
+          "name": "Gridinsoft",
+          "category": "malicious",
+          "label": "Trojan.Win64.Downloader.cl"
+        },
+        {
+          "name": "Kaspersky",
+          "category": "malicious",
+          "label": "Trojan.Win32.Inject.aqyzy"
+        },
+        {
+          "name": "Kingsoft",
+          "category": "malicious",
+          "label": "Win32.Trojan.Inject.aqyzy"
+        },
+        {
+          "name": "MaxSecure",
+          "category": "malicious",
+          "label": "Trojan.Malware.697412972.susgen"
+        },
+        {
+          "name": "McAfeeD",
+          "category": "malicious",
+          "label": "ti!7B18BBB4FF34"
+        },
+        {
+          "name": "Rising",
+          "category": "malicious",
+          "label": "Trojan.Inject!8.103 (CLOUD)"
+        },
+        {
+          "name": "TrellixENS",
+          "category": "malicious",
+          "label": "Artemis!9D7C01791C81"
+        },
+        {
+          "name": "TrendMicro-HouseCall",
+          "category": "malicious",
+          "label": "Trojan.Win32.Gen.TL0101D626Z9"
+        }
+      ]
+    },
+    "2d7a8be78ba9791f02daf4b9b5373a6601332e0e4449c0f2b5f4809fe5bd0c5f": {
+      "analyzedAt": "2026-12-26T02:58:23.000Z",
+      "score": "2 / 69",
+      "vendors": [
+        {
+          "name": "APEX",
+          "category": "malicious",
+          "label": "Malicious"
+        },
+        {
+          "name": "Trapmine",
+          "category": "malicious",
+          "label": "suspicious.low.ml.score"
+        }
+      ]
+    },
+    "84a1d669ecf6b5ac380c4304495981f30b71800c1d52f4508e50eee478955dc0": {
+      "analyzedAt": "2026-11-13T14:39:15.000Z",
+      "score": "0 / 66",
+      "vendors": []
+    }
+  }
+}
