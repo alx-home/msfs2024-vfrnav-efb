@@ -22,7 +22,7 @@
  * polyfills, and only in the embedded build — a browser provides those features already, so
  * their module stays out of its bundle.
  */
-const start = async () => {
+const loadApp = async () => {
   if (__MSFS_EMBEDED__) {
     await import('@shared/Polyfills');
   }
@@ -30,6 +30,12 @@ const start = async () => {
   await import('./bootstrap');
 };
 
-void start().catch((error: unknown) => {
-  console.error(error);
-});
+const launch = () => {
+  loadApp().catch((error: unknown) => {
+    console.error(error);
+  });
+};
+
+// Defer the async start out of the module's top-level evaluation: the simulator engine's
+// legacy target cannot parse top-level await.
+setTimeout(launch, 0);

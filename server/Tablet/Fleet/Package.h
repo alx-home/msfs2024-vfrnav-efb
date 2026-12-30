@@ -275,9 +275,13 @@ public:
     * @throws std::bad_alloc If the name string cannot be allocated. */
    static std::string PackageName(Plan const& plan) noexcept(false);
 
+   /** @brief Owner identifier recorded in every managed package marker. */
    static constexpr auto OWNER{"alexhome.efb-fleet"};
+   /** @brief File name of the ownership marker stored in managed packages. */
    static constexpr auto MARKER{"alexhome-efb-owner.json"};
+   /** @brief Package name of the main application package. */
    static constexpr auto MAIN_PACKAGE{"alexhome-msfs2024-vfrnav"};
+   /** @brief Virtual root path of the compiled tablet rig inside a package. */
    static constexpr auto RIG_ROOT{"SimAttachments\\Alexhome\\EFB_Tablet"};
 };
 }  // namespace tablet

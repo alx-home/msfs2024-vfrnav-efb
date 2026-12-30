@@ -596,6 +596,9 @@ var DragOperationController = class dragOperationController {
         else if (this._immediateUserSelection !== document.body) {
             this._currentDropTarget = document.body;
         }
+        else {
+            // The body is already the fallback drop target.
+        }
     }
     _updateDropTargets() {
         if (isDOMElement(this._currentDropTarget)) {

@@ -142,7 +142,17 @@ public:
    /** @brief Member declaration. */
    std::string BuildPayload(std::string_view key, std::string_view data);
 
+   /** @brief CommBus event callback allowed to access handler internals.
+    *
+    * @param buffer Event payload data.
+    * @param size Event payload size in bytes.
+    * @param ctx Registered callback context. */
    friend void OnEvent(char const* buffer, unsigned int size, void* ctx);
+   /** @brief WASM initialization callback allowed to access handler internals.
+    *
+    * @param buffer Initialization payload data.
+    * @param size Initialization payload size in bytes.
+    * @param ctx Registered callback context. */
    friend void OnWasmInit(char const* buffer, unsigned int size, void* ctx);
 
 private:

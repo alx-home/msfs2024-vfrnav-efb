@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "@vfrnav/i18n"
 
 export const useServer = () => {
-   const { t, lang } = useTranslation();
+   const { t } = useTranslation();
    const [serverState, setServerState] = useState<ServerState>('switching');
 
    const serverLock = useMemo(() => serverState === 'invalid_port' || serverState === 'switching', [serverState]);
@@ -32,7 +32,7 @@ export const useServer = () => {
       } else {
          return t("serverState.inProgress")
       }
-   }, [serverState, lang]);
+   }, [serverState, t]);
 
 
    const switchServer = useCallback(() => {
@@ -40,7 +40,7 @@ export const useServer = () => {
          return;
       }
 
-      window.switchServer();
+      void window.switchServer().catch(() => undefined);
    }, [serverState]);
 
    useEffect(() => {

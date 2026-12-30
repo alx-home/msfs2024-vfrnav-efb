@@ -206,8 +206,8 @@ export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
    const maxAltIndex = fuelCurve[0][1].findIndex(elem => elem[0] >= altitude);
 
    if (maxAltIndex === -1) {
-      const minAlt = fuelCurve[0][1].at(-1)!;
-      return interpolateOat(minAlt[1], oat);
+      const lastAlt = fuelCurve[0][1].at(-1)!;
+      return interpolateOat(lastAlt[1], oat);
    }
 
    const maxAlt = fuelCurve[0][1][maxAltIndex];

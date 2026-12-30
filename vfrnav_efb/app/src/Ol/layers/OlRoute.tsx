@@ -928,6 +928,8 @@ export const OlRouteLayer = memo(function OlRouteLayerComponent({
          messageHandler.subscribe("__EXPORT_NAV__", callback)
          return () => messageHandler.unsubscribe("__EXPORT_NAV__", callback);
       }
+
+      return undefined;
    }, [onExportNav, setDeviationCurve, setFuelCurve, setFuelUnit, updateDeviationPreset, updateFuelPreset])
 
    return <div className="hidden">

@@ -286,7 +286,7 @@ template <class T>
 inline constexpr bool IS_VECTOR = IsVector<std::remove_cvref_t<T>>::value;
 
 /** @brief SimConnect client managing the simulator connection and message queue. */
-class SimConnect : private promise::MessageQueue {
+class SimConnect : promise::MessageQueue {
 public:
    /** @brief Type alias. */
    using ObjectId = SIMCONNECT_RECV_ASSIGNED_OBJECT_ID;
@@ -297,7 +297,7 @@ public:
    /** @brief SimConnect declaration. */
    SimConnect(Main& main);
    /** @brief Release resources. */
-   ~SimConnect() noexcept override;
+   ~SimConnect() noexcept;
    SimConnect(SimConnect const&)            = delete;
    SimConnect& operator=(SimConnect const&) = delete;
    SimConnect(SimConnect&&)                 = delete;
@@ -647,13 +647,14 @@ private:
    /** @brief pending_simobject declaration. */
    WaitingSimObject pending_simobject_{};
 
+   /** @brief Facility payload variant delivered to a pending request. */
+   using FacilityData = std::variant<
+     std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>,
+     std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>>;
+   /** @brief Pending facility request callbacks. */
    using WaitingFacility = std::map<
      SIMCONNECT_DATA_REQUEST_ID,
-     std::pair<
-       std::function<void(std::variant<
-                          std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>,
-                          std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>> const&)>,
-       std::shared_ptr<Reject const>>>;
+     std::pair<std::function<void(FacilityData const&)>, std::shared_ptr<Reject const>>>;
    /** @brief pending_facility declaration. */
    WaitingFacility pending_facility_{};
 

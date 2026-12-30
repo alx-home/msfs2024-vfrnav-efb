@@ -44,6 +44,8 @@
 #include <winuser.h>
 
 #include <chrono>
+#include <cstdio>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -70,6 +72,30 @@ uint32_t
 MouseEventId() noexcept {
    static auto const MOUSE_EVENT_ID = ::RegisterWindowMessage("MainFrameMouseEvent");
    return MOUSE_EVENT_ID;
+}
+
+/**
+ * @brief Run one termination step, logging failures instead of propagating them.
+ *
+ * @param step Description of the step used in error logs.
+ * @param fun Callback performing the step.
+ */
+template <class FUN>
+void
+RunTerminationStep(char const* step, FUN&& fun) noexcept {
+   try {
+      std::forward<FUN>(fun)();
+   } catch (std::exception const& error) {
+      (void)std::fputs("Failed to ", stderr);
+      (void)std::fputs(step, stderr);
+      (void)std::fputs(": ", stderr);
+      (void)std::fputs(error.what(), stderr);
+      (void)std::fputs("\n", stderr);
+   } catch (...) {
+      (void)std::fputs("Failed to ", stderr);
+      (void)std::fputs(step, stderr);
+      (void)std::fputs(": unknown error\n", stderr);
+   }
 }
 
 }  // namespace
@@ -424,21 +450,31 @@ Main::Terminate() noexcept {
       return;
    }
 
-   std::vector<WatchLangPromise> promises{};
-   {
-      std::scoped_lock lock(watch_lang_promises_mutex_);
+   RunTerminationStep("reject language watchers", [this]() noexcept(false) {
+      std::vector<WatchLangPromise> promises{};
+      std::scoped_lock              lock(watch_lang_promises_mutex_);
       watch_lang_promises_.swap(promises);
 
       for (auto& promise : promises) {
-         MakeReject<AppStopping>(*promise.reject_);
+         RunTerminationStep("reject a language watcher", [&promise]() noexcept(false) {
+            MakeReject<AppStopping>(*promise.reject_);
+         });
       }
-   }
+   });
 
-   sim_connect_.Stop();
-   terminate_promise_.Reject<AppStopping>();
-   server_.RejectAll();
-   SystemTray::Dispatch([]() {
-      PostQuitMessage(0);
+   RunTerminationStep("stop SimConnect", [this]() noexcept(false) {
+      sim_connect_.Stop();
+   });
+   RunTerminationStep("notify termination", [this]() noexcept(false) {
+      terminate_promise_.Reject<AppStopping>();
+   });
+   RunTerminationStep("reject server watchers", [this]() noexcept(false) {
+      server_.RejectAll();
+   });
+   RunTerminationStep("post quit message", [this]() noexcept(false) {
+      SystemTray::Dispatch([]() {
+         PostQuitMessage(0);
+      });
    });
 }
 

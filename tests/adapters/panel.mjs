@@ -16,10 +16,9 @@
 
 const PROCESS_ARGV_MODULE_INDEX = 3;
 
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { pathToFileURL } from "node:url";
 
-function createPanel(ready = 1, acknowledged = true, failure = undefined) {
+async function createPanel(ready = 1, acknowledged = true, failure = undefined) {
   const listeners = new Map();
   const output = { textContent: "" };
   let hidden = 1;
@@ -39,7 +38,7 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
   /** @type {new () => { connectedCallback(): void }} */
   let panelClass;
   const writes = [];
-  runInNewContext(readFileSync(process.argv[PROCESS_ARGV_MODULE_INDEX], "utf8"), {
+  const panelContext = {
     TemplateElement: class {
       classList = {
         toggle: (name, force) => { if (force) { classes.add(name); } else { classes.delete(name); } },
@@ -61,7 +60,7 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
       }
     },
     SimVar: {
-      getSimVarValue: name => {
+      "GetSimVarValue": name => {
         if (name === "L:VFRNAV_EFB_READY") {
           return ready;
         }
@@ -73,7 +72,7 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
         }
         return 1;
       },
-      setSimVarValue: async (name, unit, value) => {
+      "SetSimVarValue": async (name, unit, value) => {
         if (failure) { throw failure; }
         writes.push([name, unit, value]);
         if (acknowledged) { hidden = 1 - hidden; }
@@ -81,7 +80,7 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
     },
     customElements: { define: (_name, value) => { panelClass = value; } },
     checkAutoload() { },
-    registerToolBarListener: () => ({
+    "RegisterToolBarListener": () => ({
       setButtonChildActive: (_id, value) => { active.push(value); },
       pushLocalPanelVisibility: (_id, value) => { local.push(value); },
     }),
@@ -89,7 +88,14 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
     clearInterval: () => { tick = null; },
     setTimeout: callback => callback(),
     console: { info() { } },
-  });
+  };
+
+  for (const [name, value] of Object.entries(panelContext)) {
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  }
+
+  const moduleUrl = `${pathToFileURL(process.argv[PROCESS_ARGV_MODULE_INDEX]).href}?scenario=${encodeURIComponent(process.argv[2])}`;
+  await import(moduleUrl);
   const PanelClass = panelClass;
   const panel = new PanelClass();
   panel.connectedCallback();
@@ -103,7 +109,7 @@ const observations = [];
 const observe = value => observations.push(JSON.stringify(value));
 switch (process.argv[2]) {
   case "hidden": {
-    const state = createPanel();
+    const state = await createPanel();
     observe(state.frame.visible);
     state.frame.visible = true;
     await state.listeners.get("panelActive")();
@@ -112,7 +118,7 @@ switch (process.argv[2]) {
     break;
   }
   case "deactivate-error": {
-    const state = createPanel(0);
+    const state = await createPanel(0);
     await state.listeners.get("panelActive")();
     observe(state.frame.visible);
     observe(state.classes.has("failed"));
@@ -123,7 +129,7 @@ switch (process.argv[2]) {
     break;
   }
   case "feedback": {
-    const state = createPanel();
+    const state = await createPanel();
     const activate = state.listeners.get("panelActive");
     await Promise.all([activate(), activate()]);
     observe(state.writes);
@@ -139,7 +145,7 @@ switch (process.argv[2]) {
     break;
   }
   case "missing-rig": {
-    const state = createPanel(0, true);
+    const state = await createPanel(0, true);
     await state.listeners.get("panelActive")();
     observe(state.output.textContent);
     observe(state.writes.length);
@@ -147,7 +153,7 @@ switch (process.argv[2]) {
     break;
   }
   case "rejection": {
-    const state = createPanel(1, true, new Error("Write failed"));
+    const state = await createPanel(1, true, new Error("Write failed"));
     await state.listeners.get("panelActive")();
     observe(state.output.textContent);
     await state.listeners.get("click")();
@@ -156,7 +162,7 @@ switch (process.argv[2]) {
     break;
   }
   case "acknowledgement": {
-    const state = createPanel(1, false);
+    const state = await createPanel(1, false);
     await state.listeners.get("panelActive")();
     observe(state.output.textContent);
     observe(state.writes.length);
@@ -164,7 +170,7 @@ switch (process.argv[2]) {
     break;
   }
   case "keyboard": {
-    const state = createPanel();
+    const state = await createPanel();
     state.keyboard(0);
     observe(state.active.at(-1));
     await state.listeners.get("panelActive")();

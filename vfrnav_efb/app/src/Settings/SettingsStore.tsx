@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Dispatch, JSXElementConstructor, PropsWithChildren, ReactElement, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { Dispatch, JSXElementConstructor, PropsWithChildren, ReactElement, RefObject, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { createStore, StoreApi } from 'zustand';
 import { useStore } from 'zustand/react';
 import { useEvent } from 'react-use-event-hook';
@@ -83,14 +83,10 @@ const useAirportLayer = (sharedSettings: SharedSettings, setSharedSettings: Disp
 
 const SMALL_PANEL_HEIGHT = 700;
 
-const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: PropsWithChildren<{
-  setPopup: Dispatch<SetStateAction<ReactElement<unknown, string | JSXElementConstructor<unknown>>>>,
-  emptyPopup: ReactElement,
-  setPage: Dispatch<SetStateAction<string>>
-}>) => {
-  const [sharedSettings, setSharedSettings] = useState(SharedSettingsRecord.defaultValues);
-
-  /** @brief Local copy of the synchronised settings, in the channel of this context. */
+const useSyncedStoreState = (
+  sharedSettings: SharedSettings,
+  setSharedSettings: Dispatch<SetStateAction<SharedSettings>>
+) => {
   const [initialSynced] = useState(loadSyncedSnapshot);
   const syncedStamps = useRef<SyncedSnapshot>(initialSynced);
   /** @brief Highest date the server acknowledged, per leaf path. */
@@ -137,7 +133,7 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
         || ((syncedAcked.current[entry.name] ?? 0) < entry.date));
 
     if (entries.length) {
-      window.syncSettings?.(entries, knownSyncedDate(stamps));
+      void window.syncSettings?.(entries, knownSyncedDate(stamps)).catch(() => undefined);
     }
   });
 
@@ -177,14 +173,16 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
       void window.setSettings?.(next);
     }
   });
+  return {
+    syncedStamps, syncedAcked, settingsLoaded, latestSettings, lastSent, lastChoices,
+    publishSynced, requestSynced, applySettings
+  };
+};
 
-  const getSIAPDF = useSIAPDF(sharedSettings.SIAAddr, sharedSettings.SIAAuth)
-  const getSIAAZBA = useSIAZBA(sharedSettings.SIAAZBAAddr, sharedSettings.SIAAZBADateAddr, sharedSettings.SIAAuth);
-
-  const globalSettings = useMemo((): Settings => ({
-    emptyPopup
-  }), [emptyPopup]);
-
+const useSettingsActions = (
+  sharedSettings: SharedSettings,
+  applySettings: (_action: SetStateAction<SharedSettings>) => void
+) => {
   const setDefaultSpeed = useEvent((value: number) => applySettings(settings => ({ ...settings, defaultSpeed: value })));
   const setAdjustHeading = useEvent((value: boolean) => applySettings(settings => ({ ...settings, adjustHeading: value })));
   const setAdjustTime = useEvent((value: boolean) => applySettings(settings => ({ ...settings, adjustTime: value })));
@@ -255,90 +253,30 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
   const openstreetSetting = useLayer('openstreet', sharedSettings, applySettings);
   const addPdf = useRef<((_name: string, _pdf: Src) => void) | undefined>(undefined);
 
-  const mapSetting = useMemo((): GlobalSettings['map'] => ({
-    ...sharedSettings.map,
-    text: {
-      ...sharedSettings.map.text,
-      setMaxSize: setTextMaxSize,
-      setMinSize: setTextMinSize,
-      setBorderSize: setTextBorderSize,
-      setColor: setTextColor,
-      setBorderColor: setTextBorderColor
-    },
-    azba: {
-      ...sharedSettings.map.azba,
-      setActiveHighColor: setAZBAActiveHighColor,
-      setActiveLowColor: setAZBAActiveLowColor,
-      setInactiveHighColor: setAZBAInactiveHighColor,
-      setInactiveLowColor: setAZBAInactiveLowColor,
-      setRange: setAZBARange
-    },
-    setMarkerSize
-  }), [
-    setAZBAActiveHighColor, setAZBAActiveLowColor, setAZBAInactiveHighColor, setAZBAInactiveLowColor,
-    setAZBARange, setMarkerSize, setTextBorderColor, setTextBorderSize, setTextColor, setTextMaxSize,
-    setTextMinSize, sharedSettings.map
-  ]);
+  return {
+    setDefaultSpeed, setAdjustHeading, setAdjustTime, setMarkerSize,
+    setTextMaxSize, setTextMinSize, setTextBorderSize, setTextColor, setTextBorderColor,
+    setAZBAActiveHighColor, setAZBAActiveLowColor, setAZBAInactiveHighColor,
+    setAZBAInactiveLowColor, setAZBARange, airportsSetting, azbaSetting, planeSetting,
+    OACISetting, germanySetting, openaipmapsSettings, openflightmapsSettings,
+    openflightmapsBaseSettings, USSectionalSetting, USIFRHighSetting, USIFRLowSetting,
+    opentopoSetting, mapforfreeSetting, googlemapSetting, openstreetSetting, addPdf
+  };
+};
 
-  const provider = useMemo((): GlobalSettings => ({
-    ...globalSettings,
-    ...sharedSettings,
-
-    airports: { ...airportsSetting },
-    azba: { ...azbaSetting },
-    plane: { ...planeSetting },
-    OACI: { ...OACISetting },
-    germany: { ...germanySetting },
-    openaipmaps: { ...openaipmapsSettings },
-    openflightmaps: { ...openflightmapsSettings },
-    openflightmapsBase: { ...openflightmapsBaseSettings },
-    USSectional: { ...USSectionalSetting },
-    USIFRHigh: { ...USIFRHighSetting },
-    USIFRLow: { ...USIFRLowSetting },
-    opentopo: { ...opentopoSetting },
-    mapforfree: { ...mapforfreeSetting },
-    googlemap: { ...googlemapSetting },
-    openstreet: { ...openstreetSetting },
-
-    getSIAPDF,
-    getSIAAZBA,
-
-    setDefaultSpeed,
-    setAdjustHeading,
-    setAdjustTime,
-    setSharedSettings: applySettings,
-    setPopup,
-    addPdfRef: addPdf,
-    setPage,
-
-    map: mapSetting
-  }), [
-    airportsSetting, googlemapSetting, mapforfreeSetting, openstreetSetting, opentopoSetting, OACISetting,
-    USIFRHighSetting, USIFRLowSetting, USSectionalSetting, azbaSetting, germanySetting, openflightmapsSettings,
-    openaipmapsSettings, openflightmapsBaseSettings, planeSetting,
-    applySettings,
-    getSIAAZBA, getSIAPDF, setPage,
-    setAdjustHeading, setAdjustTime, setPopup, setDefaultSpeed,
-    globalSettings,
-    mapSetting,
-    sharedSettings
-  ]);
-
-  settingsStore ??= createStore(() => provider);
-  const store = settingsStore;
-
-  useLayoutEffect(() => {
-    store.setState(provider, true);
-  }, [provider, store]);
-
-  /**
-   * @brief Merge the settings handed by the server with the local copy and publish it.
-   *
-   * The local copy is timestamped while the store is not: it wins for the leaves this client
-   * already knows about, the store only seeds the others.
-   *
-   * @param settings Settings returned by the server.
-   */
+/* eslint-disable react-hooks/immutability */
+const useSyncedSettingsHandlers = ({
+  syncedStamps, syncedAcked, settingsLoaded, latestSettings,
+  publishSynced, requestSynced, applySettings
+}: {
+  syncedStamps: RefObject<SyncedSnapshot>,
+  syncedAcked: RefObject<Record<string, number>>,
+  settingsLoaded: RefObject<boolean>,
+  latestSettings: RefObject<SharedSettings>,
+  publishSynced: (_settings: SharedSettings) => void,
+  requestSynced: (_full?: boolean) => void,
+  applySettings: (_action: SetStateAction<SharedSettings>) => void
+}) => {
   const applyStored = useEvent((settings: SharedSettings) => {
     seedSyncedSnapshot(syncedStamps.current, settings);
 
@@ -468,6 +406,18 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
     }
   });
 
+  return { applyStored, onSyncedSettings, onPeerSyncedSettings, onServerConnected };
+};
+
+const useSyncedPolling = ({
+  syncedStamps,
+  onPeerSyncedSettings,
+  onServerConnected
+}: {
+  syncedStamps: RefObject<SyncedSnapshot>,
+  onPeerSyncedSettings: (_payload: string) => void,
+  onServerConnected: () => void
+}) => {
   /**
    * @brief Follow the server connection through the long polls of this context.
    *
@@ -536,6 +486,177 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
 
     await pollPeers(serializeSyncedSnapshot(syncedStamps.current));
   });
+  return { watchServerConnection, watchSyncedPeers };
+};
+/* eslint-enable react-hooks/immutability */
+
+const useEmbeddedPanelLayout = () => {
+  useEffect(() => {
+    if (__MSFS_EMBEDED__) {
+      document.documentElement.style.setProperty('--dpi-scale', '1');
+
+      const obj = parent.document.body.lastChild as HTMLElement;
+      const observer = new ResizeObserver(() => {
+        const parentBody = window.getComputedStyle(obj);
+        const [width, height, baseWidth, baseHeight, viewportWidth, orientation] = [
+          parentBody.getPropertyValue('--panel-width'),
+          parentBody.getPropertyValue('--panel-height'),
+          parentBody.getPropertyValue('--base-width'),
+          parentBody.getPropertyValue('--base-height'),
+          parentBody.getPropertyValue('--viewportWidth'),
+          parentBody.getPropertyValue('--orientation'),
+        ];
+
+        document.documentElement.style.setProperty('--panel-width', width)
+        document.documentElement.style.setProperty('--panel-height', height)
+        document.documentElement.style.setProperty('--base-width', baseWidth)
+        document.documentElement.style.setProperty('--base-height', baseHeight)
+        document.documentElement.style.setProperty('--viewportWidth', viewportWidth)
+
+        if (+height < SMALL_PANEL_HEIGHT) {
+          document.documentElement.style.setProperty('--menu-padding', '35px')
+        } else {
+          document.documentElement.style.setProperty('--menu-padding', 'calc(35px*var(--panel-height)/var(--base-height))')
+        }
+
+        if (orientation === 'vertical') {
+          document.documentElement.style.setProperty('--button-height', 'calc(1.75em * var(--base-ratio))')
+        } else {
+          document.documentElement.style.setProperty('--button-height', 'calc(1.5em * var(--base-ratio))')
+        }
+      });
+
+      observer.observe(obj);
+      return () => observer?.unobserve(obj);
+    }
+    return undefined;
+  }, []);
+};
+
+const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: PropsWithChildren<{
+  setPopup: Dispatch<SetStateAction<ReactElement<unknown, string | JSXElementConstructor<unknown>>>>,
+  emptyPopup: ReactElement,
+  setPage: Dispatch<SetStateAction<string>>
+}>) => {
+  const [sharedSettings, setSharedSettings] = useState(SharedSettingsRecord.defaultValues);
+
+  const {
+    syncedStamps, syncedAcked, settingsLoaded, latestSettings,
+    publishSynced, requestSynced, applySettings
+  } = useSyncedStoreState(sharedSettings, setSharedSettings);
+
+
+  const getSIAPDF = useSIAPDF(sharedSettings.SIAAddr, sharedSettings.SIAAuth)
+  const getSIAAZBA = useSIAZBA(sharedSettings.SIAAZBAAddr, sharedSettings.SIAAZBADateAddr, sharedSettings.SIAAuth);
+
+  const globalSettings = useMemo((): Settings => ({
+    emptyPopup
+  }), [emptyPopup]);
+
+  const {
+    setDefaultSpeed, setAdjustHeading, setAdjustTime, setMarkerSize,
+    setTextMaxSize, setTextMinSize, setTextBorderSize, setTextColor, setTextBorderColor,
+    setAZBAActiveHighColor, setAZBAActiveLowColor, setAZBAInactiveHighColor,
+    setAZBAInactiveLowColor, setAZBARange, airportsSetting, azbaSetting, planeSetting,
+    OACISetting, germanySetting, openaipmapsSettings, openflightmapsSettings,
+    openflightmapsBaseSettings, USSectionalSetting, USIFRHighSetting, USIFRLowSetting,
+    opentopoSetting, mapforfreeSetting, googlemapSetting, openstreetSetting, addPdf
+  } = useSettingsActions(sharedSettings, applySettings);
+
+  const mapSetting = useMemo((): GlobalSettings['map'] => ({
+    ...sharedSettings.map,
+    text: {
+      ...sharedSettings.map.text,
+      setMaxSize: setTextMaxSize,
+      setMinSize: setTextMinSize,
+      setBorderSize: setTextBorderSize,
+      setColor: setTextColor,
+      setBorderColor: setTextBorderColor
+    },
+    azba: {
+      ...sharedSettings.map.azba,
+      setActiveHighColor: setAZBAActiveHighColor,
+      setActiveLowColor: setAZBAActiveLowColor,
+      setInactiveHighColor: setAZBAInactiveHighColor,
+      setInactiveLowColor: setAZBAInactiveLowColor,
+      setRange: setAZBARange
+    },
+    setMarkerSize
+  }), [
+    setAZBAActiveHighColor, setAZBAActiveLowColor, setAZBAInactiveHighColor, setAZBAInactiveLowColor,
+    setAZBARange, setMarkerSize, setTextBorderColor, setTextBorderSize, setTextColor, setTextMaxSize,
+    setTextMinSize, sharedSettings.map
+  ]);
+
+  const provider = useMemo((): GlobalSettings => ({
+    ...globalSettings,
+    ...sharedSettings,
+
+    airports: { ...airportsSetting },
+    azba: { ...azbaSetting },
+    plane: { ...planeSetting },
+    OACI: { ...OACISetting },
+    germany: { ...germanySetting },
+    openaipmaps: { ...openaipmapsSettings },
+    openflightmaps: { ...openflightmapsSettings },
+    openflightmapsBase: { ...openflightmapsBaseSettings },
+    USSectional: { ...USSectionalSetting },
+    USIFRHigh: { ...USIFRHighSetting },
+    USIFRLow: { ...USIFRLowSetting },
+    opentopo: { ...opentopoSetting },
+    mapforfree: { ...mapforfreeSetting },
+    googlemap: { ...googlemapSetting },
+    openstreet: { ...openstreetSetting },
+
+    getSIAPDF,
+    getSIAAZBA,
+
+    setDefaultSpeed,
+    setAdjustHeading,
+    setAdjustTime,
+    setSharedSettings: applySettings,
+    setPopup,
+    addPdfRef: addPdf,
+    setPage,
+
+    map: mapSetting
+  }), [
+    airportsSetting, googlemapSetting, mapforfreeSetting, openstreetSetting, opentopoSetting, OACISetting,
+    USIFRHighSetting, USIFRLowSetting, USSectionalSetting, azbaSetting, germanySetting, openflightmapsSettings,
+    openaipmapsSettings, openflightmapsBaseSettings, planeSetting,
+    applySettings,
+    getSIAAZBA, getSIAPDF, setPage,
+    setAdjustHeading, setAdjustTime, setPopup, setDefaultSpeed,
+    globalSettings,
+    addPdf,
+    mapSetting,
+    sharedSettings
+  ]);
+
+  settingsStore ??= createStore(() => provider);
+  const store = settingsStore;
+
+  useLayoutEffect(() => {
+    store.setState(provider, true);
+  }, [provider, store]);
+
+  /**
+   * @brief Merge the settings handed by the server with the local copy and publish it.
+   *
+   * The local copy is timestamped while the store is not: it wins for the leaves this client
+   * already knows about, the store only seeds the others.
+   *
+   * @param settings Settings returned by the server.
+   */
+  const { applyStored, onSyncedSettings, onPeerSyncedSettings, onServerConnected } =
+    useSyncedSettingsHandlers({
+      syncedStamps, syncedAcked, settingsLoaded, latestSettings,
+      publishSynced, requestSynced, applySettings
+    });
+  const { watchServerConnection, watchSyncedPeers } = useSyncedPolling({
+    syncedStamps, onPeerSyncedSettings, onServerConnected
+  });
+
 
   /**
    * @brief Wire the store to its sources, once.
@@ -599,46 +720,8 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (__MSFS_EMBEDED__) {
-      document.documentElement.style.setProperty('--dpi-scale', '1');
+  useEmbeddedPanelLayout();
 
-      const obj = parent.document.body.lastChild as HTMLElement;
-      const observer = new ResizeObserver(() => {
-        const parentBody = window.getComputedStyle(obj);
-        const [width, height, baseWidth, baseHeight, viewportWidth, orientation] = [
-          parentBody.getPropertyValue('--panel-width'),
-          parentBody.getPropertyValue('--panel-height'),
-          parentBody.getPropertyValue('--base-width'),
-          parentBody.getPropertyValue('--base-height'),
-          parentBody.getPropertyValue('--viewportWidth'),
-          parentBody.getPropertyValue('--orientation'),
-        ];
-
-        document.documentElement.style.setProperty('--panel-width', width)
-        document.documentElement.style.setProperty('--panel-height', height)
-        document.documentElement.style.setProperty('--base-width', baseWidth)
-        document.documentElement.style.setProperty('--base-height', baseHeight)
-        document.documentElement.style.setProperty('--viewportWidth', viewportWidth)
-
-        if (+height < SMALL_PANEL_HEIGHT) {
-          document.documentElement.style.setProperty('--menu-padding', '35px')
-        } else {
-          document.documentElement.style.setProperty('--menu-padding', 'calc(35px*var(--panel-height)/var(--base-height))')
-        }
-
-        if (orientation === 'vertical') {
-          document.documentElement.style.setProperty('--button-height', 'calc(1.75em * var(--base-ratio))')
-        } else {
-          document.documentElement.style.setProperty('--button-height', 'calc(1.5em * var(--base-ratio))')
-        }
-      });
-
-      observer.observe(obj);
-      return () => observer?.unobserve(obj);
-    }
-    return undefined;
-  }, []);
 
   return children;
 };

@@ -141,7 +141,7 @@ switch (process.argv[2]) {
     const allowed = new Set([...bridge.matchAll(/url != "(https:\/\/[^"]+)"/g)].map(match => match[1]));
     let error = "", fail = false, opened = "";
     const React = {
-      createElement: (type, props, ...children) => ({ type, props: props ?? {}, children })
+      createElement: (type, props, ...children) => ({ props: props ?? {}, children, type })
     };
     const globals = {
       React, Error, useState: () => [error, value => { error = value; }],
@@ -290,7 +290,7 @@ switch (process.argv[2]) {
         globals[name] = loadCallback(name, globals);
       }
       const event = (type, x = 300, pointerId = 1, isPrimary = true) => ({
-        type, pointerId, isPrimary, clientX: x, button: 0, preventDefault() { }
+        clientX: x, button: 0, preventDefault() { }, isPrimary, pointerId, type
       });
       return {
         globals, event,
@@ -345,7 +345,7 @@ switch (process.argv[2]) {
         globals[name] = loadCallback(name, globals);
       }
       const event = (type, x = 100, button = 0, isPrimary = true) => ({
-        type, clientX: x, clientY: 100, pointerId: 1, button, isPrimary
+        clientX: x, clientY: 100, pointerId: 1, isPrimary, type, button
       });
       return {
         globals, event, time: value => time = value,

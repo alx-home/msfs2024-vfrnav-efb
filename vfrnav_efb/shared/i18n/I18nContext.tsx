@@ -45,7 +45,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLangState(newLang);
       currentLang = newLang;
 
-      window.setLang(newLang, Date.now());
+      void window.setLang(newLang, Date.now()).catch(() => undefined);
    });
 
    const t = useCallback((key: TranslationKey, vars?: Record<string, string | number>): string =>
