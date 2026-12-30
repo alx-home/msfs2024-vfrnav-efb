@@ -1,8 +1,10 @@
 name: Build
 
 # Pull requests only. SonarQube analyzes each PR as a pull request preview: findings are scoped
-# to the new code in the PR and the project's main-branch metrics are not updated. The step
-# fails when the quality gate reports a new issue.
+# to the new code in the PR and the project's main-branch metrics are not updated. The scan step
+# fails when the quality gate reports a new issue. A follow-up step reads the check-run
+# annotations produced by the Community Branch Plugin and keeps one PR comment listing every
+# finding (file, line, severity, message) without exposing or linking the SonarQube server.
 #
 # Security: this job consumes SONAR_* secrets, so it must never be reachable from a fork PR.
 # GitHub does not expose repository secrets to fork pull requests, and the job additionally
@@ -27,6 +29,10 @@ jobs:
       && github.event.pull_request.head.repo.fork == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: write
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -57,3 +63,16 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_CERT_PWD: ${{ secrets.SONAR_CERT_PWD }}
+
+      # Runs even when the quality gate failed: the annotations are the actual findings to list.
+      # The script only talks to the GitHub API (no SonarQube host, token or URL is used here).
+      - name: Publish SonarQube issue list to PR
+        if: ${{ always() && !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SONAR_CHECK_WAIT_ATTEMPTS: "24"
+          SONAR_CHECK_WAIT_DELAY_MS: "5000"
+        run: node .github/scripts/sonar-pr-comment.mjs
