@@ -15,6 +15,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
+    "caniuse-lite": "^1.0.30001835",
     "js-sha512": "0.10.0",
     "lightningcss": "1.33.0",
     "react": "19.3.1",
