@@ -18,19 +18,12 @@ other React apps, then run `npm install` in `github_app/app`. The help app keeps
 Tailwind 4 local and disables the shared builder's Tailwind 3 integration to
 preserve its existing utility-based design without changing other apps.
 
-Publishing to `github-pages` is automated on `master`:
+Deployment is automated on `master`:
 `.github/workflows/github-app-pages.yml` rebuilds the site whenever `github_app`,
-`submodules/ts-utils` or the workflow itself changes, then commits the result to
-`github-pages`, which GitHub Pages publishes automatically. The commit goes through
-`.github/scripts/publish-site.mjs`, which uses the GitHub App `createCommitOnBranch`
-mutation so GitHub signs it and so a concurrent branch change is rejected instead of
-overwritten. Its change batching and `git diff --name-status` parsing are covered by
-`node --test .github/scripts/publish-site.test.mjs`.
-Local publishing stays explicit: from this directory run
-`npm run publish -- <absolute-path-to-pages-checkout>` after building. This
-copies the site to the Pages checkout root, including `releases.json` and a
-legacy `help/index.html` redirect that preserves topic hashes. Ordinary builds
-never overwrite another checkout. Source no longer lives in the Pages repository.
+`submodules/ts-utils` or the workflow itself changes, uploads `build/github_app/dist`
+as a Pages artifact and deploys it with GitHub Actions. Repository settings must set
+**Settings > Pages > Build and deployment > Source** to **GitHub Actions**. No built
+output is committed to a branch, and there is no local publish script.
 
 Styling uses Tailwind CSS utilities in the React components and HTML shell,
 compiled by the Tailwind Vite plugin. `src/styles.css` only imports Tailwind and
@@ -197,71 +190,50 @@ to the separate component/version reports rather than hardcoding scan counts.
 
 ### Automatic VirusTotal updates
 
-Publishing also copies `.github/workflows/virustotal.yml`, the standalone
-updater and Node adapter into `.github/scripts/`, and the portable Catch2
-integration harness into `tests/` on `github-pages`. The workflow
-always checks out only `github-pages`, reads its root `releases.json`, and uses the supported
-VirusTotal v3 file API. It retrieves existing analyses only: it does not upload
-files or request rescans. It does not need `github_app`, app source, npm
-dependencies or the MSFS SDK on the published branch. It builds and runs the
-updater's Catch2 integration tests with CMake and a C++ compiler before fetching
-reports. Changes to the published manifest or
-updater trigger a check, and manual runs can select `github-pages`.
-Before enabling it:
+The Pages workflow also refreshes the antivirus reports: it runs every six hours,
+on relevant pushes to `master` (such as changes to this app), and through manual
+dispatches. Manual runs refresh reports by default; disable **Refresh VirusTotal
+reports before deploying** to deploy without calling the API. The standalone
+updater lives in `scripts/update-virustotal.mjs`. It reads
+`public/releases.json` and uses the supported VirusTotal v3 file API. It
+retrieves existing analyses only: it does not upload files or request rescans.
+The workflow runs the updater's Catch2 integration tests with CMake and a C++
+compiler before fetching reports. No npm install or website build is needed for
+the updater itself.
 
 1. Add a repository **Actions secret** named `VIRUSTOTAL_API_KEY`. Never add the
    key to source, public JSON, browser code or a `VITE_` environment variable.
    Ensure your VirusTotal API plan permits this use.
-2. Set **Settings > Pages > Build and deployment > Source** to
-   **Deploy from a branch**, select **github-pages** and **/ (root)**, then save.
+2. Set **Settings > Pages > Build and deployment > Source** to **GitHub Actions**.
    Install a dedicated GitHub App on this repository with **Contents: Read and
    write**. Add Actions secrets `VT_APP_ID` (App ID) and `VT_APP_PRIVATE_KEY`
-   (the complete generated PEM private key). The site build workflow reuses both,
-   so publishing the site needs no separate credentials. Grant that App **Always allow**
-   bypass for the PR requirement on `github-pages` (or its classic branch
-   protection equivalent); overlapping branch protections still apply.
-   The signed-commit requirement can remain enabled: the workflow uses GitHub's
-   `createCommitOnBranch` API, which automatically signs commits, and checks
-   the returned signature. Its expected-head check rejects concurrent branch
-   changes rather than overwriting them. The workflow creates
-   a short-lived, current-repository-only App token for checkout and push, so
-   only that App identity needs the exception. Its private key never reaches the
-   published site. The normal `GITHUB_TOKEN` retains read-only contents access.
-   Permit the
-   `github-pages` branch to deploy to the `github-pages` environment.
-3. Publish the site changes, including the copied `.github` files, to
-   `github-pages`, then run **Actions > Update VirusTotal reports > Run workflow**
-   on that branch. Check its update job and GitHub's automatic Pages deployment.
+   (the complete generated PEM private key). The build job creates a short-lived,
+   current-repository-only token from them only after a successful refresh. That
+   job keeps its normal `GITHUB_TOKEN` read-only.
+3. Run **Actions > Publish help site > Run workflow** on `master` and check the
+   build and deployment jobs. The site is available at the same Pages URL.
 
-GitHub Pages publishes the branch automatically after pushes, both your site
-updates and commits made by the updater App. No custom deployment workflow is
-needed. The VirusTotal workflow only updates the JSON file: it does not build
-or deploy the site. An antivirus API failure cannot block your site updates.
+The last published `virustotal.json` is stored at `virustotal.json` in the
+custom ref `refs/github-pages/data`, which normal clones do not fetch. Every
+site build restores that snapshot into `build/github_app/dist/virustotal.json`
+before uploading the Pages artifact. Until the custom ref exists, the restore
+step reads the snapshot from the retired `github-pages` branch without writing
+to it, preserving existing reports across the migration. Scheduled runs and
+manual runs with refresh enabled also fetch fresh analyses. Only a completely
+successful fetch is written to the custom ref and included in the deployment;
+the ref update is fast-forward-only and retried on concurrent edits. Push builds
+keep the stored snapshot. The updater deduplicates hashes, spaces requests
+by 16 seconds (four requests/minute), and fails on missing secrets, API/HTTP
+errors, missing files or inconsistent results. A failed fetch or token creation
+logs a warning and the workflow still deploys the last stored snapshot, so an
+antivirus API failure cannot block site updates. If a check fails, the previous
+published snapshot and its timestamps remain. The API's daily quota still
+applies; avoid sharing the key with other high-volume tasks. The scheduled run
+uses the concurrency group of the publish workflow, so reports cannot overlap.
 
-GitHub runs cron schedules and discovers manually dispatchable workflows only
-when the workflow also exists on the repository's default branch. The canonical
-workflow in the source checkout provides this definition (every six hours);
-even a scheduled run checks out only `github-pages` and never writes to the
-default branch. If you publish the workflow only on `github-pages` while another
-branch remains the default, its push trigger works, but GitHub will not run its
-cron schedule.
-
-No npm install or website build is needed for scheduled updates. The updater deduplicates
-hashes, spaces requests by 16 seconds (four requests/minute), and fails explicitly
-on missing secrets, API/HTTP errors, missing files or inconsistent results.
-Only a completely successful fetch replaces the snapshot. The workflow commits
-`virustotal.json` to `github-pages` using the App token, triggering the normal
-branch-based Pages publication. The App token is important: commits made with
-the normal `GITHUB_TOKEN` would not trigger a Pages build.
-If a check fails, the previous published snapshot and its timestamps remain.
-The API's daily quota still applies; avoid overlapping manual runs or sharing
-the key with other high-volume tasks.
-
-Local builds contain an empty initial snapshot. The explicit publish script
-preserves an existing Pages `virustotal.json` instead of overwriting scheduled
-results with that empty file. To add files, update the source manifest, build
-and publish the site, then run the workflow. No API key is needed for local
-builds, tests or normal site visitors.
+Local builds contain an empty initial snapshot. The `github_app` target uses
+`public/releases.json`, and `virustotal.json` is refreshed by the workflow. No
+API key is needed for local builds, tests or normal site visitors.
 
 The support page uses icon cards and the donation SVGs from the VFRNav project's
 `images/` directory, copied into `src/assets/` for self-contained builds.
