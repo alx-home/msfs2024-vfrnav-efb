@@ -28,6 +28,9 @@ workflow.
    credentials is gated on `github.event.pull_request.head.repo.fork == false`, i.e. it can only
    run for branches that already require write access to this repository. The same guard protects
    the SonarQube pull-request scan in `build.yml`; fork PRs do not receive `SONAR_*` secrets.
+   `build.yml` also runs on pushes to `master` (PR merge) to update the main-branch SonarQube
+   metrics; pushes to `master` run the already-merged repository code, and the job still requires
+   the canonical repository.
    The shared `build_tools/.github/actions/sonar-pr-comment` action only reads check annotations
    and quality-gate metrics, keeps a sticky PR comment, and stores its generated SVG dashboard in
    the custom ref `refs/sonar-dashboard/artifacts`, independent of `refs/heads` and `refs/tags`.
