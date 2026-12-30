@@ -27,6 +27,9 @@
  *  6. A `pull_request` workflow must send SonarQube PR parameters (plus `sonar.scm.revision` for
  *     the Community Branch Plugin) and wait for the quality gate; scans without them would publish
  *     branch results and update the project metrics.
+ *  7. Generated `github-pages` and `sonar-dashboard` content must not be addressed under
+ *     `refs/heads` or `refs/tags`. Triggers, checkouts and API calls naming one of these as a
+ *     branch would make ordinary clones fetch generated data by default.
  *
  * Workflows are parsed by hand rather than with regular expressions: every check looks for a known
  * prefix at a known position, which cannot backtrack, so a crafted workflow line cannot turn this
@@ -84,6 +87,26 @@ const FOLDED_MODIFIERS = '-+';
 const BLANKS = ' \t';
 const STEP_MARKER = '- ';
 const STATEMENT_END = ':';
+const GENERATED_BRANCH_NAMES = ['github-pages', 'sonar-dashboard'];
+const GENERATED_BRANCH_PATTERN = new RegExp(`(?<![a-z0-9_.-])(?:${GENERATED_BRANCH_NAMES.join('|')})(?![a-z0-9_.-])`, 'gi');
+const BRANCH_REF_PREFIXES = ['refs/heads/', 'refs/tags/'];
+const BRANCH_CONTEXT_BEFORE = 128;
+const BRANCH_LIST_KEY = /^['"]?(?:branches|branches-ignore|tags|tags-ignore)['"]?\s*:\s*$/i;
+const GIT_PREFIX = String.raw`(?:^|[\s;&|(])git(?:\s+-C\s+\S+)?\s+`;
+const GIT_BRANCH_WRITE_COMMANDS = 'push|checkout|switch|branch|merge|rebase|fetch|clone|pull|tag';
+const GIT_BRANCH_READ_COMMANDS = 'log|show|diff|rev-parse|branch|ls-remote|show-ref|merge-base|rebase|push|fetch|pull|checkout|switch|clone';
+const GIT_COMMAND_ARGUMENTS = String.raw`\b[^;&|]*`;
+const GIT_BRANCH_COMMAND_BEFORE = new RegExp(`${GIT_PREFIX}(?:${GIT_BRANCH_WRITE_COMMANDS})${GIT_COMMAND_ARGUMENTS}$`, 'i');
+const PATH_BRANCH_BEFORE = /(?:^|[/'"\s])(?:heads|branches)\/['"]?$/i;
+const GIT_REMOTE_PREFIX = String.raw`(?:^|[\s;&|])git(?:\s+-C\s+\S+)?\s+`;
+const REMOTE_BRANCH_BEFORE = new RegExp(String.raw`${GIT_REMOTE_PREFIX}(?:${GIT_BRANCH_READ_COMMANDS})${GIT_COMMAND_ARGUMENTS}\borigin\/['"]?$`, 'i');
+const CLI_BRANCH_OPTION_BEFORE = /(?:^|\s)--(?:base|head|ref|branch)\s*['"]?$/i;
+// Keys may be quoted JSON (shell single-quoted YAML often carries double quotes).
+const BRANCH_KEY_NAMES = 'branch|branches|branches-ignore|branchName|tag|tags|tags-ignore|tagName|head_ref|base_ref|head|base|ref';
+const BRANCH_VALUE_BEFORE = new RegExp(
+   String.raw`(?:^|[\s{,'"?&])['"]?(?:${BRANCH_KEY_NAMES})['"]?\s*[:=]\s*(?:\[(?:[^\[\]]*,)?\s*)?['"]?$`,
+   'i'
+);
 
 /**
  * @param {string} text Line to print on stdout.
@@ -795,6 +818,116 @@ function hasTopLevelPermissions(lines) {
 }
 
 /**
+ * Decides whether a generated name on a workflow line addresses a git branch or tag.
+ *
+ * @param {string} line Source line without its trailing comment.
+ * @param {number} index Position of the generated name.
+ * @returns {boolean} True when the name is a branch or tag reference.
+ */
+function namesGeneratedBranch(line, index, listKeyAbove) {
+   const before = line.slice(Math.max(0, index - BRANCH_CONTEXT_BEFORE), index);
+   const command = line.slice(0, index).split(/[;&|]/).at(-1) ?? '';
+   if (listKeyAbove && /^\s*-\s*['"]?$/.test(before)) {
+      return true;
+   }
+   if (BRANCH_REF_PREFIXES.some(prefix => before.includes(prefix))) {
+      return true;
+   }
+   if (PATH_BRANCH_BEFORE.test(before)) {
+      return true;
+   }
+   if (REMOTE_BRANCH_BEFORE.test(command) || CLI_BRANCH_OPTION_BEFORE.test(command)) {
+      return true;
+   }
+   return BRANCH_VALUE_BEFORE.test(before) || GIT_BRANCH_COMMAND_BEFORE.test(command);
+}
+
+function isQuote(character) {
+   return character === '"' || character === "'";
+}
+
+function nextQuote(quote, character) {
+   if (quote === null) {
+      return character;
+   }
+   if (quote === character) {
+      return null;
+   }
+   return quote;
+}
+
+/**
+ * @param {string} line Source line without its trailing comment.
+ * @returns {string} The line with trailing comment removed (outside quoted strings).
+ */
+function stripTrailingComment(line) {
+   let quote = null;
+   for (let index = 0; index < line.length; index += 1) {
+      const character = line[index];
+      if (isQuote(character) && line[index - 1] !== '\\') {
+         quote = nextQuote(quote, character);
+      }
+      const startsComment = character === '#' && (index === 0 || BLANKS.includes(line[index - 1]));
+      if (quote === null && startsComment) {
+         return line.slice(0, index);
+      }
+   }
+   return line;
+}
+
+/**
+ * Track the indentation of a `branches`/`tags` list key that subsequent list items belong to.
+ *
+ * @param {number|null} listIndent Current list key indentation.
+ * @param {string} code Source line without its trailing comment.
+ * @param {number} indent Indentation of `code`.
+ * @returns {number|null} Updated list key indentation.
+ */
+function nextListIndent(listIndent, code, indent) {
+   if (listIndent !== null && indent <= listIndent) {
+      listIndent = null;
+   }
+   if (BRANCH_LIST_KEY.test(trimmedStart(code).trim())) {
+      return indent;
+   }
+   return listIndent;
+}
+
+/**
+ * @param {string} code Source line without its trailing comment.
+ * @param {boolean} listKeyAbove True when the line is an item of a branch/tag list.
+ * @param {number} lineNumber One-based line number.
+ * @param {Report} report Failure sink.
+ */
+function reportGeneratedBranches(code, listKeyAbove, lineNumber, report) {
+   GENERATED_BRANCH_PATTERN.lastIndex = 0;
+   for (let match = GENERATED_BRANCH_PATTERN.exec(code); match !== null; match = GENERATED_BRANCH_PATTERN.exec(code)) {
+      if (namesGeneratedBranch(code, match.index, listKeyAbove)) {
+         report(`generated branch must not be targeted as a branch: ${match[0]}`, lineNumber);
+      }
+   }
+}
+
+/**
+ * @param {string[]} lines Workflow lines.
+ * @param {Report} report Failure sink.
+ */
+function checkGeneratedBranchReferences(lines, report) {
+   let listIndent = null;
+   for (const [index, raw] of lines.entries()) {
+      if (!startsWith(trimmedStart(raw), COMMENT_MARKER)) {
+         const code = stripTrailingComment(raw);
+         if (!isBlank(code)) {
+            const indent = indentation(code);
+            listIndent = nextListIndent(listIndent, code, indent);
+            const listKeyAbove = listIndent !== null && indent > listIndent;
+            reportGeneratedBranches(code, listKeyAbove, index + 1, report);
+         }
+      }
+   }
+}
+
+/**
  * @param {string} relative File path relative to the root.
  * @param {string} message Failure description.
  * @param {number} [lineNumber] One-based line number, omitted for file-level failures.
@@ -823,6 +956,7 @@ function checkWorkflowFile(file, relative, failures) {
    };
 
    checkForbiddenTriggers(lines, report);
+   checkGeneratedBranchReferences(lines, report);
    checkActionPins(lines, report);
    checkCheckoutCredentials(lines, report);
 

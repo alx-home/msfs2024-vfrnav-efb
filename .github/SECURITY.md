@@ -29,8 +29,10 @@ workflow.
    run for branches that already require write access to this repository. The same guard protects
    the SonarQube pull-request scan in `build.yml`; fork PRs do not receive `SONAR_*` secrets.
    The shared `build_tools/.github/actions/sonar-pr-comment` action only reads check annotations
-   and quality-gate metrics, keeps a sticky PR comment, and publishes its generated SVG dashboard
-   to the unprotected `sonar-dashboard` branch. It never writes to `master`.
+   and quality-gate metrics, keeps a sticky PR comment, and stores its generated SVG dashboard in
+   the custom ref `refs/sonar-dashboard/artifacts`, independent of `refs/heads` and `refs/tags`.
+   Dashboard URLs are pinned to their commit SHA. The action never writes to `master` and needs
+   `contents: write` only for that artifact ref.
 3. **Least privilege.** Every workflow declares `permissions:` (read-only at the top level) and
    each job only elevates what it needs. `persist-credentials: false` keeps the token out of
    `.git/config`.
@@ -57,6 +59,20 @@ These settings are not in the repository and must be verified in GitHub:
 - **Settings → Branches → `master`**
   - Require a pull request before merging, with review from Code Owners (see `.github/CODEOWNERS`).
   - Require status checks to pass and disallow force pushes/deletions.
+- **Settings → Pages → Build and deployment**
+  - Set **Source** to **GitHub Actions**. The `Publish help site` workflow deploys an uploaded
+    artifact with `actions/deploy-pages`; it never commits the built site to a branch.
 - **Settings → Environments → `github-pages`**
-  - Deployment branch rules are optional. If you add them, include the branches you want PR
-    coverage previews from; restricting the environment to `master` disables the preview deploy.
+  - Deployments are restricted to `master` through the publishing workflow. Do not add deployment
+    branch rules for generated branches: none exist.
+  - The `Publish help site` build job reads its persistent `virustotal.json` from the custom ref
+    `refs/github-pages/data` with the read-only token, falling back to a read-only copy from the
+    retired branch during migration. It creates a short-lived App token only after a successful
+    refresh to update that custom ref. The deploy job alone receives `pages: write` and
+    `id-token: write`. Failed VirusTotal refreshes or writes never block deployment.
+- **Generated refs**
+  - Never create `github-pages`, `sonar-dashboard`, or other generated content under `refs/heads`
+    or `refs/tags`: clones fetch those namespaces by default. Generated dashboards live at
+    `refs/sonar-dashboard/artifacts`; Pages data lives at `refs/github-pages/data`.
+  - `scripts/check-workflows.mjs` rejects workflow uses of these branch names in refs, `branches:`
+    filters, `createCommitOnBranch`, and REST paths for `refs/heads` or `refs/tags`.
