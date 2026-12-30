@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: read
+      contents: write
       checks: read
       pull-requests: write
 
@@ -64,15 +64,18 @@ jobs:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_CERT_PWD: ${{ secrets.SONAR_CERT_PWD }}
 
-      # Runs even when the quality gate failed: the annotations are the actual findings to list.
-      # The script only talks to the GitHub API (no SonarQube host, token or URL is used here).
-      - name: Publish SonarQube issue list to PR
+      # Runs even when the quality gate failed: the shared build_tools action publishes the
+      # annotations and quality-gate metrics (including estimated fixed issues) as one comment.
+      - name: Publish SonarQube PR comment
         if: ${{ always() && !cancelled() }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          SONAR_CHECK_WAIT_ATTEMPTS: "24"
-          SONAR_CHECK_WAIT_DELAY_MS: "5000"
-        run: node .github/scripts/sonar-pr-comment.mjs
+        uses: alx-home/build_tools/.github/actions/sonar-pr-comment@8ba65cf9c9db442f6fa41e478acba3b14cc5b43f
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          pr-number: ${{ github.event.pull_request.number }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+          sonar-host-url: ${{ secrets.SONAR_HOST_URL }}
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
+          sonar-cert: ${{ secrets.SONAR_CERT }}
+          sonar-cert-pwd: ${{ secrets.SONAR_CERT_PWD }}
+          dashboard-mode: raw

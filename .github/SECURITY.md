@@ -28,6 +28,9 @@ workflow.
    credentials is gated on `github.event.pull_request.head.repo.fork == false`, i.e. it can only
    run for branches that already require write access to this repository. The same guard protects
    the SonarQube pull-request scan in `build.yml`; fork PRs do not receive `SONAR_*` secrets.
+   The shared `build_tools/.github/actions/sonar-pr-comment` action only reads check annotations
+   and quality-gate metrics, keeps a sticky PR comment, and publishes its generated SVG dashboard
+   to the unprotected `sonar-dashboard` branch. It never writes to `master`.
 3. **Least privilege.** Every workflow declares `permissions:` (read-only at the top level) and
    each job only elevates what it needs. `persist-credentials: false` keeps the token out of
    `.git/config`.

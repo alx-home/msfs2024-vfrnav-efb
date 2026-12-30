@@ -557,6 +557,11 @@ function checkForbiddenTriggers(lines, report) {
  * @param {Report} report Failure sink.
  */
 function checkActionReference(reference, lineNumber, report) {
+   // A local composite action (./path) is versioned with the workflow itself.
+   if (startsWith(reference, './')) {
+      return;
+   }
+
    const separator = reference.lastIndexOf('@');
    const pinned = separator !== -1 && isCommitSha(reference.slice(separator + 1));
 
