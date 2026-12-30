@@ -40,6 +40,15 @@ jobs:
           fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
           persist-credentials: false # never leave the token in .git/config
 
+      - name: Check out ts-utils over HTTPS
+        run: |
+          # CI has no SSH key and .gitmodules uses git@github.com: URLs. The shared tsconfig.base.json
+          # and @alx-home/* path aliases live in this submodule; its own sources are excluded from the
+          # analysis in sonar-project.properties.
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule sync submodules/ts-utils
+          git submodule update --init --recursive submodules/ts-utils
+
       - name: Decode certificate
         run: |
           echo ${SONAR_CERT} | base64 -d > /tmp/certs.p12
