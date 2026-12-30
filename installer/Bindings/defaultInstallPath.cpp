@@ -16,6 +16,6 @@
 #include "main.h"
 
 Promise<std::string>
-Main::DefaultInstallPath() {
+Main::DefaultInstallPath() noexcept(false) {
    co_return GetAppData() + "\\MSFS2024 VFRNav' Server";
 }

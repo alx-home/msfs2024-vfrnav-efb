@@ -18,13 +18,15 @@ import { Button, Input } from "@alx-home/Utils";
 import { useSettings } from "@Settings/SettingsStore";
 import { useEffect, useState } from 'react';
 import { useEvent } from 'react-use-event-hook';
-import { useTranslation } from "@shared/i18n/I18nContext";
+import { TranslationKey, useTranslation } from "@shared/i18n/I18nContext";
 
-export const EditPresetPopup = ({ validate, current }: {
+export const EditPresetPopup = ({ validate, current, titleKey, isValidName }: {
    // Receives the preset being edited and the new name, so the caller does not have to
    // capture the preset in a per-row closure.
    validate: (_current: string, _name: string) => void,
-   current: string
+   current: string,
+   titleKey: TranslationKey,
+   isValidName: (_value: string) => boolean
 }) => {
    const { t } = useTranslation();
    const setPopup = useSettings(settings => settings.setPopup);
@@ -33,8 +35,8 @@ export const EditPresetPopup = ({ validate, current }: {
    const [valid, setValid] = useState(false);
    const key = useKeyUp();
 
-   const ValidatePresetName = useEvent(value => {
-      const isValid = (value.length !== 0) && ('custom' !== value);
+   const ValidatePresetName = useEvent((value: string) => {
+      const isValid = isValidName(value);
       setValid(isValid);
       return Promise.resolve(isValid);
    });
@@ -55,7 +57,7 @@ export const EditPresetPopup = ({ validate, current }: {
 
    return <div className='flex flex-col p-2 w-full max-h-full'>
       <div className='text-2xl mt-4 mb-6 flex flex-row'>
-         {t('navlog.deviation.preset.title')}
+         {t(titleKey)}
       </div>
       <div className="flex flex-row justify-center [&_.invalid]:text-red-500">
          <div className="flex shrink text-base my-auto">{t('navlog.preset.name')}</div>

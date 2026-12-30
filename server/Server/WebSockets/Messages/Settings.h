@@ -256,9 +256,8 @@ struct SettingsResult {
    /** @brief map declaration. */
    Map map_{};
 
-   /* The charts of the aircraft, exchanged like the other settings. They are optional so a
-    * settings document written by an older release, or sent by an older client, still
-    * parses: the server only relays them, the clients own their meaning. */
+   /** @brief Consumption charts exchanged with clients, optional for backward-compatible
+    *         parsing; the server relays them while clients own their meaning. */
    std::optional<std::vector<FuelPreset>> fuel_presets_{};
    /** @brief Member declaration. */
    std::optional<std::string> fuel_preset_{};
@@ -271,8 +270,8 @@ struct SettingsResult {
    /** @brief Member declaration. */
    std::optional<std::vector<std::tuple<double, double>>> deviation_curve_{};
 
-   /* How each row travels, by setting or leaf path: always exchanged, so every client agrees
-    * on what is shared. */
+   /** @brief How each setting or leaf path travels, always exchanged so clients agree on what is
+    *         shared. */
    std::vector<SyncChoice> sync_{};
 
    /** @brief JSON prototype metadata for this message type. */

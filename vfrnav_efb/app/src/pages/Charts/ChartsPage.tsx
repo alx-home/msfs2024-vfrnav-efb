@@ -43,6 +43,26 @@ export type Src = {
   name: string
 };
 
+const decodeBase64 = (data: string[]): Uint8Array => {
+  const binaryString = atob(data.join(''));
+  const bytes = new Uint8Array(binaryString.length);
+
+  for (let i = 0; i < binaryString.length; ++i) {
+    bytes[i] = binaryString.codePointAt(i)!;
+  }
+
+  return bytes;
+};
+
+const registerPdfBlobs = (pendingBlobs: ((_data: string) => void)[][], pdfName: string, numBlobs: number) => {
+  const pdfIndex = pendingBlobs.push(Array.from({ length: numBlobs }).map(() => () => { })) - 1;
+  return Promise.all(Array.from({ length: numBlobs }).map((_, blobId) => {
+    console.assert(pendingBlobs.length > pdfIndex, `Pdf index ${pdfIndex} is out of bounds for pending blobs`);
+    console.assert(pendingBlobs[pdfIndex].length > blobId, `Blob id ${blobId} is out of bounds for pdf ${pdfName}`);
+    return new Promise<string>(resolve => { pendingBlobs[pdfIndex][blobId] = resolve; });
+  }));
+};
+
 const DocumentButton = ({ name, index, selected, onSelect }: {
   name: string,
   index: number,
@@ -202,35 +222,21 @@ export const ChartsPage = () => {
         timeout.current = setTimeout(timeoutCB.current, PDF_BLOB_TIMEOUT_MS);
 
         const newSrcs = new Map<string, Src>();
-        // Initialize pending blobs array for each pdf
-        for (const pdf of message.pdfs) {
-          pendingBlobs.push(Array.from({ length: pdf.num_blobs }).map(() => () => { }));
-        }
+        const blobPromises = message.pdfs.map(pdf =>
+          registerPdfBlobs(pendingBlobs, pdf.name, pdf.num_blobs).then(data => {
+            if (exportError.current) {
+              throw new Error("Received blobs after timeout for pdf " + pdf.name);
+            }
 
-        Promise.all(message.pdfs.map((pdf, pdfIndex) => {
-          return Promise.all(Array.from({ length: pdf.num_blobs }).map((_, blobId) => {
-            console.assert(pendingBlobs.length > pdfIndex, `Pdf index ${pdfIndex} is out of bounds for pending blobs`);
-            console.assert(pendingBlobs[pdfIndex].length > blobId, `Blob id ${blobId} is out of bounds for pdf ${pdf.name}`);
-            return new Promise<string>(resolve => pendingBlobs[pdfIndex][blobId] = resolve);
-          }))
-            .then(data => {
-              if (exportError.current) {
-                throw new Error("Received blobs after timeout for pdf " + pdf.name);
-              }
-
-              const binaryString = atob(data.join(''));
-              const bytes = new Uint8Array(binaryString.length);
-              for (let i = 0; i < binaryString.length; ++i) {
-                bytes[i] = binaryString.codePointAt(i)!;
-              }
-
-              newSrcs.set(pdf.name, {
-                id: pdf.id,
-                name: pdf.name,
-                src: bytes
-              })
+            newSrcs.set(pdf.name, {
+              id: pdf.id,
+              name: pdf.name,
+              src: decodeBase64(data)
             });
-        })).then(() => {
+          })
+        );
+
+        Promise.all(blobPromises).then(() => {
           setSrcs(newSrcs);
         }).catch(error => {
           console.error("Error while loading pdfs", error);

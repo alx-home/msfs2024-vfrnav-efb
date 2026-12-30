@@ -59,23 +59,21 @@ export const Graph = ({ datasets: baseDatasets, datasetLegend, xUnit, yUnit, xMa
       const resultDivs = [...base]
       const resultStep = [...baseStep]
 
-      for (let i = 2; (drawWidth / resultDivs[0] < MIN_GRAPH_STEP_WIDTH) && (resultDivs[0] > 1); ++i) {
-         const div = Math.ceil(base[0] / i);
+      const fitDivisions = (axis: number, drawSize: number, start: number) => {
+         let divisor = start;
+         while ((drawSize / resultDivs[axis] < MIN_GRAPH_STEP_WIDTH) && (resultDivs[axis] > 1)) {
+            const div = Math.ceil(base[axis] / divisor);
 
-         if (div !== resultDivs[0]) {
-            resultDivs[0] = div
-            resultStep[0] = baseStep[0] * i;
+            if (div !== resultDivs[axis]) {
+               resultDivs[axis] = div;
+               resultStep[axis] = baseStep[axis] * divisor;
+            }
+            ++divisor;
          }
-      }
+      };
 
-      for (let i = 1; (drawHeight / resultDivs[1] < MIN_GRAPH_STEP_WIDTH) && (resultDivs[1] > 1); ++i) {
-         const div = Math.ceil(base[1] / i);
-
-         if (div !== resultDivs[1]) {
-            resultDivs[1] = div
-            resultStep[1] = baseStep[1] * i;
-         }
-      }
+      fitDivisions(0, drawWidth, 2);
+      fitDivisions(1, drawHeight, 1);
 
       return [resultDivs, resultStep]
    }, [bounds, baseStep, drawWidth, drawHeight])

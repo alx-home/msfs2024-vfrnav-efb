@@ -219,7 +219,6 @@ export const AirportFacilityRecord = GenRecord<AirportFacility>({
   transitionAlt: -1,
   transitionLevel: -1
 }, {
-  // todo shall be mandatory...
   frequencies: { array: true, record: FrequencyRecord },
   runways: { array: true, record: RunwayRecord }
 });

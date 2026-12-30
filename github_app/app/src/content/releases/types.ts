@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import type en from "./en";
+import enData from "./data/en.json";
 
-export type ChangeId = keyof typeof en;
+export type ChangeId = keyof typeof enData;
 export type ChangeTranslations = Record<ChangeId, string>;

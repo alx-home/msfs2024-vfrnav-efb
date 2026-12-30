@@ -23,8 +23,11 @@
 
 #include <json/json.inl>
 
+#include <algorithm>
+#include <array>
 #include <filesystem>
 #include <optional>
+#include <utility>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -210,130 +213,72 @@ public:
 
    /** @brief Member declaration. */
    static constexpr std::string_view ToKey(Code code) noexcept {
-      switch (code) {
-         case Code::MSFS_NOT_FOUND:
-            return "msfsNotFound";
-         case Code::COMMUNITY_FROM_CFG_NOT_FOUND:
-            return "communityFromCfgNotFound";
-         case Code::INVALID_OPERATION:
-            return "invalidOperation";
-         case Code::OPERATION_RUNNING:
-            return "operationRunning";
-         case Code::COMMUNITY_MISSING:
-            return "communityMissing";
-         case Code::SELECTION_NOT_ARRAY:
-            return "selectionNotArray";
-         case Code::SELECTION_IDS_NOT_STRINGS:
-            return "selectionIdsNotStrings";
-         case Code::MANAGED_PACKAGE_WRONG_AIRCRAFT:
-            return "managedPackageWrongAircraft";
-         case Code::SHA256_INIT_FAILED:
-            return "sha256InitFailed";
-         case Code::REPARSE_PATH_UNSUPPORTED:
-            return "reparsePathUnsupported";
-         case Code::CANNOT_READ_FILE:
-            return "cannotReadFile";
-         case Code::READ_FAILED:
-            return "readFailed";
-         case Code::INVALID_UTF16_FILE:
-            return "invalidUtf16File";
-         case Code::INVALID_UTF16_CONFIG:
-            return "invalidUtf16Config";
-         case Code::SHA256_FAILED:
-            return "sha256Failed";
-         case Code::EMPTY_VIRTUAL_PATH:
-            return "emptyVirtualPath";
-         case Code::ABSOLUTE_ATTACHMENT_PATH:
-            return "absoluteAttachmentPath";
-         case Code::ATTACHMENT_TRAVERSAL:
-            return "attachmentTraversal";
-         case Code::DEPENDENCY_NOT_READABLE:
-            return "dependencyNotReadable";
-         case Code::CANNOT_WRITE_PATCH_FILE:
-            return "cannotWritePatchFile";
+      constexpr std::array<std::pair<Code, std::string_view>, 57> KEYS{{
+        {Code::MSFS_NOT_FOUND, "msfsNotFound"},
+        {Code::COMMUNITY_FROM_CFG_NOT_FOUND, "communityFromCfgNotFound"},
+        {Code::INVALID_OPERATION, "invalidOperation"},
+        {Code::OPERATION_RUNNING, "operationRunning"},
+        {Code::COMMUNITY_MISSING, "communityMissing"},
+        {Code::SELECTION_NOT_ARRAY, "selectionNotArray"},
+        {Code::SELECTION_IDS_NOT_STRINGS, "selectionIdsNotStrings"},
+        {Code::MANAGED_PACKAGE_WRONG_AIRCRAFT, "managedPackageWrongAircraft"},
+        {Code::SHA256_INIT_FAILED, "sha256InitFailed"},
+        {Code::REPARSE_PATH_UNSUPPORTED, "reparsePathUnsupported"},
+        {Code::CANNOT_READ_FILE, "cannotReadFile"},
+        {Code::READ_FAILED, "readFailed"},
+        {Code::INVALID_UTF16_FILE, "invalidUtf16File"},
+        {Code::INVALID_UTF16_CONFIG, "invalidUtf16Config"},
+        {Code::SHA256_FAILED, "sha256Failed"},
+        {Code::EMPTY_VIRTUAL_PATH, "emptyVirtualPath"},
+        {Code::ABSOLUTE_ATTACHMENT_PATH, "absoluteAttachmentPath"},
+        {Code::ATTACHMENT_TRAVERSAL, "attachmentTraversal"},
+        {Code::DEPENDENCY_NOT_READABLE, "dependencyNotReadable"},
+        {Code::CANNOT_WRITE_PATCH_FILE, "cannotWritePatchFile"},
+        {Code::MALFORMED_INI_SECTION, "malformedIniSection"},
+        {Code::DUPLICATE_INI_SECTION, "duplicateIniSection"},
+        {Code::INVALID_TEMPLATE_REPLACEMENT, "invalidTemplateReplacement"},
+        {Code::MISSING_TEMPLATE_REPLACEMENT, "missingTemplateReplacement"},
+        {Code::UNUSED_TEMPLATE_REPLACEMENT, "unusedTemplateReplacement"},
+        {Code::RIG_DESTINATION_EXISTS, "rigDestinationExists"},
+        {Code::CANNOT_WATCH_VFS, "cannotWatchVfs"},
+        {Code::VFS_WATCHER_FAILED, "vfsWatcherFailed"},
+        {Code::CANNOT_REARM_VFS_WATCHER, "cannotRearmVfsWatcher"},
+        {Code::VFS_WATCH_DIR_NOT_FOUND, "vfsWatchDirNotFound"},
+        {Code::INVALID_OWNERSHIP_METADATA, "invalidOwnershipMetadata"},
+        {Code::INVALID_OWNERSHIP_FILE_LIST, "invalidOwnershipFileList"},
+        {Code::EMPTY_OWNERSHIP_FILE_LIST, "emptyOwnershipFileList"},
+        {Code::PACKAGE_MODIFIED, "packageModified"},
+        {Code::PACKAGE_INCOMPLETE, "packageIncomplete"},
+        {Code::MISSING_GENERATOR_RESOURCE, "missingGeneratorResource"},
+        {Code::INVALID_GENERATOR_RESOURCE, "invalidGeneratorResource"},
+        {Code::INVALID_ATTACH_OFFSET, "invalidAttachOffset"},
+        {Code::NON_FINITE_ATTACH_OFFSET, "nonFiniteAttachOffset"},
+        {Code::SOURCE_OUTSIDE_ROOTS, "sourceOutsideRoots"},
+        {Code::UNREADABLE_TABLET_ATTACHMENT, "unreadableTabletAttachment"},
+        {Code::MULTIFUNCTION_COCKPIT_EFB, "multifunctionCockpitEfb"},
+        {Code::INVALID_CAMERA_COORDINATES, "invalidCameraCoordinates"},
+        {Code::MISSING_CAMERA_EYEPOINT, "missingCameraEyepoint"},
+        {Code::NON_FINITE_CAMERA_POSITION, "nonFiniteCameraPosition"},
+        {Code::NO_READABLE_ATTACHED_OBJECTS, "noReadableAttachedObjects"},
+        {Code::TABLET_NESTED_TOO_DEEP, "tabletNestedTooDeep"},
+        {Code::CANNOT_DETERMINE_NESTED_PATH, "cannotDetermineNestedPath"},
+        {Code::NO_MODULAR_PRESETS, "noModularPresets"},
+        {Code::NO_SELECTABLE_MODULAR_PRESETS, "noSelectableModularPresets"},
+        {Code::DEPENDENCY_REQUIRES_DEEP_SCAN, "dependencyRequiresDeepScan"},
+        {Code::RIG_PATH_MUST_BE_RELATIVE, "rigPathMustBeRelative"},
+        {Code::RIG_PATH_TRAVERSAL, "rigPathTraversal"},
+        {Code::RIG_FRAGMENT_TERMINAL_LF, "rigFragmentTerminalLf"},
+        {Code::UNKNOWN_AIRCRAFT_SELECTION, "unknownAircraftSelection"},
+        {Code::CANNOT_PATCH_AIRCRAFT, "cannotPatchAircraft"},
+        {Code::UNABLE_TO_ALLOCATE_STAGING, "unableToAllocateStaging"},
+      }};
 
-         case Code::MALFORMED_INI_SECTION:
-            return "malformedIniSection";
-         case Code::DUPLICATE_INI_SECTION:
-            return "duplicateIniSection";
-
-         case Code::INVALID_TEMPLATE_REPLACEMENT:
-            return "invalidTemplateReplacement";
-         case Code::MISSING_TEMPLATE_REPLACEMENT:
-            return "missingTemplateReplacement";
-         case Code::UNUSED_TEMPLATE_REPLACEMENT:
-            return "unusedTemplateReplacement";
-
-         case Code::RIG_DESTINATION_EXISTS:
-            return "rigDestinationExists";
-
-         case Code::CANNOT_WATCH_VFS:
-            return "cannotWatchVfs";
-         case Code::VFS_WATCHER_FAILED:
-            return "vfsWatcherFailed";
-         case Code::CANNOT_REARM_VFS_WATCHER:
-            return "cannotRearmVfsWatcher";
-         case Code::VFS_WATCH_DIR_NOT_FOUND:
-            return "vfsWatchDirNotFound";
-
-         case Code::INVALID_OWNERSHIP_METADATA:
-            return "invalidOwnershipMetadata";
-         case Code::INVALID_OWNERSHIP_FILE_LIST:
-            return "invalidOwnershipFileList";
-         case Code::EMPTY_OWNERSHIP_FILE_LIST:
-            return "emptyOwnershipFileList";
-         case Code::PACKAGE_MODIFIED:
-            return "packageModified";
-         case Code::PACKAGE_INCOMPLETE:
-            return "packageIncomplete";
-         case Code::MISSING_GENERATOR_RESOURCE:
-            return "missingGeneratorResource";
-         case Code::INVALID_GENERATOR_RESOURCE:
-            return "invalidGeneratorResource";
-
-         case Code::INVALID_ATTACH_OFFSET:
-            return "invalidAttachOffset";
-         case Code::NON_FINITE_ATTACH_OFFSET:
-            return "nonFiniteAttachOffset";
-         case Code::SOURCE_OUTSIDE_ROOTS:
-            return "sourceOutsideRoots";
-         case Code::UNREADABLE_TABLET_ATTACHMENT:
-            return "unreadableTabletAttachment";
-         case Code::MULTIFUNCTION_COCKPIT_EFB:
-            return "multifunctionCockpitEfb";
-         case Code::INVALID_CAMERA_COORDINATES:
-            return "invalidCameraCoordinates";
-         case Code::MISSING_CAMERA_EYEPOINT:
-            return "missingCameraEyepoint";
-         case Code::NON_FINITE_CAMERA_POSITION:
-            return "nonFiniteCameraPosition";
-         case Code::NO_READABLE_ATTACHED_OBJECTS:
-            return "noReadableAttachedObjects";
-         case Code::TABLET_NESTED_TOO_DEEP:
-            return "tabletNestedTooDeep";
-         case Code::CANNOT_DETERMINE_NESTED_PATH:
-            return "cannotDetermineNestedPath";
-         case Code::NO_MODULAR_PRESETS:
-            return "noModularPresets";
-         case Code::NO_SELECTABLE_MODULAR_PRESETS:
-            return "noSelectableModularPresets";
-         case Code::DEPENDENCY_REQUIRES_DEEP_SCAN:
-            return "dependencyRequiresDeepScan";
-
-         case Code::RIG_PATH_MUST_BE_RELATIVE:
-            return "rigPathMustBeRelative";
-         case Code::RIG_PATH_TRAVERSAL:
-            return "rigPathTraversal";
-         case Code::RIG_FRAGMENT_TERMINAL_LF:
-            return "rigFragmentTerminalLf";
-
-         case Code::UNKNOWN_AIRCRAFT_SELECTION:
-            return "unknownAircraftSelection";
-         case Code::CANNOT_PATCH_AIRCRAFT:
-            return "cannotPatchAircraft";
-         case Code::UNABLE_TO_ALLOCATE_STAGING:
-            return "unableToAllocateStaging";
+      for (auto const& [candidate, key] : KEYS) {
+         if (candidate == code) {
+            return key;
+         }
       }
+
       return "unknown";
    }
 
@@ -434,39 +379,33 @@ public:
 
    /** @brief Member declaration. */
    static constexpr std::string_view ToKey(Code code) noexcept {
-      switch (code) {
-         case Code::PACKAGE_REMOVED:
-            return "packageRemoved";
-         case Code::DUPLICATE_CONTAINER:
-            return "duplicateContainer";
-         case Code::VFS_MASK_STOCK_UPDATES:
-            return "vfsMaskStockUpdates";
-         case Code::CANNOT_INSPECT_MANIFEST:
-            return "cannotInspectManifest";
-         case Code::CANNOT_VERIFY_OVERLAY:
-            return "cannotVerifyOverlay";
-         case Code::NON_OWNED_OVERLAY:
-            return "nonOwnedOverlay";
-         case Code::LEGACY_MANAGED_PACKAGE:
-            return "legacyManagedPackage";
-         case Code::INSTALLED_VERIFIED_LOCALLY:
-            return "installedVerifiedLocally";
+      /** @brief Maps one error code to its stable wire key. */
+      struct Entry {
+         /** @brief Error code represented by this entry. */
+         Code code_;
+         /** @brief Stable wire key for the error code. */
+         std::string_view key_;
+      };
 
-         case Code::VFS_MONITORING_STOPPED:
-            return "vfsMonitoringStopped";
+      constexpr std::array<Entry, 14> ENTRIES{{
+        {.code_ = Code::VFS_MONITORING_STOPPED, .key_ = "vfsMonitoringStopped"},
+        {.code_ = Code::PACKAGE_REMOVED, .key_ = "packageRemoved"},
+        {.code_ = Code::DUPLICATE_CONTAINER, .key_ = "duplicateContainer"},
+        {.code_ = Code::VFS_MASK_STOCK_UPDATES, .key_ = "vfsMaskStockUpdates"},
+        {.code_ = Code::CANNOT_INSPECT_MANIFEST, .key_ = "cannotInspectManifest"},
+        {.code_ = Code::CANNOT_VERIFY_OVERLAY, .key_ = "cannotVerifyOverlay"},
+        {.code_ = Code::NON_OWNED_OVERLAY, .key_ = "nonOwnedOverlay"},
+        {.code_ = Code::LEGACY_MANAGED_PACKAGE, .key_ = "legacyManagedPackage"},
+        {.code_ = Code::INSTALLED_VERIFIED_LOCALLY, .key_ = "installedVerifiedLocally"},
+        {.code_ = Code::CANNOT_READ_PILOT_CAMERA, .key_ = "cannotReadPilotCamera"},
+        {.code_ = Code::POSITION_ESTIMATED, .key_ = "positionEstimated"},
+        {.code_ = Code::CANNOT_RECOVER_STOCK_METADATA, .key_ = "cannotRecoverStockMetadata"},
+        {.code_ = Code::PRESET_NO_FLTSIM0, .key_ = "presetNoFltsim0"},
+        {.code_ = Code::PRESET_AIRCRAFT_CFG_UNREADABLE, .key_ = "presetAircraftCfgUnreadable"},
+      }};
 
-         case Code::CANNOT_READ_PILOT_CAMERA:
-            return "cannotReadPilotCamera";
-         case Code::POSITION_ESTIMATED:
-            return "positionEstimated";
-         case Code::CANNOT_RECOVER_STOCK_METADATA:
-            return "cannotRecoverStockMetadata";
-         case Code::PRESET_NO_FLTSIM0:
-            return "presetNoFltsim0";
-         case Code::PRESET_AIRCRAFT_CFG_UNREADABLE:
-            return "presetAircraftCfgUnreadable";
-      }
-      return "unknown";
+      auto const it = std::ranges::find(ENTRIES, code, &Entry::code_);
+      return it == ENTRIES.end() ? std::string_view{"unknown"} : it->key_;
    }
 
    /** @brief Member declaration. */

@@ -1,0 +1,140 @@
+{
+  "title": "Przewodnik VFRNav EFB - MSFS 2024",
+  "description": "Dowiedz się, jak zainstalować i używać MSFS2024 VFRNav: mapy, plany lotu, navlogi i informacje pogodowe.",
+  "language": "Język",
+  "navLabel": "Nawigacja główna",
+  "nav": [
+    "Przegląd",
+    "Funkcje",
+    "Instalacja",
+    "Obsługa",
+    "Sterowanie",
+    "Pomoc"
+  ],
+  "hero": [
+    "Kokpitowy pomocnik do lotów VFR",
+    "Zaplanuj trasę. Zachowaj orientację.",
+    "VFRNav dodaje mapy, karty lotnisk, pliki PDF i narzędzia planowania lotu do wbudowanego EFB w Microsoft Flight Simulator 2024. Jest przeznaczony do VFR, obsługuje też IFR.",
+    "Pobierz z Flightsim.to",
+    "Jak używać VFRNav",
+    "Bezpłatny dodatek tworzony przez społeczność. Zainstaluj pakiet Community albo instalator, nie oba."
+  ],
+  "route": [
+    "PLAN LOTU / MAPA VFR",
+    "Przegląd trasy",
+    "Mapa i navlog razem",
+    "PLANUJ / LEC / SPRAWDŹ"
+  ],
+  "workflow": [
+    "Zacznij tutaj",
+    "Wybierz pakiet na Flightsim.to, otwórz VFRNav z EFB symulatora i korzystaj z narzędzi przydatnych podczas lotu."
+  ],
+  "steps": [
+    "W sekcji pobierania Flightsim.to wybierz pakiet Legacy Community albo instalator.",
+    "Uruchom MSFS 2024, otwórz launcher aplikacji EFB i wybierz VFRNav.",
+    "Przygotuj trasę, warstwy mapy, karty i navlog przed lotem lub w jego trakcie.",
+    "Podczas lotu sprawdzaj informacje o lotnisku, a po lądowaniu przejrzyj zapisaną trasę."
+  ],
+  "features": [
+    "Możliwości EFB",
+    "Planuj loty, korzystaj z materiałów w kokpicie i analizuj trasy w jednym zintegrowanym narzędziu.",
+    "Mapy VFR OACI, Google, OpenStreetMap i wysokościowe; warstwy VFR są domyślnie włączone.",
+    "Wyświetlaj karty VAC i PDF w kokpicie; pobieraj francuskie karty VAC z SIA lub dodawaj pliki lokalne przez serwer.",
+    "Nakładaj plan lotu na mapę, twórz navlogi i przesyłaj plany przez serwer VFRNav.",
+    "Nagrywaj loty i później sprawdzaj trasę; navlogi i dane osiągów samolotu można importować i eksportować.",
+    "Sprawdzaj informacje o lotnisku oraz pogodę METAR i TAF w EFB.",
+    "Dwa tryby EFB: zmieniaj rozmiar panelu 2D w VR albo dodaj tablet 3D do samolotu i dostosuj jego pozycję, obrót oraz skalę."
+  ],
+  "install": [
+    "Opcje instalacji",
+    "Pobierz pakiet z Flightsim.to i postępuj zgodnie z instrukcjami dołączonymi do danej wersji.",
+    "Legacy Community: umieść pakiet w folderze Community MSFS 2024, uruchom symulator i otwórz jego EFB.",
+    "Instalator: uruchom go i wykonaj podane kroki. Zawiera serwer VFRNav oraz dodatkowe funkcje plików i zewnętrznego EFB.",
+    "Ważne: instaluj tylko jedną wersję naraz. Obsługa zewnętrznej przeglądarki i urządzeń jest już w dużej mierze funkcjonalna, ale ustawienia zewnętrznego EFB nie są jeszcze zapisywane między sesjami."
+  ],
+  "using": [
+    "Korzystanie z EFB",
+    "Praktyczny tekstowy przewodnik po najważniejszych funkcjach i zadaniach dodatku.",
+    [
+      [
+        "Otwieranie i konfiguracja VFRNav",
+        "Uruchom VFRNav z launchera aplikacji EFB symulatora. Ustawienia ogólne obejmują rozmiar, orientację, jasność, jednostki i ulubione aplikacje. W VR opis zaleca ustawienia duży i poziomy."
+      ],
+      [
+        "Planowanie trasy na mapie",
+        "Wybierz warstwy mapy i ustaw ich widoczność. Śledź pozycję samolotu, wyświetl trasę i punkty nawigacyjne, korzystaj ze szczegółów mapy i okręgów zasięgu."
+      ],
+      [
+        "Wyszukiwanie i czytanie dokumentów",
+        "Panel dokumentów oferuje źródła Local, SIA, TEMSI i Weather Fronts. Aby pobrać francuską kartę VAC z SIA, wpisz kod ICAO lotniska. PDF otwiera się w czytniku; lokalne przesyłanie plików wymaga serwera."
+      ],
+      [
+        "Korzystanie z navlogu",
+        "Sprawdzaj punkty nawigacyjne, wysokość, szacowany czas i paliwo. Widok osiągów zawiera wykres odchylenia kompasu i zużycie paliwa. Serwer obsługuje import/eksport plików i przesyłanie planów."
+      ],
+      [
+        "Pogoda i przestrzeń powietrzna",
+        "Otwórz informacje o lotnisku, aby sprawdzić METAR i TAF. Mapa może pokazywać obszary aktywności AZBA; wybierz strefę, aby sprawdzić czas, dolną i górną granicę oraz uwagi."
+      ],
+      [
+        "Przegląd lotu",
+        "Otwórz nagrany lot, aby zobaczyć ślad i zapisane dane. Na mapie przeglądu Alt + Shift + przeciągnięcie obraca widok, ikona osoby zmienia punkt widzenia, a suwaki regulują wyświetlanie. Serwer udostępnia też zewnętrzne EFB."
+      ]
+    ]
+  ],
+  "controls": [
+    "Sterowanie myszą i PDF",
+    "Poniższe gesty EFB działają w trybie 2D. Gesty PDF dotyczą otwartego dokumentu.",
+    [
+      "Ctrl + przeciągnięcie lewym przyciskiem: przesuń EFB w trybie 2D.",
+      "Ctrl + Shift + przeciągnięcie lewym przyciskiem: zmień widoczny obszar EFB.",
+      "Alt + przeciągnięcie: przesuń EFB w obszarze symulatora.",
+      "Ctrl + Shift + prawy przycisk: przywróć domyślny rozmiar. Ctrl + Alt + prawy przycisk: przeładuj system EFB.",
+      "PDF: kółko myszy przewija pionowo, Ctrl + kółko poziomo, Alt/Shift + kółko lub przyciski +/- zmieniają powiększenie. Kliknij i przeciągnij kółkiem, aby przesunąć stronę."
+    ]
+  ],
+  "notes": [
+    "Ograniczenia i przejrzystość",
+    "Przeczytaj uwagi dotyczące PDF i zmiany rozmiaru.",
+    [
+      [
+        "Wyświetlanie PDF",
+        "Symulator korzysta ze starszej wbudowanej przeglądarki, więc PDF może czasem wyświetlać się niepoprawnie. Zmień powiększenie, aby wymusić odświeżenie. Bardzo duże pliki, np. instrukcje, mogą zawiesić symulator."
+      ],
+      [
+        "Zmiana rozmiaru EFB",
+        "To obejście zmienia widoczny obszar, a nie rzeczywisty rozmiar EFB. Elementy za EFB mogą pozostać nieklikalne."
+      ],
+      [
+        "Raporty antywirusowe",
+        "Niektóre heurystyczne programy antywirusowe mogą błędnie oznaczyć skompresowany instalator. Przed instalacją sprawdź raporty VirusTotal dla wersji i publiczny kod źródłowy."
+      ],
+      [
+        "Tryb kariery",
+        "Symulator wyklucza z misji kariery każdy samolot z poprawką; usuń poprawki samolotów i uruchom ponownie MSFS przed grą w trybie kariery. Poprawka dla Asobo C172sp G1000 lub Microsoft A320neo może nawet całkowicie zablokować dostęp do trybu kariery. Badam, o ile to wykonalne, możliwość uruchomienia EFB 3D w trybie kariery."
+      ],
+      [
+        "Testowanie poprawki tabletu 3D",
+        "Nie sprawdziłem, czy poprawka tabletu 3D działa prawidłowo ze wszystkimi samolotami. Włączaj poprawki tylko dla samolotów, których chcesz używać, i zgłaszaj mi napotkane problemy."
+      ],
+      [
+        "Zewnętrzne EFB",
+        "Obsługa zewnętrznych przeglądarek i urządzeń jest już w dużej mierze funkcjonalna, ale ustawienia zewnętrznego EFB nie są jeszcze zapisywane między sesjami."
+      ]
+    ]
+  ],
+  "support": [
+    "Pobieranie i pomoc",
+    "Pobierz VFRNav z Flightsim.to. Linki projektu prowadzą do dokumentacji, opinii, społeczności i kodu źródłowego.",
+    [
+      "Pobierz z Flightsim.to",
+      "Wiki instalacji i obsługi",
+      "Zgłoś problem lub zaproponuj ulepszenie",
+      "Discord społeczności",
+      "Kod źródłowy",
+      "Przekaż opinię o aplikacji standalone"
+    ],
+    "MSFS2024 VFRNav to bezpłatny projekt społeczności. Microsoft Flight Simulator jest znakiem towarowym Microsoft.",
+    "Raporty VirusTotal"
+  ]
+}

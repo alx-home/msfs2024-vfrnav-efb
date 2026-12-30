@@ -36,6 +36,7 @@ import { RecordManager } from './RecordManager';
 import { FacilityManager } from "./FacilitiesManager";
 import { GetDate } from "@shared/Date";
 const RECONNECT_DELAY_MS = 5000;
+const SOCKET_CLOSE_DELAY_MS = 1000;
 const ICAO_OFFSET = 7;
 const ICAO_FIELD_WIDTH = 12;
 
@@ -63,10 +64,13 @@ export class Manager {
 
       this.loadSyncedSettings();
 
+      this.connectToServer();
+   }
+
+   public start() {
       this.recordManager.requestServerPort().catch((error: unknown) => {
          console.error("Failed to request the server port", error);
       });
-      this.connectToServer();
    }
 
    /**
@@ -182,8 +186,8 @@ export class Manager {
       this.serverMessageHandler?.(0, {
          __SYNC_SETTINGS__: true,
 
-         entries,
-         since: knownSyncedDate(this.syncedSettings)
+         since: knownSyncedDate(this.syncedSettings),
+         entries
       });
    }
 
@@ -267,6 +271,149 @@ export class Manager {
       this.publishSyncedSettings();
    }
 
+   private scheduleConnect(delay: number) {
+      this.socketTimeout = setTimeout(this.connectToServer.bind(this), delay);
+   }
+
+   private handleLangMessage(data: { id: number, content: MessageType }): boolean {
+      const content = data.content;
+      if (isMessage("__GET_LANG__", content)) {
+         this.onGetLang(data.id, content.id);
+         return true;
+      }
+      if (isMessage("__GET_LANG_RESPONSE__", content)) {
+         console.assert(data.id === 1);
+         this.onSetLang(content.result, content.date, false);
+         return true;
+      }
+      if (isMessage("__SET_LANG__", content)) {
+         this.onSetLang(content.value, content.date);
+         return true;
+      }
+      if (isMessage("__WATCH_LANG__", content)) {
+         this.onWatchLang(data.id, content.id);
+         return true;
+      }
+      if (isMessage("__GET_ATC_ID__", content)) {
+         this.onGetATCId(data.id, content.id);
+         return true;
+      }
+      return false;
+   }
+
+   private handleDataMessage(data: { id: number, content: MessageType }): boolean {
+      const content = data.content;
+      if (isMessage("__SYNCED_SETTINGS__", content)) {
+         this.onSyncedSettings(content);
+         return true;
+      }
+      if (isMessage("__SETTINGS__", content) || isMessage("__SET_SETTINGS__", content) || isMessage("__GET_SETTINGS__", content)) {
+         console.assert(false);
+         return true;
+      }
+      if (isMessage("__GET_FUEL__", content)) {
+         this.onGetFuel(data.id, content);
+         return true;
+      }
+      if (isMessage("__CLEAN_PLANE_RECORDS__", content)) {
+         this.recordManager.onCleanPlaneRecords();
+         return true;
+      }
+      if (isMessage("__GET_RECORDS__", content)) {
+         this.recordManager.onGetPlaneRecords(data.id);
+         return true;
+      }
+      if (isMessage("__GET_DATE__", content)) {
+         this.onGetDate(data.id, content);
+         return true;
+      }
+      return false;
+   }
+
+   private handleServerMessage(data: { id: number, content: MessageType }) {
+      const content = data.content;
+      if (isMessage("__HELLO_WORLD__", content)) {
+         this.handleHello(data.id);
+         return;
+      }
+      if (this.handleDataMessage(data) || this.handleLangMessage(data)) {
+         return;
+      }
+      this.handleAsyncServerMessage(data);
+   }
+
+   private handleAsyncServerMessage(data: { id: number, content: MessageType }) {
+      const content = data.content;
+      if (this.handleFacilityMessage(data) || this.handleRecordMessage(data) || this.handleExportMessage(data)) {
+         return;
+      }
+      if (isMessage("__GET_FILE_RESPONSE__", content)
+         || isMessage("__OPEN_FILE_RESPONSE__", content)
+         || isMessage("__FILE_EXISTS_RESPONSE__", content)
+         || isMessage("__FILE_BLOB__", content)) {
+         this.onFileResponse(content);
+      }
+   }
+
+   private handleFacilityMessage(data: { id: number, content: MessageType }): boolean {
+      const content = data.content;
+      if (isMessage("__GET_FACILITIES__", content)) {
+         void this.onGetFacilities(data.id, content).catch(() => undefined);
+         return true;
+      }
+      if (isMessage("__GET_FACILITY__", content)) {
+         void this.onGetFacility(data.id, content).catch(() => undefined);
+         return true;
+      }
+      if (isMessage("__GET_ICAOS__", content)) {
+         void this.onGetIcaos(data.id, content).catch(() => undefined);
+         return true;
+      }
+      if (isMessage("__GET_LAT_LON__", content)) {
+         void this.onGetLatLon(data.id, content).catch(() => undefined);
+         return true;
+      }
+      if (isMessage("__GET_METAR__", content)) {
+         void this.onGetMetar(data.id, content).catch(() => undefined);
+         return true;
+      }
+      return false;
+   }
+
+   private handleRecordMessage(data: { id: number, content: MessageType }): boolean {
+      const content = data.content;
+      if (isMessage("__REMOVE_RECORD__", content)) {
+         this.recordManager.onRemoveRecord(content);
+         return true;
+      }
+      if (isMessage("__EDIT_RECORD__", content)) {
+         this.recordManager.onEditRecord(content);
+         return true;
+      }
+      if (isMessage("__GET_PLANE_BLOB__", content)) {
+         this.recordManager.onGetPlaneBlob(data.id, content);
+         return true;
+      }
+      return false;
+   }
+
+   private handleExportMessage(data: { id: number, content: MessageType }): boolean {
+      const content = data.content;
+      if (isMessage("__EXPORT_NAV__", content)) {
+         this.onExportNav(content);
+         return true;
+      }
+      if (isMessage("__EXPORT_PDFS__", content)) {
+         this.onExportPdfs(data.id, content);
+         return true;
+      }
+      if (isMessage("__PDF_BLOB__", content)) {
+         this.onPdfBlob(data.id, content);
+         return true;
+      }
+      return false;
+   }
+
    private connectToServer() {
       if (this.socketTimeout) {
          clearTimeout(this.socketTimeout);
@@ -275,128 +422,48 @@ export class Manager {
 
       if (this.socket) {
          this.socket.close();
-
          // Leave rooms for socket to be correctly closed
-         this.socketTimeout = setTimeout(this.connectToServer.bind(this), 1000);
+         this.scheduleConnect(SOCKET_CLOSE_DELAY_MS);
          return;
       }
 
       const serverPort = Number.parseInt(SimVar.GetSimVarValue('L:VFRNAV_SET_PORT', 'number'), 10);
+      if (!serverPort) {
+         this.scheduleConnect(RECONNECT_DELAY_MS);
+         return;
+      }
 
-      if (serverPort) {
-         try {
-            this.socket = new WebSocket("ws://localhost:" + serverPort);
-
-            const onClose = () => {
-               if (!state.done) {
-                  state.done = true;
-                  this.serverMessageHandler = null;
-                  this.messageHandler?.({
-                     "__SERVER_STATE__": true,
-
-                     state: false
-                  });
-
-                  this.socket = null;
-                  if (this.socketTimeout) {
-                     clearTimeout(this.socketTimeout)
-                  }
-                  this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
-               }
+      try {
+         this.socket = new WebSocket("ws://localhost:" + serverPort);
+         const state = { done: false };
+         const onClose = () => {
+            if (state.done) {
+               return;
             }
-
-            const state = {
-               done: false
-            };
-
-            this.socket.onmessage = event => {
-               const data = (JSON.parse(event.data) as {
-                  id: number,
-                  content: MessageType
-               });
-
-               // Leave room for msfs in case of multiple consecutive messages to avoid blocking the main thread
-               // Which may cause stuttering
-               setTimeout(() => {
-                  if (isMessage("__HELLO_WORLD__", data.content)) {
-                     this.handleHello(data.id);
-                  } else if (isMessage("__SYNCED_SETTINGS__", data.content)) {
-                     this.onSyncedSettings(data.content);
-                  } else if (isMessage("__SETTINGS__", data.content)) {
-                     console.assert(false);
-                  } else if (isMessage("__SET_SETTINGS__", data.content)) {
-                     console.assert(false);
-                  } else if (isMessage("__GET_SETTINGS__", data.content)) {
-                     console.assert(false);
-                  } else if (isMessage("__GET_FUEL__", data.content)) {
-                     this.onGetFuel(data.id, data.content);
-                  } else if (isMessage("__CLEAN_PLANE_RECORDS__", data.content)) {
-                     this.recordManager.onCleanPlaneRecords();
-                  } else if (isMessage("__GET_RECORDS__", data.content)) {
-                     this.recordManager.onGetPlaneRecords(data.id);
-                  } else if (isMessage("__GET_DATE__", data.content)) {
-                     this.onGetDate(data.id, data.content);
-                  } else if (isMessage("__GET_LANG__", data.content)) {
-                     this.onGetLang(data.id, data.content.id);
-                  } else if (isMessage("__GET_LANG_RESPONSE__", data.content)) {
-                     console.assert(data.id === 1);
-                     this.onSetLang(data.content.result, data.content.date, false);
-                  } else if (isMessage("__SET_LANG__", data.content)) {
-                     this.onSetLang(data.content.value, data.content.date);
-                  } else if (isMessage("__WATCH_LANG__", data.content)) {
-                     this.onWatchLang(data.id, data.content.id);
-                  } else if (isMessage("__GET_ATC_ID__", data.content)) {
-                     this.onGetATCId(data.id, data.content.id);
-                  } else if (isMessage("__GET_FACILITIES__", data.content)) {
-                     void this.onGetFacilities(data.id, data.content).catch(() => undefined);
-                  } else if (isMessage("__GET_FACILITY__", data.content)) {
-                     void this.onGetFacility(data.id, data.content).catch(() => undefined);
-                  } else if (isMessage("__GET_ICAOS__", data.content)) {
-                     void this.onGetIcaos(data.id, data.content).catch(() => undefined);
-                  } else if (isMessage("__GET_LAT_LON__", data.content)) {
-                     void this.onGetLatLon(data.id, data.content).catch(() => undefined);
-                  } else if (isMessage("__GET_METAR__", data.content)) {
-                     void this.onGetMetar(data.id, data.content).catch(() => undefined);
-                  } else if (isMessage("__REMOVE_RECORD__", data.content)) {
-                     this.recordManager.onRemoveRecord(data.content);
-                  } else if (isMessage("__EDIT_RECORD__", data.content)) {
-                     this.recordManager.onEditRecord(data.content);
-                  } else if (isMessage("__GET_PLANE_BLOB__", data.content)) {
-                     this.recordManager.onGetPlaneBlob(data.id, data.content);
-                  } else if (isMessage("__EXPORT_NAV__", data.content)) {
-                     this.onExportNav(data.content);
-                  } else if (isMessage("__EXPORT_PDFS__", data.content)) {
-                     this.onExportPdfs(data.id, data.content);
-                  } else if (isMessage("__PDF_BLOB__", data.content)) {
-                     this.onPdfBlob(data.id, data.content);
-                  } else if (isMessage("__GET_FILE_RESPONSE__", data.content)
-                     || isMessage("__OPEN_FILE_RESPONSE__", data.content)
-                     || isMessage("__FILE_EXISTS_RESPONSE__", data.content)
-                     || isMessage("__FILE_BLOB__", data.content)) {
-                     this.onFileResponse(data.content);
-                  }
-               }, 0);
-            };
-
-            this.socket.onclose = () => {
-               onClose()
-            };
-
-            this.socket.onerror = () => {
-               onClose();
+            state.done = true;
+            this.serverMessageHandler = null;
+            this.messageHandler?.({ "__SERVER_STATE__": true, state: false });
+            this.socket = null;
+            if (this.socketTimeout) {
+               clearTimeout(this.socketTimeout);
             }
+            this.scheduleConnect(RECONNECT_DELAY_MS);
+         };
 
-            this.socket.onopen = () => {
-               this.socket?.send(JSON.stringify({
-                  __HELLO_WORLD__: "EFB"
-               }));
-            };
-         } catch (e) {
-            console.error(e);
-            this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
-         }
-      } else {
-         this.socketTimeout = setTimeout(this.connectToServer.bind(this), RECONNECT_DELAY_MS);
+         this.socket.onmessage = event => {
+            const data = JSON.parse(event.data) as { id: number, content: MessageType };
+            // Leave room for msfs in case of multiple consecutive messages to avoid blocking the main thread
+            // Which may cause stuttering
+            setTimeout(() => this.handleServerMessage(data), 0);
+         };
+         this.socket.onclose = onClose;
+         this.socket.onerror = onClose;
+         this.socket.onopen = () => {
+            this.socket?.send(JSON.stringify({ __HELLO_WORLD__: "EFB" }));
+         };
+      } catch (e) {
+         console.error(e);
+         this.scheduleConnect(RECONNECT_DELAY_MS);
       }
    }
 

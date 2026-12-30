@@ -193,71 +193,87 @@ public:
     *
     * @param directory Managed package directory.
     *
-    * @return Parsed ownership metadata. */
-   static Ownership ReadOwner(std::filesystem::path const& directory);
+    * @return Parsed ownership metadata.
+    * @throws FleetError If the marker cannot be read or contains invalid data.
+    * @throws std::bad_alloc If parsed metadata cannot be allocated. */
+   static Ownership ReadOwner(std::filesystem::path const& directory) noexcept(false);
 
    /** @brief Verify package identity, completeness, and every owned file hash.
     *
     * @param directory Managed package directory.
-    * @param owner Expected ownership metadata. */
-   static void VerifyOwned(std::filesystem::path const& directory, Ownership const& owner);
+    * @param owner Expected ownership metadata.
+    * @throws FleetError If ownership metadata or an owned file is invalid or modified.
+    * @throws std::filesystem::filesystem_error If filesystem inspection fails. */
+   static void VerifyOwned(std::filesystem::path const& directory, Ownership const& owner) noexcept(
+     false
+   );
 
    /** @brief Generate layout, manifest, and ownership inventories.
     *
     * @param packageDir Package directory to populate.
     * @param owner Ownership metadata to record.
-    * @param title Package title. */
+    * @param title Package title.
+    * @throws FleetError If an owned file cannot be inspected or written.
+    * @throws std::filesystem::filesystem_error If path operations fail. */
    static void WritePackageFiles(
      std::filesystem::path const& packageDir,
      Ownership const&             owner,
      std::string const&           title
-   );
+   ) noexcept(false);
 
    /** @brief Load and validate the immutable SDK-compiled rig resources.
     *
-    * @return Resource paths and bytes. */
-   static std::map<std::string, std::string> const& CompiledRig();
+    * @return Resource paths and bytes.
+    * @throws FleetError If a compiled rig resource is missing or invalid.
+    * @throws std::invalid_argument If a template cannot be rendered.
+    * @throws std::bad_alloc If resources cannot be allocated. */
+   static std::map<std::string, std::string> const& CompiledRig() noexcept(false);
 
    /** @brief Return aircraft-specific copies of the SDK-compiled rig resources.
     *
     * @param aircraftId Stable aircraft identifier.
     *
-    * @return Namespaced resource paths and bytes. */
-   static std::map<std::string, std::string> CompiledRig(std::string const& aircraftId);
+    * @return Namespaced resource paths and bytes.
+    * @throws FleetError If a compiled rig resource is missing or invalid.
+    * @throws std::invalid_argument If a template cannot be rendered.
+    * @throws std::bad_alloc If resources cannot be allocated. */
+   static std::map<std::string, std::string> CompiledRig(std::string const& aircraftId) noexcept(
+     false
+   );
 
    /** @brief Return the virtual attachment root for one aircraft.
     *
     * @param aircraftId Stable aircraft identifier.
     *
-    * @return Aircraft-specific virtual attachment root. */
-   static std::string RigRoot(std::string const& aircraftId);
+    * @return Aircraft-specific virtual attachment root.
+    * @throws std::bad_alloc If the path string cannot be allocated. */
+   static std::string RigRoot(std::string const& aircraftId) noexcept(false);
 
    /** @brief Return the attachment alias for one aircraft.
     *
     * @param aircraftId Stable aircraft identifier.
     *
-    * @return Aircraft-specific attachment alias. */
-   static std::string RigAlias(std::string const& aircraftId);
+    * @return Aircraft-specific attachment alias.
+    * @throws std::bad_alloc If the alias string cannot be allocated. */
+   static std::string RigAlias(std::string const& aircraftId) noexcept(false);
 
    /** @brief Detect installed rig resources from an older generator.
     *
     * @param owner Installed ownership metadata.
     *
-    * @return Whether the generator resources differ. */
-   static bool GeneratorChanged(Ownership const& owner);
+    * @return Whether the generator resources differ.
+    * @throws FleetError If a compiled rig resource cannot be loaded.
+    * @throws std::invalid_argument If a template cannot be rendered.
+    * @throws std::bad_alloc If resources cannot be allocated. */
+   static bool GeneratorChanged(Ownership const& owner) noexcept(false);
 
    /** @brief Derive the stable managed package name for an aircraft.
     *
     * @param plan Aircraft patch plan.
     *
-    * @return Managed package name. */
-   static std::string PackageName(Plan const& plan);
-
-private:
-   friend class Fleet;
-   friend class Planner;
-   friend class Inventory;
-   friend class Transaction;
+    * @return Managed package name.
+    * @throws std::bad_alloc If the name string cannot be allocated. */
+   static std::string PackageName(Plan const& plan) noexcept(false);
 
    static constexpr auto OWNER{"alexhome.efb-fleet"};
    static constexpr auto MARKER{"alexhome-efb-owner.json"};

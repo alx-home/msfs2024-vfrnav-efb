@@ -16,7 +16,12 @@
 @font-face {
    font-family: Arial;
    src: url(fonts/Inter-Bold.ttf);
+   font-display: swap;
 }
-*, :before, :after, :root {
+
+*,
+:before,
+:after,
+:root {
    background: color-mix(in lab, var(--background) 0%, transparent);
 }

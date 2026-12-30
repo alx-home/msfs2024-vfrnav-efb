@@ -32,6 +32,7 @@ namespace tablet {
 class Section {
    friend class Planner;
    friend class Ini;
+   friend struct IniAccess;
 
    std::string              name_{};
    std::vector<std::string> lines_{};
@@ -42,8 +43,9 @@ public:
     *
     * @param name Normalized section name.
     * @param lines Original section lines.
-    * @param header Original section header. */
-   Section(std::string name, std::vector<std::string> lines, std::string header)
+    * @param header Original section header.
+    * @throws std::bad_alloc If the strings or line vector cannot be allocated. */
+   Section(std::string name, std::vector<std::string> lines, std::string header) noexcept(false)
       : name_{std::move(name)}
       , lines_{std::move(lines)}
       , header_{std::move(header)} {}
@@ -52,8 +54,9 @@ public:
     *
     * @param key Normalized key to find.
     *
-    * @return Trimmed value, or an empty string if the key is absent. */
-   [[nodiscard]] std::string Get(std::string const& key) const {
+    * @return Trimmed value, or an empty string if the key is absent.
+    * @throws std::bad_alloc If temporary strings cannot be allocated. */
+   [[nodiscard]] std::string Get(std::string const& key) const noexcept(false) {
       for (auto const& line : lines_) {
          auto equals{line.find('=')};
          if (
@@ -73,14 +76,12 @@ public:
    /** @brief Replace or append a key while preserving trailing comments.
     *
     * @param key Normalized key to update.
-    * @param value Replacement value. */
-   void Set(std::string const& key, std::string const& value) {
+    * @param value Replacement value.
+    * @throws std::bad_alloc If temporary strings or lines cannot be allocated. */
+   void Set(std::string const& key, std::string const& value) noexcept(false) {
       for (auto& line : lines_) {
-         auto equals{line.find('=')};
-         if (
-           equals == std::string::npos
-           || FileSystem::Lower(FileSystem::Trim(line.substr(0, equals))) != key
-         ) {
+         std::size_t equals{};
+         if (!LineMatchesKey(line, key, equals)) {
             continue;
          }
 
@@ -89,21 +90,10 @@ public:
             start = equals + 1;
          }
 
-         bool quoted{false};
-         auto comment{std::string::npos};
-
-         for (auto i{start}; i < line.size(); ++i) {
-            if (line.at(i) == '"') {
-               quoted = !quoted;
-            }
-
-            if (!quoted && line.at(i) == ';') {
-               comment = i;
-               break;
-            }
-         }
-
-         auto suffix{comment == std::string::npos ? std::string{} : " " + line.substr(comment)};
+         auto const comment{FindInlineComment(line, start)};
+         auto const suffix{
+           comment == std::string::npos ? std::string{} : " " + line.substr(comment)
+         };
 
          line = line.substr(0, start) + value + suffix;
          return;
@@ -114,20 +104,56 @@ public:
 
    /** @brief Remove all lines defining the requested key.
     *
-    * @param key Normalized key to remove. */
-   void Remove(std::string const& key) {
+    * @param key Normalized key to remove.
+    * @throws std::bad_alloc If temporary strings cannot be allocated. */
+   void Remove(std::string const& key) noexcept(false) {
       std::erase_if(lines_, [&](std::string const& line) {
-         auto equals{line.find('=')};
-
-         return equals != std::string::npos
-                && FileSystem::Lower(FileSystem::Trim(line.substr(0, equals))) == key;
+         std::size_t equals{};
+         return LineMatchesKey(line, key, equals);
       });
+   }
+
+private:
+   /** @brief Report whether a line defines the requested normalized key.
+    *
+    * @param line Line to inspect.
+    * @param key Normalized key to find.
+    * @param equals Receives the '=' offset when matched.
+    * @return Whether the line defines the key.
+    * @throws std::bad_alloc If temporary strings cannot be allocated. */
+   static bool LineMatchesKey(
+     std::string const& line,
+     std::string const& key,
+     std::size_t&       equals
+   ) noexcept(false) {
+      equals = line.find('=');
+      return equals != std::string::npos
+             && FileSystem::Lower(FileSystem::Trim(line.substr(0, equals))) == key;
+   }
+
+   /** @brief Find the first unquoted inline comment delimiter at or after start.
+    *
+    * @param line Line to scan.
+    * @param start Offset where the value begins.
+    * @return Offset of the ';' delimiter, or std::string::npos when absent. */
+   static std::size_t FindInlineComment(std::string const& line, std::size_t start) noexcept {
+      bool quoted{false};
+      for (auto i{start}; i < line.size(); ++i) {
+         if (line.at(i) == '"') {
+            quoted = !quoted;
+         } else if (!quoted && line.at(i) == ';') {
+            return i;
+         }
+      }
+
+      return std::string::npos;
    }
 };
 
 /** @brief Parse and edit simulator INI files while preserving section order and comments. */
 class Ini {
    friend class Planner;
+   friend struct IniAccess;
 
    std::list<Section> sections_{{"", {}, {}}};
 
@@ -135,9 +161,9 @@ public:
    /** @brief Parse an INI document while rejecting malformed or duplicate sections.
     *
     * @param text INI document to parse.
-    *
-    * @throws std::runtime_error If a section header is malformed or duplicated. */
-   explicit Ini(std::string const& text) {
+    * @throws FleetError If a section header is malformed or duplicated.
+    * @throws std::bad_alloc If parsed section data cannot be allocated. */
+   explicit Ini(std::string const& text) noexcept(false) {
       std::istringstream    input{text};
       std::string           line{};
       std::set<std::string> names{};
@@ -170,8 +196,9 @@ public:
     *
     * @param name Normalized section name.
     *
-    * @return Reference to the existing or newly created section. */
-   Section& Get(std::string const& name) {
+    * @return Reference to the existing or newly created section.
+    * @throws std::bad_alloc If section storage cannot be allocated. */
+   Section& Get(std::string const& name) noexcept(false) {
       for (auto& section : sections_) {
          if (section.name_ == name) {
             return section;
@@ -195,8 +222,9 @@ public:
 
    /** @brief Serialize the edited document with simulator-compatible CRLF endings.
     *
-    * @return Serialized INI document. */
-   [[nodiscard]] std::string Text() const {
+    * @return Serialized INI document.
+    * @throws std::bad_alloc If the serialized string cannot be allocated. */
+   [[nodiscard]] std::string Text() const noexcept(false) {
       std::string result{};
 
       for (auto const& section : sections_) {
@@ -212,4 +240,15 @@ public:
       return result;
    }
 };
+
+/** @brief Access helpers for file-local INI consumers. */
+struct IniAccess {
+   /** @brief Returns the mutable section list of an INI document. */
+   static auto& Sections(Ini& ini) noexcept { return ini.sections_; }
+   /** @brief Returns the read-only section list of an INI document. */
+   static auto const& Sections(Ini const& ini) noexcept { return ini.sections_; }
+   /** @brief Returns the name of an INI section. */
+   static std::string const& Name(Section const& section) noexcept { return section.name_; }
+};
+
 }  // namespace tablet

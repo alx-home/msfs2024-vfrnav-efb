@@ -47,12 +47,17 @@ export const useServer = () => {
       let stop = false;
 
       const watchServer = async () => {
-         setServerState(await window.getServerState())
+         setServerState(await window.getServerState());
+         if (stop) {
+            return;
+         }
 
-         while (!stop) {
-            setServerState(await window.watchServerState())
+         setServerState(await window.watchServerState());
+         if (!stop) {
+            await watchServer();
          }
       };
+
       watchServer().catch(() => undefined);
 
       return () => { stop = true; }

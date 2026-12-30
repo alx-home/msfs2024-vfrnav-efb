@@ -15,33 +15,39 @@
 
 import { messageHandler } from "@shared/MessageHandler";
 
-export const createServerStateMessages = () => {
-   window.severStateChanged = (() => {
-      const state = {
-         current: false
+const createStateWaiter = () => {
+   const state = {
+      current: false
+   };
+   const resolvers: ((_: boolean) => void)[] = [];
+
+   messageHandler.subscribe("__SERVER_STATE__", message => {
+      state.current = message.state;
+      const pendingResolvers = [...resolvers];
+      resolvers.length = 0;
+      for (const resolve of pendingResolvers) {
+         resolve(state.current);
       }
-      const resolvers: ((_: boolean) => void)[] = [];
+   });
 
-      messageHandler.subscribe("__SERVER_STATE__", message => {
-         state.current = message.state;
-         const pendingResolvers = [...resolvers];
-         resolvers.length = 0;
-         for (const resolve of pendingResolvers) {
-            resolve(state.current);
-         };
-      });
+   messageHandler.send({ __GET_SERVER_STATE__: true });
 
-      messageHandler.send({ __GET_SERVER_STATE__: true });
-
-      return (currentState: boolean) => {
+   return {
+      current: () => state.current,
+      waitForChange: (currentState: boolean) => {
          if (currentState !== state.current) {
-            return Promise.resolve(state.current)
-         } else {
-            return new Promise<boolean>(resolve => {
-               resolvers.push(resolve)
-            });
+            return Promise.resolve(state.current);
          }
+
+         return new Promise<boolean>(resolve => {
+            resolvers.push(resolve);
+         });
       }
-   })();
+   };
+};
+
+export const createServerStateMessages = () => {
+   const waiter = createStateWaiter();
+   window.severStateChanged = waiter.waitForChange;
 };
 

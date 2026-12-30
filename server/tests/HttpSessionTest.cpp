@@ -17,7 +17,9 @@
 #include "Server/HttpSession.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "TestRegistration.h"
 #include <cstdlib>
+#include <array>
 #include <span>
 #include <string>
 #include <string_view>
@@ -84,7 +86,9 @@ MakeResources() noexcept {
 
 AppResources const EFB_RESOURCES = MakeResources();
 
-TEST_CASE("HTTP session builds application responses through the JSProNet router", "[transport]") {
+namespace {
+void
+HttpSessionTest1() {
    using transport::Method;
 
    REQUIRE(
@@ -127,8 +131,18 @@ TEST_CASE("HTTP session builds application responses through the JSProNet router
    REQUIRE(head.status_ == transport::Status::OK);
    REQUIRE(head.Serialize().find("Content-Type: text/javascript") != std::string::npos);
 }
+}  // namespace
 
-TEST_CASE("The router decodes query strings and absolute-form targets", "[transport]") {
+test_support::Registrar<&HttpSessionTest1> const HTTP_SESSION_TEST1_REGISTRAR{
+  "server/tests/HttpSessionTest.cpp",
+  88,
+  "HTTP session builds application responses through the JSProNet router",
+  "[transport]"
+};
+
+namespace {
+void
+HttpSessionTest2() {
    using transport::Method;
 
    auto const index = WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, "/")).Serialize());
@@ -137,7 +151,8 @@ TEST_CASE("The router decodes query strings and absolute-form targets", "[transp
 
    // Any form of the `alive` parameter triggers the liveness probe: no value, a value, or after
    // another parameter, and percent-encoded names are decoded by JSProNet's query parser.
-   for (auto const* target : {"/?alive", "/?alive=1", "/?other=1&alive", "/?al%69ve"}) {
+   std::array<char const*, 4> const targets{"/?alive", "/?alive=1", "/?other=1&alive", "/?al%69ve"};
+   for (auto const* target : targets) {
       INFO(target);
       REQUIRE(
         WithoutDate(HttpSession::Respond(MakeRequest(Method::GET, target)).Serialize())
@@ -195,3 +210,11 @@ TEST_CASE("The router decodes query strings and absolute-form targets", "[transp
      == transport::Status::NOT_FOUND
    );
 }
+}  // namespace
+
+test_support::Registrar<&HttpSessionTest2> const HTTP_SESSION_TEST2_REGISTRAR{
+  "server/tests/HttpSessionTest.cpp",
+  132,
+  "The router decodes query strings and absolute-form targets",
+  "[transport]"
+};

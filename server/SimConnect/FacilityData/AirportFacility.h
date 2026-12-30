@@ -357,19 +357,31 @@ struct AirportData : ProcessorImpl<AirportData> {
    /** @brief Member declaration. */
    std::vector<TaxiParking> taxi_parkings_{};
 
-   /** @brief Member declaration. */
+   /** @brief Return the taxi point nearest to a geographic position.
+    *
+    * @param position Geographic position to compare against.
+    * @return Iterator to the closest taxi point, or end() when none exists. */
    [[nodiscard]] std::vector<TaxiPoint>::const_iterator FindClosestTaxiPoint(
      Coords<2> position
-   ) const;
-   /** @brief Member declaration. */
+   ) const noexcept;
+   /** @brief Return the taxi parking spot nearest to a geographic position.
+    *
+    * @param position Geographic position to compare against.
+    * @return Iterator to the closest parking spot, or end() when none exists. */
    [[nodiscard]] std::vector<TaxiParking>::const_iterator FindClosestParkingPoint(
      Coords<2> position
-   ) const;
-   /** @brief Member declaration. */
+   ) const noexcept;
+   /** @brief Find the shortest navigable taxi route between two taxi points.
+    *
+    * @param from Iterator to the starting taxi point.
+    * @param to Iterator to the destination taxi point.
+    * @return Geographic coordinates along the route, or an empty vector when no route exists.
+    * @throws std::out_of_range If SimConnect provided a taxi path or route node with an
+    * out-of-range point index. */
    [[nodiscard]] std::vector<Coords<2>> GetTaxiPath(
      std::vector<TaxiPoint>::const_iterator from,
      std::vector<TaxiPoint>::const_iterator to
-   ) const;
+   ) const noexcept(false);
 
    using ProcessorImpl::GetProcessor;
 

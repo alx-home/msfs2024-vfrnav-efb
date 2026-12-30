@@ -28,6 +28,7 @@
       "./**/*.json",
       "./**/*.tsx",
       "../../../common/ts/Popup.tsx",
-      "../../../common/ts/State.tsx"
+      "../../../common/ts/State.tsx",
+      "../../../common/ts/I18nHelper.tsx"
    ]
 }

@@ -18,7 +18,7 @@
 #include <iostream>
 
 Promise<>
-Main::Log(std::string value) {
+Main::Log(std::string value) noexcept(false) {
    std::cout << value << std::endl;
    co_return;
 }

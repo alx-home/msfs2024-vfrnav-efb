@@ -1,4 +1,4 @@
-﻿/*
+/*
  * SPDX-License-Identifier: (GNU General Public License v3.0 only)
  * Copyright © 2026 Alexandre GARCIN
  *
@@ -19,6 +19,7 @@
 
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include "TestRegistration.h"
 #include <catch2/matchers/catch_matchers.hpp>
 #include <json/json.inl>
 #include <promise/Pool.h>
@@ -501,26 +502,183 @@ IniReferenceTests() {
    REQUIRE(&version == &config.Get("version"));
 }
 
-TEST_CASE("INI section references survive insertion", "[fleet][ini]") { IniReferenceTests(); }
+namespace {
+void
+TabletFleetTest1() {
+   IniReferenceTests();
+}
+}  // namespace
 
-TEST_CASE("Fleet discovers simulator paths and configuration precedence", "[fleet][discovery]") {
+test_support::Registrar<&TabletFleetTest1> const TABLET_FLEET_TEST_1_REGISTRAR{
+  "server/tests/TabletFleetTest.cpp",
+  505,
+  "INI section references survive insertion",
+  "[fleet][ini]"
+};
+
+namespace {
+void
+TabletFleetTest2() {
    FleetTestDirectory directory;
    SimulatorPathsTest::Run(directory.Path());
 }
+}  // namespace
 
-TEST_CASE("Fleet preserves and migrates tablet placement", "[fleet][placement]") {
+test_support::Registrar<&TabletFleetTest2> const TABLET_FLEET_TEST_2_REGISTRAR{
+  "server/tests/TabletFleetTest.cpp",
+  507,
+  "Fleet discovers simulator paths and configuration precedence",
+  "[fleet][discovery]"
+};
+
+namespace {
+void
+TabletFleetTest3() {
    FleetTestDirectory directory;
    PlacementTests(directory.Path());
 }
+}  // namespace
 
-TEST_CASE("Fleet reports selectable modular preset names", "[fleet][presets]") {
+test_support::Registrar<&TabletFleetTest3> const TABLET_FLEET_TEST_3_REGISTRAR{
+  "server/tests/TabletFleetTest.cpp",
+  512,
+  "Fleet preserves and migrates tablet placement",
+  "[fleet][placement]"
+};
+
+namespace {
+void
+TabletFleetTest4() {
    FleetTestDirectory directory;
    PresetNamesTests(directory.Path());
 }
+}  // namespace
 
-TEST_CASE("Fleet removes duplicate tablets from modular attachments", "[fleet][modular]") {
+test_support::Registrar<&TabletFleetTest4> const TABLET_FLEET_TEST_4_REGISTRAR{
+  "server/tests/TabletFleetTest.cpp",
+  517,
+  "Fleet reports selectable modular preset names",
+  "[fleet][presets]"
+};
+
+namespace {
+void
+TabletFleetTest5() {
    FleetTestDirectory directory;
    ModularAttachmentTests(directory.Path());
+}
+}  // namespace
+
+test_support::Registrar<&TabletFleetTest5> const TABLET_FLEET_TEST_5_REGISTRAR{
+  "server/tests/TabletFleetTest.cpp",
+  522,
+  "Fleet removes duplicate tablets from modular attachments",
+  "[fleet][modular]"
+};
+
+/** Runs the INI-only subset used by the long-running integration harness. */
+int
+RunIniOnly(std::string const& program) {
+   return Catch::Session().run(2, std::array<char const*, 2>{program.c_str(), "[ini]"}.data());
+}
+
+/** Prints the scan report used by external harnesses. */
+int
+RunScan(char const* mode) {
+   std::cout << Manage(mode, "scan") << '\n';
+   return 0;
+}
+
+tablet::Paths
+SamplePaths(int argc, char** argv) {
+   auto const args = std::span{argv, static_cast<std::size_t>(std::max(argc, 0))};
+   auto       paths =
+     argc == SAMPLE_GENERATE_MAX_ARGS
+       ? tablet::Paths{
+           .community_  = fs::absolute(args.subspan(3).front()),
+           .projection_ = fs::absolute(args.subspan(4).front()),
+           .output_     = {},
+           .containers_ = {}
+         }
+       : tablet::Fleet::FindPaths();
+   paths.output_ = fs::absolute(args.subspan(2).front());
+   if (argc == 4) {
+      paths.community_ = fs::absolute(args.subspan(3).front());
+   }
+   paths.containers_ = {"Asobo_C208B", "microsoft-aircraft-ec135", "microsoft-aircraft-saab-s340b"};
+   return paths;
+}
+
+std::vector<std::string>
+SelectableIds(tablet::Report const& scan) {
+   std::vector<std::string> selected;
+   for (auto const& aircraft : scan.aircraft_) {
+      if (
+        aircraft.status_ == "available" || aircraft.status_ == "outdated"
+        || aircraft.status_ == "patched"
+      ) {
+         selected.push_back(aircraft.id_);
+      }
+   }
+   return selected;
+}
+
+void
+PrintSamplePackages(fs::path const& output) {
+   for (auto const& item : fs::directory_iterator{output}) {
+      if (item.is_directory() && item.path().filename().string().starts_with("alexhome-efb-")) {
+         auto          files = Snapshot(item.path());
+         std::uint64_t size  = 0;
+         for (auto const& [name, bytes] : files) {
+            static_cast<void>(name);
+            size += bytes.size();
+         }
+         std::cout << item.path().string() << " files=" << files.size() << " bytes=" << size
+                   << '\n';
+      }
+   }
+}
+
+/** Parses and applies the sample fleet used for release smoke checks. */
+int
+RunSampleGenerate(int argc, char** argv) {
+   auto const paths    = SamplePaths(argc, argv);
+   auto const scan     = Manage(paths, "deep", "scan");
+   auto const selected = SelectableIds(scan);
+   if (selected.size() != 3) {
+      std::cout << js::Stringify(scan) << '\n';
+      return 1;
+   }
+   auto const report = Manage(paths, "deep", "apply", selected);
+   std::cout << js::Stringify(report) << '\n';
+   PrintSamplePackages(paths.output_);
+   return report.patched_ == 3 && report.unsupported_ == 0 && report.foreign_ == 0 ? 0 : 1;
+}
+
+/** Dispatches the test executable's command-line modes. */
+bool
+IsFlagMode(int argc, std::string_view first, std::string_view flag) {
+   return argc == 2 && first == flag;
+}
+
+int
+RunMode(int argc, char** argv) {
+   auto const args = std::span{argv, static_cast<std::size_t>(std::max(argc, 0))};
+   auto const first =
+     args.size() > 1 ? std::string_view{args.subspan(1).front()} : std::string_view{};
+   if (IsFlagMode(argc, first, "--ini-only")) {
+      return RunIniOnly(std::string{args.front()});
+   }
+   if (IsFlagMode(argc, first, "--scan-deep")) {
+      return RunScan("deep");
+   }
+   if (IsFlagMode(argc, first, "--scan-standard")) {
+      return RunScan("standard");
+   }
+   if (argc >= 3 && argc <= SAMPLE_GENERATE_MAX_ARGS && first == "--sample-generate") {
+      return RunSampleGenerate(argc, argv);
+   }
+   return Catch::Session().run(argc, argv);
 }
 
 int
@@ -533,65 +691,7 @@ main(int argc, char** argv) {
    _set_abort_behavior(0, _WRITE_ABORT_MSG);
 #endif
    try {
-      auto const args = std::span{argv, static_cast<std::size_t>(std::max(argc, 0))};
-      auto const first =
-        args.size() > 1 ? std::string_view{args.subspan(1).front()} : std::string_view{};
-      if (argc == 2 && first == "--ini-only") {
-         return Catch::Session().run(2, std::array<char const*, 2>{args.front(), "[ini]"}.data());
-      }
-      if (argc == 2 && (first == "--scan-deep" || first == "--scan-standard")) {
-         std::cout << Manage(first == "--scan-deep" ? "deep" : "standard", "scan") << '\n';
-         return 0;
-      }
-      if (argc >= 3 && argc <= SAMPLE_GENERATE_MAX_ARGS && first == "--sample-generate") {
-         auto paths =
-           argc == SAMPLE_GENERATE_MAX_ARGS
-             ? tablet::Paths{
-                 .community_  = fs::absolute(args.subspan(3).front()),
-                 .projection_ = fs::absolute(args.subspan(4).front()),
-                 .output_     = {},
-                 .containers_ = {}
-               }
-             : tablet::Fleet::FindPaths();
-         paths.output_ = fs::absolute(args.subspan(2).front());
-         if (argc == 4) {
-            paths.community_ = fs::absolute(args.subspan(3).front());
-         }
-         paths.containers_ = {
-           "Asobo_C208B", "microsoft-aircraft-ec135", "microsoft-aircraft-saab-s340b"
-         };
-         auto                     scan = Manage(paths, "deep", "scan");
-         std::vector<std::string> selected;
-         for (auto const& aircraft : scan.aircraft_) {
-            if (
-              aircraft.status_ == "available" || aircraft.status_ == "outdated"
-              || aircraft.status_ == "patched"
-            ) {
-               selected.push_back(aircraft.id_);
-            }
-         }
-         if (selected.size() != 3) {
-            std::cout << js::Stringify(scan) << '\n';
-            return 1;
-         }
-         auto report = Manage(paths, "deep", "apply", selected);
-         std::cout << js::Stringify(report) << '\n';
-         for (auto const& item : fs::directory_iterator{paths.output_}) {
-            if (
-              item.is_directory() && item.path().filename().string().starts_with("alexhome-efb-")
-            ) {
-               auto          files = Snapshot(item.path());
-               std::uint64_t size  = 0;
-               for (auto const& [name, bytes] : files) {
-                  size += bytes.size();
-               }
-               std::cout << item.path().string() << " files=" << files.size() << " bytes=" << size
-                         << '\n';
-            }
-         }
-         return report.patched_ == 3 && report.unsupported_ == 0 && report.foreign_ == 0 ? 0 : 1;
-      }
-      return Catch::Session().run(argc, argv);
+      return RunMode(argc, argv);
    } catch (std::exception const& error) {
       static_cast<void>(std::fputs(error.what(), stderr));
       static_cast<void>(std::fputc('\n', stderr));
@@ -602,119 +702,78 @@ main(int argc, char** argv) {
    }
 }
 
-TEST_CASE(
-  "Fleet transactions preserve stock, ownership and compiled rig resources",
-  "[fleet][transactions]"
+namespace {
+struct FleetScenarioContext {
+   fs::path                           root_;
+   tablet::Paths                      paths_;
+   fs::path                           source_;
+   fs::path                           direct_;
+   fs::path                           nested_;
+   fs::path                           protected_plane_;
+   std::string                        version_;
+   fs::path                           direct_cfg_;
+   std::string                        tablet_;
+   fs::path                           nested_cfg_;
+   std::string                        nested_text_;
+   fs::path                           shared_;
+   fs::path                           protected_cfg_;
+   std::map<std::string, std::string> stock_;
+   std::vector<std::string>           selected_;
+   std::string                        direct_id_;
+   std::string                        nested_id_;
+   tablet::Report                     applied_{};
+   tablet::Report                     inventory_{};
+   tablet::Paths                      inventory_paths_;
+   tablet::Paths                      selected_removal_paths_;
+   std::vector<std::string>           keep_installed_;
+   fs::path                           direct_package_;
+   fs::path                           nested_package_;
+   fs::path                           direct_output_;
+   std::string                        original_manifest_;
+   fs::path                           binary_;
+   std::string                        original_binary_;
+   std::string                        owned_;
+};
+
+void
+CopyInstalledPackages(
+  fs::path const&       output,
+  fs::path const&       removal_output,
+  tablet::Report const& inventory
 ) {
-   FleetTestDirectory directory;
-   auto const&        root{directory.Path()};
-   tablet::Paths      paths{
-     .community_  = root / "Community",
-     .projection_ = root / "VFS",
-     .output_     = root / "output",
-     .containers_ = {}
-   };
-   fs::create_directories(paths.community_);
-   auto              source          = paths.community_ / "fixture-source";
-   auto              direct          = source / "SimObjects" / "Airplanes" / "DirectPlane";
-   auto              nested          = source / "SimObjects" / "Airplanes" / "NestedPlane";
-   auto              protected_plane = source / "SimObjects" / "Airplanes" / "Protected_Plane";
-   const std::string version = "[VERSION] ; keep version header\r\nmajor = 1\r\nminor = 0\r\n\r\n";
-   for (auto const& plane : {direct, nested, protected_plane}) {
-      Write(
-        plane / "presets" / "Maker" / "Main" / "config" / "aircraft.cfg",
-        "[VERSION]\r\nmajor=1\r\n[FLTSIM.0]\r\nisuserselectable=1\r\nui_manufacturer="
-        "Example\r\nui_type=Aircraft\r\n"
-      );
-      Write(
-        plane / "common" / "config" / "cameras.cfg",
-        "[VIEWS]\r\neyepoint=0,0,0\r\n"
-        "[CAMERADEFINITION.0]\r\nTitle=Pilot\r\nInitialXyz=-0.476,1.444,5.618\r\n"
+   fs::create_directories(removal_output);
+   for (auto const& aircraft : inventory.aircraft_) {
+      fs::copy(
+        output / ("alexhome-efb-" + aircraft.id_),
+        removal_output / ("alexhome-efb-" + aircraft.id_),
+        fs::copy_options::recursive
       );
    }
-   auto direct_cfg = direct / "presets" / "Maker" / "Main" / "config" / "attached_objects.cfg";
-   auto tablet     = "attachment=\"SimAttachments\\Instruments\\Tablet\\model\\tablet.xml\"\r\n";
-   Write(source / "SimAttachments" / "Instruments" / "Tablet" / "model" / "tablet.xml", "<Model/>");
-   Write(source / "SimAttachments" / "Objects" / "Other" / "model" / "model.xml", "<Model/>");
-   Write(
-     direct_cfg,
-     version + "[SIM_ATTACHMENT.0]\r\n" + tablet
-       + "attach_to_node = \"TABLET_MOUNT\"\r\nattach_offset = 0.1, 0.2, 0.3\r\n  "
-         "[SiM_Attachment.7] ; preserved mixed header\r\nalias = original ; retain "
-         "me\r\nattachment=\"SimAttachments\\Objects\\Other\\model\\model.xml\"\r\n"
-   );
-   Write(direct / "presets" / "Maker" / "Main" / "input" / "action.actiondb", "existing action");
-   Write(direct / "inputs" / "keyboard.xml", "existing keyboard");
-   Write(
-     direct / "presets" / "Maker" / "Hidden" / "config" / "aircraft.cfg",
-     "[FLTSIM.0]\r\nisuserselectable=0\r\n"
-   );
-   auto nested_cfg  = nested / "presets" / "Maker" / "Main" / "config" / "attached_objects.cfg";
-   auto nested_text = version
-                      + "[SIM_ATTACHMENT.2]\r\nattachment_root="
-                        "\"SimObjects\\Airplanes\\NestedPlane\\attachments\\Maker\\Interior\"\r"
-                        "\nattachment_file=\"model\\model.xml\"\r\n";
-   Write(nested_cfg, nested_text);
-   Write(
-     nested / "presets" / "Maker" / "Second" / "config" / "aircraft.cfg",
-     "[FLTSIM.0]\r\nisuserselectable=1\r\n"
-   );
-   Write(nested / "presets" / "Maker" / "Second" / "config" / "attached_objects.cfg", nested_text);
-   auto shared = nested / "attachments" / "Maker" / "Interior";
-   Write(shared / "model" / "model.xml", "<Model/>");
-   Write(
-     shared / "config" / "attached_objects.cfg",
-     version + "[SIM_ATTACHMENT.9]\r\n" + tablet
-       + "attach_to_node = \"TABLET_MOUNT\"\r\nattach_offset = 0.4, 0.5, 0.6\r\n[OTHER] ; "
-         "preserved\r\nvalue = 7\r\n"
-   );
-   Write(
-     protected_plane / "presets" / "Maker" / "Main" / "config" / "attached_objects.cfg", version
-   );
-   auto protected_cfg = protected_plane / "presets" / "Maker" / "Main" / "config" / "aircraft.cfg";
-   auto stock         = Snapshot(source);
-   HANDLE locked      = CreateFileW(
-     protected_cfg.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr
-   );
-   REQUIRE(locked != INVALID_HANDLE_VALUE);
-   std::unique_ptr<void, decltype(&CloseHandle)> locked_file{locked, &CloseHandle};
-   auto                                          scan = Manage(paths, "standard", "scan");
-   REQUIRE((scan.available_ == 3 && !scan.restart_required_ && !fs::exists(paths.output_)));
-   std::vector<std::string> selected;
-   std::string              direct_id, nested_id;
-   for (auto const& plane : scan.aircraft_) {
-      selected.push_back(plane.id_);
-      if (plane.container_.ends_with("DirectPlane")) {
-         direct_id = plane.id_;
-         REQUIRE((plane.efb_ == "direct" && plane.preset_count_ == 1));
-      }
-      if (plane.container_.ends_with("NestedPlane")) {
-         nested_id = plane.id_;
-         REQUIRE((plane.efb_ == "nested" && plane.preset_count_ == 2));
-      }
-      if (plane.container_.ends_with("Protected_Plane")) {
-         REQUIRE((plane.name_ == "Protected Plane" && !plane.warnings_.empty()));
-      }
-   }
-   REQUIRE(!fs::exists(paths.community_ / "alexhome-msfs2024-vfrnav"));
-   auto applied = Manage(paths, "standard", "apply", selected);
-   locked_file.reset();
-   REQUIRE((applied.generated_ == 3 && applied.patched_ == 3 && applied.restart_required_));
-   auto inventory_paths        = paths;
-   inventory_paths.projection_ = root / "missing-projection";
-   inventory_paths.community_  = root / "empty-community";
+}
+
+void
+RunInventoryScenario(FleetScenarioContext& ctx) {
+   auto& paths                 = ctx.paths_;
+   auto& nested_id             = ctx.nested_id_;
+   ctx.inventory_paths_        = ctx.paths_;
+   auto& inventory_paths       = ctx.inventory_paths_;
+   inventory_paths.projection_ = ctx.root_ / "missing-projection";
+   inventory_paths.community_  = ctx.root_ / "empty-community";
    fs::create_directories(inventory_paths.community_);
-   auto inventory = Manage(inventory_paths, "deep", "installed");
+   ctx.inventory_  = Manage(inventory_paths, "deep", "installed");
+   auto& inventory = ctx.inventory_;
    REQUIRE(
      (inventory.patched_ == 3 && inventory.aircraft_.size() == 3 && inventory.entries_.empty())
    );
-   auto first_inventory  = std::async(std::launch::async, [&] {
+   auto       first_inventory  = std::async(std::launch::async, [&] {
       return Manage(inventory_paths, "standard", "installed");
    });
-   auto second_inventory = std::async(std::launch::async, [&] {
+   auto       second_inventory = std::async(std::launch::async, [&] {
       return Manage(inventory_paths, "deep", "installed");
    });
-   REQUIRE((first_inventory.get().patched_ == 3 && second_inventory.get().patched_ == 3));
+   auto const first_result     = first_inventory.get();
+   auto const second_result    = second_inventory.get();
+   REQUIRE((first_result.patched_ == 3 && second_result.patched_ == 3));
    for (auto const& aircraft : inventory.aircraft_) {
       REQUIRE(
         (!aircraft.name_.empty() && aircraft.preset_count_ >= 1 && aircraft.status_ == "patched")
@@ -724,23 +783,28 @@ TEST_CASE(
       return aircraft.id_ == nested_id;
    });
    REQUIRE((nested_inventory != inventory.aircraft_.end() && nested_inventory->preset_count_ == 2));
-   auto selected_removal_paths    = inventory_paths;
-   selected_removal_paths.output_ = root / "selected-removal";
-   fs::create_directories(selected_removal_paths.output_);
-   for (auto const& aircraft : inventory.aircraft_) {
-      fs::copy(
-        paths.output_ / ("alexhome-efb-" + aircraft.id_),
-        selected_removal_paths.output_ / ("alexhome-efb-" + aircraft.id_),
-        fs::copy_options::recursive
-      );
-   }
-   std::vector<std::string> keep_installed;
+   ctx.selected_removal_paths_    = inventory_paths;
+   auto& selected_removal_paths   = ctx.selected_removal_paths_;
+   selected_removal_paths.output_ = ctx.root_ / "selected-removal";
+   CopyInstalledPackages(paths.output_, selected_removal_paths.output_, inventory);
+   ctx.keep_installed_.clear();
+   auto& keep_installed = ctx.keep_installed_;
    for (auto const& aircraft : inventory.aircraft_) {
       if (aircraft.id_ != inventory.aircraft_.front().id_) {
          keep_installed.push_back(aircraft.id_);
       }
    }
-   auto remove_without_scan = Manage(selected_removal_paths, "standard", "apply", keep_installed);
+}
+
+void
+RunRemovalScenario(FleetScenarioContext& ctx) {
+   auto& inventory              = ctx.inventory_;
+   auto& applied                = ctx.applied_;
+   auto& source                 = ctx.source_;
+   auto& stock                  = ctx.stock_;
+   auto& selected_removal_paths = ctx.selected_removal_paths_;
+   auto& keep_installed         = ctx.keep_installed_;
+   auto  remove_without_scan = Manage(selected_removal_paths, "standard", "apply", keep_installed);
    REQUIRE(
      (remove_without_scan.removed_ == 1 && remove_without_scan.restart_required_
       && Manage(selected_removal_paths, "standard", "installed").patched_ == 2)
@@ -779,52 +843,108 @@ TEST_CASE(
       }
    }
    REQUIRE(Snapshot(source) == stock);
-   auto direct_package = paths.output_ / ("alexhome-efb-" + direct_id),
-        nested_package = paths.output_ / ("alexhome-efb-" + nested_id);
-   auto direct_output  = direct_package / direct_cfg.lexically_relative(source);
-   auto text           = Read(direct_output);
-   REQUIRE((text.starts_with(version) && text.find("[SIM_ATTACHMENT.0]") != std::string::npos));
-   REQUIRE(text.find(std::string{"\x01", 1}) == std::string::npos);
+}
+
+void
+VerifyOverlay(fs::path const& package, std::string const& rel, std::string const& package_id) {
+   if (!rel.starts_with("simobjects/")) {
+      return;
+   }
+   auto const overlay = Read(package / rel);
+   REQUIRE(overlay.find('\x01') == std::string::npos);
+   if (overlay.find("Alexhome_EFB_Tablet_" + package_id) == std::string::npos) {
+      return;
+   }
    REQUIRE(
-     text.find(
-       "attachment=\"SimAttachments\\Alexhome\\EFB_Tablet_" + direct_id + "\\model\\model.xml\""
-     )
+     overlay.find("\"SimAttachments\\Alexhome\\EFB_Tablet_" + package_id + "\\model\\model.xml\"")
      != std::string::npos
    );
+}
+
+void
+VerifyLayoutItems(
+  fs::path const&                     package,
+  std::string const&                  package_id,
+  tablet::PackageLayoutJson const&    layout,
+  std::map<std::string, std::size_t>& listed
+) {
+   for (auto const& item : layout.content_) {
+      auto const& rel = item.path_;
+      REQUIRE(++listed[rel] == 1);
+      REQUIRE(
+        (rel.starts_with("simattachments/alexhome/efb_tablet_" + package_id + "/")
+         || rel.ends_with("/config/attached_objects.cfg") || rel == "en-us.locpak"
+         || rel == "updatefrequencypresets/vfrnav_tablet.xml")
+      );
+      VerifyOverlay(package, rel, package_id);
+      // Query the Win32 size directly: MSVC's std::filesystem::file_size uses a bitmask that
+      // clang-analyzer flags as an out-of-range enum cast in this SDK/STL combination.
+      WIN32_FILE_ATTRIBUTE_DATA data{};
+      REQUIRE(GetFileAttributesExW((package / rel).c_str(), GetFileExInfoStandard, &data));
+      auto const file_size = (static_cast<std::uint64_t>(data.nFileSizeHigh) << 32)
+                             | static_cast<std::uint64_t>(data.nFileSizeLow);
+      REQUIRE(file_size == item.size_);
+      ULARGE_INTEGER ft{};
+      ft.LowPart  = data.ftLastWriteTime.dwLowDateTime;
+      ft.HighPart = data.ftLastWriteTime.dwHighDateTime;
+      REQUIRE(ft.QuadPart == item.date_);
+   }
+}
+
+void
+VerifyPackageOwnership(
+  fs::path const&                           package,
+  std::map<std::string, std::size_t> const& listed,
+  std::map<std::string, std::string>&       assets,
+  fs::path const&                           rig_relative
+) {
+   auto files = Snapshot(package);
+   REQUIRE(files.size() == listed.size() + 3);
+   REQUIRE(files.contains("en-US.locPak"));
+   auto owner = js::Parse<tablet::PackageOwnerJson>(Read(package / "alexhome-efb-owner.json"));
+   REQUIRE((owner.schema_ == 3 && owner.source_files_ && !owner.source_files_->empty()));
+   REQUIRE(owner.files_.size() == files.size() - 1);
+   auto preset_path = "UpdateFrequencyPresets/VFRNAV_Tablet.xml";
+   REQUIRE(listed.contains("updatefrequencypresets/vfrnav_tablet.xml"));
    REQUIRE(
-     text.find("  [SiM_Attachment.7] ; preserved mixed header\r\nalias = original ; retain me")
+     Read(package / preset_path)
+       .find("<SizeOnScreenForMaxUpdateFrequency>0</SizeOnScreenForMaxUpdateFrequency>")
      != std::string::npos
    );
-   REQUIRE(
-     (text.find("Instruments\\Tablet") == std::string::npos
-      && text.find("Alexhome_EFB_Tablet_" + direct_id) != std::string::npos)
-   );
-   REQUIRE(text.find("attach_to_node = \"TABLET_MOUNT\"") != std::string::npos);
-   REQUIRE(text.find("attach_offset = 0.1, -0.15, -0.9") != std::string::npos);
-   REQUIRE(!fs::exists(
-     direct_package / "SimObjects" / "Airplanes" / "DirectPlane" / "inputs" / "keyboard.xml"
-   ));
-   REQUIRE(!fs::exists(
-     direct_package / "SimObjects" / "Airplanes" / "DirectPlane" / "presets" / "Maker" / "Main"
-     / "input" / "action.actiondb"
-   ));
-   auto shared_output =
-     nested_package / (shared / "config" / "attached_objects.cfg").lexically_relative(source);
-   auto shared_text = Read(shared_output);
-   REQUIRE(
-     shared_text.find(
-       "attachment=\"SimAttachments\\Alexhome\\EFB_Tablet_" + nested_id + "\\model\\model.xml\""
-     )
-     != std::string::npos
-   );
-   REQUIRE(shared_text.find("attach_to_node = \"TABLET_MOUNT\"") != std::string::npos);
-   REQUIRE(shared_text.find("attach_offset = 0.4, 0.15, -0.6") != std::string::npos);
-   REQUIRE(shared_text.find("[OTHER] ; preserved\r\nvalue = 7") != std::string::npos);
-   REQUIRE(!fs::exists(
-     nested_package / "SimObjects" / "Airplanes" / "NestedPlane" / "attachments" / "alexhome_efb"
-   ));
-   REQUIRE(!fs::exists(paths.output_ / "alexhome-efb-tablet-core"));
-   for (auto const& package : fs::directory_iterator{paths.output_}) {
+   assets.emplace(preset_path, Read(package / preset_path));
+   assets.emplace("en-US.locPak", Read(package / "en-US.locPak"));
+   REQUIRE(owner.generator_files_.has_value());
+   auto const& generator_files = *owner.generator_files_;
+   REQUIRE(generator_files.size() == assets.size());
+   for (auto const& [name, bytes] : assets) {
+      static_cast<void>(bytes);
+      auto path  = name == preset_path || name == "en-US.locPak"
+                     ? name
+                     : (rig_relative / name).generic_string();
+      auto lower = path;
+      std::ranges::transform(lower, lower.begin(), [](unsigned char ch) {
+         return static_cast<char>(std::tolower(ch));
+      });
+      REQUIRE(listed.contains(lower));
+      auto generator = std::ranges::find_if(generator_files, [&](auto const& entry) {
+         return entry.path_ == path;
+      });
+      auto owned     = std::ranges::find_if(owner.files_, [&](auto const& entry) {
+         return entry.path_ == path;
+      });
+      REQUIRE((generator != generator_files.end() && owned != owner.files_.end()));
+      REQUIRE(generator->hash_ == owned->hash_);
+      REQUIRE(!generator->hash_.empty());
+   }
+   for (auto const& entry : *owner.source_files_) {
+      REQUIRE(!entry.hash_.empty());
+      REQUIRE(!entry.path_.starts_with("SimAttachments/Alexhome/EFB_Tablet/"));
+   }
+}
+
+void
+VerifyPackages(fs::path const& output) {
+   for (auto const& package : fs::directory_iterator{output}) {
       auto package_id{
         package.path().filename().string().substr(std::string{"alexhome-efb-"}.size())
       };
@@ -872,80 +992,81 @@ TEST_CASE(
       REQUIRE(manifest.dependencies_.empty());
       auto layout = js::Parse<tablet::PackageLayoutJson>(Read(package.path() / "layout.json"));
       std::map<std::string, std::size_t> listed;
-      for (auto const& item : layout.content_) {
-         auto const& rel = item.path_;
-         REQUIRE(++listed[rel] == 1);
-         REQUIRE(
-           (rel.starts_with("simattachments/alexhome/efb_tablet_" + package_id + "/")
-            || rel.ends_with("/config/attached_objects.cfg") || rel == "en-us.locpak"
-            || rel == "updatefrequencypresets/vfrnav_tablet.xml")
-         );
-         if (rel.starts_with("simobjects/")) {
-            auto overlay = Read(package.path() / rel);
-            REQUIRE(overlay.find('\x01') == std::string::npos);
-            if (overlay.find("Alexhome_EFB_Tablet_" + package_id) != std::string::npos) {
-               REQUIRE(
-                 overlay.find(
-                   "\"SimAttachments\\Alexhome\\EFB_Tablet_" + package_id + "\\model\\model.xml\""
-                 )
-                 != std::string::npos
-               );
-            }
-         }
-         REQUIRE(fs::file_size(package.path() / rel) == item.size_);
-         WIN32_FILE_ATTRIBUTE_DATA data{};
-         REQUIRE(
-           GetFileAttributesExW((package.path() / rel).c_str(), GetFileExInfoStandard, &data)
-         );
-         ULARGE_INTEGER ft{};
-         ft.LowPart  = data.ftLastWriteTime.dwLowDateTime;
-         ft.HighPart = data.ftLastWriteTime.dwHighDateTime;
-         REQUIRE(ft.QuadPart == item.date_);
-      }
-      auto files = Snapshot(package.path());
-      REQUIRE(files.size() == layout.content_.size() + 3);
-      REQUIRE(files.contains("en-US.locPak"));
-      auto owner =
-        js::Parse<tablet::PackageOwnerJson>(Read(package.path() / "alexhome-efb-owner.json"));
-      REQUIRE((owner.schema_ == 3 && owner.source_files_ && !owner.source_files_->empty()));
-      REQUIRE(owner.files_.size() == files.size() - 1);
-      auto preset_path = "UpdateFrequencyPresets/VFRNAV_Tablet.xml";
-      REQUIRE(listed.contains("updatefrequencypresets/vfrnav_tablet.xml"));
-      REQUIRE(
-        Read(package.path() / preset_path)
-          .find("<SizeOnScreenForMaxUpdateFrequency>0</SizeOnScreenForMaxUpdateFrequency>")
-        != std::string::npos
-      );
-      assets.emplace(preset_path, Read(package.path() / preset_path));
-      assets.emplace("en-US.locPak", Read(package.path() / "en-US.locPak"));
-      REQUIRE(owner.generator_files_->size() == assets.size());
-      for (auto const& [name, bytes] : assets) {
-         auto path  = name == preset_path || name == "en-US.locPak"
-                        ? name
-                        : (rig_relative / name).generic_string();
-         auto lower = path;
-         std::ranges::transform(lower, lower.begin(), [](unsigned char ch) {
-            return static_cast<char>(std::tolower(ch));
-         });
-         REQUIRE(listed.contains(lower));
-         auto generator = std::ranges::find_if(*owner.generator_files_, [&](auto const& entry) {
-            return entry.path_ == path;
-         });
-         auto owned     = std::ranges::find_if(owner.files_, [&](auto const& entry) {
-            return entry.path_ == path;
-         });
-         REQUIRE((generator != owner.generator_files_->end() && owned != owner.files_.end()));
-         REQUIRE(generator->hash_ == owned->hash_);
-         REQUIRE(!generator->hash_.empty());
-      }
-      for (auto const& entry : *owner.source_files_) {
-         REQUIRE(!entry.hash_.empty());
-         REQUIRE(!entry.path_.starts_with("SimAttachments/Alexhome/EFB_Tablet/"));
-      }
+      VerifyLayoutItems(package.path(), package_id, layout, listed);
+      VerifyPackageOwnership(package.path(), listed, assets, rig_relative);
    }
+}
+
+void
+VerifyPackageScenario(FleetScenarioContext& ctx) {
+   auto& paths          = ctx.paths_;
+   auto& source         = ctx.source_;
+   auto& direct_cfg     = ctx.direct_cfg_;
+   auto& direct_id      = ctx.direct_id_;
+   auto& nested_id      = ctx.nested_id_;
+   auto& shared         = ctx.shared_;
+   auto& version        = ctx.version_;
+   ctx.direct_package_  = paths.output_ / ("alexhome-efb-" + direct_id);
+   ctx.nested_package_  = paths.output_ / ("alexhome-efb-" + nested_id);
+   auto& direct_package = ctx.direct_package_;
+   auto& nested_package = ctx.nested_package_;
+
+   ctx.direct_output_  = direct_package / direct_cfg.lexically_relative(source);
+   auto& direct_output = ctx.direct_output_;
+   auto  text          = Read(direct_output);
+   REQUIRE((text.starts_with(version) && text.find("[SIM_ATTACHMENT.0]") != std::string::npos));
+   REQUIRE(text.find(std::string{"\x01", 1}) == std::string::npos);
+   REQUIRE(
+     text.find(
+       "attachment=\"SimAttachments\\Alexhome\\EFB_Tablet_" + direct_id + "\\model\\model.xml\""
+     )
+     != std::string::npos
+   );
+   REQUIRE(
+     text.find("  [SiM_Attachment.7] ; preserved mixed header\r\nalias = original ; retain me")
+     != std::string::npos
+   );
+   REQUIRE(
+     (text.find("Instruments\\Tablet") == std::string::npos
+      && text.find("Alexhome_EFB_Tablet_" + direct_id) != std::string::npos)
+   );
+   REQUIRE(text.find("attach_to_node = \"TABLET_MOUNT\"") != std::string::npos);
+   REQUIRE(text.find("attach_offset = 0.1, -0.15, -0.9") != std::string::npos);
+   REQUIRE(!fs::exists(
+     direct_package / "SimObjects" / "Airplanes" / "DirectPlane" / "inputs" / "keyboard.xml"
+   ));
+   REQUIRE(!fs::exists(
+     direct_package / "SimObjects" / "Airplanes" / "DirectPlane" / "presets" / "Maker" / "Main"
+     / "input" / "action.actiondb"
+   ));
+   auto const shared_output =
+     nested_package / (shared / "config" / "attached_objects.cfg").lexically_relative(source);
+   auto shared_text = Read(shared_output);
+   REQUIRE(
+     shared_text.find(
+       "attachment=\"SimAttachments\\Alexhome\\EFB_Tablet_" + nested_id + "\\model\\model.xml\""
+     )
+     != std::string::npos
+   );
+   REQUIRE(shared_text.find("attach_to_node = \"TABLET_MOUNT\"") != std::string::npos);
+   REQUIRE(shared_text.find("attach_offset = 0.4, 0.15, -0.6") != std::string::npos);
+   REQUIRE(shared_text.find("[OTHER] ; preserved\r\nvalue = 7") != std::string::npos);
+   REQUIRE(!fs::exists(
+     nested_package / "SimObjects" / "Airplanes" / "NestedPlane" / "attachments" / "alexhome_efb"
+   ));
+   REQUIRE(!fs::exists(paths.output_ / "alexhome-efb-tablet-core"));
+   VerifyPackages(paths.output_);
    // A protected cfg becoming readable is a legitimate source change; refresh once before no-op
    // checks.
-   auto refresh = Manage(paths, "standard", "apply", selected);
+}
+
+void
+RunMigrationScenario(FleetScenarioContext& ctx) {
+   auto& paths          = ctx.paths_;
+   auto& selected       = ctx.selected_;
+   auto& direct_package = ctx.direct_package_;
+   auto& nested_package = ctx.nested_package_;
+   auto  refresh        = Manage(paths, "standard", "apply", selected);
    REQUIRE(refresh.generated_ == 1);
    auto no_op = Manage(paths, "standard", "apply", selected);
    REQUIRE((no_op.generated_ == 0 && !no_op.restart_required_));
@@ -957,7 +1078,10 @@ TEST_CASE(
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
    auto changed_generator =
      js::Parse<tablet::PackageOwnerJson>(Read(direct_package / "alexhome-efb-owner.json"));
-   changed_generator.generator_files_->at(0).hash_ = "obsolete generator hash";
+   REQUIRE(changed_generator.generator_files_.has_value());
+   auto& changed_files = *changed_generator.generator_files_;
+   REQUIRE(!changed_files.empty());
+   changed_files.at(0).hash_ = "obsolete generator hash";
    Write(direct_package / "alexhome-efb-owner.json", js::Stringify(changed_generator));
    REQUIRE(Manage(paths, "standard", "scan").outdated_ == 1);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 1);
@@ -969,12 +1093,29 @@ TEST_CASE(
    auto        old_hash         = old_file.hash_;
    auto        profile_relative = "SimObjects/Airplanes/NestedPlane/inputs/keyboard.xml";
    Write(nested_package / profile_relative, Read(nested_package / fs::path{old_file.path_}));
-   old_marker.files_.push_back({.path_ = profile_relative, .hash_ = old_hash});
+   tablet::PackageFileJson profile;
+   profile.path_ = profile_relative;
+   profile.hash_ = old_hash;
+   old_marker.files_.push_back(std::move(profile));
    Write(nested_package / "alexhome-efb-owner.json", js::Stringify(old_marker));
    auto old_scan = Manage(paths, "standard", "scan");
    REQUIRE(old_scan.outdated_ == 1);
    auto migrated = Manage(paths, "standard", "apply", selected);
    REQUIRE((migrated.generated_ == 1 && !fs::exists(nested_package / profile_relative)));
+}
+
+void
+RunDeepScenario(FleetScenarioContext& ctx) {
+   auto& paths           = ctx.paths_;
+   auto& source          = ctx.source_;
+   auto& direct_cfg      = ctx.direct_cfg_;
+   auto& selected        = ctx.selected_;
+   auto& direct_package  = ctx.direct_package_;
+   auto& direct_output   = ctx.direct_output_;
+   auto& direct_id       = ctx.direct_id_;
+   auto& stock           = ctx.stock_;
+   auto& binary          = ctx.binary_;
+   auto& original_binary = ctx.original_binary_;
    fs::create_directories(paths.projection_);
    fs::copy(source, paths.projection_, fs::copy_options::recursive);
    for (auto const& package : fs::directory_iterator{paths.output_}) {
@@ -1005,10 +1146,10 @@ TEST_CASE(
      (update.generated_ == 1
       && Read(direct_output).find("stock simulator update") != std::string::npos)
    );
-   stock       = Snapshot(source);
-   auto binary = direct_package / "SimAttachments" / "Alexhome" / ("EFB_Tablet_" + direct_id)
-                 / "model" / "rig.bin";
-   auto original_binary = Read(binary);
+   stock  = Snapshot(source);
+   binary = direct_package / "SimAttachments" / "Alexhome" / ("EFB_Tablet_" + direct_id) / "model"
+            / "rig.bin";
+   original_binary = Read(binary);
    Write(binary, original_binary + "modified");
    REQUIRE(Manage(paths, "standard", "scan").foreign_ == 1);
    bool rig_refused = false;
@@ -1018,11 +1159,24 @@ TEST_CASE(
       rig_refused = true;
    }
    REQUIRE((rig_refused && Read(binary) == original_binary + "modified"));
-   auto rig_removal = Manage(paths, "standard", "remove");
+}
+
+void
+RunRecoveryScenario(FleetScenarioContext& ctx) {
+   auto& paths           = ctx.paths_;
+   auto& source          = ctx.source_;
+   auto& selected        = ctx.selected_;
+   auto& direct_package  = ctx.direct_package_;
+   auto& direct_output   = ctx.direct_output_;
+   auto& direct_id       = ctx.direct_id_;
+   auto& binary          = ctx.binary_;
+   auto& original_binary = ctx.original_binary_;
+   auto& owned           = ctx.owned_;
+   auto  rig_removal     = Manage(paths, "standard", "remove");
    REQUIRE((rig_removal.removed_ == 2 && fs::exists(binary)));
    Write(binary, original_binary);
    REQUIRE(Manage(paths, "standard", "apply", selected).generated_ == 2);
-   auto owned = Read(direct_output);
+   owned = Read(direct_output);
    Write(direct_output, owned + "modified");
    auto modified = Manage(paths, "standard", "scan");
    REQUIRE(modified.foreign_ == 1);
@@ -1057,10 +1211,20 @@ TEST_CASE(
    std::erase(fewer, direct_id);
    auto unchecked = Manage(paths, "standard", "apply", fewer);
    REQUIRE((unchecked.removed_ == 1 && !fs::exists(direct_package)));
-   auto long_paths    = paths;
-   long_paths.output_ = root / std::string(LONG_PATH_SEGMENT_A_LENGTH, 'a')
-                        / std::string(LONG_PATH_SEGMENT_B_LENGTH, 'b');
-   auto long_apply    = Manage(long_paths, "standard", "apply", {selected.front()});
+}
+
+void
+RunFinalScenario(FleetScenarioContext& ctx) {
+   auto& paths          = ctx.paths_;
+   auto& source         = ctx.source_;
+   auto& direct_cfg     = ctx.direct_cfg_;
+   auto& selected       = ctx.selected_;
+   auto& nested_package = ctx.nested_package_;
+   auto& stock          = ctx.stock_;
+   auto  long_paths     = paths;
+   long_paths.output_   = ctx.root_ / std::string(LONG_PATH_SEGMENT_A_LENGTH, 'a')
+                          / std::string(LONG_PATH_SEGMENT_B_LENGTH, 'b');
+   auto long_apply      = Manage(long_paths, "standard", "apply", {selected.front()});
    REQUIRE(long_apply.generated_ == 1);
    REQUIRE(long_apply.community_ == long_paths.output_.string());
    auto long_scan = Manage(long_paths, "standard", "scan");
@@ -1101,3 +1265,180 @@ TEST_CASE(
    REQUIRE(Snapshot(source) == stock);
    REQUIRE(!fs::exists(paths.community_ / "alexhome-msfs2024-vfrnav"));
 }
+
+struct FleetFixturePaths {
+   tablet::Paths paths_;
+   fs::path      source_;
+   fs::path      direct_;
+   fs::path      nested_;
+   fs::path      protected_plane_;
+   std::string   version_;
+   fs::path      direct_cfg_;
+   std::string   tablet_;
+   fs::path      nested_cfg_;
+   std::string   nested_text_;
+   fs::path      shared_;
+   fs::path      protected_cfg_;
+};
+
+FleetFixturePaths
+BuildFleetFixture(fs::path const& root) {
+   FleetFixturePaths f;
+   f.paths_ = tablet::Paths{
+     .community_  = root / "Community",
+     .projection_ = root / "VFS",
+     .output_     = root / "output",
+     .containers_ = {}
+   };
+   fs::create_directories(f.paths_.community_);
+   f.source_          = f.paths_.community_ / "fixture-source";
+   f.direct_          = f.source_ / "SimObjects" / "Airplanes" / "DirectPlane";
+   f.nested_          = f.source_ / "SimObjects" / "Airplanes" / "NestedPlane";
+   f.protected_plane_ = f.source_ / "SimObjects" / "Airplanes" / "Protected_Plane";
+   f.version_         = "[VERSION] ; keep version header\r\nmajor = 1\r\nminor = 0\r\n\r\n";
+   for (auto const& plane : {f.direct_, f.nested_, f.protected_plane_}) {
+      Write(
+        plane / "presets" / "Maker" / "Main" / "config" / "aircraft.cfg",
+        "[VERSION]\r\nmajor=1\r\n[FLTSIM.0]\r\nisuserselectable=1\r\nui_manufacturer="
+        "Example\r\nui_type=Aircraft\r\n"
+      );
+      Write(
+        plane / "common" / "config" / "cameras.cfg",
+        "[VIEWS]\r\neyepoint=0,0,0\r\n"
+        "[CAMERADEFINITION.0]\r\nTitle=Pilot\r\nInitialXyz=-0.476,1.444,5.618\r\n"
+      );
+   }
+   f.direct_cfg_ = f.direct_ / "presets" / "Maker" / "Main" / "config" / "attached_objects.cfg";
+   f.tablet_     = "attachment=\"SimAttachments\\Instruments\\Tablet\\model\\tablet.xml\"\r\n";
+   Write(
+     f.source_ / "SimAttachments" / "Instruments" / "Tablet" / "model" / "tablet.xml", "<Model/>"
+   );
+   Write(f.source_ / "SimAttachments" / "Objects" / "Other" / "model" / "model.xml", "<Model/>");
+   Write(
+     f.direct_cfg_,
+     f.version_ + "[SIM_ATTACHMENT.0]\r\n" + f.tablet_
+       + "attach_to_node = \"TABLET_MOUNT\"\r\nattach_offset = 0.1, 0.2, 0.3\r\n  "
+         "[SiM_Attachment.7] ; preserved mixed header\r\nalias = original ; retain "
+         "me\r\nattachment=\"SimAttachments\\Objects\\Other\\model\\model.xml\"\r\n"
+   );
+   Write(f.direct_ / "presets" / "Maker" / "Main" / "input" / "action.actiondb", "existing action");
+   Write(f.direct_ / "inputs" / "keyboard.xml", "existing keyboard");
+   Write(
+     f.direct_ / "presets" / "Maker" / "Hidden" / "config" / "aircraft.cfg",
+     "[FLTSIM.0]\r\nisuserselectable=0\r\n"
+   );
+   f.nested_cfg_  = f.nested_ / "presets" / "Maker" / "Main" / "config" / "attached_objects.cfg";
+   f.nested_text_ = f.version_
+                    + "[SIM_ATTACHMENT.2]\r\nattachment_root="
+                      "\"SimObjects\\Airplanes\\NestedPlane\\attachments\\Maker\\Interior\"\r"
+                      "\nattachment_file=\"model\\model.xml\"\r\n";
+   Write(f.nested_cfg_, f.nested_text_);
+   Write(
+     f.nested_ / "presets" / "Maker" / "Second" / "config" / "aircraft.cfg",
+     "[FLTSIM.0]\r\nisuserselectable=1\r\n"
+   );
+   Write(
+     f.nested_ / "presets" / "Maker" / "Second" / "config" / "attached_objects.cfg", f.nested_text_
+   );
+   f.shared_ = f.nested_ / "attachments" / "Maker" / "Interior";
+   Write(f.shared_ / "model" / "model.xml", "<Model/>");
+   Write(
+     f.shared_ / "config" / "attached_objects.cfg",
+     f.version_ + "[SIM_ATTACHMENT.9]\r\n" + f.tablet_
+       + "attach_to_node = \"TABLET_MOUNT\"\r\nattach_offset = 0.4, 0.5, 0.6\r\n[OTHER] ; "
+         "preserved\r\nvalue = 7\r\n"
+   );
+   Write(
+     f.protected_plane_ / "presets" / "Maker" / "Main" / "config" / "attached_objects.cfg",
+     f.version_
+   );
+   f.protected_cfg_ = f.protected_plane_ / "presets" / "Maker" / "Main" / "config" / "aircraft.cfg";
+   return f;
+}
+
+void
+PopulateScenarioFromFixture(FleetScenarioContext& ctx, FleetFixturePaths const& f) {
+   ctx.paths_           = f.paths_;
+   ctx.source_          = f.source_;
+   ctx.direct_          = f.direct_;
+   ctx.nested_          = f.nested_;
+   ctx.protected_plane_ = f.protected_plane_;
+   ctx.version_         = f.version_;
+   ctx.direct_cfg_      = f.direct_cfg_;
+   ctx.tablet_          = f.tablet_;
+   ctx.nested_cfg_      = f.nested_cfg_;
+   ctx.nested_text_     = f.nested_text_;
+   ctx.shared_          = f.shared_;
+   ctx.protected_cfg_   = f.protected_cfg_;
+}
+
+std::pair<std::vector<std::string>, std::pair<std::string, std::string>>
+ScanFixture(tablet::Paths const& paths) {
+   auto scan = Manage(paths, "standard", "scan");
+   REQUIRE((scan.available_ == 3 && !scan.restart_required_ && !fs::exists(paths.output_)));
+   std::vector<std::string> selected;
+   std::string              direct_id;
+   std::string              nested_id;
+   for (auto const& plane : scan.aircraft_) {
+      selected.push_back(plane.id_);
+      if (plane.container_.ends_with("DirectPlane")) {
+         direct_id = plane.id_;
+         REQUIRE((plane.efb_ == "direct" && plane.preset_count_ == 1));
+      }
+      if (plane.container_.ends_with("NestedPlane")) {
+         nested_id = plane.id_;
+         REQUIRE((plane.efb_ == "nested" && plane.preset_count_ == 2));
+      }
+      if (plane.container_.ends_with("Protected_Plane")) {
+         REQUIRE((plane.name_ == "Protected Plane" && !plane.warnings_.empty()));
+      }
+   }
+   return {selected, {direct_id, nested_id}};
+}
+
+void
+TabletFleetTest6() {
+   FleetScenarioContext ctx;
+   FleetTestDirectory   directory;
+   ctx.root_          = directory.Path();
+   auto const fixture = BuildFleetFixture(ctx.root_);
+   PopulateScenarioFromFixture(ctx, fixture);
+   auto const stock = Snapshot(fixture.source_);
+   ctx.stock_       = stock;
+   HANDLE locked    = CreateFileW(
+     fixture.protected_cfg_.c_str(),
+     GENERIC_READ,
+     0,
+     nullptr,
+     OPEN_EXISTING,
+     FILE_ATTRIBUTE_NORMAL,
+     nullptr
+   );
+   REQUIRE(locked != INVALID_HANDLE_VALUE);
+   std::unique_ptr<void, decltype(&CloseHandle)> locked_file{locked, &CloseHandle};
+   auto const [selected, ids] = ScanFixture(fixture.paths_);
+   REQUIRE(!fs::exists(fixture.paths_.community_ / "alexhome-msfs2024-vfrnav"));
+   ctx.selected_  = selected;
+   ctx.direct_id_ = ids.first;
+   ctx.nested_id_ = ids.second;
+   ctx.applied_   = Manage(fixture.paths_, "standard", "apply", selected);
+   locked_file.reset();
+   REQUIRE(
+     (ctx.applied_.generated_ == 3 && ctx.applied_.patched_ == 3 && ctx.applied_.restart_required_)
+   );
+   RunInventoryScenario(ctx);
+   RunRemovalScenario(ctx);
+   VerifyPackageScenario(ctx);
+   RunMigrationScenario(ctx);
+   RunDeepScenario(ctx);
+   RunRecoveryScenario(ctx);
+   RunFinalScenario(ctx);
+}
+}  // namespace
+
+test_support::Registrar<&TabletFleetTest6> const TABLET_FLEET_TEST_6_REGISTRAR{
+  "server/tests/TabletFleetTest.cpp",
+  606,
+  "Fleet transactions preserve stock, ownership and compiled rig resources",
+  "[fleet][transactions]"
+};

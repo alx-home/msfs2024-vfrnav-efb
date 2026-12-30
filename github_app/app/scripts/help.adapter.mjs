@@ -37,7 +37,8 @@ const NEWS_TITLE = "News";
 const NEW_FEATURE_TEXT = "New feature";
 const RELEASE_1_5_0_HASH = "#release-1.5.0";
 const ALPHA_REPORT_VERSION = "alpha-1.5.0";
-const CAREER_AIRCRAFT_NAMES = ["Asobo C172sp G1000", "Microsoft A320neo"];
+const CAREER_AIRCRAFT_NAMES = new Set(["Asobo C172sp G1000", "Microsoft A320neo"]);
+const CAREER_AIRCRAFT_LIST = [...CAREER_AIRCRAFT_NAMES];
 
 const server = await createServer({
   configFile: false,
@@ -115,8 +116,7 @@ if (scenario === "2") {
         const version = `v1.5.0 (${status})`;
         const label = formatReportVersion(version, language);
         evidence.ok(label.startsWith("v1.5.0 ("), language);
-        if (language === "en") { evidence.equal(label, version); }
-        else { evidence.notEqual(label, version, language); }
+        evidence.equal(language === "en", label === version, language);
       }
       evidence.equal(formatReportVersion(ALPHA_REPORT_VERSION, language), ALPHA_REPORT_VERSION);
       evidence.equal(formatReportVersion("v1.5.0 (preview)", language), "v1.5.0 (preview)");
@@ -149,7 +149,7 @@ if (scenario === "4") {
         evidence.ok(html.indexOf(escaped) < html.indexOf('<h5 class="mb-6'), language);
         evidence.ok(searchHelp(documents, warning).some(result => result.id === "efb-modes"), language);
       }
-      for (const aircraft of CAREER_AIRCRAFT_NAMES) {
+      for (const aircraft of CAREER_AIRCRAFT_LIST) {
         evidence.ok(html.includes(aircraft), language);
         evidence.ok(searchHelp(documents, aircraft).some(result => result.id === "efb-modes"), language);
       }
@@ -226,17 +226,13 @@ if (scenario === "9") {
 
 if (scenario === "10") {
   matched = true;
-  (() => {
-    for (const language of languages) {
-      const documents = createSearchDocuments(language);
-      for (const [title, body, shortcut] of efbModes[language].panelSteps) {
-        const shortcutQueries = shortcut ? [shortcut] : [];
-    for (const query of [title, body, ...shortcutQueries]) {
-          evidence.ok(searchHelp(documents, query).some(result => result.id === "efb-modes"), `${language}: ${query}`);
-        }
-      }
+  for (const language of languages) {
+    const documents = createSearchDocuments(language);
+    const queries = efbModes[language].panelSteps.flatMap(([title, body, shortcut]) => [title, body, ...[shortcut].filter(Boolean)]);
+    for (const query of queries) {
+      evidence.ok(searchHelp(documents, query).some(result => result.id === "efb-modes"), `${language}: ${query}`);
     }
-  })();
+  }
 }
 
 if (scenario === "11") {
@@ -254,9 +250,9 @@ if (scenario === "12") {
   (() => {
     const text = "Ctrl+Maj+clic droit ; Ctrl + T ; Alt/Maj+molette ; Alt + Maj + glisser.";
     const html = renderToStaticMarkup(createElement(KeyboardText, null, text));
-    evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]),
+    evidence.deepEqual([...html.matchAll(/<kbd[^>]*>([^<]*)<\/kbd>/g)].map(match => match[1]),
       ["Ctrl", "Maj", "Ctrl", "T", "Alt", "Maj", "Alt", "Maj"]);
-    evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
+    evidence.equal(html.replace(/<[^<>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
   })();
 }
 
@@ -265,8 +261,8 @@ if (scenario === "13") {
   (() => {
     const text = "按Ctrl+T显示。Altitude Controls Shifted Major PreCtrl.";
     const html = renderToStaticMarkup(createElement(KeyboardText, null, text));
-    evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]), ["Ctrl", "T"]);
-    evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
+    evidence.deepEqual([...html.matchAll(/<kbd[^>]*>([^<]*)<\/kbd>/g)].map(match => match[1]), ["Ctrl", "T"]);
+    evidence.equal(html.replace(/<[^<>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
   })();
 }
 
@@ -275,8 +271,8 @@ if (scenario === "14") {
   (() => {
     const text = "PDF: +/- or + / - to zoom; 95 + 5 = 100.";
     const html = renderToStaticMarkup(createElement(KeyboardText, null, text));
-    evidence.deepEqual([...html.matchAll(/<kbd[^>]*>(.*?)<\/kbd>/g)].map(match => match[1]), ["+", "-", "+", "-"]);
-    evidence.equal(html.replace(/<[^>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
+    evidence.deepEqual([...html.matchAll(/<kbd[^>]*>([^<]*)<\/kbd>/g)].map(match => match[1]), ["+", "-", "+", "-"]);
+    evidence.equal(html.replace(/<[^<>]*>/g, "").replace(/\s/g, ""), text.replace(/\s/g, ""));
   })();
 }
 
@@ -288,7 +284,7 @@ if (scenario === "15") {
         const html = renderToStaticMarkup(createElement(NextSectionButton, { language, targetId }));
         evidence.ok(html.includes(`aria-controls="${targetId}"`));
         evidence.match(html, /<svg/);
-        return html.replace(/<[^>]*>/g, "");
+        return html.replace(/<[^<>]*>/g, "");
       });
       evidence.equal(new Set(labels).size, EXPECTED_LABEL_COUNT, language);
       evidence.ok(labels.every(label => label.trim().length > 0), language);
@@ -341,68 +337,71 @@ if (scenario === "17") {
   })();
 }
 
+function checkReleaseReferences(language, changes, id) {
+  for (const match of releaseChanges.en[id].matchAll(/\(#\d+\)/g)) {
+    evidence.ok(changes[id].includes(match[0]), `${language}: ${id}: ${match[0]}`);
+  }
+}
+
 if (scenario === "18") {
   matched = true;
-  (() => {
-    const keys = Object.keys(releaseChanges.en).sort((a, b) => a.localeCompare(b));
-    for (const language of languages) {
-      const changes = releaseChanges[language];
-      evidence.deepEqual(Object.keys(changes).sort((a, b) => a.localeCompare(b)), keys, language);
-      for (const id of keys) {
-        evidence.ok(changes[id].trim(), `${language}: ${id}`);
-        if (language !== "en") { evidence.notEqual(changes[id], releaseChanges.en[id], `${language}: ${id}`); }
-        for (const [reference] of releaseChanges.en[id].matchAll(/\(#\d+\)/g)) {
-          evidence.ok(changes[id].includes(reference), `${language}: ${id}: ${reference}`);
-        }
-      }
+  const keys = Object.keys(releaseChanges.en).sort((a, b) => a.localeCompare(b));
+  for (const language of languages) {
+    const changes = releaseChanges[language];
+    evidence.deepEqual(Object.keys(changes).sort((a, b) => a.localeCompare(b)), keys, language);
+    for (const id of keys) {
+      evidence.ok(changes[id].trim(), `${language}: ${id}`);
+      evidence.equal(language === "en" || changes[id] !== releaseChanges.en[id], true, `${language}: ${id}`);
+      checkReleaseReferences(language, changes, id);
     }
-  })();
+  }
+}
+
+function checkReleaseItems({ language, html, release }) {
+  const releaseItems = release.groups.flatMap(group => group.categories.flatMap(category => category.items));
+  for (const item of releaseItems) {
+    const plainTextHtml = html.replace(/<a\b[^>]*>(#\d+)<\/a>/g, "$1");
+    const renderedText = renderToStaticMarkup(createElement(KeyboardText, null, item));
+    evidence.ok(plainTextHtml.includes(renderedText), `${language}: ${release.version}: ${item}`);
+    for (const [, issueNumber] of item.matchAll(/#(\d+)/g)) {
+      evidence.match(html, new RegExp(
+        String.raw`<a href="https://github\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
+      ), `${language}: ${release.version}: #${issueNumber}`);
+    }
+  }
+  if (release.version !== "1.5.0") {
+    return;
+  }
+  for (const [pullNumber, issueNumber] of [
+    ["323", "322"], ["326", "5"], ["328", "327"], ["330", "329"],
+    ["325", "111"], ["320", "317"], ["324", "321"]
+  ]) {
+    evidence.ok(releaseItems.some(item => item.includes(`#${issueNumber}`)), `${language}: release references issue #${issueNumber}`);
+    evidence.ok(!releaseItems.some(item => item.includes(`#${pullNumber}`)), `${language}: release does not reference PR #${pullNumber}`);
+    evidence.match(html, new RegExp(
+      String.raw`<a href="https://github\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
+    ), `${language}: ${release.version}: issue #${issueNumber}`);
+  }
 }
 
 if (scenario === "19") {
   matched = true;
-  (() => {
-    for (const language of languages) {
-      const notes = getReleaseNotes(language);
-      for (const release of [notes[0], notes[notes.length - 1]]) {
-        const html = renderToStaticMarkup(createElement(ReleasesPage, {
-          language, locationHash: `#release-${release.version}`, onSelectTopic: () => { }
-        }));
-        evidence.ok(html.includes(`id="release-${release.version}"`));
-        evidence.ok(html.includes(`<h3>${release.version}</h3>`));
-        evidence.match(html, new RegExp(`datetime="${release.date}"`, "i"));
-        evidence.equal([...html.matchAll(/<option\b/g)].length, notes.length);
-        evidence.ok(html.includes(resourceUrls[0]));
-        evidence.ok(!/[\u{1F527}\u{1F41E}]/u.test(html));
-        evidence.match(html, /<h4[^>]*>[\s\S]*?<svg/);
-        const releaseItems = release.groups.flatMap(group => group.categories.flatMap(category => category.items));
-        for (const item of releaseItems) {
-          const plainTextHtml = html.replace(/<a\b[^>]*>(#\d+)<\/a>/g, "$1");
-          const renderedText = renderToStaticMarkup(createElement(KeyboardText, null, item));
-          evidence.ok(plainTextHtml.includes(renderedText), `${language}: ${release.version}: ${item}`);
-          for (const [, issueNumber] of item.matchAll(/#(\d+)/g)) {
-            evidence.match(html, new RegExp(
-              String.raw`<a href="https://github\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
-            ), `${language}: ${release.version}: #${issueNumber}`);
-          }
-        }
-        if (release.version === "1.5.0") {
-          for (const [pullNumber, issueNumber] of [
-            ["323", "322"], ["326", "5"], ["328", "327"], ["330", "329"],
-            ["325", "111"], ["320", "317"], ["324", "321"]
-          ]) {
-            evidence.ok(releaseItems.some(item => item.includes(`#${issueNumber}`)),
-              `${language}: release references issue #${issueNumber}`);
-            evidence.ok(!releaseItems.some(item => item.includes(`#${pullNumber}`)),
-              `${language}: release does not reference PR #${pullNumber}`);
-            evidence.match(html, new RegExp(
-              String.raw`<a href="https://github\.com/alx-home/msfs2024-vfrnav-efb/issues/${issueNumber}"[^>]*>#${issueNumber}</a>`
-            ), `${language}: ${release.version}: issue #${issueNumber}`);
-          }
-        }
-      }
+  for (const language of languages) {
+    const notes = getReleaseNotes(language);
+    for (const release of [notes[0], notes[notes.length - 1]]) {
+      const html = renderToStaticMarkup(createElement(ReleasesPage, {
+        language, locationHash: `#release-${release.version}`, onSelectTopic: () => { }
+      }));
+      evidence.ok(html.includes(`id="release-${release.version}"`));
+      evidence.ok(html.includes(`<h3>${release.version}</h3>`));
+      evidence.match(html, new RegExp(`datetime="${release.date}"`, "i"));
+      evidence.equal([...html.matchAll(/<option\b/g)].length, notes.length);
+      evidence.ok(html.includes(resourceUrls[0]));
+      evidence.ok(!/[\u{1F527}\u{1F41E}]/u.test(html));
+      evidence.match(html, /<h4[^>]*>[\s\S]*?<svg/);
+      checkReleaseItems({ language, html, release });
     }
-  })();
+  }
 }
 
 if (scenario === "20") {
@@ -542,5 +541,13 @@ if (scenario === "27") {
 }
 
 if (!matched) { throw new Error(`Unknown help scenario: ${scenario}`); }
-for (const callback of cleanup.reverse()) { await callback(); }
+const orderedCleanup = cleanup.toReversed();
+const runCleanup = async index => {
+  if (index >= orderedCleanup.length) {
+    return;
+  }
+  await orderedCleanup[index]();
+  await runCleanup(index + 1);
+};
+await runCleanup(0);
 writeEvidence();

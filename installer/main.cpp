@@ -202,7 +202,7 @@ main() {
    return 0;
 }
 
-Main::Main()
+Main::Main() noexcept(false)
    : webview_{{
        .debug =
 #ifndef NDEBUG
@@ -248,7 +248,7 @@ Main::Main()
 
 #ifndef WATCH_MODE
 void
-Main::InstallResourceHandler() {
+Main::InstallResourceHandler() noexcept(false) {
    webview_.RegisterUrlHandler(
      "*",
      [](
@@ -293,7 +293,7 @@ Main::InstallResourceHandler() {
 
 template <class RETURN, class... ARGS>
 void
-Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...)) {
+Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...)) noexcept(false) {
    webview_.Bind(name, std::function<RETURN(ARGS...)>{[this, member_ptr](ARGS... args) -> RETURN {
                     return (this->*member_ptr)(std::forward<ARGS>(args)...);
                  }});
@@ -301,14 +301,14 @@ Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...)) {
 
 template <class RETURN, class... ARGS>
 void
-Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...) const) {
+Main::Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...) const) noexcept(false) {
    webview_.Bind(name, std::function<RETURN(ARGS...)>{[this, member_ptr](ARGS... args) -> RETURN {
                     return (this->*member_ptr)(std::forward<ARGS>(args)...);
                  }});
 }
 
 void
-Main::InstallBindings() {
+Main::InstallBindings() noexcept(false) {
    Bind("abort", &Main::Abort);
 
    Bind("exists", &Main::Exists);

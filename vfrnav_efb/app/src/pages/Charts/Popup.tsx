@@ -70,7 +70,7 @@ const useFileDialog = () => {
     }
   }, []);
 
-  const openDialog = useEvent(() => {
+  return useEvent(() => {
     file = null;
     input!.click();
 
@@ -81,8 +81,6 @@ const useFileDialog = () => {
       };
     });
   });
-
-  return openDialog
 }
 
 const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, loading, enable }: {
@@ -299,59 +297,63 @@ export const ChartsPopup = ({ setSrcs }: {
     }
   });
 
-  const download = useEvent(() => {
-    if (valid) {
-      setError(undefined);
-      setLoading(true);
-
-      switch (sourceType) {
-        case "SIA": {
-          const icao = result.toUpperCase();
-
-          getSIAPDF(icao).then(src => {
-            setPdf(src);
-          }).catch((e: Error) => {
-            setLoading(false);
-            setError(e.message);
-          });
-          break;
-        }
-
-        case "Local": {
-          if (window.__WEB_SERVER__) {
-            file!.arrayBuffer().then(buffer => {
-              setLoading(false);
-              setPdf(new Uint8Array(buffer));
-            }).catch((e: Error) => {
-              setLoading(false);
-              setError(e.message);
-            });
-          } else {
-            window.getFile(result).then(base64 => {
-              const binaryString = atob(base64);
-              const bytes = new Uint8Array(binaryString.length);
-              for (let i = 0; i < binaryString.length; ++i) {
-                bytes[i] = binaryString.codePointAt(i)!;
-              }
-
-              // setTimeout is needed to avoid blocking the UI thread with the pdf parsing in case of big files
-              setTimeout(() => {
-                setLoading(false);
-                setPdf(bytes);
-              }, 0);
-            }).catch((e: Error) => {
-              setLoading(false);
-              setError(e.message);
-            });
-          }
-          break;
-        }
-
-        default:
-          setLoading(false);
-          setError(t('charts.popup.unknownSource'));
-      }
+  const setLoadedPdf = useEvent((bytes: Uint8Array, immediate: boolean) => {
+    if (!immediate) {
+      // setTimeout is needed to avoid blocking the UI thread with the pdf parsing in case of big files
+      setTimeout(() => {
+        setLoading(false);
+        setPdf(bytes);
+      }, 0);
+      return;
     }
+    setLoading(false);
+    setPdf(bytes);
+  });
+
+  const handleDownloadError = useEvent((e: Error) => {
+    setLoading(false);
+    setError(e.message);
+  });
+
+  const downloadPdf = useEvent((): Promise<void> => {
+    if (sourceType === "SIA") {
+      return getSIAPDF(result.toUpperCase()).then(src => {
+        setPdf(src);
+      });
+    }
+
+    if (sourceType !== "Local") {
+      setLoading(false);
+      setError(t('charts.popup.unknownSource'));
+      return Promise.resolve();
+    }
+
+    if (window.__WEB_SERVER__) {
+      return file!.arrayBuffer().then(buffer => {
+        setLoadedPdf(new Uint8Array(buffer), true);
+      });
+    }
+
+    return window.getFile(result).then(base64 => {
+      const binaryString = atob(base64);
+      const bytes = new Uint8Array(binaryString.length);
+
+      for (let i = 0; i < binaryString.length; ++i) {
+        bytes[i] = binaryString.codePointAt(i)!;
+      }
+
+      setLoadedPdf(bytes, false);
+    });
+  });
+
+  const download = useEvent(() => {
+    if (!valid) {
+      return;
+    }
+
+    setError(undefined);
+    setLoading(true);
+    downloadPdf().catch(handleDownloadError);
   });
 
   const tabs = useMemo(() =>

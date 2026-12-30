@@ -84,7 +84,12 @@ if(BUILD_TESTING)
 
     add_dependencies(tablet_compiled_rig_test tablet_compiled_rig)
 
-    add_executable(tablet_rig_test ../../tests/TransformRigTest.cpp)
+    add_executable(tablet_rig_test
+        ../../tests/TransformRigTest.cpp
+        ../../tests/TransformRigTestMath.cpp
+        ../../tests/TransformRigTestChecks.cpp
+        ../../tests/TransformRigTestBehavior.cpp
+        ../../tests/TransformRigTestHandles.cpp)
     target_compile_features(tablet_rig_test PRIVATE cxx_std_23)
     target_compile_definitions(tablet_rig_test PRIVATE CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
     target_link_libraries(tablet_rig_test PRIVATE tablet_rig Catch2::Catch2)

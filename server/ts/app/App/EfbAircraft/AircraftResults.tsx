@@ -33,6 +33,56 @@ import { formatVfsDetail } from "./useAircraftManager";
  *
  * @returns The status panel, or null when there are no messages.
  */
+type TranslateFn = ReturnType<typeof useTranslation>["t"];
+
+const VfsAlert = ({ vfs, vfsErrorKey, mode, showHelp, t }: {
+   readonly vfs?: VfsStatus;
+   readonly vfsErrorKey?: string;
+   readonly mode: Mode;
+   readonly showHelp: () => void;
+   readonly t: TranslateFn;
+}) => {
+   if (!vfsErrorKey) {
+      return null;
+   }
+
+   const helpClass = `-mt-5 flex shrink-0 items-center justify-center text-white opacity-60 animate-breathe`
+      + ` hover:animate-none hover:opacity-100`
+      + ` transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline`
+      + ` focus-visible:outline-2 focus-visible:outline-msfs${mode === "deep" ? "" : " hidden"}`;
+
+   return <p role="alert" className="flex flex-row p-4 bg-gray-800 border-s-4 border-red-500 text-sm text-red-300">
+      {t(`aircraftResults.vfs.${vfsErrorKey}`, { error: vfs ? formatVfsDetail(vfs.detail, t) : "" })}
+      {
+         vfs?.state === VfsState.NOT_ENABLED
+         && <button type="button" aria-label={t('aircraftResults.status.vfsHelpLabel')} title={t('aircraftResults.status.vfsHelpLabel')}
+            aria-haspopup="dialog" onClick={showHelp} className={helpClass}>
+            <img src={helpIcon} alt="" className="w-5 h-5" />
+         </button>
+      }
+   </p>;
+};
+
+const OperationMessage = ({ operation, t }: { readonly operation?: Operation; readonly t: TranslateFn }) => {
+   if (!operation) {
+      return null;
+   }
+
+   return <output className="flex items-center gap-3 p-4 border-s-4 border-sky-500 bg-gray-800 text-sm text-sky-200">
+      <img src={loadingIcon} alt="" className="w-12 h-6 shrink-0" />
+      <span>{t(`aircraftResults.operations.${operation}`)}</span>
+   </output>;
+};
+
+const RestartReminder = ({ onDismissRestart, t }: { readonly onDismissRestart: () => void; readonly t: TranslateFn }) => (
+   <div className="flex items-center gap-3 p-3 py-2 border-s-4 border-yellow-500 bg-gray-800 text-sm text-yellow-300">
+      <output>{t('aircraftResults.status.restartRequired')}</output>
+      <div className="flex flex-1 ml-auto mr-4 max-w-32">
+         <Button active={true} onClick={onDismissRestart}>{t('aircraftResults.status.gotIt')}</Button>
+      </div>
+   </div>
+);
+
 export const OperationStatus = ({ operation, mode, error, vfs, restartRequired, onDismissRestart }: {
    mode: Mode; operation?: Operation; error: string; vfs?: VfsStatus; restartRequired: boolean;
    onDismissRestart: () => void;
@@ -47,35 +97,10 @@ export const OperationStatus = ({ operation, mode, error, vfs, restartRequired, 
    }
 
    return <div className="flex shrink-0 flex-col gap-3 bg-gray-900 shadow-lg shadow-black/40" aria-label={t('aircraftResults.status.ariaLabel')}>
-      {
-         vfsErrorKey &&
-         <p role="alert" className="flex flex-row p-4 bg-gray-800 border-s-4 border-red-500 text-sm text-red-300">
-            {t(`aircraftResults.vfs.${vfsErrorKey}`, { error: vfs ? formatVfsDetail(vfs.detail, t) : "" })}
-            {
-               vfs?.state === VfsState.NOT_ENABLED &&
-               <button type="button" aria-label={t('aircraftResults.status.vfsHelpLabel')} title={t('aircraftResults.status.vfsHelpLabel')}
-                  aria-haspopup="dialog"
-                  onClick={showHelp}
-                  className={`-mt-5 flex shrink-0 items-center justify-center text-white opacity-60 animate-breathe`
-                     + ` hover:animate-none hover:opacity-100`
-                     + ` transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline`
-                     + ` focus-visible:outline-2 focus-visible:outline-msfs${mode === "deep" ? "" : " hidden"}`}>
-                  <img src={helpIcon} alt="" className="w-5 h-5" />
-               </button>
-            }
-         </p>
-      }
-      {operation && <output className="flex items-center gap-3 p-4 border-s-4 border-sky-500 bg-gray-800 text-sm text-sky-200">
-         <img src={loadingIcon} alt="" className="w-12 h-6 shrink-0" />
-         <span>{t(`aircraftResults.operations.${operation}`)}</span>
-      </output>}
+      <VfsAlert vfs={vfs} vfsErrorKey={vfsErrorKey} mode={mode} showHelp={showHelp} t={t} />
+      <OperationMessage operation={operation} t={t} />
       {error && <p role="alert" className="p-4 border-s-4 border-red-500 bg-gray-800 text-sm text-red-300 whitespace-pre-wrap break-words">{error}</p>}
-      {restartRequired && <div className="flex items-center gap-3 p-3 py-2 border-s-4 border-yellow-500 bg-gray-800 text-sm text-yellow-300">
-         <output>{t('aircraftResults.status.restartRequired')}</output>
-         <div className="flex flex-1 ml-auto mr-4 max-w-32">
-            <Button active={true} onClick={onDismissRestart}>{t('aircraftResults.status.gotIt')}</Button>
-         </div>
-      </div>}
+      {restartRequired && <RestartReminder onDismissRestart={onDismissRestart} t={t} />}
    </div>;
 };
 
@@ -86,6 +111,44 @@ export const OperationStatus = ({ operation, mode, error, vfs, restartRequired, 
  *
  * @returns The aircraft table rows.
  */
+
+const buildRowSummary = (item: Aircraft, t: TranslateFn): string => {
+   let warningSummary = "";
+   if (item.warnings.length === 1) {
+      warningSummary = t('aircraftResults.row.warningOne', { count: 1 });
+   } else if (item.warnings.length > 1) {
+      warningSummary = t('aircraftResults.row.warningMany', { count: item.warnings.length });
+   }
+
+   return [
+      warningSummary,
+      item.reason ? t('aircraftResults.row.reason') : ""
+   ].filter(Boolean).join(" / ");
+};
+
+const RowSummaryButton = ({ expanded, summary, detailsId, onToggle }: {
+   readonly expanded: boolean;
+   readonly summary: string;
+   readonly detailsId: string;
+   readonly onToggle: () => void;
+}) => (
+   <button type="button" className="flex items-center gap-2 text-left" aria-expanded={expanded} aria-controls={detailsId} onClick={onToggle}>
+      <span aria-hidden="true" className={`inline-block border-y-4 border-y-transparent border-l-[6px] border-l-current transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`} />
+      {summary}
+   </button>
+);
+
+const RowDetails = ({ expanded, detailsId, item }: { readonly expanded: boolean; readonly detailsId: string; readonly item: Aircraft }) => (
+   <div id={detailsId} inert={!expanded} aria-hidden={!expanded}
+      className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+      <div className="min-h-0 overflow-hidden">
+         <p className="whitespace-pre-wrap break-words">
+            {[item.reason, ...item.warnings].filter(Boolean).join("\n")}
+         </p>
+      </div>
+   </div>
+);
+
 const AircraftRow = ({ item, checked, busy, onSelection }: {
    item: Aircraft;
    checked: boolean;
@@ -96,16 +159,8 @@ const AircraftRow = ({ item, checked, busy, onSelection }: {
    const [expanded, setExpanded] = useState(false);
    const detailsId = useId();
    const changeSelection = useEvent((value: boolean) => onSelection(item.id, value));
-   let warningSummary = "";
-   if (item.warnings.length === 1) {
-      warningSummary = t('aircraftResults.row.warningOne', { count: 1 });
-   } else if (item.warnings.length > 1) {
-      warningSummary = t('aircraftResults.row.warningMany', { count: item.warnings.length });
-   }
-   const summary = [
-      warningSummary,
-      item.reason ? t('aircraftResults.row.reason') : ""
-   ].filter(Boolean).join(" / ");
+   const toggleExpanded = useEvent(() => setExpanded(value => !value));
+   const summary = buildRowSummary(item, t);
    const selectionLabel = t(item.installedOnly ? 'aircraftResults.row.keepLabel' : 'aircraftResults.row.patchLabel', { name: item.name });
 
    return <>
@@ -138,19 +193,8 @@ const AircraftRow = ({ item, checked, busy, onSelection }: {
       </tr>
       {summary && <tr>
          <td colSpan={5}>
-            <button type="button" className="flex items-center gap-2 text-left" aria-expanded={expanded} aria-controls={detailsId}
-               onClick={() => setExpanded(value => !value)}>
-               <span aria-hidden="true" className={`inline-block border-y-4 border-y-transparent border-l-[6px] border-l-current transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`} />
-               {summary}
-            </button>
-            <div id={detailsId} inert={!expanded} aria-hidden={!expanded}
-               className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-               <div className="min-h-0 overflow-hidden">
-                  <p className="whitespace-pre-wrap break-words">
-                     {[item.reason, ...item.warnings].filter(Boolean).join("\n")}
-                  </p>
-               </div>
-            </div>
+            <RowSummaryButton expanded={expanded} summary={summary} detailsId={detailsId} onToggle={toggleExpanded} />
+            <RowDetails expanded={expanded} detailsId={detailsId} item={item} />
          </td>
       </tr>}
    </>;

@@ -91,8 +91,8 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
     translate(x, y) { multiply(matrix, [1, 0, 0, 1, x, y]); },
     rotate(angle) { multiply(matrix, [Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), 0, 0]); },
     measureText(text) { return { width: text.length * 8 }; },
-    strokeText() {},
-    fillText() {},
+    strokeText() { },
+    fillText() { },
     beginPath() { path = []; },
     moveTo(x, y) { path.push(rounded(apply(matrix, [x, y]))); },
     lineTo(x, y) { path.push(rounded(apply(matrix, [x, y]))); },
@@ -118,9 +118,11 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
     },
     mapSettings: {
       markerSize: 24,
-      text: { maxSize: 20, minSize: 9, borderSize: 2,
+      text: {
+        maxSize: 20, minSize: 9, borderSize: 2,
         borderColor: { red: 0, green: 0, blue: 0, alpha: 1 },
-        color: { red: 255, green: 255, blue: 255, alpha: 1 } }
+        color: { red: 255, green: 255, blue: 255, alpha: 1 }
+      }
     },
     updateNavProps: () => properties,
     PropertiesRecord: { defaultValues: properties },
@@ -145,37 +147,41 @@ switch (process.argv[2]) {
       React, Error, useState: () => [error, value => { error = value; }],
       useTranslation: () => ({ t: key => key }),
       donationImg: "", paypalImg: "", buymeaCoffeeImg: "", liberpayImg: "",
-      window: { openDonationLink: async url => {
-        if (!allowed.has(url)) { throw new Error("Invalid donation link."); }
-        if (fail) { throw new Error("Browser unavailable"); }
-        opened = url;
-      } }
+      window: {
+        openDonationLink: async url => {
+          if (!allowed.has(url)) { throw new Error("Invalid donation link."); }
+          if (fail) { throw new Error("Browser unavailable"); }
+          opened = url;
+        }
+      }
     };
     const Donation = loadCallback("Donation", globals);
     const elements = (node, type) => {
       if (!node || typeof node !== "object") { return []; }
-      const matching = node.type === type ? [node] : [];
-    return [...matching, ...node.children.flatMap(child => elements(child, type))];
+      let matching = [];
+      if (node.type === type) { matching = [node]; }
+      return [...matching, ...node.children.flatMap(child => elements(child, type))];
     };
     const anchors = elements(Donation(), "a");
-    for (const anchor of anchors) {
+    const clickAnchor = async anchor => {
       let prevented = false;
       await anchor.props.onClick({
         preventDefault: () => { prevented = true; },
         currentTarget: { href: new URL(anchor.props.href).href }
       });
       observe({ url: opened, prevented, error });
-    }
+    };
+    await anchors.reduce((chain, anchor) => chain.then(() => clickAnchor(anchor)), Promise.resolve());
     fail = true;
-    await anchors[0].props.onClick({ preventDefault() {}, currentTarget: { href: anchors[0].props.href } });
+    await anchors[0].props.onClick({ preventDefault() { }, currentTarget: { href: anchors[0].props.href } });
     observe({ error, alert: elements(Donation(), "p").find(node => node.props.role === "alert")?.children[0] });
     fail = false;
-    await anchors[0].props.onClick({ preventDefault() {}, currentTarget: { href: anchors[0].props.href } });
+    await anchors[0].props.onClick({ preventDefault() { }, currentTarget: { href: anchors[0].props.href } });
     observe({ error, alert: elements(Donation(), "p").some(node => node.props.role === "alert") });
     break;
   }
   case "dpi":
-    for (const ratio of [1, 2, PROCESS_ARGV_SOURCE_INDEX]) { await renderFrame(ratio); }
+    await [1, 2, PROCESS_ARGV_SOURCE_INDEX].reduce((chain, ratio) => chain.then(() => renderFrame(ratio)), Promise.resolve());
     break;
   case "motion":
     await renderFrame(2, [FRAME_OFFSET, FRAME_CENTER_Y]);
@@ -191,13 +197,14 @@ switch (process.argv[2]) {
       closest() { return this.button; }
     }
     const shared = process.argv[2] === "shared-button-focus";
-    const callbackName = shared ? "handleClick" : "onClickCapture";
+    let callbackName = "onClickCapture";
+    if (shared) { callbackName = "handleClick"; }
     const click = loadCallback(callbackName, {
       Element, onClick: () => { clicks += 1; }
     });
     focused = button;
     click({ detail: 1, target: new Element(button), currentTarget: button });
-    observe(focused === undefined);
+    observe(!focused);
     focused = button;
     click({ detail: 0, target: new Element(button), currentTarget: button });
     observe(focused === button);
@@ -215,27 +222,32 @@ switch (process.argv[2]) {
     const React = require("react");
     const { renderToStaticMarkup } = require("react-dom/server");
     const useEvent = require("react-use-event-hook").default;
+    const buttonStub = props => React.createElement("button", {
+      title: props.title, className: props.className, disabled: props.disabled
+    }, props.children);
+    const containerStub = props => React.createElement("div", null, props.children);
     const globals = {
-      React, useMemo: React.useMemo, useState: React.useState, useEvent,
+      React, useEvent,
+      useMemo: React.useMemo, useState: React.useState,
       useEFBServer: () => false,
-      useTranslation: () => ({ t: key => ({
-        "map.nav.create": "Create navigation", "map.nav.import": "Import navigation",
-        "map.nav.export": "Export navigation"
-      })[key] ?? key }),
+      useTranslation: () => ({
+        t: key => ({
+          "map.nav.create": "Create navigation", "map.nav.import": "Import navigation",
+          "map.nav.export": "Export navigation"
+        })[key] ?? key
+      }),
       useMapSubSettings: selector => selector({ navData: [] }),
       newFileImg: "new-file.svg", importImg: "import.svg", exportImg: "export.svg",
       __MSFS_EMBEDED__: false,
-      Button: props => React.createElement("button", {
-        title: props.title, className: props.className, disabled: props.disabled
-      }, props.children),
-      Draggable: props => React.createElement("div", null, props.children),
-      Scroll: props => React.createElement("div", null, props.children)
+      "Button": buttonStub,
+      "Draggable": containerStub,
+      "Scroll": containerStub
     };
     globals.Add = loadCallback("Add", globals);
     const Nav = loadCallback("Nav", globals);
     for (const reduced of [true, false]) {
       const html = renderToStaticMarkup(React.createElement(Nav, {
-        reduced, className: "", style: {}, closeMenu() {}
+        reduced, className: "", style: {}, closeMenu() { }
       }));
       observe({
         create: html.includes('title="Create navigation"'), icon: html.includes('src="new-file.svg"'),
@@ -253,7 +265,7 @@ switch (process.argv[2]) {
       const globals = {
         closeWidth: 10, reduceWidth: 35, minWidth: 120, maxWidth: 250,
         widthRef: { current: userWidth }, resize: { current: null }, unsubscribe: { current: null },
-        handleRef: { current: { blur() {} } },
+        handleRef: { current: { blur() { } } },
         setUserWidth: value => userWidth = value, setDefaultWidth: value => defaultWidth = value,
         setOpen: value => open = value, cursorChangeHandler: value => cursor = value,
         listenPointerGesture: () => {
@@ -278,7 +290,7 @@ switch (process.argv[2]) {
         globals[name] = loadCallback(name, globals);
       }
       const event = (type, x = 300, pointerId = 1, isPrimary = true) => ({
-        type, clientX: x, pointerId, isPrimary, button: 0, preventDefault() {}
+        type, pointerId, isPrimary, clientX: x, button: 0, preventDefault() { }
       });
       return {
         globals, event,
@@ -322,7 +334,7 @@ switch (process.argv[2]) {
       const globals = {
         lastTap: { current: null }, press: { current: null },
         unsubscribe: { current: null }, dataset_index: 0, index: 1,
-        Date: { now: () => time }, DOUBLE_TAP_INTERVAL_MS: 300, setPointCount() {},
+        Date: { now: () => time }, DOUBLE_TAP_INTERVAL_MS: 300, setPointCount() { },
         editPoint: () => calls.push("edit"), removePoint: () => calls.push("remove"),
         listenPointerGesture: () => {
           active += 1;
@@ -376,11 +388,13 @@ switch (process.argv[2]) {
         setBaseDatasets: update => data = update(data),
         setBaseDatasetsWeak: update => weak = update(weak)
       });
-      const removeCount = mode === "None" ? 1 : 0;
+      let removeCount = 0;
+      if (mode === "None") { removeCount = 1; }
       remove(0, removeCount);
-      const selected = mode === "Weak" ? weak : data;
+      let selected = data;
+      if (mode === "Weak") { selected = weak; }
       observe(selected);
-      observe(edit === undefined);
+      observe(!edit);
       observe(editing);
     }
     break;

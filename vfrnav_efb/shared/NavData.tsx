@@ -175,6 +175,22 @@ export const getDatasets = ({ fuelCurve, oat }: {
    })
 }
 
+const interpolateOat = (data: [number, number][], oat: number): number => {
+   const maxOatIndex = data.findIndex(elem => elem[0] >= oat);
+
+   if (maxOatIndex === -1) {
+      return data.at(-1)![1];
+   }
+
+   const maxOat = data[maxOatIndex];
+   if (maxOat[0] === oat || maxOatIndex === 0) {
+      return maxOat[1];
+   }
+
+   const minOat = data[maxOatIndex - 1];
+   return minOat[1] + (maxOat[1] - minOat[1]) * (oat - minOat[0]) / (maxOat[0] - minOat[0]);
+};
+
 export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
    fuelCurve: [number, FuelPoint[]][]
    oat: number,
@@ -189,62 +205,21 @@ export const getFuelConsumption = ({ fuelCurve, oat, altitude }: {
 
    const maxAltIndex = fuelCurve[0][1].findIndex(elem => elem[0] >= altitude);
 
-
-   const interpolate = (data: [number, number][]) => {
-      const maxOatIndex = data.findIndex(elem => elem[0] >= oat)
-
-      if (maxOatIndex === -1) {
-         return data.at(-1)![1];
-      } else {
-         const maxOat = data[maxOatIndex];
-
-         if (maxOat[0] === oat) {
-            return maxOat[1]
-         } else if (maxOatIndex === 0) {
-            return maxOat[1]
-         } else {
-            const minOat = data[maxOatIndex - 1];
-
-            return minOat[1] + (maxOat[1] - minOat[1]) * (oat - minOat[0]) / (maxOat[0] - minOat[0]);
-         }
-      }
-   }
-
    if (maxAltIndex === -1) {
       const minAlt = fuelCurve[0][1].at(-1)!;
-
-      const maxOatIndex = minAlt[1].findIndex(elem => elem[0] >= oat)
-
-      if (maxOatIndex === -1) {
-         return minAlt[1].at(-1)![1];
-      } else {
-         const maxOat = minAlt[1][maxOatIndex];
-
-         if (maxOat[0] === oat) {
-            return maxOat[1]
-         } else if (maxOatIndex === 0) {
-            return maxOat[1]
-         } else {
-            const minOat = minAlt[1][maxOatIndex - 1];
-
-            return minOat[1] + (maxOat[1] - minOat[1]) * (oat - minOat[0]) / (maxOat[0] - minOat[0]);
-         }
-      }
-
-   } else {
-      const maxAlt = fuelCurve[0][1][maxAltIndex];
-
-      if (maxAltIndex === 0 || (altitude === maxAlt[0])) {
-
-         return interpolate(maxAlt[1])
-      } else {
-         const minAlt = fuelCurve[0][1][maxAltIndex - 1];
-         const min = interpolate(minAlt[1])
-         const max = interpolate(maxAlt[1])
-
-         return min + max * (altitude - minAlt[0]) / (maxAlt[0] - minAlt[0])
-      }
+      return interpolateOat(minAlt[1], oat);
    }
+
+   const maxAlt = fuelCurve[0][1][maxAltIndex];
+   if (maxAltIndex === 0 || altitude === maxAlt[0]) {
+      return interpolateOat(maxAlt[1], oat);
+   }
+
+   const minAlt = fuelCurve[0][1][maxAltIndex - 1];
+   const min = interpolateOat(minAlt[1], oat);
+   const max = interpolateOat(maxAlt[1], oat);
+
+   return min + max * (altitude - minAlt[0]) / (maxAlt[0] - minAlt[0]);
 }
 
 export const ExportNavRecord = GenRecord<ExportNav>({

@@ -175,6 +175,63 @@ private:
    Fdialog fdialog_;
 };
 
+void
+ConfigureFilters(FileDialog& fdialog, std::vector<Filter> const& filters) {
+   std::vector<std::pair<std::wstring, std::wstring>> wfilters{};
+   for (auto const& filter : filters) {
+      wfilters.emplace_back(
+        utils::WidenString(filter.name_),
+        utils::WidenString(
+          filter.value_ | std::views::join_with(';') | std::ranges::to<std::string>()
+        )
+      );
+   }
+
+   std::vector<COMDLG_FILTERSPEC> file_types{};
+   file_types.reserve(wfilters.size());
+   for (auto const& [name, filter] : wfilters) {
+      file_types.emplace_back(
+        COMDLG_FILTERSPEC{.pszName = name.c_str(), .pszSpec = filter.c_str()}
+      );
+   }
+
+   fdialog.SetFileTypes(file_types);
+}
+
+void
+SetInitialFolder(FileDialog& fdialog, std::filesystem::path const& value) {
+   if (!std::filesystem::exists(value)) {
+      return;
+   }
+
+   auto path{value};
+   if (!std::filesystem::is_directory(path)) {
+      path = path.parent_path();
+   }
+
+   fdialog.SetFolder(path);
+}
+
+template <Type TYPE>
+std::string
+RunDialog(std::vector<Filter> const& filters, std::filesystem::path const& value) {
+   FileDialog fdialog{};
+
+   if constexpr (TYPE == Type::FILE) {
+      ConfigureFilters(fdialog, filters);
+   } else {
+      fdialog.AddOptions(FOS_PICKFOLDERS);
+   }
+
+   SetInitialFolder(fdialog, value);
+
+   if (!fdialog.Show()) {
+      throw Exception{"FileDialog closed"};
+   }
+
+   return utils::NarrowString(fdialog.GetResult());
+}
+
 template <Type TYPE>
 Promise<std::string>
 Open(std::string_view path, std::vector<Filter> filters) {
@@ -199,46 +256,7 @@ Open(std::string_view path, std::vector<Filter> filters) {
          }};
 
          try {
-            FileDialog fdialog{};
-
-            if constexpr (TYPE == Type::FILE) {
-               std::vector<COMDLG_FILTERSPEC>                     file_types{};
-               std::vector<std::pair<std::wstring, std::wstring>> wfilters;
-
-               for (auto const& filter : filters) {
-                  wfilters.emplace_back(
-                    utils::WidenString(filter.name_),
-                    utils::WidenString(
-                      filter.value_ | std::views::join_with(';') | std::ranges::to<std::string>()
-                    )
-                  );
-               }
-               for (auto const& wfilter : wfilters) {
-                  auto const& [name, filter] = wfilter;
-                  file_types.emplace_back(
-                    COMDLG_FILTERSPEC{.pszName = name.c_str(), .pszSpec = filter.c_str()}
-                  );
-               }
-               fdialog.SetFileTypes(file_types);
-            } else {
-               fdialog.AddOptions(FOS_PICKFOLDERS);
-            }
-
-            if (std::filesystem::exists(value)) {
-
-               std::filesystem::path path{value};
-               if (!std::filesystem::is_directory(path)) {
-                  path = path.parent_path();
-               }
-
-               fdialog.SetFolder(path);
-            }
-
-            if (!fdialog.Show()) {
-               return reject->Apply<Exception>("FileDialog closed");
-            }
-
-            return (*resolve)(utils::NarrowString(fdialog.GetResult()));
+            return (*resolve)(RunDialog<TYPE>(filters, value));
          } catch (...) {
             return (*reject)(std::current_exception());
          }

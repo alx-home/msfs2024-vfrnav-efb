@@ -13,7 +13,7 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Header from "./components/Header";
 import TabNavigation from "./components/TabNavigation";
 import { languages, translations, type Language } from "./content";
@@ -45,6 +45,52 @@ const pages = {
   notes: NotesPage,
   support: SupportPage
 };
+
+const scrollRetainingTabs = new Set<TabId>(["using", "details", "releases"]);
+
+const scrollToLocation = (locationHash: string) => {
+  const hash = locationHash.slice(1);
+  const target = document.getElementById(hash);
+  const tabTarget = (tabIds as readonly string[]).includes(hash);
+  if (!target || tabTarget) {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    return;
+  }
+
+  const scrollTarget = target.closest(".documentation-layout") ?? target;
+  if (scrollTarget instanceof HTMLElement) {
+    scrollToSection(scrollTarget);
+  }
+}
+
+const syncLocation = (locationHash: string, activeTab: TabId, previousTab: { current: TabId | undefined }) => {
+  const changedTab = previousTab.current !== undefined && previousTab.current !== activeTab;
+  const sameTab = previousTab.current === activeTab;
+
+  previousTab.current = activeTab;
+
+  if (sameTab && scrollRetainingTabs.has(activeTab)) {
+    return;
+  }
+
+  if (changedTab) {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return;
+  }
+
+  scrollToLocation(locationHash);
+}
+
+function renderTabPage(tab: TabId, language: Language, locationHash: string, selectTopic: (topic: string) => void) {
+  if (tab === "overview") { return <OverviewPage language={language} onSelectTopic={selectTopic} />; }
+  if (tab === "using") { return <UsagePage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
+  if (tab === "details") { return <DetailsPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
+  if (tab === "releases") { return <ReleasesPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
+  if (tab === "antivirus") { return <AntivirusPage language={language} locationHash={locationHash} />; }
+
+  const Page = pages[tab];
+  return <Page language={language} />;
+}
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(getInitialLanguage);
@@ -92,35 +138,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const changedTab = previousTab.current !== undefined && previousTab.current !== activeTab;
-    const sameTab = previousTab.current === activeTab;
-    previousTab.current = activeTab;
-    if (sameTab && (activeTab === "using" || activeTab === "details" || activeTab === "releases")) { return; }
-    if (changedTab) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-      return;
-    }
-
-    const hash = locationHash.slice(1);
-    const target = document.getElementById(hash);
-    if (target && !(tabIds as readonly string[]).includes(hash)) {
-      const scrollTarget = target.closest(".documentation-layout") ?? target;
-      if (scrollTarget instanceof HTMLElement) { scrollToSection(scrollTarget); }
-    } else {
-      window.scrollTo({ top: 0, behavior: "auto" });
-    }
+    syncLocation(locationHash, activeTab, previousTab);
   }, [locationHash, activeTab]);
 
-  const selectTopic = (topic: string) => {
+  const selectTopic = useCallback((topic: string) => {
     const hash = `#${topic}`;
     if (window.location.hash !== hash) { window.history.pushState(null, "", hash); }
     setLocationHash(hash);
-  };
+  }, []);
 
-  const selectTab = (tab: TabId) => {
+  const handleAntivirusClick = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainLeftClick(event)) { return; }
+    event.preventDefault();
+    selectTopic("antivirus");
+  }, [selectTopic]);
+
+  const selectTab = useCallback((tab: TabId) => {
     setLocationHash(`#${tab}`);
     if (window.location.hash !== `#${tab}`) { window.location.hash = tab; }
-  };
+  }, []);
 
   return (
     <div className="mx-auto flex min-h-dvh w-[min(1120px,calc(100%_-_2.5rem))] flex-col max-[600px]:w-[min(1120px,calc(100%_-_1.5rem))] [&_a:not([class])]:text-accent [&_a:not([class])]:underline [&_a:not([class])]:underline-offset-[.2em] [&_a:not([class])]:hover:text-[#a4f3e7] [&_:is(a,button,select):focus-visible]:rounded-sm [&_:is(a,button,select):focus-visible]:outline-2 [&_:is(a,button,select):focus-visible]:outline-offset-4 [&_:is(a,button,select):focus-visible]:outline-accent motion-reduce:[&_*]:transition-none">
@@ -134,29 +170,18 @@ export default function App() {
         <TabNavigation activeTab={activeTab} labels={labels} label={text.navLabel} onSelect={selectTab} />
       </div>
       <main className="flex-1">
-        {tabIds.map(tab => {
-          const renderPage = () => {
-            if (tab === "overview") { return <OverviewPage language={language} onSelectTopic={selectTopic} />; }
-            if (tab === "using") { return <UsagePage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
-            if (tab === "details") { return <DetailsPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
-            if (tab === "releases") { return <ReleasesPage language={language} locationHash={locationHash} onSelectTopic={selectTopic} />; }
-            if (tab === "antivirus") { return <AntivirusPage language={language} locationHash={locationHash} />; }
-            const Page = pages[tab];
-            return <Page language={language} />;
-          };
-          return (
-            <div
-              key={tab}
-              role="tabpanel"
-              id={`panel-${tab}`}
-              aria-labelledby={`tab-${tab}`}
-              hidden={activeTab !== tab}
-              tabIndex={0}
-            >
-              {activeTab === tab && renderPage()}
-            </div>
-          );
-        })}
+        {tabIds.map(tab => (
+          <div
+            key={tab}
+            role="tabpanel"
+            id={`panel-${tab}`}
+            aria-labelledby={`tab-${tab}`}
+            hidden={activeTab !== tab}
+            tabIndex={0}
+          >
+            {activeTab === tab && renderTabPage(tab, language, locationHash, selectTopic)}
+          </div>
+        ))}
       </main>
       <footer className="border-t border-line pt-[1.6rem] pb-10 text-[.88rem] text-muted">
         <div className="mx-auto flex w-[min(1120px,calc(100%_-_2.5rem))] flex-wrap justify-between gap-x-6 gap-y-[.8rem] max-[600px]:w-[min(1120px,calc(100%_-_1.5rem))]">
@@ -164,11 +189,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>&copy; 2024 Alexandre GARCIN</span>
             <a href="https://github.com/alx-home/msfs2024-vfrnav-efb/blob/HEAD/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a>
-            <a href="#antivirus" onClick={event => {
-              if (!isPlainLeftClick(event)) { return; }
-              event.preventDefault();
-              selectTopic("antivirus");
-            }}>{text.support[4]}</a>
+            <a href="#antivirus" onClick={handleAntivirusClick}>{text.support[4]}</a>
           </div>
         </div>
       </footer>

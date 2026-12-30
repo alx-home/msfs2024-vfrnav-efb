@@ -255,82 +255,104 @@ export class RecordManager {
 
       // Chain position fetches to avoid concurrent fetches in case fetching and saving blobs takes longer than the fetch interval
       this.promise = this.promise.then(async () => {
-         this.flying = !SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
-
-         if (this.flying) {
-            if (!this.flighStartDate) {
-               this.flighStartDate = info.date;
-               this.planePosBlob.length = 0;
-               this.currentRecord = {
-                  name: new Date(info.date).toLocaleString(),
-                  id: 0,
-                  touchdown: 0,
-                  active: false,
-                  blobs: [],
-                  size: 0
-               };
-            }
-
-            this.planePosBlob.push(info)
-
-            // Save plane position every 5 minutes to avoid filling up storage with plane positions
-            if (this.planePosBlob.length > MAX_RECORDED_POSITIONS) {
-               await this.SaveBlob();
-            }
-         } else if (this.flighStartDate) {
-            const touchDownSpeed = SimVar.GetSimVarValue('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per seconds') * 60;
-            // Save record if flight lasted more than 5 seconds to avoid saving very short flights due to plane on ground vibrations
-            // Also avoid saving records with 0 touchdown speed, as these are likely caused by the simulator just being launched (first on-ground position over sea)
-            if ((info.date - this.flighStartDate > MIN_RECORD_DURATION_MS) && (touchDownSpeed !== 0)) {
-               const flights = await this.flights;
-
-               // Keep only 15 last records to avoid filling up storage with plane records
-               if (flights.length === MAX_STORED_FLIGHTS) {
-                  flights.splice(0, 1);
-               }
-
-               console.assert(!!this.currentRecord);
-               if (this.currentRecord) {
-                  if (this.planePosBlob.length) {
-                     // Save remaining plane positions in a blob
-                     await this.SaveBlob();
-                  }
-
-                  this.currentRecord.id = flights.length ? (+flights.at(-1)!.id + 1) : 0;
-                  this.currentRecord.touchdown = touchDownSpeed;
-                  this.currentRecord.active = false;
-                  flights.push(this.currentRecord);
-
-                  console.assert(!!this.currentRecord.blobs.length);
-                  await this.StoreLastSavedBlobID(this.currentRecord.blobs[this.currentRecord.blobs.length - 1]);
-               }
-
-               await this.StoreFlights(flights);
-               this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
-            } else if (this.currentRecord?.blobs.length) {
-               const promises: Promise<void>[] = [];
-               // Delete blobs created during this flight as they are not valid due to short flight duration, 
-               // which is likely caused by plane on ground vibrations
-               for (const staleBlobId of this.currentRecord.blobs) {
-                  console.assert(false); // This should not happen as blobs should only be created after 5min of flight, 
-                  // but just in case, delete blobs of invalid records to avoid filling up storage with invalid blobs
-                  promises.push(this.deleteBlobFromDisk(`blob-${staleBlobId}`));
-               }
-               await Promise.all(promises);
-
-               const blobId = this.currentRecord.blobs[0];
-               this.blobId = Promise.resolve(blobId);
-               await this.StoreCurrentBlobID(blobId);
-            }
-
-            this.currentRecord = null;
-            this.planePosBlob.length = 0;
-            this.flighStartDate = null;
-         }
-
+         await this.recordPosition(info);
          this.manager.broadCastMessage(info);
       });
-   };
+   }
+
+   private async recordPosition(info: PlanePos): Promise<void> {
+      this.flying = !SimVar.GetSimVarValue('SIM ON GROUND', 'bool');
+
+      if (this.flying) {
+         await this.recordFlyingPosition(info);
+      } else if (this.flighStartDate) {
+         await this.finishFlight(info);
+      }
+   }
+
+   private async recordFlyingPosition(info: PlanePos): Promise<void> {
+      if (!this.flighStartDate) {
+         this.flighStartDate = info.date;
+         this.planePosBlob.length = 0;
+         this.currentRecord = {
+            name: new Date(info.date).toLocaleString(),
+            id: 0,
+            touchdown: 0,
+            active: false,
+            blobs: [],
+            size: 0
+         };
+      }
+
+      this.planePosBlob.push(info);
+
+      // Save plane position every 5 minutes to avoid filling up storage with plane positions
+      if (this.planePosBlob.length > MAX_RECORDED_POSITIONS) {
+         await this.SaveBlob();
+      }
+   }
+
+   private async storeCompletedFlight(touchDownSpeed: number): Promise<void> {
+      const flights = await this.flights;
+
+      // Keep only 15 last records to avoid filling up storage with plane records
+      if (flights.length === MAX_STORED_FLIGHTS) {
+         flights.splice(0, 1);
+      }
+
+      console.assert(!!this.currentRecord);
+      if (this.currentRecord) {
+         if (this.planePosBlob.length) {
+            // Save remaining plane positions in a blob
+            await this.SaveBlob();
+         }
+
+         this.currentRecord.id = flights.length ? (+flights.at(-1)!.id + 1) : 0;
+         this.currentRecord.touchdown = touchDownSpeed;
+         this.currentRecord.active = false;
+         flights.push(this.currentRecord);
+         console.assert(!!this.currentRecord.blobs.length);
+         await this.StoreLastSavedBlobID(this.currentRecord.blobs[this.currentRecord.blobs.length - 1]);
+      }
+
+      await this.StoreFlights(flights);
+      this.manager.broadCastMessage({ __RECORDS__: true, result: flights });
+   }
+
+   private async discardShortFlightBlobs(): Promise<void> {
+      if (!this.currentRecord?.blobs.length) {
+         return;
+      }
+
+      const promises: Promise<void>[] = [];
+      // Delete blobs created during this flight as they are not valid due to short flight duration,
+      // which is likely caused by plane on ground vibrations
+      for (const staleBlobId of this.currentRecord.blobs) {
+         console.assert(false); // This should not happen as blobs should only be created after 5min of flight,
+         // but just in case, delete blobs of invalid records to avoid filling up storage with invalid blobs
+         promises.push(this.deleteBlobFromDisk(`blob-${staleBlobId}`));
+      }
+      await Promise.all(promises);
+
+      const blobId = this.currentRecord.blobs[0];
+      this.blobId = Promise.resolve(blobId);
+      await this.StoreCurrentBlobID(blobId);
+   }
+
+   private async finishFlight(info: PlanePos): Promise<void> {
+      const touchDownSpeed = SimVar.GetSimVarValue('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per seconds') * 60;
+      // Save record if flight lasted more than 5 seconds to avoid saving very short flights due to plane on ground vibrations
+      // Also avoid saving records with 0 touchdown speed, as these are likely caused by the simulator just being launched (first on-ground position over sea)
+      if ((info.date - this.flighStartDate! > MIN_RECORD_DURATION_MS) && (touchDownSpeed !== 0)) {
+         await this.storeCompletedFlight(touchDownSpeed);
+      } else {
+         await this.discardShortFlightBlobs();
+      }
+
+      this.currentRecord = null;
+      this.planePosBlob.length = 0;
+      this.flighStartDate = null;
+   }
 
    onEditRecord({ id, name }: EditRecord) {
       this.promise = this.promise.then(async () => {

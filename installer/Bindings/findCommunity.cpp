@@ -41,11 +41,11 @@ FindCommunity() {
 }
 
 Promise<std::string>
-Main::FindCommunity() {
+Main::FindCommunity() noexcept(false) {
    co_return ::FindCommunity();
 }
 
 Promise<std::string>
-Main::FindMSFS() {
+Main::FindMSFS() noexcept(false) {
    co_return ::FindMSFS();
 }

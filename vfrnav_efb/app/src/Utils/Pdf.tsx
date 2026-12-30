@@ -49,6 +49,127 @@ const getDocument = (async () => {
 
 type Refs = { canvas: RefObject<HTMLCanvasElement | null>, text: RefObject<HTMLDivElement | null>, container: RefObject<HTMLDivElement | null> };
 
+type PageRenderContext = {
+  page: Awaited<ReturnType<PDFDocumentProxy['getPage']>>,
+  ref: Refs & { renderIndex: number },
+  scale: number,
+  pdf: PDFDocumentProxy,
+  pdfRef: { current: PDFDocumentProxy | null },
+  pageNumber: number,
+  refs: (Refs & { renderIndex: number })[],
+  renderIndex: number,
+  timeouts: { current: ReturnType<typeof setTimeout>[] },
+  tasks: { current: (RenderTask | null)[] }
+};
+
+const renderPageCanvas = ({
+  page, ref, scale, pdf, pdfRef, pageNumber, refs, renderIndex, timeouts, tasks
+}: PageRenderContext): Promise<void> => {
+  return new Promise<void>((resolve, reject) => {
+    if (pdfRef.current !== pdf) {
+      reject(new Error("pdf closed"));
+      return;
+    }
+
+    if (renderIndex !== refs[pageNumber].renderIndex) {
+      reject(new Error(`pdf rendering (1) aborted ${renderIndex}/${refs[pageNumber].renderIndex}`));
+      return;
+    }
+
+    const renderCanvas = document.createElement("canvas");
+    const displayedCanvas = ref.canvas.current!;
+    const container = ref.container.current!;
+
+    const viewport = page.getViewport({ scale });
+    const renderCtx = renderCanvas.getContext('2d')!;
+
+    const outputScale = window.devicePixelRatio || 1;
+    renderCanvas.width = Math.floor(viewport.width * outputScale);
+    renderCanvas.height = Math.floor(viewport.height * outputScale);
+
+    const scaleX = renderCanvas.width / displayedCanvas.width;
+    const scaleY = renderCanvas.height / displayedCanvas.height;
+    displayedCanvas.style.transform = `scale(${scaleX}, ${scaleY})`
+      + ` translate(${(renderCanvas.width - displayedCanvas.width) / (2 * scaleX)}px, ${(renderCanvas.height - displayedCanvas.height) / (2 * scaleY)}px)`;
+
+    container.style.width = renderCanvas.width + 'px';
+    container.style.height = renderCanvas.height + 'px';
+    resolve();
+
+    const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
+    const renderContext = {
+      canvasContext: renderCtx,
+      transform,
+      viewport
+    };
+
+    const copyRenderedCanvas = (task: RenderTask) => {
+      if (pdfRef.current !== pdf || renderIndex !== refs[pageNumber].renderIndex) {
+        return;
+      }
+
+      console.assert(tasks.current[pageNumber] === task);
+      tasks.current[pageNumber] = null;
+
+      displayedCanvas.width = renderCanvas.width;
+      displayedCanvas.height = renderCanvas.height;
+      displayedCanvas.style.transform = "";
+
+      const displayCtx = displayedCanvas.getContext('2d')!;
+      displayCtx.drawImage(renderCanvas, 0, 0);
+    };
+
+    timeouts.current[pageNumber] = setTimeout(() => {
+      if (pdfRef.current !== pdf || renderIndex !== refs[pageNumber].renderIndex) {
+        return;
+      }
+
+      const task = page.render(renderContext);
+      try {
+        tasks.current[pageNumber]?.cancel();
+      }
+      // eslint-disable-next-line no-empty
+      catch { }
+
+      tasks.current[pageNumber] = task;
+      task.promise.then(() => copyRenderedCanvas(task));
+    }, PDF_RENDER_DELAY_MS);
+  });
+};
+
+const createPageRenderer = (
+  pdf: PDFDocumentProxy,
+  pageNumber: number,
+  pdfRef: { current: PDFDocumentProxy | null },
+  refs: (Refs & { renderIndex: number })[],
+  timeouts: { current: ReturnType<typeof setTimeout>[] },
+  tasks: { current: (RenderTask | null)[] }
+): Promise<(_scale: number) => Promise<void>> =>
+  pdf.getPage(pageNumber + 1).then(page => {
+    const promise = { ref: Promise.resolve() };
+    return (scale: number) => {
+      refs[pageNumber].renderIndex += 1;
+      const renderIndex = refs[pageNumber].renderIndex;
+
+      promise.ref = promise.ref.catch(() => { }).then(() =>
+        renderPageCanvas({
+          scale,
+          pdf,
+          pdfRef,
+          pageNumber,
+          refs,
+          renderIndex,
+          page,
+          timeouts,
+          tasks,
+          ref: refs[pageNumber]
+        })
+      );
+
+      return promise.ref;
+    };
+  });
+
 const usePdf = (src: Uint8Array, id: string) => {
   const [canvas, setCanvas] = useState<JSX.Element[]>([]);
   const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -63,127 +184,48 @@ const usePdf = (src: Uint8Array, id: string) => {
     }
 
     pdfRef.current = null;
-    void getDocument.then(loadDocument =>
-      loadDocument({
+    const load = async () => {
+      const loadDocument = await getDocument;
+      const pdf = await loadDocument({
         ...(src instanceof Uint8Array ? { data: new Uint8Array(src) } : { url: src }),
         stopAtErrors: true,
         useSystemFonts: true, disableFontFace: false
-      }).promise.then(pdf => {
-        if (pdfRef.current === null) {
-          pdfRef.current = pdf;
+      }).promise;
 
-          const refs = Array.from({ length: pdf.numPages }, () => ({ canvas: createRef<HTMLCanvasElement>(), text: createRef<HTMLDivElement>(), container: createRef<HTMLDivElement>(), renderIndex: 0 }));
+      if (pdfRef.current !== null) {
+        return;
+      }
 
-          timeouts.current = Array.from({ length: pdf.numPages });
-          tasks.current = Array.from({ length: pdf.numPages }, () => null);
+      pdfRef.current = pdf;
+      const refs = Array.from({ length: pdf.numPages }, () => ({ canvas: createRef<HTMLCanvasElement>(), text: createRef<HTMLDivElement>(), container: createRef<HTMLDivElement>(), renderIndex: 0 }));
 
-          setRef(refs);
-          setRenderers(Array.from({ length: pdf.numPages }, () => (() => Promise.resolve())));
-          setCanvas(Array.from({ length: pdf.numPages }, (_v, index) => {
-            const { canvas: canvasRef, container } = refs[index];
+      timeouts.current = Array.from({ length: pdf.numPages });
+      tasks.current = Array.from({ length: pdf.numPages }, () => null);
 
-            return <div ref={container} key={"pdf-" + id} className="relative pdfViewer overflow-hidden">
-              <canvas ref={canvasRef} className="select-none" />
-              {/* <div className="absolute left-0 right-0 bottom-0 top-0 overflow-hidden"> */}
-              {/* <div ref={text} className="textLayer"></div> */}
-              {/* </div> */}
-            </div>
-          }
-          ));
-        }
-      })).catch(() => undefined);
+      setRef(refs);
+      setRenderers(Array.from({ length: pdf.numPages }, () => (() => Promise.resolve())));
+      setCanvas(Array.from({ length: pdf.numPages }, (_v, index) => {
+        const { canvas: canvasRef, container } = refs[index];
+
+        return <div ref={container} key={"pdf-" + id} className="relative pdfViewer overflow-hidden">
+          <canvas ref={canvasRef} className="select-none" />
+          {/* <div className="absolute left-0 right-0 bottom-0 top-0 overflow-hidden"> */}
+          {/* <div ref={text} className="textLayer"></div> */}
+          {/* </div> */}
+        </div>
+      }));
+    };
+
+    load().catch(() => undefined);
   }, [src, id]);
 
 
   useEffect(() => {
     const pdf = pdfRef.current;
     if (pdf) {
-      const getPage = (pageNumber: number): Promise<(_scale: number) => Promise<void>> => {
-        return pdf.getPage(pageNumber + 1).then(page => {
-          const promise = { ref: Promise.resolve() };
-          return (scale: number) => {
-            ref[pageNumber].renderIndex += 1;
-            const renderIndex = ref[pageNumber].renderIndex;
-
-            promise.ref = promise.ref.catch(() => { }).then(() => {
-              return new Promise<void>((resolve, reject) => {
-                if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
-                  const renderCanvas = document.createElement("canvas");
-                  const displayedCanvas = ref[pageNumber].canvas.current!;
-                  const container = ref[pageNumber].container.current!;
-
-                  const viewport = page.getViewport({ scale });
-
-                  const renderCtx = renderCanvas.getContext('2d')!;
-
-                  const outputScale = window.devicePixelRatio || 1;
-                  renderCanvas.width = Math.floor(viewport.width * outputScale);
-                  renderCanvas.height = Math.floor(viewport.height * outputScale);
-
-                  const scaleX = renderCanvas.width / displayedCanvas.width;
-                  const scaleY = renderCanvas.height / displayedCanvas.height;
-                  displayedCanvas.style.transform = `scale(${scaleX}, ${scaleY})`
-                    + ` translate(${(renderCanvas.width - displayedCanvas.width) / (2 * scaleX)}px, ${(renderCanvas.height - displayedCanvas.height) / (2 * scaleY)}px)`;
-
-                  container.style.width = renderCanvas.width + 'px';
-                  container.style.height = renderCanvas.height + 'px';
-                  resolve();
-
-                  const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
-
-                  const renderContext = {
-                    canvasContext: renderCtx,
-                    transform,
-                    viewport
-                  };
-
-                  timeouts.current[pageNumber] = setTimeout(() => {
-                    if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
-                      const task = page.render(renderContext);
-                      try {
-                        tasks.current[pageNumber]?.cancel();
-                      }
-                      // eslint-disable-next-line no-empty
-                      catch { }
-
-                      tasks.current[pageNumber] = task;
-                      task.promise.then(() => {
-                        if (pdfRef.current === pdf && renderIndex === ref[pageNumber].renderIndex) {
-                          console.assert(tasks.current[pageNumber] === task);
-                          tasks.current[pageNumber] = null;
-
-                          displayedCanvas.width = renderCanvas.width;
-                          displayedCanvas.height = renderCanvas.height;
-                          displayedCanvas.style.transform = "";
-
-                          const displayCtx = displayedCanvas.getContext('2d')!;
-                          displayCtx.drawImage(renderCanvas, 0, 0);
-                          // const textContent = await page.getTextContent();
-                          // const textLayer = new TextLayer({
-                          //    textContentSource: textContent,
-                          //    container: ref[pageNumber].ref[1].current!,
-                          //    viewport: viewport
-                          // });
-
-                          // textLayer.render();
-                        }
-                      });
-                    }
-                  }, PDF_RENDER_DELAY_MS);
-                } else if (pdfRef.current === pdf) {
-                  reject(new Error(`pdf rendering (1) aborted ${renderIndex}/${ref[pageNumber].renderIndex}`));
-                } else {
-                  reject(new Error("pdf closed"));
-                }
-              });
-            });
-
-            return promise.ref;
-          };
-        });
-      }
-
-      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) => getPage(index))).then(pageRenderers => setRenderers(pageRenderers)).catch(() => undefined);
+      Promise.all(Array.from({ length: pdf.numPages }, (_value, index) =>
+        createPageRenderer(pdf, index, pdfRef, ref, timeouts, tasks)
+      )).then(pageRenderers => setRenderers(pageRenderers)).catch(() => undefined);
     }
   }, [ref]);
 

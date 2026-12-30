@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import { lint, LibConfig, VitePlugin } from '@alx-home/build';
 
-import { transform } from "esbuild";
+import { transform, transformSync } from "esbuild";
 
 import externalGlobals from 'rollup-plugin-external-globals';
 import { copyFile, mkdir } from 'node:fs';
@@ -70,33 +70,39 @@ const outputDir = "../../build/vfrnav_efb/dist/"
 
 const validateGeneratedBundle = (key: string, code: string): void => {
   try {
-    new Function(code);
+    transformSync(code, { target: 'es2017', logLevel: 'silent' });
   } catch (error) {
     throw new Error(`Generated bundle ${key} is not valid JavaScript: ${error}`);
   }
+};
+
+const transformPromise = async (key: string, chunk: { code: string }): Promise<void> => {
+  // Use the same minifier/target as the official MSFS EFB template app.
+  const { code } = await transform(chunk.code, {
+    minify: !dev,
+    target: 'es2017',
+    legalComments: 'none',
+  });
+  chunk.code = `(()=>{${code}})()`;
+  validateGeneratedBundle(key, chunk.code);
 };
 
 const minifyBundles = (): VitePlugin => {
   return {
     name: "minifyBundles",
     async generateBundle(_options, bundle): Promise<void> {
+      const pending: Promise<void>[] = [];
+
       for (const key in bundle) {
         if (Object.hasOwn(bundle, key)) {
           const chunk = bundle[key];
-
           if (chunk.type === 'chunk' && key.endsWith('.js')) {
-            // Use the same minifier/target as the official MSFS EFB template app.
-            const { code } = await transform(chunk.code, {
-              minify: !dev,
-              target: 'es2017',
-              legalComments: 'none',
-            });
-            chunk.code = `(()=>{${code}})()`;
-
-            validateGeneratedBundle(key, chunk.code);
+            pending.push(transformPromise(key, chunk));
           }
         }
       }
+
+      await Promise.all(pending);
     },
   }
 }
@@ -125,9 +131,7 @@ const GetConfig = (): UserConfig => ({
       formats: ["es"],
     },
     rollupOptions: {
-      output: {
-        manualChunks: undefined
-      },
+      output: {},
       external: Object.keys(peerDependencies),
     },
     empty_out: false,

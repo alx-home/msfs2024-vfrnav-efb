@@ -14,8 +14,8 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
+#include "../server/tests/TestRegistration.h"
 
-#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -214,6 +214,44 @@ RunNode(
 }
 #else
 int
+RunChild(
+  const fs::path&    output,
+  const fs::path&    errors,
+  const std::string& adapter,
+  const std::string& scenario,
+  const std::string& input,
+  const fs::path&    scratch
+) {
+   auto const out_fd = open(output.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);
+   auto const err_fd = open(errors.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);
+   if (out_fd < 0 || err_fd < 0) {
+      return 127;
+   }
+
+   auto const redirect_out = dup2(out_fd, STDOUT_FILENO);
+   auto const redirect_err = dup2(err_fd, STDERR_FILENO);
+   close(out_fd);
+   close(err_fd);
+   if (redirect_out < 0 || redirect_err < 0) {
+      return 127;
+   }
+
+   std::vector<std::string> arguments{
+     VFRNAV_NODE_EXECUTABLE, adapter, scenario, input, scratch.string()
+   };
+   std::vector<char*> argv;
+   argv.reserve(arguments.size() + 1);
+
+   for (auto& value : arguments) {
+      argv.push_back(value.data());
+   }
+
+   argv.push_back(nullptr);
+   execv(arguments.at(0).c_str(), argv.data());
+   return 127;
+}
+
+int
 RunNode(
   const fs::path&    output,
   const fs::path&    errors,
@@ -227,27 +265,7 @@ RunNode(
       throw std::runtime_error("Cannot start Node");
    }
    if (pid == 0) {
-      auto const out_fd = open(output.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);
-      auto const err_fd = open(errors.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);
-      if (
-        out_fd < 0 || err_fd < 0 || dup2(out_fd, STDOUT_FILENO) < 0
-        || dup2(err_fd, STDERR_FILENO) < 0
-      ) {
-         _exit(127);
-      }
-      close(out_fd);
-      close(err_fd);
-      std::vector<std::string> arguments{
-        VFRNAV_NODE_EXECUTABLE, adapter, scenario, input, scratch.string()
-      };
-      std::vector<char*> argv;
-      argv.reserve(arguments.size() + 1);
-      for (auto& value : arguments) {
-         argv.push_back(value.data());
-      }
-      argv.push_back(nullptr);
-      execv(arguments.at(0).c_str(), argv.data());
-      _exit(127);
+      _exit(RunChild(output, errors, adapter, scenario, input, scratch));
    }
    int status = 0;
    while (waitpid(pid, &status, 0) < 0) {
@@ -289,7 +307,9 @@ Observations(
 }
 }  // namespace
 
-TEST_CASE("VirusTotal extracts vendors and completed-engine counts", "[js][virustotal]") {
+namespace {
+void
+JsIntegrationTest1() {
    const auto values = Observations("extract");
    REQUIRE(values.size() == 3);
    CHECK(values.at(0) == R"("2 / 4")");
@@ -299,19 +319,36 @@ TEST_CASE("VirusTotal extracts vendors and completed-engine counts", "[js][virus
    );
    CHECK(values.at(2) == R"("2026-11-13T22:46:40.000Z")");
 }
+}  // namespace
 
-TEST_CASE(
-  "VirusTotal rejects mismatches, malformed vendors and inconsistent statistics",
+test_support::Registrar<&JsIntegrationTest1> const JS_INTEGRATION_TEST1_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  293,
+  "VirusTotal extracts vendors and completed-engine counts",
   "[js][virustotal]"
-) {
+};
+
+namespace {
+void
+JsIntegrationTest2() {
    const auto values = Observations("invalid");
    REQUIRE(values.size() == 3);
    CHECK(values.at(0).find("Invalid") != std::string::npos);
    CHECK(values.at(1).find("Inconsistent") != std::string::npos);
    CHECK(values.at(2).find("Invalid") != std::string::npos);
 }
+}  // namespace
 
-TEST_CASE("VirusTotal fetches unique hashes and rate-limits a snapshot", "[js][virustotal]") {
+test_support::Registrar<&JsIntegrationTest2> const JS_INTEGRATION_TEST2_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  304,
+  "VirusTotal rejects mismatches, malformed vendors and inconsistent statistics",
+  "[js][virustotal]"
+};
+
+namespace {
+void
+JsIntegrationTest3() {
    const auto values = Observations("collect");
    REQUIRE(values.size() == 6);
    CHECK(values.at(0) == "2");
@@ -323,11 +360,18 @@ TEST_CASE("VirusTotal fetches unique hashes and rate-limits a snapshot", "[js][v
    CHECK(values.at(4) == R"("2026-11-13T23:00:00.000Z")");
    CHECK(values.at(5) == "[\"" + std::string(64, 'a') + "\",\"" + std::string(64, 'b') + "\"]");
 }
+}  // namespace
 
-TEST_CASE(
-  "VirusTotal reports missing secrets, HTTP failures and invalid JSON",
+test_support::Registrar<&JsIntegrationTest3> const JS_INTEGRATION_TEST3_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  315,
+  "VirusTotal fetches unique hashes and rate-limits a snapshot",
   "[js][virustotal]"
-) {
+};
+
+namespace {
+void
+JsIntegrationTest4() {
    const auto values = Observations("failure");
    REQUIRE(values.size() == 4);
    CHECK(values.at(0).find("VIRUSTOTAL_API_KEY") != std::string::npos);
@@ -335,6 +379,14 @@ TEST_CASE(
    CHECK(values.at(2) == "2");
    CHECK(values.at(3) == "true");
 }
+}  // namespace
+
+test_support::Registrar<&JsIntegrationTest4> const JS_INTEGRATION_TEST4_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  328,
+  "VirusTotal reports missing secrets, HTTP failures and invalid JSON",
+  "[js][virustotal]"
+};
 
 #ifdef VFRNAV_PANEL_ADAPTER
 std::vector<std::string>
@@ -347,6 +399,45 @@ aircraft(const std::string& scenario) {
    return Observations(scenario, VFRNAV_AIRCRAFT_ADAPTER, VFRNAV_AIRCRAFT_TS);
 }
 
+std::vector<std::string>
+SplitFields(const std::string& record) {
+   std::istringstream       input(record);
+   std::vector<std::string> fields;
+   std::string              field;
+   while (std::getline(input, field, '\t')) {
+      fields.push_back(field);
+   }
+   if (!record.empty() && record.back() == '\t') {
+      fields.emplace_back();
+   }
+   return fields;
+}
+
+void
+CheckObservation(std::vector<std::string> const& fields) {
+   REQUIRE(fields.size() == 5);
+   const auto actual   = Decode(fields.at(1));
+   const auto expected = Decode(fields.at(2));
+   const auto message  = Decode(fields.at(3));
+   const auto flags    = Decode(fields.at(4));
+   INFO("Observation: " << message);
+   if (fields.at(0) == "eq") {
+      CHECK(actual == expected);
+      return;
+   }
+   if (fields.at(0) == "ne") {
+      CHECK(actual != expected);
+      return;
+   }
+   REQUIRE(fields.at(0) == "match");
+   auto options = std::regex_constants::ECMAScript;
+   if (flags.find('i') != std::string::npos) {
+      options |= std::regex_constants::icase;
+   }
+   const std::regex pattern(expected, options);
+   CHECK(std::regex_search(actual, pattern));
+}
+
 void
 checkEvidence(const std::string& group, const std::string& scenario) {
    const bool joystick = group == "joystick";
@@ -357,56 +448,50 @@ checkEvidence(const std::string& group, const std::string& scenario) {
      true
    );
    REQUIRE_FALSE(records.empty());
-   for (std::size_t index = 0; index < records.size(); ++index) {
-      std::istringstream       input(records.at(index));
-      std::vector<std::string> fields;
-      std::string              field;
-      while (std::getline(input, field, '\t')) {
-         fields.push_back(field);
-      }
-      if (!records.at(index).empty() && records.at(index).back() == '\t') {
-         fields.emplace_back();
-      }
-      REQUIRE(fields.size() == 5);
-      const auto actual   = Decode(fields.at(1));
-      const auto expected = Decode(fields.at(2));
-      const auto message  = Decode(fields.at(3));
-      const auto flags    = Decode(fields.at(4));
-      INFO("Observation " << index << ": " << message);
-      if (fields.at(0) == "eq") {
-         CHECK(actual == expected);
-      } else if (fields.at(0) == "ne") {
-         CHECK(actual != expected);
-      } else if (fields.at(0) == "match") {
-         auto options = std::regex_constants::ECMAScript;
-         if (flags.find('i') != std::string::npos) {
-            options |= std::regex_constants::icase;
-         }
-         const std::regex pattern(expected, options);
-         CHECK(std::regex_search(actual, pattern));
-      } else {
-         FAIL("Unknown observation type: " << fields.at(0));
-      }
+   for (auto const& record : records) {
+      CheckObservation(SplitFields(record));
    }
 }
 
 #   include "JsScenarios.inc"
 
-TEST_CASE("Touch PDF pans and stops tracking a released pointer", "[js][touch]") {
+namespace {
+void
+JsIntegrationTest5() {
    const auto values = Observations("pan", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
    REQUIRE(
      (values == std::vector<std::string>{R"({"zoom":1.5,"left":160,"top":100})", "undefined"})
    );
 }
+}  // namespace
 
-TEST_CASE("Touch gesture listeners stop observing events after cleanup", "[js][touch]") {
+test_support::Registrar<&JsIntegrationTest5> const JS_INTEGRATION_TEST5_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  396,
+  "Touch PDF pans and stops tracking a released pointer",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest6() {
    const auto values = Observations("listeners", VFRNAV_TOUCH_ADAPTER, VFRNAV_POINTER_TS);
    REQUIRE(values.size() == 2);
    CHECK(values.at(0) == R"(["pointermove","pointerup","pointercancel"])");
    CHECK(values.at(1) == values.at(0));
 }
+}  // namespace
 
-TEST_CASE("Touch PDF pinch preserves its focal point and minimum zoom", "[js][touch]") {
+test_support::Registrar<&JsIntegrationTest6> const JS_INTEGRATION_TEST6_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  403,
+  "Touch gesture listeners stop observing events after cleanup",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest7() {
    const auto values = Observations("pinch", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
    REQUIRE(
      (values
@@ -417,8 +502,18 @@ TEST_CASE("Touch PDF pinch preserves its focal point and minimum zoom", "[js][to
       })
    );
 }
+}  // namespace
 
-TEST_CASE("Touch PDF transitions from pan to pinch and back without jumps", "[js][touch]") {
+test_support::Registrar<&JsIntegrationTest7> const JS_INTEGRATION_TEST7_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  410,
+  "Touch PDF pinch preserves its focal point and minimum zoom",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest8() {
    const auto values = Observations("transition", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
    REQUIRE(
      (values
@@ -427,11 +522,18 @@ TEST_CASE("Touch PDF transitions from pan to pinch and back without jumps", "[js
       })
    );
 }
+}  // namespace
 
-TEST_CASE(
-  "Touch PDF cancellation ignores unrelated pointers and resets the gesture",
+test_support::Registrar<&JsIntegrationTest8> const JS_INTEGRATION_TEST8_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  422,
+  "Touch PDF transitions from pan to pinch and back without jumps",
   "[js][touch]"
-) {
+};
+
+namespace {
+void
+JsIntegrationTest9() {
    const auto values = Observations("cancel", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
    REQUIRE(
      (values
@@ -443,8 +545,18 @@ TEST_CASE(
       })
    );
 }
+}  // namespace
 
-TEST_CASE("Touch PDF handles coincident fingers without invalid zoom", "[js][touch]") {
+test_support::Registrar<&JsIntegrationTest9> const JS_INTEGRATION_TEST9_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  432,
+  "Touch PDF cancellation ignores unrelated pointers and resets the gesture",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest10() {
    const auto values = Observations("coincident", VFRNAV_TOUCH_ADAPTER, VFRNAV_TOUCH_TS);
    REQUIRE(
      (values
@@ -453,8 +565,18 @@ TEST_CASE("Touch PDF handles coincident fingers without invalid zoom", "[js][tou
       })
    );
 }
+}  // namespace
 
-TEST_CASE("Nav legs match map pixels and retain CSS sizes at high DPI", "[js][touch]") {
+test_support::Registrar<&JsIntegrationTest10> const JS_INTEGRATION_TEST10_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  448,
+  "Touch PDF handles coincident fingers without invalid zoom",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest11() {
    const auto values = Observations("dpi", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
    REQUIRE(values.size() == 12);
    const std::vector<std::string> expected{
@@ -467,8 +589,18 @@ TEST_CASE("Nav legs match map pixels and retain CSS sizes at high DPI", "[js][to
       CHECK(values.at(i * 4 + 3) == R"({"transform":[1,0,0,1,0,0],"saved":0})");
    }
 }
+}  // namespace
 
-TEST_CASE("Nav legs follow map pan rotation and zoom on high DPI displays", "[js][touch]") {
+test_support::Registrar<&JsIntegrationTest11> const JS_INTEGRATION_TEST11_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  458,
+  "Nav legs match map pixels and retain CSS sizes at high DPI",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest12() {
    const auto values = Observations("motion", VFRNAV_UI_ADAPTER, VFRNAV_MAP_TS);
    REQUIRE(values.size() == 12);
    const std::vector<std::string> expected{
@@ -481,21 +613,35 @@ TEST_CASE("Nav legs follow map pan rotation and zoom on high DPI displays", "[js
       CHECK(values.at(i * 4 + 3) == R"({"transform":[1,0,0,1,0,0],"saved":0})");
    }
 }
+}  // namespace
 
-TEST_CASE(
-  "Touch button activation clears pointer focus but preserves keyboard and input focus",
+test_support::Registrar<&JsIntegrationTest12> const JS_INTEGRATION_TEST12_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  472,
+  "Nav legs follow map pan rotation and zoom on high DPI displays",
   "[js][touch]"
-) {
+};
+
+namespace {
+void
+JsIntegrationTest13() {
    const auto app = Observations("button-focus", VFRNAV_UI_ADAPTER, VFRNAV_APP_TS);
    CHECK((app == std::vector<std::string>{"true", "true", "true"}));
    const auto button = Observations("shared-button-focus", VFRNAV_UI_ADAPTER, VFRNAV_BUTTON_TS);
    CHECK((button == std::vector<std::string>{"true", "true", "2"}));
 }
+}  // namespace
 
-TEST_CASE(
-  "Desktop donation links reach the approved destinations and report errors",
-  "[js][donation]"
-) {
+test_support::Registrar<&JsIntegrationTest13> const JS_INTEGRATION_TEST13_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  486,
+  "Touch button activation clears pointer focus but preserves keyboard and input focus",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest14() {
    const auto values = Observations("donation", VFRNAV_UI_ADAPTER, VFRNAV_DONATION_TS);
    REQUIRE((
      values
@@ -508,11 +654,18 @@ TEST_CASE(
      }
    ));
 }
+}  // namespace
 
-TEST_CASE(
-  "Touch reduced navigation menu retains navigation actions as compact icons",
-  "[js][touch]"
-) {
+test_support::Registrar<&JsIntegrationTest14> const JS_INTEGRATION_TEST14_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  496,
+  "Desktop donation links reach the approved destinations and report errors",
+  "[js][donation]"
+};
+
+namespace {
+void
+JsIntegrationTest15() {
    const auto values = Observations("menu", VFRNAV_UI_ADAPTER, VFRNAV_NAV_MENU_TS);
    REQUIRE(
      (values
@@ -522,11 +675,18 @@ TEST_CASE(
       })
    );
 }
+}  // namespace
 
-TEST_CASE(
-  "Touch map menu resize starts immediately and cleans up release cancellation and unmount",
-  "[js][touch][resize]"
-) {
+test_support::Registrar<&JsIntegrationTest15> const JS_INTEGRATION_TEST15_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  513,
+  "Touch reduced navigation menu retains navigation actions as compact icons",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest16() {
    const auto values = Observations("menu-resize", VFRNAV_UI_ADAPTER, VFRNAV_MAP_MENU_TS);
    REQUIRE(
      (values
@@ -539,11 +699,18 @@ TEST_CASE(
       })
    );
 }
+}  // namespace
 
-TEST_CASE(
-  "Touch curve double taps delete but drags cancellation and other fingers do not",
-  "[js][touch]"
-) {
+test_support::Registrar<&JsIntegrationTest16> const JS_INTEGRATION_TEST16_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  527,
+  "Touch map menu resize starts immediately and cleans up release cancellation and unmount",
+  "[js][touch][resize]"
+};
+
+namespace {
+void
+JsIntegrationTest17() {
    const auto values = Observations("graph-taps", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_POINT_TS);
    REQUIRE(
      (values
@@ -563,11 +730,18 @@ TEST_CASE(
       })
    );
 }
+}  // namespace
 
-TEST_CASE(
-  "Touch curve deletion cancels pending edits and preserves endpoint rules",
+test_support::Registrar<&JsIntegrationTest17> const JS_INTEGRATION_TEST17_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  544,
+  "Touch curve double taps delete but drags cancellation and other fingers do not",
   "[js][touch]"
-) {
+};
+
+namespace {
+void
+JsIntegrationTest18() {
    const auto values = Observations("graph-delete", VFRNAV_UI_ADAPTER, VFRNAV_GRAPH_CONTENT_TS);
    REQUIRE(
      (values
@@ -584,18 +758,48 @@ TEST_CASE(
       })
    );
 }
+}  // namespace
 
-TEST_CASE("Panel toolbar activation keeps the floating window hidden", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest18> const JS_INTEGRATION_TEST18_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  568,
+  "Touch curve deletion cancels pending edits and preserves endpoint rules",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest19() {
    const auto values = panel("hidden");
    REQUIRE((values == std::vector<std::string>{"false", "false", "false"}));
 }
+}  // namespace
 
-TEST_CASE("Panel error deactivation hides without writing", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest19> const JS_INTEGRATION_TEST19_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  589,
+  "Panel toolbar activation keeps the floating window hidden",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest20() {
    const auto values = panel("deactivate-error");
    REQUIRE((values == std::vector<std::string>{"true", "true", "false", "false", "0"}));
 }
+}  // namespace
 
-TEST_CASE("Panel suppresses toolbar synchronization feedback", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest20> const JS_INTEGRATION_TEST20_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  594,
+  "Panel error deactivation hides without writing",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest21() {
    const auto values = panel("feedback");
    REQUIRE(
      (values
@@ -610,52 +814,122 @@ TEST_CASE("Panel suppresses toolbar synchronization feedback", "[js][panel]") {
       })
    );
 }
+}  // namespace
 
-TEST_CASE("Panel reports a missing rig", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest21> const JS_INTEGRATION_TEST21_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  599,
+  "Panel suppresses toolbar synchronization feedback",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest22() {
    const auto values = panel("missing-rig");
    REQUIRE(values.size() == 3);
    CHECK(values.at(0).find("does not have an active cockpit tablet rig") != std::string::npos);
    CHECK(values.at(1) == "0");
    CHECK(values.at(2) == "true");
 }
+}  // namespace
 
-TEST_CASE("Panel write rejection permits another attempt", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest22> const JS_INTEGRATION_TEST22_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  615,
+  "Panel reports a missing rig",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest23() {
    const auto values = panel("rejection");
    REQUIRE(values.size() == 3);
    CHECK(values.at(0).find("Write failed") != std::string::npos);
    CHECK(values.at(1) == "true");
    CHECK(values.at(2) == "0");
 }
+}  // namespace
 
-TEST_CASE("Panel reports unacknowledged requests", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest23> const JS_INTEGRATION_TEST23_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  623,
+  "Panel write rejection permits another attempt",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest24() {
    const auto values = panel("acknowledgement");
    REQUIRE(values.size() == 3);
    CHECK(values.at(0).find("did not acknowledge") != std::string::npos);
    CHECK(values.at(1) == "1");
    CHECK(values.at(2) == "true");
 }
+}  // namespace
 
-TEST_CASE("Panel keyboard visibility synchronizes toolbar selection", "[js][panel]") {
+test_support::Registrar<&JsIntegrationTest24> const JS_INTEGRATION_TEST24_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  631,
+  "Panel reports unacknowledged requests",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest25() {
    const auto values = panel("keyboard");
    REQUIRE((values == std::vector<std::string>{"true", "0", "1", "false", "1"}));
 }
+}  // namespace
 
-TEST_CASE("Aircraft known to block Career mode", "[js][aircraft]") {
+test_support::Registrar<&JsIntegrationTest25> const JS_INTEGRATION_TEST25_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  639,
+  "Panel keyboard visibility synchronizes toolbar selection",
+  "[js][panel]"
+};
+
+namespace {
+void
+JsIntegrationTest26() {
    const auto values = aircraft("career");
    REQUIRE(
      (values
       == std::vector<std::string>{"true", "true", "true", "false", "false", R"(["c172","a320"])"})
    );
 }
+}  // namespace
 
-TEST_CASE("Aircraft Career warning selection", "[js][aircraft]") {
+test_support::Registrar<&JsIntegrationTest26> const JS_INTEGRATION_TEST26_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  644,
+  "Aircraft known to block Career mode",
+  "[js][aircraft]"
+};
+
+namespace {
+void
+JsIntegrationTest27() {
    const auto values = aircraft("selected");
    REQUIRE(
      (values == std::vector<std::string>{"[]", R"(["c172","a320","patched"])", R"(["a320"])"})
    );
 }
+}  // namespace
 
-TEST_CASE("Aircraft matching searches preset names and metadata", "[js][aircraft]") {
+test_support::Registrar<&JsIntegrationTest27> const JS_INTEGRATION_TEST27_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  652,
+  "Aircraft Career warning selection",
+  "[js][aircraft]"
+};
+
+namespace {
+void
+JsIntegrationTest28() {
    const auto values = aircraft("search");
    REQUIRE(
      (values
@@ -664,8 +938,18 @@ TEST_CASE("Aircraft matching searches preset names and metadata", "[js][aircraft
       })
    );
 }
+}  // namespace
 
-TEST_CASE("Aircraft unchanged and removal changes", "[js][aircraft]") {
+test_support::Registrar<&JsIntegrationTest28> const JS_INTEGRATION_TEST28_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  659,
+  "Aircraft matching searches preset names and metadata",
+  "[js][aircraft]"
+};
+
+namespace {
+void
+JsIntegrationTest29() {
    const auto values = aircraft("unchanged");
    REQUIRE(values.size() == 7);
    for (std::size_t i : {0, 3}) {
@@ -674,8 +958,18 @@ TEST_CASE("Aircraft unchanged and removal changes", "[js][aircraft]") {
    }
    CHECK(values.at(6) == R"({"toPatch":[],"toRemove":[]})");
 }
+}  // namespace
 
-TEST_CASE("Aircraft changes include actionable installs, updates and removals", "[js][aircraft]") {
+test_support::Registrar<&JsIntegrationTest29> const JS_INTEGRATION_TEST29_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  669,
+  "Aircraft unchanged and removal changes",
+  "[js][aircraft]"
+};
+
+namespace {
+void
+JsIntegrationTest30() {
    const auto values = aircraft("pending");
    REQUIRE(values.size() == 12);
    for (std::size_t i : {0, 2}) {
@@ -686,4 +980,13 @@ TEST_CASE("Aircraft changes include actionable installs, updates and removals", 
    }
    CHECK(values.at(10) == R"({"toPatch":[],"toRemove":[)" + values.at(11) + "]}");
 }
+}  // namespace
+
+test_support::Registrar<&JsIntegrationTest30> const JS_INTEGRATION_TEST30_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  679,
+  "Aircraft changes include actionable installs, updates and removals",
+  "[js][aircraft]"
+};
+
 #endif

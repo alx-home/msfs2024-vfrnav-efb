@@ -80,7 +80,8 @@ export class Manager {
          return;
       }
 
-      this.socket = new WebSocket("ws://" + (__WATCH_MODE__ ? location.hostname + ":48578" : location.host));
+      const wsProtocol = location.protocol === "https:" ? "wss://" : "ws://";
+      this.socket = new WebSocket(wsProtocol + (__WATCH_MODE__ ? location.hostname + ":48578" : location.host));
       this.id = 2;
 
       const onClose = () => {

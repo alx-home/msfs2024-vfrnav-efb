@@ -12,20 +12,154 @@
  * You should have received a copy of the GNU General Public License along with this program. If
  * not, see <https://www.gnu.org/licenses/>.
  */
-
-import { useEffect, useMemo, useState, type PropsWithChildren } from "react";
+import { useEffect, useMemo, useState, type PropsWithChildren, type ReactNode } from "react";
 import { Button, Scroll, Select, SelectOption } from "@alx-home/Utils";
 import loadingIcon from "@alx-home/images/loading.svg";
 import { useEvent } from "react-use-event-hook";
 import { AircraftResults, OperationStatus } from "./EfbAircraft/AircraftResults";
 import { PatchPlan } from "./EfbAircraft/PatchPlan";
 import { useAircraftManager } from "./EfbAircraft/useAircraftManager";
-import type { Mode, Report } from "./EfbAircraft/types";
+import type { Confirmation, Mode, Report } from "./EfbAircraft/types";
 import { pendingAircraftChanges, selectedCareerRisks } from "./EfbAircraft/types";
 import { useTranslation } from "@vfrnav/i18n";
 
+type Translate = ReturnType<typeof useTranslation>["t"];
+type CareerRisk = ReturnType<typeof selectedCareerRisks>[number];
+
 const Elem = ({ children }: PropsWithChildren) =>
    <div className='flex flex-row bg-slate-800 p-3 text-left h-14'>{children}</div>;
+
+const IntroBlock = ({ line1, line2 }: { readonly line1: string; readonly line2: string }) => (
+   <blockquote className="p-4 border-s-4 border-gray-500 bg-gray-800">
+      <p className="text-sm italic font-medium leading-relaxed text-white">
+         {line1}<br />
+         {line2}
+      </p>
+   </blockquote>
+);
+
+const ModeDescription = ({ mode, t }: { readonly mode: Mode; readonly t: Translate }) => (
+   <blockquote className="p-4 border-s-4 border-gray-500 bg-gray-800">
+      <p className="text-sm italic font-medium leading-relaxed text-white">{mode === "standard"
+         ? t('efbAircraft.modeStandardDesc')
+         : t('efbAircraft.modeDeepDesc')}</p>
+   </blockquote>
+);
+
+const LoadingNotice = ({ visible, t }: { readonly visible: boolean; readonly t: Translate }) => {
+   if (!visible) {
+      return null;
+   }
+
+   return <output className="flex items-center gap-3 p-4 border-s-4 border-sky-500 bg-gray-800 text-sm text-sky-200">
+      <img src={loadingIcon} alt="" className="w-12 h-6 shrink-0" />
+      <span>{t('efbAircraft.loadingInstalled')}</span>
+   </output>;
+};
+
+const CareerNotice = ({ dismissed, onDismiss, t }: { readonly dismissed: boolean; readonly onDismiss: () => void; readonly t: Translate }) => {
+   if (dismissed) {
+      return null;
+   }
+
+   return <div className="flex items-center gap-3 p-4 border-s-4 border-yellow-500 bg-gray-800 text-sm text-yellow-300 shadow-lg shadow-black/40">
+      <output>
+         {t('efbAircraft.careerNoticeLine1')}<br />
+         {t('efbAircraft.careerNoticeLine2')}
+      </output>
+      <div className="flex flex-1 ml-auto mr-4 max-w-32">
+         <Button active={true} onClick={onDismiss}>{t('efbAircraft.gotIt')}</Button>
+      </div>
+   </div>;
+};
+
+const CareerRiskAlert = ({ risk, t }: { readonly risk: readonly CareerRisk[]; readonly t: Translate }) => {
+   if (risk.length === 0) {
+      return null;
+   }
+
+   return <p role="alert" className="p-4 border-s-4 border-yellow-500 bg-gray-800 text-sm text-yellow-300 shadow-lg shadow-black/40">
+      {t(risk.length === 1 ? 'efbAircraft.careerRiskWarningOne' : 'efbAircraft.careerRiskWarningMany', {
+         aircraft: risk.map(item => item.name).join(t('efbAircraft.listSeparator'))
+      })}
+   </p>;
+};
+
+const ConfirmationPanel = ({ confirmation, blocked, busy, report, installed, selected, onConfirm, onCancel, t }: {
+   readonly confirmation?: Confirmation;
+   readonly blocked: boolean;
+   readonly busy: boolean;
+   readonly report?: Report;
+   readonly installed?: Report;
+   readonly selected: Set<string>;
+   readonly onConfirm: () => void;
+   readonly onCancel: () => void;
+   readonly t: Translate;
+}) => {
+   if (!confirmation) {
+      return null;
+   }
+
+   return <div role="alert" className="flex flex-col gap-3 p-4 border-s-4 border-yellow-500 bg-gray-800 text-sm shadow-lg shadow-black/40">
+      <PatchPlan action={confirmation} report={report} installed={installed} selected={selected} />
+      <div className="flex gap-2">
+         <Button active={!blocked} disabled={blocked} onClick={onConfirm}>{t('efbAircraft.confirm')}</Button>
+         <Button active={!busy} disabled={busy} onClick={onCancel}>{t('efbAircraft.cancel')}</Button>
+      </div>
+   </div>;
+};
+
+const ReportSummary = ({ report, selectedCount, installedCount, outdatedCount, t }: {
+   readonly report?: Report;
+   readonly selectedCount: number;
+   readonly installedCount: number;
+   readonly outdatedCount: number;
+   readonly t: Translate;
+}) => {
+   if (!report) {
+      return null;
+   }
+
+   return <div className="flex flex-col gap-2 bg-slate-800 p-3 text-left text-sm border border-slate-700 shadow-md">
+      <p className="break-all">{report.community}</p>
+      <p>
+         {
+            t('efbAircraft.reportSummary', {
+               total: report.aircraft.length,
+               selected: selectedCount,
+               patched: installedCount,
+               outdated: outdatedCount
+            })
+         }
+      </p>
+      {
+         report.restartRequired
+         && <p>
+            {t('efbAircraft.lastOperationSummary', {
+               generated: report.generated,
+               removed: report.removed
+            })}
+         </p>
+      }
+   </div>;
+};
+
+const ReportsList = ({ reports, t }: { readonly reports: readonly ReactNode[]; readonly t: Translate }) => {
+   if (reports.length === 0) {
+      return null;
+   }
+
+   return <div className="flex flex-col bg-slate-800">
+      <div className="flex flex-col pl-4 p-2 w-full shadow-black/20 shadow-lg border-b border-slate-700">
+         {t('efbAircraft.reportsTitle')}
+      </div>
+      <Scroll className="max-h-32 gap-2">
+         <ul aria-label={t('efbAircraft.reportsAriaLabel')} className="flex flex-col w-full gap-2 pl-8 p-4 h-fit text-sm">
+            {reports}
+         </ul>
+      </Scroll>
+   </div>;
+};
 
 /** @brief Coordinate aircraft scanning, patch confirmation, and operation feedback.
  *
@@ -89,12 +223,7 @@ export const EfbAircraft = () => {
       <div className='flex flex-col grow w-full min-w-0 box-border justify-center p-5 gap-3 py-6'>
          <section className="flex flex-col gap-3" aria-label={t('efbAircraft.title')} aria-busy={busy}>
             <h2 className="mt-1 text-lg">{t('efbAircraft.title')}</h2>
-            <blockquote className="p-4 border-s-4 border-gray-500 bg-gray-800">
-               <p className="text-sm italic font-medium leading-relaxed text-white">
-                  {t('efbAircraft.introLine1')}<br />
-                  {t('efbAircraft.introLine2')}
-               </p>
-            </blockquote>
+            <IntroBlock line1={t('efbAircraft.introLine1')} line2={t('efbAircraft.introLine2')} />
             <div className="flex items-center gap-3 mt-2">
                <h2 className="text-lg">{t('efbAircraft.scanSettings')}</h2>
             </div>
@@ -107,44 +236,14 @@ export const EfbAircraft = () => {
                   </Select>
                </div>
             </Elem>
-            <blockquote className="p-4 border-s-4 border-gray-500 bg-gray-800">
-               <p className="text-sm italic font-medium leading-relaxed text-white">{mode === "standard"
-                  ? t('efbAircraft.modeStandardDesc')
-                  : t('efbAircraft.modeDeepDesc')}</p>
-            </blockquote>
-            <blockquote className="p-4 border-s-4 border-gray-500 bg-gray-800">
-               <p className="text-sm italic font-medium leading-relaxed text-white">
-                  {t('efbAircraft.scanNoteLine1')}<br />
-                  {t('efbAircraft.scanNoteLine2')}
-               </p>
-            </blockquote>
-            {loadingInstalled && <output className="flex items-center gap-3 p-4 border-s-4 border-sky-500 bg-gray-800 text-sm text-sky-200">
-               <img src={loadingIcon} alt="" className="w-12 h-6 shrink-0" />
-               <span>{t('efbAircraft.loadingInstalled')}</span>
-            </output>}
+            <ModeDescription mode={mode} t={t} />
+            <IntroBlock line1={t('efbAircraft.scanNoteLine1')} line2={t('efbAircraft.scanNoteLine2')} />
+            <LoadingNotice visible={loadingInstalled} t={t} />
             <div className="sticky top-0 z-30 flex shrink-0 flex-col gap-3">
-               {!careerNoticeDismissed && <div className="flex items-center gap-3 p-4 border-s-4 border-yellow-500 bg-gray-800 text-sm text-yellow-300 shadow-lg shadow-black/40">
-                  <output>
-                     {t('efbAircraft.careerNoticeLine1')}<br />
-                     {t('efbAircraft.careerNoticeLine2')}
-                  </output>
-                  <div className="flex flex-1 ml-auto mr-4 max-w-32">
-                     <Button active={true} onClick={dismissCareerNotice}>{t('efbAircraft.gotIt')}</Button>
-                  </div>
-               </div>}
-               {careerRisk.length > 0 && <p role="alert" className="p-4 border-s-4 border-yellow-500 bg-gray-800 text-sm text-yellow-300 shadow-lg shadow-black/40">
-                  {t(careerRisk.length === 1 ? 'efbAircraft.careerRiskWarningOne' : 'efbAircraft.careerRiskWarningMany', {
-                     aircraft: careerRisk.map(item => item.name).join(t('efbAircraft.listSeparator'))
-                  })}
-               </p>}
+               <CareerNotice dismissed={careerNoticeDismissed} onDismiss={dismissCareerNotice} t={t} />
+               <CareerRiskAlert risk={careerRisk} t={t} />
                <OperationStatus mode={mode} operation={operation} error={error} vfs={deepBlocked ? vfs : undefined} restartRequired={restartRequired} onDismissRestart={dismissRestart} />
-               {confirmation && <div role="alert" className="flex flex-col gap-3 p-4 border-s-4 border-yellow-500 bg-gray-800 text-sm shadow-lg shadow-black/40">
-                  <PatchPlan action={confirmation} report={report} installed={installed} selected={selected} />
-                  <div className="flex gap-2">
-                     <Button active={!confirmationBlocked} disabled={confirmationBlocked} onClick={confirm}>{t('efbAircraft.confirm')}</Button>
-                     <Button active={!busy} disabled={busy} onClick={cancel}>{t('efbAircraft.cancel')}</Button>
-                  </div>
-               </div>}
+               <ConfirmationPanel confirmation={confirmation} blocked={confirmationBlocked} busy={busy} report={report} installed={installed} selected={selected} onConfirm={confirm} onCancel={cancel} t={t} />
             </div>
             <AircraftResults report={report} selected={selected} setSelected={setSelected} busy={busy} />
             <div className="flex flex-col gap-3 bg-gray-800 p-2">
@@ -156,33 +255,9 @@ export const EfbAircraft = () => {
                      <Button active={!applyBlocked} disabled={applyBlocked} onClick={requestApply}>{t('efbAircraft.applyButton')}</Button>
                   </div>
                </div>
-               {report && <div className="flex flex-col gap-2 bg-slate-800 p-3 text-left text-sm border border-slate-700 shadow-md">
-                  <p className="break-all">{report.community}</p>
-                  <p>{t('efbAircraft.reportSummary', {
-                     total: report.aircraft.length,
-                     selected: selected.size,
-                     patched: installedCount,
-                     outdated: outdatedCount
-                  })}</p>
-                  {report.restartRequired && <p>{t('efbAircraft.lastOperationSummary', {
-                     generated: report.generated,
-                     removed: report.removed
-                  })}</p>}
-               </div>
-               }
+               <ReportSummary report={report} selectedCount={selected.size} installedCount={installedCount} outdatedCount={outdatedCount} t={t} />
             </div>
-            {(reports.length > 0) &&
-               <div className="flex flex-col bg-slate-800">
-                  <div className="flex flex-col pl-4 p-2 w-full shadow-black/20 shadow-lg border-b border-slate-700">
-                     {t('efbAircraft.reportsTitle')}
-                  </div>
-                  <Scroll className="max-h-32 gap-2">
-                     <ul aria-label={t('efbAircraft.reportsAriaLabel')} className="flex flex-col w-full gap-2 pl-8 p-4 h-fit text-sm">
-                        {reports}
-                     </ul>
-                  </Scroll>
-               </div>
-            }
+            <ReportsList reports={reports} t={t} />
          </section>
       </div>
    </Scroll>;

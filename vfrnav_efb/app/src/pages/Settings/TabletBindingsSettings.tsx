@@ -269,12 +269,11 @@ const useTabletBindings = () => {
    // Capture keys globally while recording: Button blurs itself on click, so the
    // keydown would otherwise never reach the button element.
    useEffect(() => {
-      const target = window; // NOSONAR: MSFS Coherent requires its DOM window, not globalThis.
       if (capturingShortcut) {
-         target.addEventListener("keydown", captureTabletShortcut, true);
+         window.addEventListener("keydown", captureTabletShortcut, true);
       }
 
-      return () => target.removeEventListener("keydown", captureTabletShortcut, true);
+      return () => window.removeEventListener("keydown", captureTabletShortcut, true);
    }, [capturingShortcut, captureTabletShortcut]);
 
    const resetTabletShortcut = useEvent(() => {

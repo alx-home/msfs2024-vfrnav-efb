@@ -21,7 +21,7 @@ import { EditRecordRecord, GetPlaneBlobRecord, GetRecordsRecord, PlaneBlobRecord
 import { ByeByeRecord, HelloWorldRecord, SetIdRecord } from './HelloWorld';
 import { FileBlobRecord, FileExistRecord, FileExistResponseRecord, GetFileRecord, GetFileResponseRecord, OpenFileRecord, OpenFileResponseRecord } from './Files';
 import { EfbStateRecord, GetEFBStateRecord, GetServerStateRecord, ServerStateRecord } from './Server';
-import { ExportNavRecord, ImportNavRecord } from './NavData';import { ExportPdfsRecord, PdfBlobRecord, PdfProcessedRecord } from './Pdfs';
+import { ExportNavRecord, ImportNavRecord } from './NavData'; import { ExportPdfsRecord, PdfBlobRecord, PdfProcessedRecord } from './Pdfs';
 import { FuelRecord, GetFuelRecord } from './Fuel';
 import { DateResponseRecord, GetDateRecord } from './Date';
 import { ATCIDResponseRecord, GetATCIdRecord } from './ATCId';
@@ -113,49 +113,49 @@ export class MessageHandler {
       return JSON.parse(`{${recordStr}}`)
    })();
 
+   private dispatch(obj: MessageType) {
+      MessageIdValues.find(value => {
+         // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         if ((obj as any)[value]) {
+            if (REPLAYED_MESSAGES.has(value)) {
+               this.lastMessages[value] = obj;
+            }
+
+            for (const callback of this.callbacks[value]) {
+               callback(obj);
+            }
+
+            return true;
+         }
+
+         return false;
+      });
+   }
+
+   private static isTrustedOrigin(origin: string): boolean {
+      return (origin === window.location.origin)
+         || (origin === 'null')
+         || origin.startsWith('coui://')
+         || origin.startsWith('app://');
+   }
+
    constructor(private readonly iframe?: HTMLIFrameElement) {
       const onmessage = window.onmessage;
 
       if (__MSFS_EMBEDED__) {
          window.onmessage = e => {
-            if (e.data.source === 'vfrNav') {
+            if (MessageHandler.isTrustedOrigin(e.origin)
+               && (e.source === window.parent || e.source === window)
+               && e.data?.source === 'vfrNav') {
                const obj = JSON.parse(e.data.value);
-
-               MessageIdValues.find(value => {
-                  if (obj[value]) {
-                     if (REPLAYED_MESSAGES.has(value)) {
-                        this.lastMessages[value] = obj;
-                     }
-
-                     for (const callback of this.callbacks[value]) {
-                        callback(obj);
-                     }
-                     return true
-                  }
-
-                  return false
-               })
+               this.dispatch(obj);
             } else {
                onmessage?.call(window, e);
             }
          };
       } else {
          window.vfrnav_onmessage = (obj: MessageType) => {
-            MessageIdValues.find(value => {
-               // eslint-disable-next-line @typescript-eslint/no-explicit-any
-               if ((obj as any)[value]) {
-                  if (REPLAYED_MESSAGES.has(value)) {
-                     this.lastMessages[value] = obj;
-                  }
-
-                  for (const callback of this.callbacks[value]) {
-                     callback(obj);
-                  }
-                  return true
-               }
-
-               return false
-            })
+            this.dispatch(obj);
             return Promise.resolve();
          }
       }

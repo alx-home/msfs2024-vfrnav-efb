@@ -23,15 +23,26 @@
 #include <vector>
 
 namespace tablet {
-/** @brief class declaration. */
-enum class VfsState { OK, NOT_ENABLED, NO_AIRCRAFT, ACCESS_ERROR, READ_ERROR };
+/** @brief State reported by the virtual filesystem projection watcher. */
+enum class VfsState {
+   /** @brief Projection is readable. */
+   OK,
+   /** @brief Virtual filesystem projection is not enabled. */
+   NOT_ENABLED,
+   /** @brief No aircraft are exposed by the projection. */
+   NO_AIRCRAFT,
+   /** @brief Projection cannot be accessed. */
+   ACCESS_ERROR,
+   /** @brief Projection cannot be read. */
+   READ_ERROR
+};
 
 /** @brief VfsStatus declaration. */
 struct VfsStatus {
    /** @brief available declaration. */
-   bool        available_{};
+   bool available_{};
    /** @brief state declaration. */
-   VfsState    state_{VfsState::NOT_ENABLED};
+   VfsState state_{VfsState::NOT_ENABLED};
    /** @brief Member declaration. */
    std::string detail_{};
 

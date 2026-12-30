@@ -17,34 +17,42 @@ import { screenshotWalkthrough } from "./screenshots";
 import { translations } from "./translations";
 import type { Language } from "./types";
 
-const SCREENSHOT_TOPIC_0 = [0, 1, 2];
-const SCREENSHOT_TOPIC_1 = [3, 4, 5, 6, 7];
-const SCREENSHOT_TOPIC_2 = [11, 12, 13, 14, 15];
-const SCREENSHOT_TOPIC_3 = [8, 9, 10, 16, 17];
-const SCREENSHOT_TOPIC_4 = [18, 19, 20];
-const SCREENSHOT_TOPIC_5 = [21];
-const screenshotTopicIndices = [
-  SCREENSHOT_TOPIC_0,
-  SCREENSHOT_TOPIC_1,
-  SCREENSHOT_TOPIC_2,
-  SCREENSHOT_TOPIC_3,
-  SCREENSHOT_TOPIC_4,
-  SCREENSHOT_TOPIC_5
+const SCREENSHOT_GROUPS: readonly string[] = [
+  "0-2",
+  "3-7",
+  "11-15",
+  "8-10,16-17",
+  "18-20",
+  "21"
 ] as const;
+
+function parseScreenshotGroups(spec: string): readonly number[] {
+  const result: number[] = [];
+  for (const part of spec.split(",")) {
+    const [startText, endText] = part.split("-");
+    const start = Number(startText);
+    const endTextValue = endText ?? startText;
+    const end = Number(endTextValue);
+    for (let value = start; value <= end; value += 1) {
+      result.push(value);
+    }
+  }
+  return result;
+}
 
 export function getUsageGroups(language: Language) {
   const topics = translations[language].using[2];
   const descriptions = screenshotWalkthrough[language].items;
-  const expectedCount = screenshotTopicIndices.reduce((total, indices) => total + indices.length, 0);
+  const expectedCount = SCREENSHOT_GROUPS.reduce((total, spec) => total + parseScreenshotGroups(spec).length, 0);
 
-  if (topics.length !== screenshotTopicIndices.length || descriptions.length !== expectedCount) {
+  if (topics.length !== SCREENSHOT_GROUPS.length || descriptions.length !== expectedCount) {
     throw new Error("Screenshot walkthrough content does not match the topic groups.");
   }
 
   return topics.map(([heading, description], index) => {
-    const indices = screenshotTopicIndices[index];
-    if (!indices) { throw new Error(`Missing screenshot group for topic ${index + 1}.`); }
-
+    const spec = SCREENSHOT_GROUPS[index];
+    if (!spec) { throw new Error(`Missing screenshot group for topic ${index + 1}.`); }
+    const indices = parseScreenshotGroups(spec);
     const items = indices.map(itemIndex => {
       const item = descriptions[itemIndex];
       if (!item) { throw new Error(`Missing screenshot description ${itemIndex + 1}.`); }

@@ -34,7 +34,69 @@ using namespace std::chrono_literals;
 namespace smc {
 namespace {
 constexpr std::chrono::seconds FACILITY_RESPONSE_TIMEOUT{5};
+
 }  // namespace
+
+inline Promise<void>
+SimConnect::WaitProxyReady() const {
+   std::exception_ptr exception{};
+
+   try {
+      co_await Connected();
+   } catch (...) {
+      exception = std::current_exception();
+   }
+
+   if (exception) {
+      co_await main_.MainPool::Dispatch();
+      std::rethrow_exception(exception);
+   }
+
+   co_await Ensure();
+}
+
+template <class FUN>
+Promise<promise::return_t<promise::return_t<FUN>>>
+SimConnect::InvokeProxy(FUN& func) const {
+   using RETURN       = promise::return_t<FUN>;
+   using PROMISE_TYPE = promise::return_t<RETURN>;
+   std::exception_ptr exception{};
+   try {
+      assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+      if constexpr (std::is_void_v<PROMISE_TYPE>) {
+         if constexpr (promise::IS_PROMISE_FUNCTION<FUN>) {
+            co_await func;
+         } else {
+            static_assert(
+              promise::IS_WPROMISE<RETURN>,
+              "FUN must return a Promise if it's not a promise function"
+            );
+            co_await func();
+         }
+         co_await main_.MainPool::Dispatch();
+         co_return;
+      } else if constexpr (promise::IS_PROMISE_FUNCTION<FUN>) {
+         auto result = co_await func;
+         co_await main_.MainPool::Dispatch();
+         co_return result;
+      } else {
+         static_assert(
+           promise::IS_WPROMISE<RETURN>, "FUN must return a Promise if it's not a promise function"
+         );
+         auto result = co_await func();
+         co_await main_.MainPool::Dispatch();
+         co_return result;
+      }
+   } catch (QueueStopped const&) {
+      throw;
+   } catch (...) {
+      exception = std::current_exception();
+   }
+
+   assert(exception);
+   co_await main_.MainPool::Dispatch();
+   std::rethrow_exception(exception);
+}
 
 template <class FUN>
 [[nodiscard]] Promise<promise::return_t<promise::return_t<FUN>>>
@@ -43,61 +105,14 @@ SimConnect::Proxy(FUN func) const {
    using PROMISE_TYPE = promise::return_t<RETURN>;
 
    return [this, func = std::move(func)] mutable -> Promise<PROMISE_TYPE> {
-      {
-         std::exception_ptr exception;
-         try {
-            co_await Connected();
-         } catch (...) {
-            exception = std::current_exception();
-         }
+      co_await WaitProxyReady();
 
-         if (exception) {
-            co_await main_.MainPool::Dispatch();
-            std::rethrow_exception(exception);
-         }
+      if constexpr (std::is_void_v<PROMISE_TYPE>) {
+         co_await InvokeProxy(func);
+         co_return;
+      } else {
+         co_return co_await InvokeProxy(func);
       }
-
-      co_await Ensure();
-
-      std::exception_ptr exception{};
-      try {
-         assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-         if constexpr (std::is_void_v<PROMISE_TYPE>) {
-            if constexpr (promise::IS_PROMISE_FUNCTION<FUN>) {
-               co_await func;
-            } else {
-               static_assert(
-                 promise::IS_WPROMISE<RETURN>,
-                 "FUN must return a Promise if it's not a promise function"
-               );
-               co_await func();
-            }
-            co_await main_.MainPool::Dispatch();
-            co_return;
-         } else {
-            if constexpr (promise::IS_PROMISE_FUNCTION<FUN>) {
-               auto result = co_await func;
-               co_await main_.MainPool::Dispatch();
-               co_return result;
-            } else {
-               static_assert(
-                 promise::IS_WPROMISE<RETURN>,
-                 "FUN must return a Promise if it's not a promise function"
-               );
-               auto result = co_await func();
-               co_await main_.MainPool::Dispatch();
-               co_return result;
-            }
-         }
-      } catch (QueueStopped const&) {
-         throw;
-      } catch (...) {
-         exception = std::current_exception();
-      }
-
-      assert(exception);
-      co_await main_.MainPool::Dispatch();
-      std::rethrow_exception(exception);
    };
 }
 
@@ -172,56 +187,58 @@ SimConnect::AddToFacilityDefinition(std::string_view fieldName) {
 
 template <DataId ID, class T>
 bool
-SimConnect::AddToFacilityDefinition(std::shared_ptr<void*> const& handle) {
+SimConnect::AddFacilityMembers(std::shared_ptr<void*> const& handle) {
    if constexpr (requires { T::MEMBERS; }) {
-      if (!std::apply(
-            [&](auto&&... member) constexpr {
-               return (AddToFacilityDefinition<ID>(handle, member.GetName()) && ...);
-            },
-            T::MEMBERS
-          )) {
-         return false;
-      }
+      return std::apply(
+        [&](auto const&... member) constexpr {
+           return (AddToFacilityDefinition<ID>(handle, member.GetName()) && ...);
+        },
+        T::MEMBERS
+      );
+   } else {
+      return true;
+   }
+}
+
+template <DataId ID, class T, class SECTION>
+bool
+SimConnect::AddFacilitySection(std::shared_ptr<void*> const& handle, SECTION const& section) {
+   auto const name = section.GetName();
+   if (!AddToFacilityDefinition<ID>(handle, "OPEN " + std::string{name})) {
+      return false;
    }
 
+   using MEMBER = std::remove_cvref_t<decltype(std::declval<T>().*section.GetMember())>;
+   if constexpr (requires { typename MEMBER::value_type; }) {
+      if (!AddToFacilityDefinition<ID, typename MEMBER::value_type>(handle)) {
+         return false;
+      }
+   } else if (!AddToFacilityDefinition<ID, MEMBER>(handle)) {
+      return false;
+   }
+
+   return AddToFacilityDefinition<ID>(handle, "CLOSE " + std::string{name});
+}
+
+template <DataId ID, class T>
+bool
+SimConnect::AddFacilitySections(std::shared_ptr<void*> const& handle) {
    if constexpr (requires { T::SECTIONS; }) {
-      if (!std::apply(
-            [&](auto&&... members) constexpr {
-               return (
-                 [&](auto&& member) constexpr {
-                    auto const name = member.GetName();
-                    if (!AddToFacilityDefinition<ID>(handle, "OPEN " + std::string{name})) {
-                       return false;
-                    }
-
-                    using MEMBER =
-                      std::remove_cvref_t<decltype(std::declval<T>().*member.GetMember())>;
-                    if constexpr (requires { typename MEMBER::value_type; }) {
-                       if (!AddToFacilityDefinition<ID, typename MEMBER::value_type>(handle)) {
-                          return false;
-                       }
-                    } else {
-                       if (!AddToFacilityDefinition<ID, MEMBER>(handle)) {
-                          return false;
-                       }
-                    }
-
-                    if (!AddToFacilityDefinition<ID>(handle, "CLOSE " + std::string{name})) {
-                       return false;
-                    }
-
-                    return true;
-                 }(members)
-                 && ...
-               );
-            },
-            T::SECTIONS
-          )) {
-         return false;
-      }
+      return std::apply(
+        [&](auto const&... member) constexpr {
+           return (AddFacilitySection<ID, T>(handle, member) && ...);
+        },
+        T::SECTIONS
+      );
+   } else {
+      return true;
    }
+}
 
-   return true;
+template <DataId ID, class T>
+bool
+SimConnect::AddToFacilityDefinition(std::shared_ptr<void*> const& handle) {
+   return AddFacilityMembers<ID, T>(handle) && AddFacilitySections<ID, T>(handle);
 }
 
 template <DataId ID>
@@ -243,6 +260,64 @@ SimConnect::AddToDataDefinition() {
       return false;
    }
    return AddToDataDefinition<ID, T>(handle);
+}
+
+template <DataId ID, class DATA_TYPE>
+void
+SimConnect::ProcessSimObjectTypeData(
+  SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE const& data,
+  std::vector<DATA_TYPE>&                      result,
+  Reject const&                                reject
+) {
+   if (data.dwDefineID != static_cast<DWORD>(ID)) {
+      MakeReject<UnknownError>(
+        reject, "Received data for unknown request ID or data type mismatch"
+      );
+      return;
+   }
+
+   auto const header_size = sizeof(SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE) - sizeof(data.dwSize);
+   if (Size<DATA_TYPE>() > (data.dwSize - header_size)) {
+      MakeReject<UnknownError>(
+        reject,
+        "Received data size does not match expected size for requested data type ("
+          + std::to_string(data.dwSize - header_size) + " vs " + std::to_string(Size<DATA_TYPE>())
+          + ")"
+      );
+      return;
+   }
+
+   assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+   result.emplace_back(StaticCast<DATA_TYPE>(data.dwData));
+}
+
+template <class DATA_TYPE>
+Promise<void>
+SimConnect::WaitAndResolveSimObjectType(
+  std::shared_ptr<std::vector<DATA_TYPE>>                result,
+  std::shared_ptr<Resolve<std::vector<DATA_TYPE>> const> resolve,
+  std::shared_ptr<Reject const>                          reject
+) const {
+   std::size_t count = 0;
+   while (true) {
+      co_await Wait(1s);
+
+      if (!count || (result->size() > count)) {
+         count = result->size();
+         continue;
+      }
+
+      break;
+   }
+
+   assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+   auto const current = handle_.lock();
+   if (!current) {
+      MakeReject<Disconnected>(*reject);
+      co_return;
+   }
+
+   (*resolve)(std::move(*result));
 }
 
 template <DataId ID, class DATA_TYPE>
@@ -272,64 +347,13 @@ SimConnect::RequestDataOnSimObjectType(
           [this,
            reject = reject.shared_from_this(),
            result](SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE const& data) {
-             if (data.dwDefineID != static_cast<DWORD>(ID)) {
-                MakeReject<UnknownError>(
-                  *reject, "Received data for unknown request ID or data type mismatch"
-                );
-                return;
-             }
-
-             if (
-               auto const header_size =
-                 sizeof(SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE) - sizeof(data.dwSize);
-               Size<DATA_TYPE>() > (data.dwSize - header_size)
-             ) {
-
-                MakeReject<UnknownError>(
-                  *reject,
-                  "Received data size does not match expected size for requested data type ("
-                    + std::to_string(data.dwSize - header_size) + " vs "
-                    + std::to_string(Size<DATA_TYPE>()) + ")"
-                );
-                return;
-             }
-
-             assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-             result->emplace_back(StaticCast<DATA_TYPE>(data.dwData));
+             ProcessSimObjectTypeData<ID, DATA_TYPE>(data, *result, *reject);
           },
           reject.shared_from_this()
         );
 
-        Promise{
-          [this,
-           resolve = resolve.shared_from_this(),
-           reject  = reject.shared_from_this(),
-           result,
-           request_id]() -> Promise<void> {
-             // Watch for 200ms after receiving the last data, as SimConnect may send
-             // multiple packets for a single request, and we want to wait until we received
-             // them all before resolving the promise
-             std::size_t count = 0;
-             while (true) {
-                co_await Wait(1s);
-                if (!count || (result->size() > count)) {
-                   count = result->size();
-                   continue;
-                }
-                break;
-             }
-
-             assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-             auto handle = handle_.lock();
-             if (!handle) {
-                MakeReject<Disconnected>(*reject);
-                co_return;
-             }
-
-             std::vector<DATA_TYPE> data = std::move(*result);
-             (*resolve)(data);
-          }
-        }.Detach();
+        WaitAndResolveSimObjectType(result, resolve.shared_from_this(), reject.shared_from_this())
+          .Detach();
         if (
           SimConnect_RequestDataOnSimObjectType(
             *handle,
@@ -356,6 +380,123 @@ SimConnect::RequestDataOnSimObjectType(
    });
 }
 
+template <class DATA_TYPE>
+struct SimConnect::FacilityDataCollector {
+   /** @brief Collect streamed facility chunks and resolve on completion. */
+   DATA_TYPE                                 result_{};
+   std::shared_ptr<facility::Processor>      process_{};
+   std::shared_ptr<Reject const>             reject_{};
+   std::shared_ptr<Resolve<DATA_TYPE> const> resolve_{};
+
+   /** @brief Process one facility data chunk or its end marker. */
+   void operator()(std::variant<
+                   std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>,
+                   std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>> const& data) {
+      if (!process_) {
+         process_ = result_.GetProcessor();
+      }
+
+      if (
+        std::holds_alternative<std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>>(
+          data
+        )
+      ) {
+         Finish();
+         return;
+      }
+
+      ProcessChunk(data);
+   }
+
+private:
+   /** @brief Resolve or reject once the end marker arrives. */
+   void Finish() {
+      if (!process_) {
+         MakeReject<UnknownError>(
+           *reject_, "Received facility data end without receiving any data"
+         );
+      } else {
+         (*resolve_)(std::move(result_));
+      }
+   }
+
+   /** @brief Process one streamed facility chunk. */
+   void ProcessChunk(
+     std::variant<
+       std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>,
+       std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>> const& data
+   ) {
+      if (!process_) {
+         MakeReject<UnknownError>(
+           *reject_, "Failed to get processor for facility data, cannot process data"
+         );
+         return;
+      }
+
+      std::string error{};
+      std::tie(process_, error) = (*process_)(
+        std::get<std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>>(data).get()
+      );
+      if (!error.empty()) {
+         MakeReject<UnknownError>(*reject_, "Failed to process facility data: " + error);
+      }
+   }
+};
+
+template <class TYPE>
+struct SimConnect::FacilitiesListCollector {
+   /** @brief Collect facilities list entries and resolve on the final page. */
+   std::vector<FacilityType<TYPE>>                                 result_{};
+   std::shared_ptr<Resolve<std::vector<FacilityType<TYPE>>> const> resolve_{};
+   std::shared_ptr<Reject const>                                   reject_{};
+   std::shared_ptr<std::size_t>                                    remaining_{};
+
+   /** @brief Process one facilities list page. */
+   void operator()(SIMCONNECT_RECV_FACILITIES_LIST const& data) {
+      if (*remaining_ == std::numeric_limits<std::size_t>::max()) {
+         *remaining_ = data.dwOutOf;
+      }
+
+      if (*remaining_ == 0) {
+         reject_->Apply<UnknownError>("Received facilities list with zero total count");
+         return;
+      }
+
+      --*remaining_;
+
+      auto const& list = static_cast<TYPE const&>(data);
+      for (std::size_t i = 0; i < data.dwArraySize; ++i) {
+         result_.emplace_back(list.rgData[i]);
+      }
+
+      if (data.dwEntryNumber == (data.dwOutOf - 1)) {
+         assert(*remaining_ == 0);
+         (*resolve_)(std::move(result_));
+      }
+   }
+};
+
+inline Promise<void>
+SimConnect::WatchFacilitiesListTimeout(
+  std::shared_ptr<std::size_t>  remaining,
+  std::shared_ptr<Reject const> reject
+) const {
+   co_await Ensure();
+
+   std::size_t last_remaining = *remaining;
+   while (last_remaining) {
+      co_await Wait(FACILITY_RESPONSE_TIMEOUT);
+
+      if (*remaining == last_remaining) {
+         reject->Apply<Timeout>("Timed out while requesting facilities list");
+      }
+
+      last_remaining = *remaining;
+   }
+
+   co_return;
+}
+
 template <DataId ID, class DATA_TYPE>
 Promise<DATA_TYPE>
 SimConnect::RequestFacilityData(std::string_view icao, std::string_view region) {
@@ -373,43 +514,10 @@ SimConnect::RequestFacilityData(std::string_view icao, std::string_view region) 
 
         pending_facility_.try_emplace(
           request_id,
-          [result  = DATA_TYPE{},
-           process = std::shared_ptr<facility::Processor>{},
-           reject  = reject.shared_from_this(),
-           resolve = resolve.shared_from_this()](
-            std::variant<
-              std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>,
-              std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>> const& data
-          ) constexpr mutable {
-             if (!process) {
-                process = result.GetProcessor();
-             }
-
-             if (
-               std::holds_alternative<
-                 std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA_END const>>(data)
-             ) {
-                if (!process) {
-                   MakeReject<UnknownError>(
-                     *reject, "Received facility data end without receiving any data"
-                   );
-                } else {
-                   (*resolve)(std::move(result));
-                }
-             } else if (!process) {
-                MakeReject<UnknownError>(
-                  *reject, "Failed to get processor for facility data, cannot process data"
-                );
-             } else {
-                std::string error{};
-                std::tie(process, error) = (*process)(
-                  std::get<std::reference_wrapper<SIMCONNECT_RECV_FACILITY_DATA const>>(data).get()
-                );
-
-                if (!error.empty()) {
-                   MakeReject<UnknownError>(*reject, "Failed to process facility data: " + error);
-                }
-             }
+          FacilityDataCollector<DATA_TYPE>{
+            .result_  = DATA_TYPE{},
+            .reject_  = reject.shared_from_this(),
+            .resolve_ = resolve.shared_from_this()
           },
           reject.shared_from_this()
         );
@@ -458,47 +566,15 @@ SimConnect::RequestFacilitiesList(SIMCONNECT_FACILITY_LIST_TYPE type) {
         auto const remaining =
           std::make_shared<std::size_t>(std::numeric_limits<std::size_t>::max());
 
-        Promise{[this, reject = reject.shared_from_this(), remaining]() -> Promise<void> {
-           co_await Ensure();
-
-           std::size_t last_remaining = *remaining;
-           while (last_remaining) {
-              co_await Wait(FACILITY_RESPONSE_TIMEOUT);
-              if (*remaining == last_remaining) {
-                 reject->Apply<Timeout>("Timed out while requesting facilities list");
-              }
-
-              last_remaining = *remaining;
-           }
-           co_return;
-        }}.Detach();
+        WatchFacilitiesListTimeout(remaining, reject.shared_from_this()).Detach();
 
         pending_facilities_list_.try_emplace(
           request_id,
-          [result  = std::vector<FacilityType<TYPE>>{},
-           resolve = resolve.shared_from_this(),
-           reject  = reject.shared_from_this(),
-           remaining](SIMCONNECT_RECV_FACILITIES_LIST const& data) constexpr mutable {
-             if (*remaining == std::numeric_limits<std::size_t>::max()) {
-                *remaining = data.dwOutOf;
-             }
-             if (*remaining == 0) {
-                reject->Apply<UnknownError>("Received facilities list with zero total count");
-                return;
-             }
-
-             --*remaining;
-
-             auto const& list = static_cast<TYPE const&>(data);
-             for (std::size_t i = 0; i < data.dwArraySize; ++i) {
-                auto const& livery = list.rgData[i];
-                result.emplace_back(livery);
-             }
-
-             if (data.dwEntryNumber == (data.dwOutOf - 1)) {
-                assert(*remaining == 0);
-                (*resolve)(std::move(result));
-             }
+          FacilitiesListCollector<TYPE>{
+            .result_    = {},
+            .resolve_   = resolve.shared_from_this(),
+            .reject_    = reject.shared_from_this(),
+            .remaining_ = remaining
           },
           reject.shared_from_this()
         );

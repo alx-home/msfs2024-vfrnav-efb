@@ -1,0 +1,140 @@
+{
+  "title": "VFRNav EFB Rehberi - MSFS 2024",
+  "description": "Haritalar, uçuş planları, navloglar ve hava durumu için MSFS2024 VFRNav'ı kurmayı ve kullanmayı öğrenin.",
+  "language": "Dil",
+  "navLabel": "Ana gezinme",
+  "nav": [
+    "Genel bakış",
+    "Özellikler",
+    "Kurulum",
+    "Kullanım",
+    "Kontroller",
+    "Destek"
+  ],
+  "hero": [
+    "VFR için kokpit yardımcısı",
+    "Rotanı planla. Çevreni takip et.",
+    "VFRNav, Microsoft Flight Simulator 2024'ün tümleşik EFB'sine haritalar, meydan kartları, PDF'ler ve uçuş planlama araçları ekler. VFR için tasarlanmıştır ve IFR'ı da destekler.",
+    "Flightsim.to'dan indir",
+    "VFRNav nasıl kullanılır",
+    "Ücretsiz ve topluluk tarafından geliştirildi. Community paketini veya yükleyiciyi kurun; ikisini birden kurmayın."
+  ],
+  "route": [
+    "UÇUŞ PLANI / VFR HARİTASI",
+    "Rota özeti",
+    "Harita ve navlog birlikte",
+    "PLANLA / UÇ / İNCELE"
+  ],
+  "workflow": [
+    "Buradan başlayın",
+    "Flightsim.to'dan bir paket seçin, simülatörün EFB'sinden VFRNav'ı açın ve uçuşunuza uygun araçları kullanın."
+  ],
+  "steps": [
+    "Flightsim.to indirme bölümünden Legacy Community paketini veya yükleyiciyi seçin.",
+    "MSFS 2024'ü başlatın, EFB uygulama başlatıcısını açın ve VFRNav'ı seçin.",
+    "Uçuştan önce veya uçuş sırasında rotayı, harita katmanlarını, kartları ve navlogu hazırlayın.",
+    "Uçuş sırasında meydan bilgilerini kontrol edin, inişten sonra kaydedilen rotayı inceleyin."
+  ],
+  "features": [
+    "EFB özellikleri",
+    "Uçuşları planlayın, kokpit kaynaklarına erişin ve rotaları tek bir tümleşik araçla inceleyin.",
+    "OACI, Google, OpenStreetMap ve yükselti kaynaklarından VFR haritaları; VFR katmanları varsayılan olarak açıktır.",
+    "Kokpitte VAC kartlarını ve PDF'leri görüntüleyin; Fransız VAC kartlarını SIA'dan indirin veya sunucuyla yerel dosya ekleyin.",
+    "Uçuş planını haritaya yerleştirin, navlog oluşturun ve planları VFRNav sunucusuyla aktarın.",
+    "Uçuşları kaydedip rotayı sonradan inceleyin; navlogları ve uçak performans verilerini içe/dışa aktarın.",
+    "EFB'den meydan bilgilerini ve METAR/TAF hava durumu verilerini kontrol edin.",
+    "İki EFB modu: VR'da 2D paneli yeniden boyutlandırın veya uçağa yerleştirilebilir bir 3D tablet ekleyip konum, dönüş ve ölçeğini ayarlayın."
+  ],
+  "install": [
+    "Kurulum seçenekleri",
+    "Paketi Flightsim.to'dan indirin ve seçtiğiniz sürümün talimatlarını izleyin.",
+    "Legacy Community: paketi MSFS 2024 Community klasörüne yerleştirin, simülatörü başlatın ve EFB'yi açın.",
+    "Yükleyici: çalıştırıp adımları izleyin. VFRNav sunucusunu içerir; dosya ve harici EFB özelliklerini ekler.",
+    "Önemli: aynı anda yalnızca bir sürüm kurun. Harici tarayıcı/cihaz desteği artık büyük ölçüde işlevseldir, ancak harici EFB ayarları henüz oturumlar arasında kaydedilmez."
+  ],
+  "using": [
+    "EFB'yi kullanma",
+    "Eklentinin temel özellikleri ve görevleri için pratik bir metin kılavuzu.",
+    [
+      [
+        "VFRNav'ı açma ve ayarlama",
+        "Simülatörün EFB uygulama başlatıcısından VFRNav'ı açın. Genel ayarlar ekran boyutu, yön, parlaklık, birimler ve favorileri içerir. VR için Büyük ve Yatay önerilir."
+      ],
+      [
+        "Haritayla rota planlama",
+        "Harita katmanlarını seçip görünürlüğünü ayarlayın. Uçağın konumunu izleyin, rota ve ara noktaları gösterin; bölgeyi anlamak için harita ayrıntılarını veya menzil dairelerini kullanın."
+      ],
+      [
+        "Belgeleri bulma ve okuma",
+        "Belge panelinde Local, SIA, TEMSI ve Weather Fronts kaynakları bulunur. Fransız SIA VAC kartı için meydanın ICAO kodunu girip indirin. PDF'leri görüntüleyicide açın; yerel dosya yüklemek için sunucu gerekir."
+      ],
+      [
+        "Navlog kullanma",
+        "Ara noktaları, irtifayı, tahmini zamanı ve yakıtı inceleyin. Performans görünümünde pusula sapması ve yakıt tüketimi yer alır. Sunucu dosya aktarımını ve planları taşımayı destekler."
+      ],
+      [
+        "Hava durumu ve hava sahasını kontrol etme",
+        "METAR ve TAF için meydan bilgilerini açın. Haritada AZBA etkinlik alanları gösterilebilir; etkinlik saatleri, alt/üst irtifa sınırları ve notlar için alanı seçin."
+      ],
+      [
+        "Uçuşu inceleme",
+        "Kaydedilmiş uçuşu açarak izi ve kayıtları görüntüleyin. İnceleme haritasında Alt + Shift + sürükleme görünümü döndürür, haritadaki kişi bakış açısını değiştirir, kaydırıcılar görünümü ayarlar. Sunucu ayrıca harici EFB sunar."
+      ]
+    ]
+  ],
+  "controls": [
+    "Fare ve PDF kontrolleri",
+    "Aşağıdaki EFB hareketleri 2D modda geçerlidir. PDF hareketleri belge açıkken kullanılır.",
+    [
+      "Ctrl + sol tıklayıp sürükleme: EFB'yi 2D modda taşıyın.",
+      "Ctrl + Shift + sol tıklayıp sürükleme: EFB'nin görünen alanını ayarlayın.",
+      "Alt + sürükleme: EFB'yi simülatör alanında taşıyın.",
+      "Ctrl + Shift + sağ tıklama: varsayılan boyutu geri yükleyin. Ctrl + Alt + sağ tıklama: EFB işletim sistemini yeniden yükleyin.",
+      "PDF: dikey kaydırma için fare tekerleği, yatay için Ctrl + tekerlek, yakınlaştırma için Alt/Shift + tekerlek veya +/- düğmeleri. Sayfayı kaydırmak için tekerlek düğmesine basıp sürükleyin."
+    ]
+  ],
+  "notes": [
+    "Sınırlamalar ve şeffaflık",
+    "PDF ve boyutlandırma özellikleriyle ilgili notları okuyun.",
+    [
+      [
+        "PDF görüntüleme",
+        "Simülatör eski bir yerleşik tarayıcı kullanır; PDF'ler bazen hatalı görüntülenebilir. Yeniden çizmek için yakınlaştırıp uzaklaştırın. Kılavuz gibi çok büyük PDF'ler simülatörün çökmesine neden olabilir."
+      ],
+      [
+        "EFB boyutlandırma",
+        "Bu geçici çözüm EFB'nin gerçek boyutunu değil, görünür alanı değiştirir. EFB'nin arkasındaki öğelere tıklanamayabilir."
+      ],
+      [
+        "Antivirüs raporları",
+        "Bazı sezgisel antivirüsler sıkıştırılmış yükleyiciyi yanlışlıkla işaretleyebilir. Kurmadan önce sürüm bazındaki VirusTotal sonuçlarını ve herkese açık kaynak kodunu inceleyin."
+      ],
+      [
+        "Kariyer modu",
+        "Simülatör, yama uygulanmış tüm uçakları Kariyer görevlerinin dışında bırakır; Kariyer modunu oynamadan önce uçak yamalarını kaldırın ve MSFS'yi yeniden başlatın. Asobo C172sp G1000 veya Microsoft A320neo yaması Kariyer modunun tamamına erişimi bile engelleyebilir. Mümkünse 3D EFB'nin Kariyer modunda çalışmasını sağlamayı araştırıyorum."
+      ],
+      [
+        "3D EFB yaması testleri",
+        "3D EFB yamasının tüm uçaklarda düzgün çalıştığını doğrulamadım. Yamaları yalnızca kullanmak istediğiniz uçaklar için etkinleştirin ve bir sorunla karşılaşırsanız lütfen bana bildirin."
+      ],
+      [
+        "Harici EFB",
+        "Harici tarayıcı ve cihaz desteği artık büyük ölçüde işlevseldir, ancak harici EFB ayarları henüz oturumlar arasında kaydedilmez."
+      ]
+    ]
+  ],
+  "support": [
+    "İndirme ve destek",
+    "VFRNav'ı Flightsim.to'dan indirin. Belge, geri bildirim, topluluk ve kaynak kodu için proje bağlantılarını kullanın.",
+    [
+      "Flightsim.to'dan indir",
+      "Kurulum ve kullanım wiki'si",
+      "Sorun bildir veya iyileştirme öner",
+      "Topluluk Discord'u",
+      "Kaynak kodu",
+      "Bağımsız uygulama için geri bildirim gönder"
+    ],
+    "MSFS2024 VFRNav ücretsiz bir topluluk projesidir. Microsoft Flight Simulator, Microsoft'un ticari markasıdır.",
+    "VirusTotal raporları"
+  ]
+}

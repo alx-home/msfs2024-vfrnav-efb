@@ -34,6 +34,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Cockpit Tablet</title>
+  <link rel="icon" href="/html_ui/icons/toolbar/COCKPIT_TABLET_OUTLINE.svg" />
   <link rel="stylesheet" href="/SCSS/common.css" />
   <script src="/JS/coherent.js"></script>
   <script src="/JS/common.js"></script>
@@ -61,6 +62,15 @@
       visibility: hidden;
       pointer-events: none;
     }
+
+    .cockpit-tablet-main {
+      padding: 16px;
+    }
+
+    .cockpit-tablet-status {
+      display: block;
+      margin-top: 12px;
+    }
   </style>
   <script defer src="Panel.js"></script>
 </head>
@@ -69,9 +79,9 @@
   <efb-tablet-panel>
     <ingame-ui panel-id="PANEL_COCKPIT_TABLET" title="Cockpit Tablet" class="ingameUiFrame panelInvisible"
       content-fit="true" min-width="250" min-height="120">
-      <main style="padding: 16px">
+      <main class="cockpit-tablet-main">
         <button type="button">Show / hide cockpit tablet</button>
-        <output role="status" style="display: block; margin-top: 12px">
+        <output class="cockpit-tablet-status">
           Ctrl+T by default. Change it in VFRNav EFB settings.
         </output>
       </main>

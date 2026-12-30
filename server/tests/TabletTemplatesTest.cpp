@@ -18,6 +18,7 @@
 
 #include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include "TestRegistration.h"
 #include <json/json.inl>
 
 namespace {
@@ -25,10 +26,18 @@ constexpr int CONTROL_CHARACTER_LIMIT{0x20};
 }
 
 /** @brief Exercise template replacement without touching aircraft or simulator files. */
-TEST_CASE("Tablet templates replace markers faithfully", "[tablet][templates]") {
+namespace {
+void
+TabletTemplatesTest1() {
    using tablet::Templates;
 
-   SECTION("replacement preserves literals and is single-pass") {
+   if (
+     test_support::Section const section{
+       "replacement preserves literals and is single-pass",
+       "server/tests/TabletTemplatesTest.cpp",
+       33
+     }
+   ) {
       {
          INFO("Empty templates must remain empty");
          REQUIRE(Templates::Replace("", {}).empty());
@@ -60,14 +69,28 @@ TEST_CASE("Tablet templates replace markers faithfully", "[tablet][templates]") 
       }
    }
 }
+}  // namespace
 
-TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
+test_support::Registrar<&TabletTemplatesTest1> const TABLET_TEMPLATES_TEST1_REGISTRAR{
+  "server/tests/TabletTemplatesTest.cpp",
+  29,
+  "Tablet templates replace markers faithfully",
+  "[tablet][templates]"
+};
+
+namespace {
+void
+TabletTemplatesTest2() {
    using tablet::Templates;
 
-   SECTION("diagnostics preserve escaped values") {
+   if (
+     test_support::Section const section{
+       "diagnostics preserve escaped values", "server/tests/TabletTemplatesTest.cpp", 75
+     }
+   ) {
       auto name = std::string{R"(Aircraft "A"\test)"};
       for (int c = 0; c < CONTROL_CHARACTER_LIMIT; ++c) {
-         name += static_cast<char>(c);
+         name.push_back(static_cast<char>(c));
       }
       auto const message = tablet::FleetMessage::MakeWithName(
         tablet::FleetMessage::Code::CANNOT_INSPECT_MANIFEST, name, "read \"failed\""
@@ -89,7 +112,11 @@ TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
       CHECK(status.state_ == static_cast<int>(tablet::VfsState::ACCESS_ERROR));
       CHECK(status.detail_ == name);
    }
-   SECTION("missing markers are rejected") {
+   if (
+     test_support::Section const section{
+       "missing markers are rejected", "server/tests/TabletTemplatesTest.cpp", 100
+     }
+   ) {
       REQUIRE_THROWS_MATCHES(
         Templates::Replace("@MISSING@", {}),
         tablet::FleetError,
@@ -105,7 +132,11 @@ TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
         )
       );
    }
-   SECTION("ambiguous or invalid keys are rejected") {
+   if (
+     test_support::Section const section{
+       "ambiguous or invalid keys are rejected", "server/tests/TabletTemplatesTest.cpp", 116
+     }
+   ) {
       REQUIRE_THROWS_MATCHES(
         Templates::Replace("@VALUE@", {{"VALUE", "one"}, {"VALUE", "two"}}),
         tablet::FleetError,
@@ -121,14 +152,36 @@ TEST_CASE("Tablet templates report invalid input", "[tablet][templates]") {
         )
       );
    }
-   SECTION("unknown embedded templates are rejected") {
+   if (
+     test_support::Section const section{
+       "unknown embedded templates are rejected", "server/tests/TabletTemplatesTest.cpp", 132
+     }
+   ) {
       REQUIRE_THROWS_AS(Templates::Load("missing/template"), std::invalid_argument);
    }
 }
+}  // namespace
 
-TEST_CASE("Known tablet templates are embedded", "[tablet][templates]") {
+test_support::Registrar<&TabletTemplatesTest2> const TABLET_TEMPLATES_TEST2_REGISTRAR{
+  "server/tests/TabletTemplatesTest.cpp",
+  65,
+  "Tablet templates report invalid input",
+  "[tablet][templates]"
+};
+
+namespace {
+void
+TabletTemplatesTest3() {
    {
       INFO("Known embedded templates must be readable");
       REQUIRE(!tablet::Templates::Load("rig/model.xml").empty());
    }
 }
+}  // namespace
+
+test_support::Registrar<&TabletTemplatesTest3> const TABLET_TEMPLATES_TEST3_REGISTRAR{
+  "server/tests/TabletTemplatesTest.cpp",
+  130,
+  "Known tablet templates are embedded",
+  "[tablet][templates]"
+};

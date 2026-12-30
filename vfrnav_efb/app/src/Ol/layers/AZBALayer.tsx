@@ -115,33 +115,36 @@ export const AZBALayer = memo(function AZBALayerComponent({
       let nextRefresh: Date | null = null;
       const now = new Date();
 
+      const updateRefresh = (start: Date, end: Date): void => {
+        let candidateRefresh: Date | null = null;
+
+        if (start > now) {
+          candidateRefresh = start;
+        } else if (end > now) {
+          candidateRefresh = end;
+        }
+
+        if (candidateRefresh && (!nextRefresh || candidateRefresh < nextRefresh)) {
+          nextRefresh = candidateRefresh;
+        }
+      };
+
+      const isActiveSlot = (slot: { startTime: string, endTime: Date }): boolean => {
+        const start = new Date(slot.startTime);
+        const end = slot.endTime;
+        start.setTime(start.getTime() - azba.range * MILLISECONDS_PER_MINUTE);
+        updateRefresh(start, end);
+
+        return (now <= end) && (now >= start);
+      };
+
       for (const elem of data) {
         const feature = new Feature(new Polygon([elem.coordinates.map(coord =>
           fromLonLat([coord.longitude, coord.latitude])
         )])) as (Feature<Polygon> & Interactive);
 
         let layer: VectorLayer | null = null;
-        if (elem.timeslots.some(slot => {
-          const start = new Date(slot.startTime)
-          const end = slot.endTime
-          start.setTime(start.getTime() - azba.range * MILLISECONDS_PER_MINUTE);
-
-          if (start > now) {
-            if (!nextRefresh) {
-              nextRefresh = start
-            } else if (start < nextRefresh) {
-              nextRefresh = start;
-            }
-          } else if (end > now) {
-            if (!nextRefresh) {
-              nextRefresh = end
-            } else if (end < nextRefresh) {
-              nextRefresh = end;
-            }
-          }
-
-          return (now <= end) && (now >= start)
-        })) {
+        if (elem.timeslots.some(isActiveSlot)) {
           if (elem.lower === 0) {
             layer = activeLowLayer;
             activeLow.addFeature(feature);

@@ -37,14 +37,24 @@ export const useServer = () => {
       } else {
          let stop = false;
 
-         const watchServer = async () => {
-            setConnected(await window.getServerState!() === 'running')
+         const watchServer = async (): Promise<void> => {
+            if (stop) {
+               return;
+            }
 
-            while (!stop) {
-               setConnected(await window.watchServerState!() === 'running')
+            setConnected(await window.watchServerState!() === 'running');
+
+            if (!stop) {
+               await watchServer();
             }
          };
-         watchServer().catch(() => undefined);
+
+         const startWatch = async (): Promise<void> => {
+            setConnected(await window.getServerState!() === 'running');
+            await watchServer();
+         };
+
+         startWatch().catch(() => undefined);
 
          return () => { stop = true; }
       }

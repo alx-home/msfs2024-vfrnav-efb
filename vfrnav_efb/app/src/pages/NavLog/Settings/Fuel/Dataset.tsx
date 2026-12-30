@@ -54,12 +54,14 @@ function updateModifiedPoint(
 
    const old = oldDataset[modifiedIndex];
    const point = dataset[modifiedIndex];
+
    if (old[2]) {
-      const oindex = oldcurve[modifiedIndex][1].findIndex(elem => elem[0] > oat);
-      if (oindex === -1) {
+      const insertIndex = oldcurve[modifiedIndex][1].findIndex(elem => elem[0] > oat);
+      if (insertIndex === -1) {
          return oldcurve.toSpliced(modifiedIndex, 1, [point[0], [...oldcurve[modifiedIndex][1], [oat, point[1]]]]);
       }
-      return oldcurve.toSpliced(modifiedIndex, 1, [point[0], oldcurve[modifiedIndex][1].toSpliced(oindex, 0, [oat, point[1]])]);
+
+      return oldcurve.toSpliced(modifiedIndex, 1, [point[0], oldcurve[modifiedIndex][1].toSpliced(insertIndex, 0, [oat, point[1]])]);
    }
 
    const oindex = oldcurve[modifiedIndex][1].findIndex(elem => elem[0] === oat);

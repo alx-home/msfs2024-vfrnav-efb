@@ -39,7 +39,7 @@ public:
     *
     * @throws std::invalid_argument If the resource name is not registered.
     */
-   static std::string Load(std::string_view name);
+   static std::string Load(std::string_view name) noexcept(false);
 
    /**
     * @brief Load a template and replace each @NAME@ marker with its supplied value.
@@ -51,7 +51,7 @@ public:
     *
     * @throws std::invalid_argument If a marker is missing, duplicated, or unused.
     */
-   static std::string Render(std::string_view name, Replacements replacements = {});
+   static std::string Render(std::string_view name, Replacements replacements = {}) noexcept(false);
 
    /**
     * @brief Replace uppercase @NAME@ markers in a single pass over the original text.
@@ -63,7 +63,7 @@ public:
     *
     * @throws std::invalid_argument If a marker is missing, duplicated, or unused.
     */
-   static std::string Replace(std::string_view text, Replacements replacements);
+   static std::string Replace(std::string_view text, Replacements replacements) noexcept(false);
 
 private:
    /** @brief Resolve a template's embedded byte span using the generated resource index.
@@ -73,14 +73,14 @@ private:
     * @return Embedded template bytes.
     *
     * @throws std::invalid_argument If the resource name is not registered. */
-   static std::span<std::byte const> Resource(std::string_view name);
+   static std::span<std::byte const> Resource(std::string_view name) noexcept(false);
 
    /** @brief Recognize an uppercase identifier used between placeholder delimiters.
     *
     * @param name Identifier to check.
     *
     * @return Whether the identifier is a valid marker. */
-   static bool IsMarker(std::string_view name);
+   static bool IsMarker(std::string_view name) noexcept;
 };
 
 }  // namespace tablet

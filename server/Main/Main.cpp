@@ -67,14 +67,55 @@ constexpr WORD WATCH_MODE_PORT{4013};
 constexpr UINT HIGH_BIT_MASK{0x8000};
 
 uint32_t
-MouseEventId() {
+MouseEventId() noexcept {
    static auto const MOUSE_EVENT_ID = ::RegisterWindowMessage("MainFrameMouseEvent");
    return MOUSE_EVENT_ID;
 }
 
 }  // namespace
 
-Main::Main(bool minimized, bool configure, bool open_efb, bool open_web)
+void
+Main::InstallJumpList() noexcept(false) {
+   std::string exe_path = win32::GetExecutablePath();
+
+   win32::JumpList jump_list{};
+   jump_list.AddTask("Open In App", exe_path, "msfs2024-vfrnav_server.exe --open-efb");
+   jump_list.AddTask("Open In WebBrowser", exe_path, "msfs2024-vfrnav_server.exe --open-web");
+   jump_list.AddTask("Open Settings", exe_path, "msfs2024-vfrnav_server.exe --configure");
+}
+
+void
+Main::ShowInitialWindows(bool minimized, bool configure, bool open_efb, bool open_web) noexcept(
+  false
+) {
+   if (minimized) {
+      CloseToolTip();
+   }
+
+   if (configure) {
+      OpenSettings();
+   }
+
+   if (open_efb) {
+      OpenEFB();
+   }
+
+   if (open_web) {
+      OpenWebEFB();
+      OpenToolTip();
+   }
+}
+
+void
+Main::RunMessageLoop() noexcept(false) {
+   MSG msg;
+   while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+      TranslateMessage(&msg);
+      DispatchMessageW(&msg);
+   }
+}
+
+Main::Main(bool minimized, bool configure, bool open_efb, bool open_web) noexcept(false)
    : win32::SystemTray("MSFS2024 VFRNav' Server", "MSFS2024 VFRNav' Server")
    , promise::Pool<MAIN_POOL_SIZE>{"Main Pool"}
    , mouse_watcher_([this](std::stop_token stop_token) {
@@ -101,38 +142,9 @@ Main::Main(bool minimized, bool configure, bool open_efb, bool open_web)
    }) {
    SetStandardIcon(IDI_ICON1);
    ShowIcon();
-
-   {
-      std::string exe_path = win32::GetExecutablePath();
-
-      win32::JumpList jump_list{};
-      jump_list.AddTask("Open In App", exe_path, "msfs2024-vfrnav_server.exe --open-efb");
-      jump_list.AddTask("Open In WebBrowser", exe_path, "msfs2024-vfrnav_server.exe --open-web");
-      jump_list.AddTask("Open Settings", exe_path, "msfs2024-vfrnav_server.exe --configure");
-   }
-
-   if (minimized) {
-      CloseToolTip();
-   }
-
-   if (configure) {
-      OpenSettings();
-   }
-
-   if (open_efb) {
-      OpenEFB();
-   }
-
-   if (open_web) {
-      OpenWebEFB();
-      OpenToolTip();
-   }
-
-   MSG msg;
-   while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-      TranslateMessage(&msg);
-      DispatchMessageW(&msg);
-   }
+   InstallJumpList();
+   ShowInitialWindows(minimized, configure, open_efb, open_web);
+   RunMessageLoop();
 }
 
 Main::~Main() noexcept {
@@ -141,17 +153,17 @@ Main::~Main() noexcept {
 }
 
 Promise<void>
-Main::Wait(Pool::duration timeout) const {
+Main::Wait(Pool::duration timeout) const noexcept(false) {
    return promise::Race(*terminate_promise_, Pool::Dispatch(timeout));
 }
 
 Promise<void>
-Main::Wait(Pool::time_point until) const {
+Main::Wait(Pool::time_point until) const noexcept(false) {
    return promise::Race(*terminate_promise_, Pool::Dispatch(until));
 }
 
 LRESULT
-Main::OnTrayNotification(WPARAM wParam, LPARAM lParam) {
+Main::OnTrayNotification(WPARAM wParam, LPARAM lParam) noexcept(false) {
    // Return quickly if its not for this tray icon
    if (wParam != GetUid()) {
       return 0L;
@@ -198,7 +210,7 @@ Main::OnTrayNotification(WPARAM wParam, LPARAM lParam) {
 }
 
 LRESULT
-Main::OnMessageImpl(HWND handle, UINT msg, WPARAM wParam, LPARAM lParam) {
+Main::OnMessageImpl(HWND handle, UINT msg, WPARAM wParam, LPARAM lParam) noexcept(false) {
    POINT cpos;
    GetCursorPos(&cpos);
    if (msg == MouseEventId() && (wParam == WM_LBUTTONUP || wParam == WM_RBUTTONUP)) {
@@ -221,17 +233,17 @@ Main::OnMessageImpl(HWND handle, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 void
-Main::OpenSettings() {
+Main::OpenSettings() noexcept(false) {
    settings_.Show();
 }
 
 void
-Main::CloseSettings() {
+Main::CloseSettings() noexcept(false) {
    settings_.Hide();
 }
 
 void
-Main::SetLang(std::string lang, std::size_t date) {
+Main::SetLang(std::string lang, std::size_t date) noexcept(false) {
    // Last-write-wins: a message queued before a server reconnection, or a slower client,
    // must not override a more recent language selection.
 
@@ -258,7 +270,7 @@ Main::SetLang(std::string lang, std::size_t date) {
 }
 
 std::string
-Main::GetLang() const {
+Main::GetLang() const noexcept(false) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
@@ -270,7 +282,7 @@ Main::GetLang() const {
 }
 
 std::size_t
-Main::GetLangDate() const {
+Main::GetLangDate() const noexcept(false) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
@@ -282,7 +294,7 @@ Main::GetLangDate() const {
 }
 
 bool
-Main::HasLang() const {
+Main::HasLang() const noexcept(false) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
@@ -295,7 +307,7 @@ Main::HasLang() const {
 }
 
 Promise<LangUpdate>
-Main::WatchLang() {
+Main::WatchLang() noexcept(false) {
    auto [promise, resolve, reject] = Promise<LangUpdate>::Create();
 
    std::scoped_lock lock(watch_lang_promises_mutex_);
@@ -311,44 +323,44 @@ Main::WatchLang() {
 }
 
 void
-Main::SetMessageHandler(std::size_t id, Server::MessageHandler&& message_handler) {
+Main::SetMessageHandler(std::size_t id, Server::MessageHandler&& message_handler) noexcept(false) {
    server_.SetMessageHandler(id, std::move(message_handler));
 }
 
 void
-Main::UnsetMessageHandler(std::size_t id) {
+Main::UnsetMessageHandler(std::size_t id) noexcept(false) {
    server_.UnsetMessageHandler(id);
 }
 
 void
-Main::VDispatchMessage(std::size_t id, ws::Message&& message) {
+Main::VDispatchMessage(std::size_t id, ws::Message&& message) noexcept(false) {
    server_.VDispatchMessage(id, std::move(message));
 }
 
 void
-Main::OpenTaskbar() const {
+Main::OpenTaskbar() const noexcept(false) {
    taskbar_.Show();
 }
 
 void
-Main::CloseTaskbar() const {
+Main::CloseTaskbar() const noexcept(false) {
    taskbar_.Hide();
 }
 
 void
-Main::OpenToolTip() const {
+Main::OpenToolTip() const noexcept(false) {
    taskbar_tooltip_.Show();
 }
 
 void
-Main::CloseToolTip() const {
+Main::CloseToolTip() const noexcept(false) {
    taskbar_tooltip_.Hide();
    // Keeps ToolTip from beeing shown again
    ++WinRefCount::s__refcount;
 }
 
 void
-Main::OpenEFB() {
+Main::OpenEFB() noexcept(false) {
    static std::atomic<std::size_t> s__open_efb_uid = 0;
    std::size_t                     uid             = ++s__open_efb_uid;
 
@@ -376,7 +388,7 @@ Main::OpenEFB() {
 }
 
 void
-Main::OpenWebEFB() {
+Main::OpenWebEFB() noexcept(false) {
    server_.Start();
    ShellExecute(
      nullptr,
@@ -397,17 +409,17 @@ Main::OpenWebEFB() {
 }
 
 void
-Main::SetServerPort(uint16_t port) {
+Main::SetServerPort(uint16_t port) noexcept(false) {
    return server_.SetServerPort(port);
 }
 
 void
-Main::SendServerPortToEFB(uint32_t port) {
+Main::SendServerPortToEFB(uint32_t port) noexcept(false) {
    sim_connect_.SetServerPort(port).Detach();
 }
 
 void
-Main::Terminate() {
+Main::Terminate() noexcept {
    if (terminated_.exchange(true)) {
       return;
    }
@@ -434,22 +446,22 @@ void
 Main::WatchServerState(
   promise::Resolve<ServerState> const& resolve,
   promise::Reject const&               reject
-) {
+) noexcept(false) {
    server_.WatchServerState(resolve, reject);
 }
 
 void
-Main::FlushServerState() {
+Main::FlushServerState() noexcept(false) {
    server_.FlushState();
 }
 
 ServerState
-Main::GetServerState() const {
+Main::GetServerState() const noexcept(false) {
    std::shared_lock lock{server_.mutex_};
    return server_.GetState(lock);
 }
 
 void
-Main::SwitchServer() {
+Main::SwitchServer() noexcept {
    server_.Switch();
 }

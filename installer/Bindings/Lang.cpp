@@ -18,13 +18,13 @@
 #include "windows/Registry/impl/Registry.h"
 
 Promise<>
-Main::SetLang(std::string lang) {
+Main::SetLang(std::string lang) noexcept(false) {
    lang_ = std::move(lang);
    co_return;
 }
 
 Promise<std::string>
-Main::GetLang() {
+Main::GetLang() noexcept(false) {
    if (lang_ == "default") {
       auto& registry = registry::Get();
       auto& settings = registry.alx_home_->settings_;
