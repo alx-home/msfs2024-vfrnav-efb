@@ -15,13 +15,12 @@
 
 import { useSettings } from '@Settings/SettingsStore';
 import { useMapSubSettings } from '@pages/Map/MapSettings';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { PresetSelect, usePresetSettings } from '../PresetSettings';
 import { Select, SelectOption } from '@alx-home/Utils';
 import { FuelUnit } from '@shared/NavData';
 
 import { useTranslation } from "@shared/i18n/I18nContext";
-import { useEvent } from "react-use-event-hook";
 
 export const Settings = ({ active }:
    {
@@ -51,12 +50,12 @@ export const Settings = ({ active }:
       updatePreset,
       setPopup
    });
-   const labelFor = useEvent((name: string) => {
+   const labelFor = useCallback((name: string) => {
       if (name === 'custom') { return t('navlog.preset.unsaved'); }
       if (name === 'simple') { return t('navlog.preset.simple'); }
 
       return name;
-   });
+   }, [t]);
 
    return active
       ? < div className="flex flex-row shrink text-sm justify-center m-auto mb-4 pt-2" >
