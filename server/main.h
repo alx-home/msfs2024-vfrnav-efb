@@ -54,74 +54,105 @@ class Main
    : public win32::SystemTray
    , public MainPool {
 public:
-   /** @brief Main declaration. */
-   Main(bool minimized, bool configure, bool open_efb, bool open_web);
+   /** @brief Main declaration.
+    *
+    * @param minimized Whether to start minimized.
+    * @param configure Whether to open the settings window.
+    * @param open_efb Whether to open the in-sim EFB.
+    * @param open_web Whether to open the web EFB.
+    * @throws std::exception If subcomponents fail to initialize. */
+   Main(bool minimized, bool configure, bool open_efb, bool open_web) noexcept(false);
    ~Main() noexcept override;
    Main(Main const&)            = delete;
    Main& operator=(Main const&) = delete;
    Main(Main&&)                 = delete;
    Main& operator=(Main&&)      = delete;
 
-   /** @brief GetServerState declaration. */
-   ServerState GetServerState() const;
-   /** @brief WatchServerState declaration. */
-   void        WatchServerState(promise::Resolve<ServerState> const&, promise::Reject const&);
-   /** @brief FlushServerState declaration. */
-   void        FlushServerState();
-   /** @brief SwitchServer declaration. */
-   void        SwitchServer();
+   /** @brief Return the current server state. */
+   ServerState GetServerState() const noexcept(false);
+   /** @brief Register a server state watcher.
+    *
+    * @param resolve Resolver receiving state updates.
+    * @param reject Rejecter receiving failures. */
+   void WatchServerState(
+     promise::Resolve<ServerState> const& resolve,
+     promise::Reject const&               reject
+   ) noexcept(false);
+   /** @brief Notify server state watchers. */
+   void FlushServerState() noexcept(false);
+   /** @brief Toggle the server listener. */
+   void SwitchServer() noexcept;
 
-   /** @brief SetMessageHandler declaration. */
-   void SetMessageHandler(std::size_t id, Server::MessageHandler&&);
-   /** @brief UnsetMessageHandler declaration. */
-   void UnsetMessageHandler(std::size_t id);
-   /** @brief VDispatchMessage declaration. */
-   void VDispatchMessage(std::size_t id, ws::Message&&);
+   /** @brief Register a WebSocket message handler.
+    *
+    * @param id Client id.
+    * @param handler Handler to register. */
+   void SetMessageHandler(std::size_t id, Server::MessageHandler&& handler) noexcept(false);
+   /** @brief Remove a WebSocket message handler.
+    *
+    * @param id Client id. */
+   void UnsetMessageHandler(std::size_t id) noexcept(false);
+   /** @brief Dispatch an incoming WebSocket message.
+    *
+    * @param id Client id.
+    * @param message Incoming message. */
+   void VDispatchMessage(std::size_t id, ws::Message&& message) noexcept(false);
 
-   /** @brief OpenSettings declaration. */
-   void OpenSettings();
-   /** @brief CloseSettings declaration. */
-   void CloseSettings();
+   /** @brief Open the settings window. */
+   void OpenSettings() noexcept(false);
+   /** @brief Close the settings window. */
+   void CloseSettings() noexcept(false);
 
-   /** @brief Member declaration. */
-   std::string         GetLang() const;
-   /** @brief Member declaration. */
-   std::size_t         GetLangDate() const;
-   /** @brief HasLang declaration. */
-   bool                HasLang() const;
-   /** @brief WatchLang declaration. */
-   Promise<LangUpdate> WatchLang();
-   /** @brief SetLang declaration. */
-   void                SetLang(std::string lang, std::size_t date);
+   /** @brief Return the stored language. */
+   std::string GetLang() const noexcept(false);
+   /** @brief Return the stored language date. */
+   std::size_t GetLangDate() const noexcept(false);
+   /** @brief Return whether a language is stored. */
+   bool HasLang() const noexcept(false);
+   /** @brief Watch language updates. */
+   Promise<LangUpdate> WatchLang() noexcept(false);
+   /** @brief Store a new language.
+    *
+    * @param lang Language code.
+    * @param date Update timestamp. */
+   void SetLang(std::string lang, std::size_t date) noexcept(false);
 
-   /** @brief OpenTaskbar declaration. */
-   void OpenTaskbar() const;
-   /** @brief CloseTaskbar declaration. */
-   void CloseTaskbar() const;
+   /** @brief Open the taskbar window. */
+   void OpenTaskbar() const noexcept(false);
+   /** @brief Close the taskbar window. */
+   void CloseTaskbar() const noexcept(false);
 
-   /** @brief OpenToolTip declaration. */
-   void OpenToolTip() const;
-   /** @brief CloseToolTip declaration. */
-   void CloseToolTip() const;
+   /** @brief Open the taskbar tooltip. */
+   void OpenToolTip() const noexcept(false);
+   /** @brief Close the taskbar tooltip. */
+   void CloseToolTip() const noexcept(false);
 
-   /** @brief OpenEFB declaration. */
-   void OpenEFB();
-   /** @brief OpenWebEFB declaration. */
-   void OpenWebEFB();
+   /** @brief Open the in-sim EFB window. */
+   void OpenEFB() noexcept(false);
+   /** @brief Open the web EFB window. */
+   void OpenWebEFB() noexcept(false);
 
-   /** @brief SetServerPort declaration. */
-   void SetServerPort(uint16_t port);
+   /** @brief Set the server port.
+    *
+    * @param port New port number. */
+   void SetServerPort(uint16_t port) noexcept(false);
 
-   /** @brief Terminate declaration. */
-   void Terminate();
+   /** @brief Request application termination. */
+   void Terminate() noexcept;
 
-   /** @brief SendServerPortToEFB declaration. */
-   void SendServerPortToEFB(uint32_t port);
+   /** @brief Publish the server port to the EFB window.
+    *
+    * @param port Active port, or zero when stopped. */
+   void SendServerPortToEFB(uint32_t port) noexcept(false);
 
-   /** @brief Wait declaration. */
-   Promise<void> Wait(Pool::duration timeout) const;
-   /** @brief Wait declaration. */
-   Promise<void> Wait(Pool::time_point until) const;
+   /** @brief Wait for a relative timeout.
+    *
+    * @param timeout Duration to wait. */
+   Promise<void> Wait(Pool::duration timeout) const noexcept(false);
+   /** @brief Wait until an absolute time point.
+    *
+    * @param until Time point to wait for. */
+   Promise<void> Wait(Pool::time_point until) const noexcept(false);
 
    /** @brief SimConnect declaration. */
    [[nodiscard]] constexpr auto& SimConnect() { return sim_connect_; }
@@ -132,12 +163,21 @@ public:
    /** @brief TerminatePromise declaration. */
    CVPromise const& TerminatePromise() const noexcept { return terminate_promise_; }
    /** @brief WaitTerminate declaration. */
-   Promise<>        WaitTerminate() const noexcept { return *terminate_promise_; }
+   Promise<> WaitTerminate() const noexcept { return *terminate_promise_; }
 
 private:
+   /** @brief Create the taskbar jump-list entries. */
+   void InstallJumpList() noexcept(false);
+   /** @brief Open windows requested by command-line startup flags. */
+   void ShowInitialWindows(bool minimized, bool configure, bool open_efb, bool open_web) noexcept(
+     false
+   );
+   /** @brief Run the Windows message loop until exit. */
+   void RunMessageLoop() noexcept(false);
+
    std::jthread mouse_watcher_;
-   LRESULT      OnTrayNotification(WPARAM wParam, LPARAM lParam) override;
-   LRESULT      OnMessageImpl(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) override;
+   LRESULT      OnTrayNotification(WPARAM wParam, LPARAM lParam) noexcept(false) override;
+   LRESULT      OnMessageImpl(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) noexcept(false) override;
 
    CVPromise         terminate_promise_{};
    std::atomic<bool> terminated_{false};

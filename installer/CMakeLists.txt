@@ -14,13 +14,13 @@ win32_executable(TARGET_NAME installer
     FILES
         main.cpp main.rc
         Bindings/abort.cpp
-        Bindings/defaultInstallPath.cpp
+        Bindings/DefaultInstallPath.cpp
         Bindings/exists.cpp
-        Bindings/findCommunity.cpp
+        Bindings/FindCommunity.cpp
         Bindings/log.cpp
-        Bindings/openFile.cpp
-        Bindings/openFolder.cpp
-        Bindings/parentExists.cpp
+        Bindings/OpenFile.cpp
+        Bindings/OpenFolder.cpp
+        Bindings/ParentExists.cpp
         Bindings/validate.cpp
         Bindings/Lang.cpp
         Community/InstallCommunity.cpp

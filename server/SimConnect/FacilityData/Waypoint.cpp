@@ -15,6 +15,7 @@
 
 #include "Waypoint.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -26,7 +27,7 @@ constexpr double DISTANCE_SQ_EPSILON   = 1e-9;
 }  // namespace
 
 Waypoint::
-operator SIMCONNECT_DATA_WAYPOINT() const {
+operator SIMCONNECT_DATA_WAYPOINT() const noexcept {
    SIMCONNECT_DATA_WAYPOINT result{};
    static_assert(sizeof(result) == sizeof(SIMCONNECT_DATA_WAYPOINT), "Size mismatch");
 
@@ -40,7 +41,7 @@ operator SIMCONNECT_DATA_WAYPOINT() const {
 
    // For landing/rollout points, let the simulator handle flare and touchdown dynamics
    // instead of forcing a computed vertical speed profile.
-   if (alt_.has_value() && (alt_.value() > 0)) {
+   if (alt_.has_value() && (*alt_ > 0)) {
       result.Flags |= SIMCONNECT_WAYPOINT_COMPUTE_VERTICAL_SPEED;
    }
 
@@ -64,7 +65,7 @@ operator SIMCONNECT_DATA_WAYPOINT() const {
 }
 
 Coords<2>
-Waypoint::ToMeter(Coords<2> const& origin, Coords<2> const& coords) {
+Waypoint::ToMeter(Coords<2> const& origin, Coords<2> const& coords) noexcept {
    constexpr double metersPerDegLat = 111320.0;
 
    double lat_rad = origin.at(0) * std::numbers::pi_v<double> / DEGREES_PER_HALF_TURN;
@@ -76,7 +77,7 @@ Waypoint::ToMeter(Coords<2> const& origin, Coords<2> const& coords) {
 }
 
 Coords<2>
-Waypoint::ToDeg(Coords<2> const& origin, Coords<2> const& coords) {
+Waypoint::ToDeg(Coords<2> const& origin, Coords<2> const& coords) noexcept {
    constexpr double metersPerDegLat = 111320.0;
 
    double lat0 = origin.at(0);
@@ -90,6 +91,93 @@ Waypoint::ToDeg(Coords<2> const& origin, Coords<2> const& coords) {
    return Coords{lat, lon};
 }
 
+namespace {
+
+template <std::size_t N>
+double
+SquaredDistance(Coords<N> const& a, Coords<N> const& b) noexcept {
+   double d2 = 0.0;
+
+   for (std::size_t k = 0; k < N; ++k) {
+      if (std::isnan(a.at(k)) || std::isnan(b.at(k))) {
+         continue;
+      }
+
+      double const d = a.at(k) - b.at(k);
+      d2 += d * d;
+   }
+
+   return d2;
+}
+
+template <std::size_t N>
+double
+PointSegmentSquaredDistance(Coords<N> const& p, Coords<N> const& a, Coords<N> const& b) noexcept {
+   Coords<N> ab{};
+   Coords<N> ap{};
+   double    ab2 = 0.0;
+   double    t   = 0.0;
+
+   for (std::size_t k = 0; k < N; ++k) {
+      if (std::isnan(p.at(k)) || std::isnan(a.at(k)) || std::isnan(b.at(k))) {
+         continue;
+      }
+
+      ab.at(k) = b.at(k) - a.at(k);
+      ap.at(k) = p.at(k) - a.at(k);
+      ab2 += ab.at(k) * ab.at(k);
+      t += ap.at(k) * ab.at(k);
+   }
+
+   if (ab2 <= DISTANCE_SQ_EPSILON) {
+      return SquaredDistance(p, a);
+   }
+
+   t              = std::clamp(t / ab2, 0.0, 1.0);
+   Coords<N> proj = a;
+   for (std::size_t k = 0; k < N; ++k) {
+      if (std::isnan(p.at(k)) || std::isnan(a.at(k)) || std::isnan(b.at(k))) {
+         continue;
+      }
+
+      proj.at(k) = a.at(k) + t * ab.at(k);
+   }
+
+   return SquaredDistance(p, proj);
+}
+
+template <std::size_t N>
+void
+SimplifyRecursive(
+  std::vector<Coords<N>> const& metric,
+  double                        tolerance2,
+  std::vector<bool>&            keep,
+  std::size_t                   start,
+  std::size_t                   end
+) noexcept {
+   if (end <= start + 1) {
+      return;
+   }
+
+   std::size_t furthest_index = start;
+   double      max_d2         = -1.0;
+   for (std::size_t i = start + 1; i < end; ++i) {
+      double const d2 = PointSegmentSquaredDistance(metric.at(i), metric.at(start), metric.at(end));
+      if (d2 > max_d2) {
+         max_d2         = d2;
+         furthest_index = i;
+      }
+   }
+
+   if (max_d2 > tolerance2) {
+      keep.at(furthest_index) = true;
+      SimplifyRecursive(metric, tolerance2, keep, start, furthest_index);
+      SimplifyRecursive(metric, tolerance2, keep, furthest_index, end);
+   }
+}
+
+}  // namespace
+
 template <std::size_t N, class VALUE>
    requires(N >= 2)
 std::vector<VALUE>
@@ -97,7 +185,7 @@ Waypoint::Simplify(
   std::vector<Coords<N>> const&                       points,
   double                                              distance,
   std::function<VALUE(Coords<N> const&, std::size_t)> transform
-) {
+) noexcept(false) {
    if (points.size() < 2) {
       std::vector<VALUE> passthrough{};
       passthrough.reserve(points.size());
@@ -107,7 +195,6 @@ Waypoint::Simplify(
       return passthrough;
    }
 
-   // Build an N-dimensional metric space where [lat, lon] are projected to meters.
    Coords<2> const        origin{points.front().at(0), points.front().at(1)};
    std::vector<Coords<N>> metric;
    metric.reserve(points.size());
@@ -117,92 +204,21 @@ Waypoint::Simplify(
       mp.at(0) = projected.at(0);
       mp.at(1) = projected.at(1);
       if constexpr (N > 2) {
-         [&]<std::size_t... I>(std::index_sequence<I...>) {
-            ((mp.at(I + 2) = p.at(I + 2)), ...);
-         }(std::make_index_sequence<N - 2>{});
+         for (std::size_t i = 2; i < N; ++i) {
+            mp.at(i) = p.at(i);
+         }
       }
       metric.emplace_back(mp);
    }
 
-   auto sq_distance = [&](Coords<N> const& a, Coords<N> const& b) -> double {
-      double d2 = 0.0;
-      for (std::size_t k = 0; k < N; ++k) {
-         if (std::isnan(a.at(k)) || std::isnan(b.at(k))) {
-            continue;
-         }
-         double const d = a.at(k) - b.at(k);
-         d2 += d * d;
-      }
-      return d2;
-   };
-
-   auto point_segment_sq_distance =
-     [&](Coords<N> const& p, Coords<N> const& a, Coords<N> const& b) -> double {
-      Coords<N> ab{};
-      Coords<N> ap{};
-      double    ab2 = 0.0;
-      double    t   = 0.0;
-
-      for (std::size_t k = 0; k < N; ++k) {
-         if (std::isnan(p.at(k)) || std::isnan(a.at(k)) || std::isnan(b.at(k))) {
-            continue;
-         }
-         ab.at(k) = b.at(k) - a.at(k);
-         ap.at(k) = p.at(k) - a.at(k);
-         ab2 += ab.at(k) * ab.at(k);
-         t += ap.at(k) * ab.at(k);
-      }
-
-      if (ab2 <= DISTANCE_SQ_EPSILON) {
-         return sq_distance(p, a);
-      }
-
-      t = std::clamp(t / ab2, 0.0, 1.0);
-
-      Coords<N> proj = a;
-      for (std::size_t k = 0; k < N; ++k) {
-         if (std::isnan(p.at(k)) || std::isnan(a.at(k)) || std::isnan(b.at(k))) {
-            continue;
-         }
-         proj.at(k) = a.at(k) + t * ab.at(k);
-      }
-
-      return sq_distance(p, proj);
-   };
-
-   // Minimize the number of control points while keeping every skipped point
-   // within the user-provided error tolerance from the reduced path.
    double const      tolerance  = std::max(distance, 1.0);
    double const      tolerance2 = tolerance * tolerance;
-   auto const        last_index = points.size() - 1;
+   std::size_t const last_index = points.size() - 1;
    std::vector<bool> keep(points.size(), false);
    keep.at(0)          = true;
    keep.at(last_index) = true;
 
-   auto simplify = [&](auto&& self, std::size_t start, std::size_t end) -> void {
-      if (end <= start + 1) {
-         return;
-      }
-
-      std::size_t furthest_index = start;
-      double      max_d2         = -1.0;
-      for (std::size_t i = start + 1; i < end; ++i) {
-         double const d2 =
-           point_segment_sq_distance(metric.at(i), metric.at(start), metric.at(end));
-         if (d2 > max_d2) {
-            max_d2         = d2;
-            furthest_index = i;
-         }
-      }
-
-      if (max_d2 > tolerance2) {
-         keep.at(furthest_index) = true;
-         self(self, start, furthest_index);
-         self(self, furthest_index, end);
-      }
-   };
-
-   simplify(simplify, 0, last_index);
+   SimplifyRecursive(metric, tolerance2, keep, 0, last_index);
 
    std::vector<VALUE> control_points;
    control_points.reserve(points.size());

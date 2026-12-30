@@ -44,36 +44,38 @@ struct StockFile {
 };
 
 /** @brief Stored ownership and provenance metadata for a generated overlay. */
-class Ownership {
-   friend class Fleet;
-   friend class Package;
-   friend class Planner;
-   friend class Inventory;
-   friend class Transaction;
-
-   std::string            owner_{};
-   std::string            package_{};
-   std::string            container_{};
-   std::string            efb_{};
-   unsigned               schema_{};
-   std::vector<FileHash>  files_{};
+struct Ownership {
+   /** @brief owner_ declaration. */
+   std::string owner_{};
+   /** @brief package_ declaration. */
+   std::string package_{};
+   /** @brief container_ declaration. */
+   std::string container_{};
+   /** @brief efb_ declaration. */
+   std::string efb_{};
+   /** @brief schema_ declaration. */
+   unsigned schema_{};
+   /** @brief files_ declaration. */
+   std::vector<FileHash> files_{};
+   /** @brief stock_ declaration. */
    std::vector<StockFile> stock_{};
-   std::vector<FileHash>  generator_{};
+   /** @brief generator_ declaration. */
+   std::vector<FileHash> generator_{};
 };
 
 /** @brief Planned aircraft overlay, collected stock inputs, and previous ownership. */
-class Plan {
-   friend class Fleet;
-   friend class Package;
-   friend class Planner;
-   friend class Inventory;
-   friend class Transaction;
-
-   Aircraft                           info_{};
-   std::filesystem::path              root_{};
-   std::filesystem::path              aircraft_{};
+struct Plan {  // NOLINT(bugprone-exception-escape): default construction follows std::map contract.
+   /** @brief info_ declaration. */
+   Aircraft info_{};
+   /** @brief root_ declaration. */
+   std::filesystem::path root_{};
+   /** @brief aircraft_ declaration. */
+   std::filesystem::path aircraft_{};
+   /** @brief files_ declaration. */
    std::map<std::string, std::string> files_{};
-   std::map<std::string, StockFile>   stock_{};
-   std::optional<Ownership>           previous_{};
+   /** @brief stock_ declaration. */
+   std::map<std::string, StockFile> stock_{};
+   /** @brief previous_ declaration. */
+   std::optional<Ownership> previous_{};
 };
 }  // namespace tablet

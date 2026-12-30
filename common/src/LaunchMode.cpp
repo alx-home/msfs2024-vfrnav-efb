@@ -19,139 +19,224 @@
 
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <regex>
 
 namespace launch_mode {
 namespace {
 
-std::string
-RemoveFromExeXml(std::string_view data) {
-   // error_stack....
-   // std::regex reg{R"(( |\t|\r?\n)*<Launch\.Addon>((.|\r?\n)(?!<Name>))*.?<Name>MSFS2024 VFRNav'
-   // Server Server((.|\r?\n)(?!</Launch\.Addon>))*.?</Launch\.Addon>([ \t]*(\r?\n)?))"};
+class ExeXmlCursor {
+public:
+   explicit ExeXmlCursor(std::string_view data) noexcept
+      : data_{data} {}
 
-   auto it = data.begin();
-
-   auto const skip_space = [&]() constexpr {
-      while (it != data.end() && (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r')) {
-         ++it;
+   [[nodiscard]] bool AtEnd() const noexcept { return index_ >= data_.size(); }
+   /** @brief Return the current character, or '\0' once the cursor reached the end. */
+   [[nodiscard]] char Current() const noexcept {
+      if (AtEnd()) {
+         return '\0';
       }
-   };
 
-   auto const find = [&](std::string_view name) constexpr {
-      skip_space();
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+      return data_[index_];
+   }
+   void Advance() noexcept { ++index_; }
+
+   void SkipSpace() noexcept {
+      while (!AtEnd() && IsSpace(Current())) {
+         ++index_;
+      }
+   }
+
+   /** @brief Match a literal tag name at the current position, then consume its closing '>'.
+    *
+    * @param name Tag name to match.
+    * @return Whether the name was matched and consumed. */
+   [[nodiscard]] bool Find(std::string_view name) noexcept {
+      SkipSpace();
 
       auto it2 = name.begin();
-
-      for (; it != data.end(); ++it, ++it2) {
+      for (; !AtEnd(); ++index_, ++it2) {
          if (it2 == name.end()) {
-            skip_space();
+            SkipSpace();
 
-            if (it != data.end() && *it == '>') {
-               ++it;
+            if (!AtEnd() && Current() == '>') {
+               ++index_;
                return true;
             }
 
             return false;
          }
 
-         if (*it != *it2) {
+         if (Current() != *it2) {
             return false;
          }
       }
-
       return false;
-   };
+   }
 
-   auto const find_end = [&](std::string_view name) constexpr {
-      for (; it != data.end(); ++it) {
+   /** @brief Find the closing tag matching a name and report its opening offset.
+    *
+    * @param name Closing tag name to find.
+    * @param closing Receives the offset of the matching '<'.
+    * @return Whether a closing tag was found. */
+   [[nodiscard]] bool FindEnd(std::string_view name, std::size_t& closing) noexcept {
+      for (; !AtEnd(); ++index_) {
+         auto const end = index_;
+         if (Current() != '<') {
+            continue;
+         }
 
-         auto end = it;
+         Advance();
+         if (AtEnd()) {
+            return false;
+         }
 
-         if (*it == '<') {
-            ++it;
-            if (it == data.end()) {
-               return name.end();
-            }
+         SkipSpace();
+         if (!AtEnd() && Current() == '/') {
+            Advance();
+            SkipSpace();
 
-            skip_space();
-
-            if (*it == '/') {
-               ++it;
-               skip_space();
-
-               if (find(name)) {
-                  return end;
-               }
+            if (Find(name)) {
+               closing = end;
+               return true;
             }
          }
       }
+      return false;
+   }
 
-      return name.end();
-   };
+   [[nodiscard]] std::size_t      Position() const noexcept { return index_; }
+   void                           Seek(std::size_t position) noexcept { index_ = position; }
+   [[nodiscard]] std::string_view Data() const noexcept { return data_; }
 
-   while (it != data.end()) {
-      auto const beg = it;
+private:
+   /** @brief Report whether a character is XML whitespace handled by this scanner. */
+   static bool IsSpace(char value) noexcept {
+      return value == ' ' || value == '\t' || value == '\n' || value == '\r';
+   }
 
-      if (*it == ' ' || *it == '\t' || *it == '\r' || *it == '\n') {
-         skip_space();
-         if (it == data.end()) {
-            return std::string{data};
-         }
+   std::string_view data_;
+   std::size_t      index_{0};
+};
+
+std::string
+Slice(std::string_view data, std::size_t begin, std::size_t end) {
+   return std::string{data.substr(begin, end - begin)};
+}
+
+/** @brief Remove the matching Launch.Addon block, if the cursor currently sits inside one.
+ *
+ * @param cursor Cursor positioned after the opening Launch.Addon tag.
+ * @param beg Offset where the surrounding whitespace of the block starts.
+ * @return Updated XML text when the addon was removed, or std::nullopt otherwise.
+ * @throws std::bad_alloc If building the updated XML text cannot allocate memory. */
+std::optional<std::string>
+RemoveMatchingAddon(ExeXmlCursor& cursor, std::size_t beg) noexcept(false) {
+   auto const  data       = cursor.Data();
+   auto const  launch_beg = cursor.Position();
+   std::size_t closing{};
+   if (!cursor.FindEnd("Launch.Addon", closing)) {
+      return std::nullopt;
+   }
+
+   auto const after_launch = cursor.Position();
+   cursor.Seek(launch_beg);
+
+   while (!cursor.AtEnd() && cursor.Position() < after_launch) {
+      if (cursor.Current() != '<') {
+         cursor.Advance();
+         continue;
       }
 
-      if (*it == '<') {
-         ++it;
-         if (find("Launch.Addon")) {
-            auto const launch_beg = it;
+      cursor.Advance();
+      if (!cursor.Find("Name")) {
+         continue;
+      }
 
-            if (auto const launch_end = find_end("Launch.Addon"); launch_end != data.end()) {
-               auto end = it;
-               it       = launch_beg;
+      auto const  name_beg = cursor.Position();
+      std::size_t name_closing{};
+      if (!cursor.FindEnd("Name", name_closing)) {
+         continue;
+      }
 
-               while (it != end) {
-                  if (*it == '<') {
-                     ++it;
+      if (cursor.Position() >= closing) {
+         continue;
+      }
 
-                     if (find("Name")) {
-                        auto name_beg = it;
+      if (data.substr(name_beg, name_closing - name_beg) != "MSFS2024 VFRNav' Server") {
+         continue;
+      }
 
-                        if (auto const name_end = find_end("Name"); name_end != data.end()) {
-                           if (std::distance(it, launch_end) > 0) {
-                              if (
-                                std::string_view{name_beg, name_end} == "MSFS2024 VFRNav' Server"
-                              ) {
-                                 // FOUND :)
-                                 it = end;
-                                 skip_space();
-                                 end = it;
+      cursor.Seek(after_launch);
+      cursor.SkipSpace();
 
-                                 if (end != data.end()) {
-                                    return std::string{data.begin(), beg}
-                                           + std::string{end, data.end()};
-                                 } else {
-                                    return std::string{data.begin(), beg};
-                                 }
-                              }
-                           }
-                        }
-                     }
-                  } else {
-                     ++it;
-                  }
-               }
+      if (!cursor.AtEnd()) {
+         return Slice(data, 0, beg) + Slice(data, cursor.Position(), data.size());
+      }
+
+      return Slice(data, 0, beg);
+   }
+
+   return std::nullopt;
+}
+
+/** @brief Decide whether a separator character starts a removable block.
+ *
+ * @param cursor Cursor to inspect and advance.
+ * @return Whether scanning should continue. */
+bool
+SkipSeparator(ExeXmlCursor& cursor) noexcept {
+   if (
+     cursor.Current() != ' ' && cursor.Current() != '\t' && cursor.Current() != '\r'
+     && cursor.Current() != '\n'
+   ) {
+      return true;
+   }
+
+   cursor.SkipSpace();
+   return !cursor.AtEnd();
+}
+
+/** @brief Remove a VFRNav launch addon block from exe.xml text.
+ *
+ * @param data Original exe.xml contents.
+ * @return Text with the addon removed, or the original text when absent.
+ * @throws std::bad_alloc If the resulting string cannot be allocated. */
+std::string
+RemoveFromExeXml(std::string_view data) noexcept(false) {
+   ExeXmlCursor cursor{data};
+   while (!cursor.AtEnd()) {
+      auto const beg = cursor.Position();
+      if (!SkipSeparator(cursor)) {
+         return std::string{data};
+      }
+
+      if (cursor.Current() == '<') {
+         cursor.Advance();
+
+         if (cursor.Find("Launch.Addon")) {
+            if (auto removed = RemoveMatchingAddon(cursor, beg); removed) {
+               return std::move(*removed);
             }
          }
       } else {
-         ++it;
+         cursor.Advance();
       }
    }
 
    return std::string{data};
 }
 
+/** @brief Append a VFRNav launch addon block to exe.xml text.
+ *
+ * @param data Original exe.xml contents.
+ * @param path Installation directory containing the server executable.
+ * @return Updated exe.xml contents.
+ * @throws std::regex_error If a built-in regular expression fails to compile.
+ * @throws std::bad_alloc If the updated XML text cannot be allocated. */
 std::string
-AddToExeXml(std::string_view data, std::string_view path) {
+AddToExeXml(std::string_view data, std::string_view path) noexcept(false) {
    std::regex  reg{"(\r?\n)?</SimBase.Document>"};
    std::string replace_string{std::string_view{
      R"_(
@@ -179,8 +264,15 @@ AddToExeXml(std::string_view data, std::string_view path) {
 
 }  // namespace
 
+/** @brief Configure or clean the exe.xml startup registration.
+ *
+ * @param clean Whether to remove the registration instead of writing it.
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::regex_error If exe.xml serialization fails to compile a regular expression.
+ * @throws std::filesystem::filesystem_error If path construction accesses the filesystem. */
 std::vector<std::string>
-StartupImpl(bool clean) {
+StartupImpl(bool clean) noexcept(false) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
@@ -226,8 +318,14 @@ StartupImpl(bool clean) {
    return {};
 }
 
+/** @brief Configure or clean the registry Run-key login registration.
+ *
+ * @param clean Whether to remove the registration instead of writing it.
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::format_error If the diagnostic message cannot be formatted. */
 std::vector<std::string>
-LoginImpl(bool clean) {
+LoginImpl(bool clean) noexcept(false) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
@@ -250,8 +348,15 @@ LoginImpl(bool clean) {
    return {};
 }
 
+/** @brief Remove any previously configured startup registration.
+ *
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::regex_error If exe.xml serialization fails to compile a regular expression.
+ * @throws std::filesystem::filesystem_error If path construction accesses the filesystem.
+ * @throws std::format_error If a diagnostic message cannot be formatted. */
 std::vector<std::string>
-Never() {
+Never() noexcept(false) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
@@ -269,8 +374,16 @@ Never() {
    return error;
 }
 
+/** @brief Configure or clean the startup registration.
+ *
+ * @param clean Whether to remove the registration instead of writing it.
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::regex_error If exe.xml serialization fails to compile a regular expression.
+ * @throws std::filesystem::filesystem_error If path construction accesses the filesystem.
+ * @throws std::format_error If a diagnostic message cannot be formatted. */
 std::vector<std::string>
-Startup(bool clean) {
+Startup(bool clean) noexcept(false) {
    auto error = Never();
 
    if (error.size()) {
@@ -280,8 +393,16 @@ Startup(bool clean) {
    }
 }
 
+/** @brief Configure or clean the login registration.
+ *
+ * @param clean Whether to remove the registration instead of writing it.
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::regex_error If exe.xml serialization fails to compile a regular expression.
+ * @throws std::filesystem::filesystem_error If path construction accesses the filesystem.
+ * @throws std::format_error If a diagnostic message cannot be formatted. */
 std::vector<std::string>
-Login(bool clean) {
+Login(bool clean) noexcept(false) {
    auto error = Never();
 
    if (error.size()) {

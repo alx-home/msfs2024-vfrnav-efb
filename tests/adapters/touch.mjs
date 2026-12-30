@@ -36,7 +36,10 @@ import { pathToFileURL } from "node:url";
 process.env.TSX_DISABLE_CACHE = "1";
 const { tsImport } = await import("tsx/esm/api");
 const source = await tsImport(pathToFileURL(process.argv[PROCESS_ARGV_SOURCE_INDEX]).href, import.meta.url);
-const gesture = process.argv[2] === "listeners" ? undefined : new source.PanZoomGesture();
+let gesture;
+if (process.argv[2] !== "listeners") {
+  gesture = new source.PanZoomGesture();
+}
 const observations = [];
 const observe = value => {
   if (value === undefined) {

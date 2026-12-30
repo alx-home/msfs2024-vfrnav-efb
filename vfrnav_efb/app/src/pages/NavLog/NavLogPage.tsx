@@ -25,12 +25,146 @@ import { useEFBServer } from "@Utils/useServer";
 import { Navlog } from "./NavLog";
 import { useKeyUp } from "@alx-home/Events";
 import { FuelPoint, Properties } from "@shared/NavData";
+import { DeviationPreset, FuelPreset } from "@shared/Settings";
 import { Coordinate } from "ol/coordinate";
 import { useATCId } from "@Utils/ATCId";
 import { useSimDate } from "@Utils/SimDate";
 import { useEvent } from 'react-use-event-hook';
 import { useMapSubSettings } from "@pages/Map/MapSettings";
 import { useTranslation } from "@shared/i18n/I18nContext";
+import { buildExportNavPayload } from "./NavExport";
+
+const saveExportFile = async (blob: Blob, exportName: string, description: string): Promise<void> => {
+  if (window.showSaveFilePicker) {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: exportName,
+      types: [{
+        description,
+        accept: { 'application/json': ['.json'] },
+      }],
+    });
+
+    const writableStream = await handle.createWritable();
+    await writableStream.write(blob);
+    await writableStream.close();
+    return;
+  }
+
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = "navlog.json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () {
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  }, 0);
+};
+
+const upsertPreset = <T extends { name: string }>(saved: T[], preset: T): T[] => {
+  const index = saved.findIndex(value => value.name === preset.name);
+  return (index === -1) ? [...saved, preset] : saved.toSpliced(index, 1, preset);
+};
+
+const importDeviationPreset = (
+  result: Record<string, unknown>,
+  setSavedDeviationCurves: Dispatch<SetStateAction<DeviationPreset[]>>,
+  updateDeviationPreset: (_name: string) => void
+): void => {
+  const dev = result['dev'] as { name: string, data: [number, number][] } | undefined;
+  if (dev === undefined) {
+    return;
+  }
+
+  setSavedDeviationCurves(saved => upsertPreset(saved, { name: dev.name, curve: dev.data }));
+  setTimeout(() => updateDeviationPreset(dev.name), 100);
+};
+
+const importFuelPreset = (
+  result: Record<string, unknown>,
+  setSavedFuelCurves: Dispatch<SetStateAction<FuelPreset[]>>,
+  updateFuelPreset: (_name: string) => void
+): void => {
+  const fuel = result['fuel'] as { name: string, data: [number, FuelPoint[]][] } | undefined;
+  if (fuel === undefined) {
+    return;
+  }
+
+  setSavedFuelCurves(saved => upsertPreset(saved, { name: fuel.name, curve: fuel.data }));
+  setTimeout(() => updateFuelPreset(fuel.name), 100);
+};
+
+type ImportedNav = {
+  id: number,
+  name: string,
+  shortName: string,
+  active: boolean,
+  order: number,
+  coords: Coordinate[],
+  properties: Properties[],
+  waypoints: string[],
+  loadedFuel: number,
+  departureTime: number,
+  taxiTime: number,
+  taxiConso: number,
+  link: string
+};
+
+const importNavs = (
+  result: Record<string, unknown>, importNav: (data: ImportedNav[]) => void
+): void => {
+  const navs = result['navs'] as {
+    id?: number,
+    name: string,
+    data: {
+      order: number,
+      active?: boolean,
+      shortName: string,
+      coords: Coordinate[],
+      properties: Properties[],
+      waypoints: string[],
+      loadedFuel: number,
+      departureTime: number,
+      link?: string,
+      taxiTime?: number,
+      taxiConso?: number,
+    }
+  }[] | undefined;
+  if (navs === undefined) {
+    return;
+  }
+
+  importNav(navs.map(elem => ({
+    name: elem.name,
+    id: elem.id ?? 0,
+    taxiTime: 15,
+    taxiConso: 30,
+    link: 'None',
+    active: elem.data.active ?? true,
+    ...elem.data,
+  })));
+};
+
+const readImportedNavlog = (
+  text: string,
+  importNav: (data: ImportedNav[]) => void,
+  setSavedDeviationCurves: Dispatch<SetStateAction<DeviationPreset[]>>,
+  updateDeviationPreset: (_name: string) => void,
+  setSavedFuelCurves: Dispatch<SetStateAction<FuelPreset[]>>,
+  updateFuelPreset: (_name: string) => void,
+  displayError: () => void
+): void => {
+  if (!text) {
+    displayError();
+    return;
+  }
+
+  const result = JSON.parse(text) as Record<string, unknown>;
+  importNavs(result, importNav);
+  importDeviationPreset(result, setSavedDeviationCurves, updateDeviationPreset);
+  importFuelPreset(result, setSavedFuelCurves, updateFuelPreset);
+};
 
 const ExportNavRow = memo(function ExportNavRowComponent({ index, selected, name, setExportNav, setExportNavName, validate }: {
   index: number,
@@ -91,82 +225,64 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
     return Promise.resolve(result);
   });
 
-  const validate = useEvent(() => {
+  const buildExport = () => {
+    const navs = exportNav.flatMap((selected, index) => selected ? [{
+      name: exportNavName[index].length ? exportNavName[index] : navData[index].name,
+      data: {
+        id: navData[index].id,
+        order: navData[index].order,
+        active: navData[index].active,
+        shortName: navData[index].shortName,
+        coords: navData[index].coords,
+        properties: navData[index].properties,
+        waypoints: navData[index].waypoints,
+        loadedFuel: navData[index].loadedFuel,
+        departureTime: navData[index].departureTime,
+        taxiTime: navData[index].taxiTime,
+        taxiConso: navData[index].taxiConso,
+        link: navData[index].link,
+      }
+    }] : []);
+
+    const exportPayload = {
+      ...(navs.length ? { navs } : {}),
+      ...(exportDev ? {
+        dev: {
+          name: exportDevName,
+          data: deviationCurve
+        }
+      } : {}),
+      ...(exportFuel ? {
+        fuel: {
+          name: exportFuelName,
+          data: fuelCurve
+        }
+      } : {})
+    };
+
+    return { navs, exportPayload };
+  };
+
+  const buildExportName = (navs: { name: string }[]) => {
+    const navNames = navs.map(elem => elem.name).join("-");
+    let devPart = '';
+    if (exportDev) {
+      devPart = `${navs.length ? "+" : ""}${exportDevName}`;
+    }
+    const fuelPrefix = (navs.length || exportDev) ? "+" : "";
+    let fuelPart = '';
+    if (exportFuel) {
+      fuelPart = `${fuelPrefix}${exportFuelName}`;
+    }
+    return `${navNames}${devPart}${fuelPart}.json`;
+  };
+
+  const validate = useEvent(async () => {
     if (ok) {
-      const navs = exportNav.map((elem, index) => {
-        if (elem) {
-          return {
-            name: exportNavName[index].length ? exportNavName[index] : navData[index].name,
-            data: {
-              id: navData[index].id,
-              order: navData[index].order,
-              active: navData[index].active,
-              shortName: navData[index].shortName,
-              coords: navData[index].coords,
-              properties: navData[index].properties,
-              waypoints: navData[index].waypoints,
-              loadedFuel: navData[index].loadedFuel,
-              departureTime: navData[index].departureTime,
-              taxiTime: navData[index].taxiTime,
-              taxiConso: navData[index].taxiConso,
-              link: navData[index].link,
-            }
-          }
-        } else {
-          return undefined
-        }
-      }).filter(elem => elem !== undefined);
-
-
-      (async () => {
-
-        const exportPayload = {
-          ...(navs.length ? { navs } : {}),
-          ...(exportDev ? {
-            dev: {
-              name: exportDevName,
-              data: deviationCurve
-            }
-          } : {}),
-          ...(exportFuel ? {
-            fuel: {
-              name: exportFuelName,
-              data: fuelCurve
-            }
-          } : {})
-        }
-
-        const navNames = navs.map(elem => elem.name).join("-");
-        const devPart = exportDev ? `${navs.length ? "+" : ""}${exportDevName}` : '';
-        const fuelPrefix = (navs.length || exportDev) ? "+" : "";
-        const fuelPart = exportFuel ? `${fuelPrefix}${exportFuelName}` : '';
-        const exportName = `${navNames}${devPart}${fuelPart}.json`;
-        const blob = new Blob([JSON.stringify(exportPayload, undefined, "   ")], { type: "application/json" });
-        if (window.showSaveFilePicker) {
-          const handle = await window.showSaveFilePicker({
-            suggestedName: exportName,
-            types: [{
-              description: t('navlog.export.fileType'),
-              accept: { 'application/json': ['.json'] },
-            }],
-          });
-
-          const writableStream = await handle.createWritable();
-          await writableStream.write(blob);
-          await writableStream.close();
-        } else {
-          const a = document.createElement("a")
-          const url = URL.createObjectURL(blob);
-          a.href = url;
-          a.download = "navlog.json";
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () {
-            a.remove();
-            window.URL.revokeObjectURL(url);
-          }, 0);
-        }
-      })().catch(() => undefined)
+      const { navs, exportPayload } = buildExport();
+      const exportName = buildExportName(navs);
+      const blob = new Blob([JSON.stringify(exportPayload, undefined, "   ")], { type: "application/json" });
+      await saveExportFile(blob, exportName, t('navlog.export.fileType')).catch(() => undefined);
 
       setPopup(emptyPopup);
     }
@@ -292,80 +408,12 @@ export const NavLogPage = memo(function NavLogPageComponent() {
       </div>)
 
       if (target?.files?.length) {
-        const file = target.files[0];
-
-        file.text().then(text => {
-          if (text) {
-            const result = JSON.parse(text);
-
-            if (result['navs'] !== undefined) {
-              importNav((result['navs'] as {
-                id?: number,
-                name: string,
-                data: {
-                  order: number,
-                  active?: boolean,
-                  shortName: string,
-                  coords: Coordinate[],
-                  properties: Properties[],
-                  waypoints: string[],
-                  loadedFuel: number,
-                  departureTime: number,
-                  link?: string,
-                  taxiTime?: number,
-                  taxiConso?: number,
-                }
-              }[]).map(elem => ({
-                name: elem.name,
-                id: elem.id ?? 0,
-                taxiTime: 15,
-                taxiConso: 30,
-                link: 'None',
-                ...elem.data,
-              })))
-            }
-
-            if (result['dev'] !== undefined) {
-              const dev = result['dev'] as {
-                name: string,
-                data: [number, number][]
-              };
-
-              setSavedDeviationCurves(saved => {
-                const index = saved.findIndex(value => value.name === dev.name)
-                const preset = { name: dev.name, curve: dev.data };
-
-                return (index === -1)
-                  ? [...saved, preset]
-                  : saved.toSpliced(index, 1, preset)
-              })
-
-              setTimeout(() => updateDeviationPreset(dev.name), 100);
-            }
-
-            if (result['fuel'] !== undefined) {
-              const fuel = result['fuel'] as {
-                name: string,
-                data: [number, FuelPoint[]][]
-              };
-
-              setSavedFuelCurves(saved => {
-                const index = saved.findIndex(value => value.name === fuel.name)
-                const preset = { name: fuel.name, curve: fuel.data };
-
-                return (index === -1)
-                  ? [...saved, preset]
-                  : saved.toSpliced(index, 1, preset)
-              })
-
-              setTimeout(() => updateFuelPreset(fuel.name), 100);
-            }
-          } else {
-            diplayError();
-          }
-        }).catch(diplayError)
+        target.files[0].text().then(text => {
+          readImportedNavlog(text, importNav, setSavedDeviationCurves, updateDeviationPreset,
+            setSavedFuelCurves, updateFuelPreset, diplayError);
+        }).catch(diplayError);
       } else {
-        diplayError()
+        diplayError();
       }
     };
 
@@ -442,36 +490,9 @@ export const NavLogPage = memo(function NavLogPageComponent() {
   const efbConnected = useEFBServer();
   const exportNav = useEvent(() => {
     setUploading(true);
-    messageHandler.send({
-      __EXPORT_NAV__: true,
-
-      data: navData.map(data => ({
-        id: data.id,
-        name: data.name,
-        order: data.order,
-        active: data.active,
-        shortName: data.shortName,
-        coords: data.coords,
-        properties: data.properties,
-        waypoints: data.waypoints,
-        loadedFuel: data.loadedFuel,
-        departureTime: data.departureTime,
-        taxiTime: data.taxiTime,
-        taxiConso: data.taxiConso,
-        link: data.link
-      })),
-      deviationPreset,
-      fuelUnit,
-      fuelPreset,
-      deviationCurve: deviationPreset === 'custom' ? deviationCurve : [],
-      fuelCurve: fuelPreset === 'custom' ? fuelCurve.map(elem => ({
-        thrust: elem[0],
-        curves: elem[1].map(curve => ({
-          alt: curve[0],
-          values: curve[1]
-        }))
-      })) : []
-    })
+    messageHandler.send(buildExportNavPayload({
+      navData, deviationPreset, fuelUnit, fuelPreset, deviationCurve, fuelCurve
+    }))
 
     setTimeout(() => setUploading(false), 1000);
   });

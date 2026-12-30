@@ -36,6 +36,7 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
     addEventListener: (name, callback) => listeners.set(name, callback),
     removeEventListener: name => listeners.delete(name),
   };
+  /** @type {new () => { connectedCallback(): void }} */
   let panelClass;
   const writes = [];
   runInNewContext(readFileSync(process.argv[PROCESS_ARGV_MODULE_INDEX], "utf8"), {
@@ -60,7 +61,7 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
       }
     },
     SimVar: {
-      GetSimVarValue: name => {
+      getSimVarValue: name => {
         if (name === "L:VFRNAV_EFB_READY") {
           return ready;
         }
@@ -72,24 +73,25 @@ function createPanel(ready = 1, acknowledged = true, failure = undefined) {
         }
         return 1;
       },
-      SetSimVarValue: async (name, unit, value) => {
+      setSimVarValue: async (name, unit, value) => {
         if (failure) { throw failure; }
         writes.push([name, unit, value]);
         if (acknowledged) { hidden = 1 - hidden; }
       },
     },
     customElements: { define: (_name, value) => { panelClass = value; } },
-    checkAutoload() {},
-    RegisterToolBarListener: () => ({
+    checkAutoload() { },
+    registerToolBarListener: () => ({
       setButtonChildActive: (_id, value) => { active.push(value); },
       pushLocalPanelVisibility: (_id, value) => { local.push(value); },
     }),
     setInterval: callback => { tick = callback; return 1; },
     clearInterval: () => { tick = null; },
     setTimeout: callback => callback(),
-    console: { info() {} },
+    console: { info() { } },
   });
-  const panel = new panelClass();
+  const PanelClass = panelClass;
+  const panel = new PanelClass();
   panel.connectedCallback();
   return {
     panel, listeners, output, writes, active, local, frame, classes,

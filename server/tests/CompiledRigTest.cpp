@@ -5,10 +5,13 @@
 
 #include "../Tablet/Fleet/Package.h"
 
+#include "TestRegistration.h"
 #include <catch2/catch_test_macros.hpp>
 #include <regex>
 
-TEST_CASE("SDK-compiled tablet rig resources are valid", "[tablet][compiled-rig]") {
+namespace {
+void
+CheckCompiledRigResources() {
    auto const& resources{tablet::Package::CompiledRig()};
 
    {
@@ -82,3 +85,11 @@ TEST_CASE("SDK-compiled tablet rig resources are valid", "[tablet][compiled-rig]
       REQUIRE(captured == 7);
    }
 }
+
+test_support::Registrar<&CheckCompiledRigResources> const K_COMPILED_RIG_REGISTRAR{
+  "server/tests/CompiledRigTest.cpp",
+  11,
+  "SDK-compiled tablet rig resources are valid",
+  "[tablet][compiled-rig]"
+};
+}  // namespace

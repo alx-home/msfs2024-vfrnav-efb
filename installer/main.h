@@ -29,43 +29,143 @@
 /** @brief Main declaration. */
 class Main {
 public:
-   /** @brief Main declaration. */
-   Main();
+   /** @brief Main declaration.
+    *
+    * @throws std::exception If the webview cannot be initialized. */
+   Main() noexcept(false);
 
 private:
 #ifndef WATCH_MODE
-   void InstallResourceHandler();
+   /** @brief Register the embedded web resource handler.
+    *
+    * @throws std::exception If the resource handler cannot be installed. */
+   void InstallResourceHandler() noexcept(false);
 #endif
-   void InstallBindings();
+   /** @brief Bind script-callable methods on the webview.
+    *
+    * @throws std::exception If a binding cannot be installed. */
+   void InstallBindings() noexcept(false);
 
-   Promise<>     Abort();
-   Promise<bool> Exists(std::string path);
-   Promise<bool> ParentExists(std::string path);
-   Promise<>     Log(std::string value);
+   /** @brief Terminate the webview application.
+    *
+    * @return Promise completing once termination starts. */
+   Promise<> Abort() noexcept(false);
+   /** @brief Report whether a path exists.
+    *
+    * @param path Path to test.
+    * @return Whether the path exists. */
+   Promise<bool> Exists(std::string path) noexcept(false);
+   /** @brief Report whether a path has an existing parent directory.
+    *
+    * @param path Path to test.
+    * @return Whether the parent exists. */
+   Promise<bool> ParentExists(std::string path) noexcept(false);
+   /** @brief Log a message to the console.
+    *
+    * @param value Message to log.
+    * @return Promise completing after logging. */
+   Promise<> Log(std::string value) noexcept(false);
+   /** @brief Open a file picker dialog.
+    *
+    * @param defaultPath Initial directory.
+    * @param filters Supported file filters.
+    * @return Selected path, or empty when cancelled. */
    Promise<std::string>
-   OpenFile(std::string defaultPath, std::vector<dialog::Filter> const& filters);
-   Promise<std::string> OpenFolder(std::string defaultPath);
-   Promise<std::string> FindCommunity();
-   Promise<std::string> FindMSFS();
-   Promise<std::string> DefaultInstallPath();
+   OpenFile(std::string defaultPath, std::vector<dialog::Filter> const& filters) noexcept(false);
+   /** @brief Open a folder picker dialog.
+    *
+    * @param defaultPath Initial directory.
+    * @return Selected folder, or empty when cancelled. */
+   Promise<std::string> OpenFolder(std::string defaultPath) noexcept(false);
+   /** @brief Locate the simulator Community directory.
+    *
+    * @return Discovered Community path, or empty when not found. */
+   Promise<std::string> FindCommunity() noexcept(false);
+   /** @brief Locate the simulator installation.
+    *
+    * @return Discovered simulator path, or empty when not found. */
+   Promise<std::string> FindMSFS() noexcept(false);
+   /** @brief Return the default installation directory.
+    *
+    * @return Default installation path. */
+   Promise<std::string> DefaultInstallPath() noexcept(false);
 
-   Promise<>            SetLang(std::string lang);
-   Promise<std::string> GetLang();
+   /** @brief Store the selected language.
+    *
+    * @param lang Language code. */
+   Promise<> SetLang(std::string lang) noexcept(false);
+   /** @brief Return the selected language.
+    *
+    * @return Language code. */
+   Promise<std::string> GetLang() noexcept(false);
 
+   /** @brief Remove previously installed files after user confirmation.
+    *
+    * @param addonPath Requested addon installation path.
+    * @param installPath Requested installation path.
+    *
+    * @return Whether validation may continue and an error message when cleanup failed.
+    * @throws std::bad_alloc If prompt or path strings cannot be allocated. */
+   Promise<std::pair<bool, std::string>> CleanupPreviousPaths(
+     std::string const& addonPath,
+     std::string const& installPath
+   ) noexcept(false);
+
+   /** @brief Persist settings and write the installer payload.
+    *
+    * @param addonPath Addon installation path.
+    * @param installPath Installation directory.
+    *
+    * @return Empty string on success, or an error message.
+    * @throws std::bad_alloc If path or diagnostic strings cannot be allocated.
+    * @throws std::filesystem::filesystem_error If path access fails. */
+   std::string
+   WriteInstallation(std::string const& addonPath, std::string const& installPath) noexcept(false);
+
+   /** @brief Apply the selected launch mode and report warnings.
+    *
+    * @param startupOption Selected startup mode.
+    * @throws std::bad_alloc If launch configuration allocates strings. */
+   void ApplyStartupOption(js::Enum<"Startup", "Login", "Never"> const& startupOption) noexcept(
+     false
+   );
+
+   /** @brief Validate installer inputs and install the addon payload.
+    *
+    * @param startupOption Selected startup mode.
+    * @param communityPath Community addon destination.
+    * @param installPath Installer payload directory.
+    * @throws std::bad_alloc If validation or installation data cannot be allocated. */
    Promise<> Validate(
      js::Enum<"Startup", "Login", "Never"> startupOption,
      std::string                           communityPath,
      std::string                           installPath
-   );
+   ) noexcept(false);
 
+   /** @brief Display a warning message to the user.
+    *
+    * @param message Warning text or values.
+    * @throws std::bad_alloc If message formatting allocates strings. */
    template <class... STR>
-   void Warning(STR&&... message);
+   void Warning(STR&&... message) noexcept(false);
+   /** @brief Display an error message to the user.
+    *
+    * @param message Error text or values.
+    * @throws std::bad_alloc If message formatting allocates strings. */
    template <class... STR>
-   void Error(STR&&... message);
+   void Error(STR&&... message) noexcept(false);
+   /** @brief Display a fatal message to the user.
+    *
+    * @param message Fatal text or values.
+    * @throws std::bad_alloc If message formatting allocates strings. */
    template <class... STR>
-   void Fatal(STR&&... message);
+   void Fatal(STR&&... message) noexcept(false);
+   /** @brief Display an informational message to the user.
+    *
+    * @param message Information text or values.
+    * @throws std::bad_alloc If message formatting allocates strings. */
    template <class... STR>
-   void Info(STR&&... message);
+   void Info(STR&&... message) noexcept(false);
 
 private:
    struct InstallSucess {
@@ -83,16 +183,26 @@ private:
 
    webview::webview webview_;
 
+   /** @brief Bind a non-const member as a script-callable function.
+    *
+    * @param name Script-visible name.
+    * @param member_ptr Member to expose.
+    * @throws std::exception If the platform binding fails. */
    template <class RETURN, class... ARGS>
-   void Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...));
+   void Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...)) noexcept(false);
 
+   /** @brief Bind a const member as a script-callable function.
+    *
+    * @param name Script-visible name.
+    * @param member_ptr Member to expose.
+    * @throws std::exception If the platform binding fails. */
    template <class RETURN, class... ARGS>
-   void Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...) const);
+   void Bind(std::string_view name, RETURN (Main::*member_ptr)(ARGS...) const) noexcept(false);
 };
 
 template <class... STR>
 void
-Main::Warning(STR&&... message) {
+Main::Warning(STR&&... message) noexcept(false) {
    if constexpr (
      (sizeof...(STR) == 1) && !(std::is_constructible_v<std::string_view, STR> && ...)
    ) {
@@ -110,7 +220,7 @@ Main::Warning(STR&&... message) {
 
 template <class... STR>
 void
-Main::Error(STR&&... message) {
+Main::Error(STR&&... message) noexcept(false) {
    if constexpr (
      (sizeof...(STR) == 1) && !(std::is_constructible_v<std::string_view, STR> && ...)
    ) {
@@ -121,14 +231,19 @@ Main::Error(STR&&... message) {
    } else {
       webview_.Eval(
         R"(window.display_error()"
-        + js::Stringify(std::vector<std::string_view>{std::forward<STR>(message)...}) + R"();)"
+        + js::Stringify(  // NOLINT(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
+          std::vector<std::string_view>{
+            std::forward<STR>(message)...  // NOLINT(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
+          }
+        )
+        + R"();)"
       );
    }
 }
 
 template <class... STR>
 void
-Main::Fatal(STR&&... message) {
+Main::Fatal(STR&&... message) noexcept(false) {
    if constexpr (
      (sizeof...(STR) == 1) && !(std::is_constructible_v<std::string_view, STR> && ...)
    ) {
@@ -139,14 +254,19 @@ Main::Fatal(STR&&... message) {
    } else {
       webview_.Eval(
         R"(window.display_fatal()"
-        + js::Stringify(std::vector<std::string_view>{std::forward<STR>(message)...}) + R"();)"
+        + js::Stringify(  // NOLINT(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
+          std::vector<std::string_view>{
+            std::forward<STR>(message)...  // NOLINT(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
+          }
+        )
+        + R"();)"
       );
    }
 }
 
 template <class... STR>
 void
-Main::Info(STR&&... message) {
+Main::Info(STR&&... message) noexcept(false) {
    if constexpr (
      (sizeof...(STR) == 1) && !(std::is_constructible_v<std::string_view, STR> && ...)
    ) {

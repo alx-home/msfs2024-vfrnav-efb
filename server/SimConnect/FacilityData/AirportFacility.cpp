@@ -29,7 +29,7 @@ template struct ProcessorImpl<AirportData>;
 template struct ProcessorImpl<Airport>;
 
 std::vector<AirportData::TaxiPoint>::const_iterator
-AirportData::FindClosestTaxiPoint(Coords<2> position) const {
+AirportData::FindClosestTaxiPoint(Coords<2> position) const noexcept {
    auto   best      = taxi_points_.end();
    double best_dist = std::numeric_limits<double>::max();
 
@@ -50,7 +50,7 @@ AirportData::FindClosestTaxiPoint(Coords<2> position) const {
 }
 
 std::vector<AirportData::TaxiParking>::const_iterator
-AirportData::FindClosestParkingPoint(Coords<2> position) const {
+AirportData::FindClosestParkingPoint(Coords<2> position) const noexcept {
    auto   best      = taxi_parkings_.end();
    double best_dist = std::numeric_limits<double>::max();
 
@@ -70,97 +70,113 @@ AirportData::FindClosestParkingPoint(Coords<2> position) const {
    return best;
 }
 
-std::vector<Coords<2>>
-AirportData::GetTaxiPath(
-  std::vector<TaxiPoint>::const_iterator startIt,
-  std::vector<TaxiPoint>::const_iterator goalIt
-) const {
-   if (taxi_points_.empty()) {
-      assert(false);
-      return {};
-   }
+namespace {
 
-   if ((startIt == taxi_points_.end()) || (goalIt == taxi_points_.end())) {
-      assert(false);
-      return {};
-   }
+bool
+IsNavigableTaxiPath(AirportData::TaxiPath::Type type) {
+   return type != AirportData::TaxiPath::Type::CLOSED
+          && type != AirportData::TaxiPath::Type::VEHICLE
+          && type != AirportData::TaxiPath::Type::NONE
+          && type != AirportData::TaxiPath::Type::PAINTEDLINE
+          && type != AirportData::TaxiPath::Type::PARKING
+          && type != AirportData::TaxiPath::Type::ROAD;
+}
 
-   std::size_t const pointCount = taxi_points_.size();
-   std::size_t const start      = std::distance(taxi_points_.cbegin(), startIt);
-   std::size_t const goal       = std::distance(taxi_points_.cbegin(), goalIt);
-
+std::vector<std::vector<std::tuple<std::size_t, double, AirportData::TaxiPath::Type>>>
+BuildTaxiGraph(
+  std::vector<AirportData::TaxiPoint> const& taxi_points,
+  std::vector<AirportData::TaxiPath> const&  taxi_paths
+) {
+   std::size_t const point_count = taxi_points.size();
    std::vector<std::vector<std::tuple<std::size_t, double, AirportData::TaxiPath::Type>>> graph(
-     pointCount
+     point_count
    );
 
-   for (auto const& path : taxi_paths_) {
-      if (
-        (path.type_ == smc::facility::AirportData::TaxiPath::Type::CLOSED)
-        || (path.type_ == smc::facility::AirportData::TaxiPath::Type::VEHICLE)
-        || (path.type_ == smc::facility::AirportData::TaxiPath::Type::NONE)
-        || (path.type_ == smc::facility::AirportData::TaxiPath::Type::PAINTEDLINE)
-        || (path.type_ == smc::facility::AirportData::TaxiPath::Type::PARKING)
-        || (path.type_ == smc::facility::AirportData::TaxiPath::Type::ROAD)
-      ) {
+   for (auto const& path : taxi_paths) {
+      if (!IsNavigableTaxiPath(path.type_)) {
          continue;
       }
 
-      assert(std::cmp_less(path.start_, pointCount));
-      assert(std::cmp_less(path.end_, pointCount));
+      assert(std::cmp_less(path.start_, point_count));
+      assert(std::cmp_less(path.end_, point_count));
       assert(path.start_ != path.end_);
-      auto const u = taxi_points_.at(path.start_);
-      auto const v = taxi_points_.at(path.end_);
 
-      Coords<2> const p0{u.x_, u.y_};
-      Coords<2> const p1{v.x_, v.y_};
+      auto const u = taxi_points.at(path.start_);
+      auto const v = taxi_points.at(path.end_);
 
-      double const cost = (p1 - p0).Length();
-
+      double const cost = (Coords<2>{v.x_, v.y_} - Coords<2>{u.x_, u.y_}).Length();
       graph.at(path.start_).emplace_back(path.end_, cost, path.type_);
       graph.at(path.end_).emplace_back(path.start_, cost, path.type_);
    }
 
-   std::vector<double> distance(pointCount, std::numeric_limits<double>::infinity());
-   std::vector<std::pair<std::size_t, AirportData::TaxiPath::Type>> parent(
-     pointCount, {std::numeric_limits<std::size_t>::max(), AirportData::TaxiPath::Type::NONE}
-   );
+   return graph;
+}
 
-   using QueueNode = std::tuple<double, std::size_t>;  // distance, node, type
+void
+RunDijkstra(
+  std::vector<std::vector<std::tuple<std::size_t, double, AirportData::TaxiPath::Type>>> const&
+                                                                    graph,
+  std::size_t                                                       start,
+  std::vector<double>&                                              distance,
+  std::vector<std::pair<std::size_t, AirportData::TaxiPath::Type>>& parent
+) {
+   using QueueNode = std::tuple<double, std::size_t>;
    std::priority_queue<QueueNode, std::vector<QueueNode>, std::greater<>> queue;
 
    distance.at(start) = 0.0;
    queue.emplace(0.0, start);
 
    while (!queue.empty()) {
-      auto const [currentDistance, node] = queue.top();
+      auto const [current_distance, node] = queue.top();
       queue.pop();
 
-      if (currentDistance > distance.at(node)) {
+      if (current_distance > distance.at(node)) {
          continue;
       }
 
-      if (node == goal) {
-         break;
-      }
+      for (auto const& [next, edge_cost, edge_type] : graph.at(node)) {
+         double const candidate = current_distance + edge_cost;
 
-      for (auto const& [next, edgeCost, edgeType] : graph.at(node)) {
-         double const candidate = currentDistance + edgeCost;
          if (candidate < distance.at(next)) {
             distance.at(next) = candidate;
-            assert(edgeType != AirportData::TaxiPath::Type::NONE);
-            parent.at(next) = {node, edgeType};
+            assert(edge_type != AirportData::TaxiPath::Type::NONE);
+            parent.at(next) = {node, edge_type};
             queue.emplace(candidate, next);
          }
       }
    }
+}
+
+}  // namespace
+
+std::vector<Coords<2>>
+AirportData::GetTaxiPath(
+  std::vector<TaxiPoint>::const_iterator startIt,
+  std::vector<TaxiPoint>::const_iterator goalIt
+) const noexcept(false) {
+   if (taxi_points_.empty() || startIt == taxi_points_.end() || goalIt == taxi_points_.end()) {
+      assert(false);
+      return {};
+   }
+
+   std::size_t const point_count = taxi_points_.size();
+   std::size_t const start       = std::distance(taxi_points_.cbegin(), startIt);
+   std::size_t const goal        = std::distance(taxi_points_.cbegin(), goalIt);
+   auto const        graph       = BuildTaxiGraph(taxi_points_, taxi_paths_);
+
+   std::vector<double> distance(point_count, std::numeric_limits<double>::infinity());
+   std::vector<std::pair<std::size_t, AirportData::TaxiPath::Type>> parent(
+     point_count, {std::numeric_limits<std::size_t>::max(), AirportData::TaxiPath::Type::NONE}
+   );
+
+   RunDijkstra(graph, start, distance, parent);
 
    if (!std::isfinite(distance.at(goal))) {
       assert(false && "No path found between taxi points");
       return {};
    }
 
-   auto const origin = Coords<2>{lat_, lon_};
-
+   auto const             origin = Coords<2>{lat_, lon_};
    std::vector<Coords<2>> route{};
    TaxiPath::Type         type = TaxiPath::Type::PARKING;
    for (std::size_t node = goal; node != std::numeric_limits<std::size_t>::max();
@@ -168,12 +184,10 @@ AirportData::GetTaxiPath(
       if (type == TaxiPath::Type::RUNWAY) {
          continue;
       }
-
       auto const& p = taxi_points_.at(node);
       route.emplace_back(Waypoint::ToDeg(origin, {p.x_, p.y_}));
    }
    std::ranges::reverse(route);
-
    return route;
 }
 

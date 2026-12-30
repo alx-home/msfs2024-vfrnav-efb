@@ -20,6 +20,54 @@ import { isPlainLeftClick } from "../navigation";
 
 const DOCUMENTATION_HEIGHT_PROPERTY = "--documentation-height";
 
+function updateDocumentationHeight(article: HTMLElement, container: HTMLElement, footer: HTMLElement, section: Element) {
+  if (window.matchMedia("(width < 900px)").matches) {
+    container.style.removeProperty(DOCUMENTATION_HEIGHT_PROPERTY);
+    return;
+  }
+  const top = article.getBoundingClientRect().top + window.scrollY;
+  const bottomSpace = footer.getBoundingClientRect().height + Number.parseFloat(getComputedStyle(section).paddingBottom);
+  const height = `${Math.max(MIN_CONTENT_HEIGHT, window.innerHeight - top - bottomSpace)}px`;
+  if (container.style.getPropertyValue(DOCUMENTATION_HEIGHT_PROPERTY) !== height) {
+    container.style.setProperty(DOCUMENTATION_HEIGHT_PROPERTY, height);
+  }
+}
+
+function scrollSelectedTopic(list: HTMLElement | null) {
+  const selected = list?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!list || !selected) {
+    return;
+  }
+  if (selected.offsetTop < list.scrollTop) {
+    list.scrollTop = selected.offsetTop;
+  } else if (selected.offsetTop + selected.offsetHeight > list.scrollTop + list.clientHeight) {
+    list.scrollTop = selected.offsetTop + selected.offsetHeight - list.clientHeight;
+  }
+}
+
+function syncDocumentationLayout(article: HTMLElement | null, container: HTMLElement | null, list: HTMLElement | null) {
+  if (!article || !container) { throw new Error("The documentation layout elements were not found."); }
+  const navigation = document.getElementById("site-navigation");
+  const footer = document.querySelector("footer");
+  const section = article.closest("section");
+  if (!navigation || !footer || !section) { throw new Error("The documentation layout elements were not found."); }
+  const updateHeight = () => updateDocumentationHeight(article, container, footer, section);
+  updateHeight();
+  scrollSelectedTopic(list);
+  const observer = new ResizeObserver(updateHeight);
+  observer.observe(navigation);
+  observer.observe(footer);
+  const heading = article.parentElement?.previousElementSibling;
+  if (heading) { observer.observe(heading); }
+  window.addEventListener("resize", updateHeight);
+  window.addEventListener("scroll", updateHeight, { passive: true });
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", updateHeight);
+    window.removeEventListener("scroll", updateHeight);
+  };
+}
+
 export default function DocumentationLayout({
   topics,
   selectedId,
@@ -37,49 +85,7 @@ export default function DocumentationLayout({
   const layout = useRef<HTMLDivElement>(null);
   const topicList = useRef<HTMLElement>(null);
 
-  useLayoutEffect(() => {
-    const article = content.current;
-    const container = layout.current;
-    const navigation = document.getElementById("site-navigation");
-    const footer = document.querySelector("footer");
-    const section = article?.closest("section");
-    if (!article || !container) { throw new Error("The documentation layout elements were not found."); }
-    if (!navigation || !footer || !section) { throw new Error("The documentation layout elements were not found."); }
-    const updateHeight = () => {
-      if (window.matchMedia("(width < 900px)").matches) {
-        container.style.removeProperty(DOCUMENTATION_HEIGHT_PROPERTY);
-        return;
-      }
-      const top = article.getBoundingClientRect().top + window.scrollY;
-      const bottomSpace = footer.getBoundingClientRect().height + Number.parseFloat(getComputedStyle(section).paddingBottom);
-      const height = `${Math.max(MIN_CONTENT_HEIGHT, window.innerHeight - top - bottomSpace)}px`;
-      if (container.style.getPropertyValue(DOCUMENTATION_HEIGHT_PROPERTY) !== height) {
-        container.style.setProperty(DOCUMENTATION_HEIGHT_PROPERTY, height);
-      }
-    };
-    updateHeight();
-    const list = topicList.current;
-    const selected = list?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (list && selected) {
-      if (selected.offsetTop < list.scrollTop) {
-        list.scrollTop = selected.offsetTop;
-      } else if (selected.offsetTop + selected.offsetHeight > list.scrollTop + list.clientHeight) {
-        list.scrollTop = selected.offsetTop + selected.offsetHeight - list.clientHeight;
-      }
-    }
-    const observer = new ResizeObserver(updateHeight);
-    observer.observe(navigation);
-    observer.observe(footer);
-    const heading = article.parentElement?.previousElementSibling;
-    if (heading) { observer.observe(heading); }
-    window.addEventListener("resize", updateHeight);
-    window.addEventListener("scroll", updateHeight, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateHeight);
-      window.removeEventListener("scroll", updateHeight);
-    };
-  }, [selectedId, label]);
+  useLayoutEffect(() => syncDocumentationLayout(content.current, layout.current, topicList.current), [selectedId, label]);
 
   return (
     <div ref={layout} className="documentation-layout grid scroll-mt-24 grid-cols-[minmax(210px,270px)_minmax(0,1fr)] items-start gap-[clamp(1rem,3vw,2rem)] max-[900px]:scroll-mt-4 max-[900px]:grid-cols-1 [&>*]:min-w-0">
@@ -114,7 +120,7 @@ export default function DocumentationLayout({
           {topics.map(topic => <option value={topic.id} key={topic.id}>{topic.label}</option>)}
         </select>
       </label>
-      <article key={selectedId} ref={content} className="documentation-article max-h-[var(--documentation-height)] min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-[clamp(1.25rem,3vw,2.5rem)] text-base leading-8 text-muted [scrollbar-gutter:stable] max-[900px]:max-h-none max-[900px]:overflow-visible max-[900px]:overscroll-auto max-[900px]:[scrollbar-gutter:auto] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&_h3]:mb-6 [&_h3]:text-[clamp(1.35rem,3vw,1.8rem)] [&_h3]:leading-[1.3] [&_h3]:font-bold [&_h3]:text-ink [&>p]:mb-6 [&>:last-child]:mb-0" id={selectedId} tabIndex={0}>
+      <article key={selectedId} ref={content} className="documentation-article max-h-[var(--documentation-height)] min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-[clamp(1.25rem,3vw,2.5rem)] text-base leading-8 text-muted [scrollbar-gutter:stable] max-[900px]:max-h-none max-[900px]:overflow-visible max-[900px]:overscroll-auto max-[900px]:[scrollbar-gutter:auto] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&_h3]:mb-6 [&_h3]:text-[clamp(1.35rem,3vw,1.8rem)] [&_h3]:leading-[1.3] [&_h3]:font-bold [&_h3]:text-ink [&>p]:mb-6 [&>:last-child]:mb-0" id={selectedId} tabIndex={-1}>
         {children}
       </article>
     </div>

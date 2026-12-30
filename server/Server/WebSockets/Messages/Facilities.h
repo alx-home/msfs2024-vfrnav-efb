@@ -196,9 +196,8 @@ struct Facility {
    /** @brief Member declaration. */
    std::size_t id_{};
 
-   std::string
-     /** @brief result declaration. */
-     result_{};  //@todo improve json parser performance to avoid stringifying the whole object
+   /** @brief Serialized airport facility JSON payload relayed to clients. */
+   std::string result_{};
 
    /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{

@@ -43,13 +43,16 @@
 #include <winuser.h>
 
 template <class TYPE>
-Resolvers<TYPE>::~Resolvers() {
-   RejectAll();
+Resolvers<TYPE>::~Resolvers() noexcept {
+   try {
+      RejectAll();
+   } catch (...) {
+   }
 }
 
 template <class TYPE>
 void
-Resolvers<TYPE>::RejectAll() {
+Resolvers<TYPE>::RejectAll() noexcept(false) {
    Resolvers::Vector resolvers{};
    std::swap(*this, resolvers);
 

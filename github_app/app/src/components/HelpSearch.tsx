@@ -45,17 +45,6 @@ export default function HelpSearch({ language, onSelectTopic }: {
       }}
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) { setIsOpen(false); }
-      }}
-      onKeyDown={event => {
-        if (event.key === "Enter" && event.target === input.current && !event.nativeEvent.isComposing) {
-          event.preventDefault();
-          if (showResults && results[0]) { selectResult(results[0].id); }
-        }
-        if (event.key === "Escape") {
-          event.preventDefault();
-          input.current?.focus();
-          setIsOpen(false);
-        }
       }}>
       <label className="sr-only" htmlFor="help-search">{text.label}</label>
       <span className="pointer-events-none absolute top-3.5 left-4 text-muted"><SupportIcon name="search" /></span>
@@ -68,6 +57,17 @@ export default function HelpSearch({ language, onSelectTopic }: {
         onChange={event => {
           setQuery(event.currentTarget.value);
           setIsOpen(true);
+        }}
+        onKeyDown={event => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            if (showResults && results[0]) { selectResult(results[0].id); }
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            input.current?.focus();
+            setIsOpen(false);
+          }
         }} />
       {query && <button type="button" aria-label={text.clear}
         className="absolute top-0.5 right-0.5 grid size-11 cursor-pointer place-items-center rounded-lg text-muted hover:text-ink"

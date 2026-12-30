@@ -29,36 +29,19 @@ import deleteImg from "@alx-home/images/delete.svg";
 import undoImg from '@alx-home/images/undo.svg';
 import { useEvent } from 'react-use-event-hook';
 import { useTranslation } from '@shared/i18n/I18nContext';
+import { MenuItemEditButton, MenuItemLabel } from './MenuItemParts';
 
 export class RecordData {
   constructor(public id: number, public name: string, public active: boolean, public shortName: string, public feature: Feature, public layer: VectorLayer) { }
 };
 
-const Label = ({ name, shortName, editMode, reduced }: {
-  name: string,
-  shortName: string,
-  editMode: boolean,
-  reduced: boolean
-}) => {
-  return <div
-    className='flex flex-row pt-1 grow'
-    style={editMode ? { display: 'none' } : {}}>
-    {!reduced && <div className="text-nowrap overflow-hidden h-[20px] flex group-hocus:hidden">{name}</div>}
-    <div className={"text-nowrap overflow-hidden h-[20px] " + (reduced ? 'flex' : "hidden group-hocus:flex")}>{shortName}</div>
-  </div>;
-};
-
-const Edit = ({ onClick, image, alt, background }: {
+const MenuItemEdit = ({ onClick, image, alt, background }: {
   onClick: MouseEventHandler<HTMLButtonElement>,
   image: string,
   alt: string,
   background: string
-}) => {
-  return <button className={`flex w-8 h-8 hover:brightness-125 focus:border-2 focus:border-with  ${background}`}
-    onClick={onClick}>
-    <img className='w-6 h-6 min-h-6 max-h-6 grow mt-auto mb-auto justify-center cursor-pointer' src={image} alt={alt} />
-  </button>;
-};
+}) => <MenuItemEditButton onClick={onClick} image={image} alt={alt} background={background}
+  imageClassName='w-6 h-6 min-h-6 max-h-6 grow mt-auto mb-auto justify-center cursor-pointer' />;
 
 const Input = ({ editMode, setEditMode, name, id }: {
   editMode: boolean,
@@ -134,14 +117,14 @@ const RecordItem = ({ name, shortName, active, id, reduced }: {
     <Button className={'flex flex-row grow max-w-full mx-[5px] @container/label'}
       active={!editMode}
       onClick={onClick}>
-      <Label name={name} shortName={shortName} editMode={editMode} reduced={reduced} />
+      <MenuItemLabel name={name} shortName={shortName} editMode={editMode} reduced={reduced} />
       {!reduced && <Input editMode={editMode} setEditMode={setEditMode} name={name} id={id} />}
     </Button>
     {!reduced && <div className={'transition duration-std flex flex-row [&>*:not(:first-child)]:ml-[5px] overflow-hidden max-w-[4.5rem] h-8 mt-auto mb-auto w-0 group-hocus:w-full'}
       style={{ display: (editMode ? 'none' : ''), transitionProperty: 'width' }}
     >
-      <Edit onClick={onEdit} image={editImg} alt={t('map.records.item.edit')} background='bg-msfs' />
-      <Edit onClick={onRemove} image={deleteImg} alt={t('map.records.item.delete')} background='bg-red-600' />
+      <MenuItemEdit onClick={onEdit} image={editImg} alt={t('map.records.item.edit')} background='bg-msfs' />
+      <MenuItemEdit onClick={onRemove} image={deleteImg} alt={t('map.records.item.delete')} background='bg-red-600' />
     </div>}
   </div>;
 };

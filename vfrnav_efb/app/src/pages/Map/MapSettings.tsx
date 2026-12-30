@@ -373,6 +373,116 @@ const updateNavProps = (deviationCurve: Deviation[], props: Properties, prevCoor
   return fuelCurve ? updateFuel(fuelCurve, result) : result
 }
 
+type MapEventType = MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent>;
+
+const focusElement = (
+  mapInstance: olMap, event: MapEventType, iElem: Interactive,
+  features: FeatureLike[], focused: { feature: Interactive | null, args: FeatureLike[] }
+) => {
+  if (!iElem.onHover) {
+    return false;
+  }
+
+  mapInstance.getTargetElement().style.cursor = 'pointer';
+  if (focused.feature === iElem) {
+    return true;
+  }
+
+  if (!iElem.onHover(event, features)) {
+    return false;
+  }
+
+  focused.feature?.onBlur?.(event, focused.args);
+  focused.feature = iElem;
+  focused.args = features;
+  return true;
+};
+
+const handleMapPointerMove = (
+  mapInstance: olMap, event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent>,
+  focused: { feature: Interactive | null, args: FeatureLike[] }
+) => {
+  const coords = event.coordinate;
+  mapInstance.getTargetElement().style.cursor = '';
+
+  const handled = mapInstance.getAllLayers()
+    .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
+    .some(layer => {
+      const iLayer = (layer as unknown as Interactive);
+      const features = getFeaturesAtPixel(mapInstance, layer, coords, event);
+
+      if (!features.length) {
+        return false;
+      }
+
+      if (iLayer.onHover || iLayer.onClick || iLayer.onBlur) {
+        return focusElement(mapInstance, event, iLayer, features, focused);
+      }
+
+      return features
+        .toSorted((left, right) => +getUid(right) - +getUid(left))
+        .some(feature => focusElement(mapInstance, event, feature as unknown as Interactive, features, focused));
+    });
+
+  if (!handled) {
+    focused.feature?.onBlur?.(event, focused.args);
+    focused.feature = null;
+    focused.args = [];
+  }
+};
+
+const handleMapClick = (
+  mapInstance: olMap, event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent>
+) => {
+  const coords = event.coordinate;
+  mapInstance.getAllLayers()
+    .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
+    .find(layer => {
+      const iLayer = (layer as unknown as Interactive);
+      const features = getFeaturesAtPixel(mapInstance, layer, coords, event);
+
+      if (!features.length) {
+        return false;
+      }
+
+      if (iLayer.onClick) {
+        return iLayer.onClick(event, features);
+      }
+
+      return features
+        .toSorted((left, right) => +getUid(right) - +getUid(left))
+        .some(feature => (feature as unknown as Interactive).onClick?.(event, features) ?? false);
+    });
+};
+
+const getDraggableLayer = (layer: BaseLayer): { layer: VectorLayer; source: VectorSource | Cluster } | undefined => {
+  if (!layer.isVisible?.() || !(layer instanceof VectorLayer)) {
+    return undefined;
+  }
+
+  const source = layer.getSource();
+  if (!(source instanceof VectorSource || source instanceof Cluster)) {
+    return undefined;
+  }
+
+  return { layer, source };
+};
+
+const handleMapDrag = (mapInstance: olMap, event: MapEventType | MapEvent) => {
+  for (const layer of mapInstance.getAllLayers()) {
+    const draggable = getDraggableLayer(layer);
+    if (draggable) {
+      const { layer: vectorLayer, source } = draggable;
+      const features = source.getFeatures();
+      (vectorLayer as unknown as Interactive).onDrag?.(event, features);
+
+      for (const feature of features) {
+        (feature as unknown as Interactive).onDrag?.(event, features);
+      }
+    }
+  }
+};
+
 const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   const setPopup = useSettings(settings => settings.setPopup);
   const mouseEndCallbacks = useRef<((_coords: Coordinate) => void)[]>([])
@@ -401,29 +511,6 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       interactions: defaults({ doubleClickZoom: false })
     });
 
-    const handleDrag = (event: MapBrowserEvent<KeyboardEvent | WheelEvent | PointerEvent> | MapEvent) => {
-      for (const layer of mapInstance.getAllLayers()) {
-        if (layer.isVisible?.() && layer instanceof VectorLayer) {
-          const source = layer.getSource();
-          if (source instanceof VectorSource || source instanceof Cluster) {
-            const features = source.getFeatures()
-
-
-            const iLayer = (layer as unknown as Interactive);
-
-            if (iLayer.onDrag) {
-              iLayer.onDrag(event, features)
-            }
-
-            for (const feature of features) {
-              const iFeature = (feature as unknown as Interactive);
-              iFeature.onDrag?.(event, features)
-            }
-          }
-        }
-      }
-    }
-
     mapInstance.on('pointerdrag', disableFollow);
 
     mapInstance.on('movestart', () => {
@@ -433,7 +520,7 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     mapInstance.on('moveend', event => {
       dragging.current = true;
 
-      handleDrag(event)
+      handleMapDrag(mapInstance, event)
       dragging.current = false;
 
       const coord = event.map.getView().getCenter()!;
@@ -442,81 +529,8 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       }
     });
 
-    mapInstance.on('pointermove', event => {
-      const coords = event.coordinate;
-
-      mapInstance.getTargetElement().style.cursor = '';
-
-      const setFocused = (iElem: Interactive | undefined, features: FeatureLike[]) => {
-        focused.feature?.onBlur?.(event, focused.args);
-
-        focused.feature = iElem ?? null;
-        focused.args = features
-      }
-
-      const focuseElem = (iElem: Interactive, features: FeatureLike[]) => {
-        if (iElem.onHover) {
-          mapInstance.getTargetElement().style.cursor = 'pointer';
-
-          if (focused.feature === iElem) {
-            return true;
-          } else if (iElem.onHover?.(event, features)) {
-            setFocused(iElem, features);
-            return true;
-          }
-        }
-        return false;
-      };
-
-      if (!mapInstance.getAllLayers()
-        .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
-        .some(layer => {
-          const iLayer = (layer as unknown as Interactive);
-
-          const features = getFeaturesAtPixel(mapInstance, layer, coords, event);
-          if (features.length) {
-            if (iLayer.onHover || iLayer.onClick || iLayer.onBlur) {
-              return focuseElem(iLayer, features)
-            } else {
-              for (const feature of features.toSorted((left, right) => +getUid(right) - +getUid(left))) {
-                const iFeature = (feature as unknown as Interactive);
-                if (focuseElem(iFeature, features)) {
-                  return true
-                }
-              }
-            }
-          }
-
-          return false;
-        })) {
-        setFocused(undefined, []);
-      }
-    })
-
-    mapInstance.on('click', event => {
-      const coords = event.coordinate;
-      mapInstance.getAllLayers()
-        .toSorted((left, right) => (right.getZIndex() ?? 0) - (left.getZIndex() ?? 0))
-        .find(layer => {
-          const iLayer = (layer as unknown as Interactive);
-
-          const features = getFeaturesAtPixel(mapInstance, layer, coords, event);
-          if (features.length) {
-            if (iLayer.onClick) {
-              return iLayer.onClick?.(event, features);
-            } else {
-              for (const feature of features.toSorted((left, right) => +getUid(right) - +getUid(left))) {
-                const iFeature = (feature as unknown as Interactive);
-                if (iFeature.onClick?.(event, features)) {
-                  return true;
-                }
-              }
-            }
-          }
-
-          return false;
-        })
-    })
+    mapInstance.on('pointermove', event => handleMapPointerMove(mapInstance, event, focused));
+    mapInstance.on('click', event => handleMapClick(mapInstance, event));
 
     return mapInstance;
   }, [disableFollow]);
@@ -1037,13 +1051,9 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   });
 
 
-  const provider = useMemo(() => ({
+  const provider = useMemo((): MapSettings => ({
     map,
-    addNav: addNavCB,
     setAddNav,
-    cancel: cancelCB,
-    registerMouseEnd,
-    unregisterMouseEnd,
     setCancel,
     navData,
     setNavData,
@@ -1052,6 +1062,28 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     flash,
     setFlash,
     flashKey,
+    profileOffset,
+    profileScale,
+    recordsCenter,
+    profileRange,
+    profileRule1,
+    profileRule2,
+    followMode,
+    profileSlope1,
+    profileSlope2,
+    profileSlopeOffset1,
+    profileSlopeOffset2,
+    fuelUnit,
+    savedFuelCurves,
+    fuelPreset,
+    fuelSettingsOat,
+    fuelCurve,
+    savedDeviationCurves,
+    deviationCurve,
+    deviationPreset,
+    importNavRef,
+    registerMouseEnd,
+    unregisterMouseEnd,
     triggerFlash,
     removeNav,
     activeNav,
@@ -1071,148 +1103,34 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     setCurrentRecord,
     resetProfileOffset,
     setProfileOffset,
-    profileOffset,
     setProfileScale,
-    profileScale,
-    recordsCenter,
     setRecordsCenter,
     setProfileRange,
-    profileRange,
     setProfileRule1,
-    profileRule1,
     setProfileRule2,
-    profileRule2,
-    followMode,
     setFollowMode,
-
     setProfileSlope1,
-    profileSlope1,
     setProfileSlope2,
-    profileSlope2,
-
     setProfileSlopeOffset1,
-    profileSlopeOffset1,
     setProfileSlopeOffset2,
-    profileSlopeOffset2,
+    setFuelUnit,
+    setSavedFuelCurves,
+    updateFuelPreset,
+    setFuelSettingsOat,
+    setFuelCurve,
+    setSavedDeviationCurves,
+    setDeviationCurve,
+    updateDeviationPreset,
+    importNav,
 
     enableTouchdown: setTouchdown,
-    withTouchdown: touchdown,
     enableGround: setGround,
-    withGround: ground,
-
     updateNavProps: updateNavPropsCB,
-
-    fuelUnit,
-    setFuelUnit,
-
-    setSavedFuelCurves,
-    savedFuelCurves,
-    updateFuelPreset,
-    fuelPreset,
-    fuelSettingsOat,
-    setFuelSettingsOat,
-
-    fuelCurve,
-    setFuelCurve,
-
-    setSavedDeviationCurves,
-    savedDeviationCurves,
-
-    deviationCurve,
-    setDeviationCurve,
-    updateDeviationPreset,
-    deviationPreset,
-
-    importNavRef,
-    importNav
-  }), [map,
-    addNavCB,
-    setAddNav,
-    cancelCB,
-    registerMouseEnd,
-    unregisterMouseEnd,
-    setCancel,
-    navData,
-    setNavData,
-    records,
-    counterRef,
-    flash,
-    setFlash,
-    flashKey,
-    triggerFlash,
-    removeNav,
-    activeNav,
-    editNav,
-    setLoadedFuel,
-    setDepartureTime,
-    setTaxiTime,
-    setTaxiConso,
-    setLink,
-    editNavProperties,
-    updateWaypoints,
-    reorderNav,
-    removeRecord,
-    activeRecord,
-    editRecord,
-    currentRecord,
-    setCurrentRecord,
-    resetProfileOffset,
-    setProfileOffset,
-    profileOffset,
-    setProfileScale,
-    profileScale,
-    recordsCenter,
-    setRecordsCenter,
-    setProfileRange,
-    profileRange,
-    setProfileRule1,
-    profileRule1,
-    setProfileRule2,
-    profileRule2,
-    followMode,
-    setFollowMode,
-
-    setProfileSlope1,
-    profileSlope1,
-    setProfileSlope2,
-    profileSlope2,
-
-    setProfileSlopeOffset1,
-    profileSlopeOffset1,
-    setProfileSlopeOffset2,
-    profileSlopeOffset2,
-
-    setTouchdown,
-    touchdown,
-    setGround,
-    ground,
-
-    updateNavPropsCB,
-
-    fuelUnit,
-    setFuelUnit,
-
-    setSavedFuelCurves,
-    savedFuelCurves,
-    updateFuelPreset,
-    fuelPreset,
-    fuelSettingsOat,
-    setFuelSettingsOat,
-
-    fuelCurve,
-    setFuelCurve,
-
-    setSavedDeviationCurves,
-    savedDeviationCurves,
-
-    deviationCurve,
-    setDeviationCurve,
-    updateDeviationPreset,
-    deviationPreset,
-
-    importNavRef,
-    importNav
-  ]);
+    withTouchdown: touchdown,
+    withGround: ground,
+    addNav: addNavCB,
+    cancel: cancelCB,
+  }), [map, setAddNav, setCancel, navData, setNavData, records, counterRef, flash, setFlash, flashKey, profileOffset, profileScale, recordsCenter, profileRange, profileRule1, profileRule2, followMode, profileSlope1, profileSlope2, profileSlopeOffset1, profileSlopeOffset2, touchdown, ground, fuelUnit, savedFuelCurves, fuelPreset, fuelSettingsOat, fuelCurve, savedDeviationCurves, deviationCurve, deviationPreset, importNavRef, addNavCB, cancelCB, registerMouseEnd, unregisterMouseEnd, triggerFlash, removeNav, activeNav, editNav, setLoadedFuel, setDepartureTime, setTaxiTime, setTaxiConso, setLink, editNavProperties, updateWaypoints, reorderNav, removeRecord, activeRecord, editRecord, currentRecord, setCurrentRecord, resetProfileOffset, setProfileOffset, setProfileScale, setRecordsCenter, setProfileRange, setProfileRule1, setProfileRule2, setFollowMode, setProfileSlope1, setProfileSlope2, setProfileSlopeOffset1, setProfileSlopeOffset2, setTouchdown, setGround, updateNavPropsCB, setFuelUnit, setSavedFuelCurves, updateFuelPreset, setFuelSettingsOat, setFuelCurve, setSavedDeviationCurves, setDeviationCurve, updateDeviationPreset, importNav]);
 
   mapSettingsStore ??= createStore(() => provider);
   const store = mapSettingsStore;

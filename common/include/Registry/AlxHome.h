@@ -21,8 +21,8 @@
 
 namespace registry {
 
-template <Store STORE, class PARENT>
 /** @brief AlxHome class. */
+template <Store STORE, class PARENT>
 class AlxHome : public Key<STORE, "Software\\Alx Home", PARENT, true> {
 public:
    /** @brief Type alias. */

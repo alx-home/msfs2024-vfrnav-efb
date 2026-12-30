@@ -27,9 +27,9 @@
 #include <iostream>
 #include <memory>
 #include <SimConnect.h>
+#include <span>
 #include <string_view>
 #include <synchapi.h>
-#include <thread>
 #include <utils/MessageQueue.h>
 #include <utils/Scoped.h>
 #include <winbase.h>
@@ -124,6 +124,85 @@ SimConnect::SetServerPort(uint32_t port) {
    return PublishServerPort();
 }
 
+Promise<void>
+SimConnect::PublishServerPortAttempt(
+  uint32_t                              port,
+  std::shared_ptr<std::optional<DWORD>> set_port_send_id,
+  Resolve<bool> const&                  resolve,
+  Reject const&                         reject
+) {
+   if (server_port_ != port) {
+      resolve(false);
+      co_return;
+   }
+
+   auto const handle = handle_.lock();
+   if (!handle) {
+      std::cout << "SimConnect: Not connected to simulator, server port will be set on "
+                   "next connection"
+                << std::endl;
+      resolve(true);
+      co_return;
+   }
+
+   auto server_port = static_cast<double>(port);
+   std::cout << "SimConnect: Setting server port to " << port << std::endl;
+   auto const result = SimConnect_SetDataOnSimObject(
+     *handle,
+     static_cast<uint32_t>(DataId::SET_PORT),
+     SIMCONNECT_OBJECT_ID_USER,
+     0,
+     0,
+     sizeof(server_port),
+     &server_port
+   );
+
+   if (result != S_OK) {
+      if (ReconnectIfPipeBroken(result)) {
+         throw Disconnected();
+      }
+
+      throw UnknownError(
+        "SimConnect: Failed to set server port to " + std::to_string(port) + " (result "
+        + std::to_string(static_cast<uint32_t>(result)) + ")"
+      );
+   }
+
+   assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+   if (*set_port_send_id) {
+      send_id_to_reject_.erase(**set_port_send_id);
+   }
+
+   *set_port_send_id = TrackPendingSendId(handle, reject.shared_from_this());
+   if (!*set_port_send_id) {
+      throw UnknownError("Failed to track server port send request");
+   }
+
+   auto const& data = co_await RequestDataOnSimObject<DataId::SET_PORT, ServerPort>(
+     SIMCONNECT_OBJECT_ID_USER, handle
+   );
+   assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+
+   auto const sim_port = data.dw_data_.value_;
+   if (server_port_ != port) {
+      resolve(false);
+      co_return;
+   }
+
+   if (sim_port == port) {
+      std::cout << "SimConnect: Server port " << sim_port << " set successfully in simulator"
+                << std::endl;
+      resolve(true);
+      co_return;
+   }
+
+   reject.Apply<UnknownError>(
+     "Failed to set server port in simulator, got " + std::to_string(sim_port) + " expected "
+     + std::to_string(port)
+   );
+   co_return;
+}
+
 Promise<bool>
 SimConnect::PublishServerPort() {
    auto const set_port_send_id{std::make_shared<std::optional<DWORD>>(std::nullopt)};
@@ -139,84 +218,7 @@ SimConnect::PublishServerPort() {
 
               try {
                  assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-
-                 if (server_port_ != port) {
-                    resolve(false);
-                    co_return;
-                 }
-
-                 auto handle = handle_.lock();
-
-                 if (!handle) {
-                    std::cout << "SimConnect: Not connected to simulator, server port will "
-                                 "be set on "
-                                 "next connection"
-                              << std::endl;
-                    resolve(true);
-                    co_return;
-                 }
-
-                 auto server_port{static_cast<double>(port)};
-
-                 std::cout << "SimConnect: Setting server port to " << port << std::endl;
-                 auto const result = SimConnect_SetDataOnSimObject(
-                   *handle,
-                   static_cast<uint32_t>(DataId::SET_PORT),
-                   SIMCONNECT_OBJECT_ID_USER,
-                   0,
-                   0,
-                   sizeof(server_port),
-                   &server_port
-                 );
-
-                 if (result != S_OK) {
-                    if (ReconnectIfPipeBroken(result)) {
-                       throw Disconnected();
-                    }
-
-                    throw UnknownError(
-                      "SimConnect: Failed to set server port to " + std::to_string(port)
-                      + " (result " + std::to_string(static_cast<uint32_t>(result)) + ")"
-                    );
-                 } else {
-                    assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-                    if (*set_port_send_id) {
-                       this->send_id_to_reject_.erase(**set_port_send_id);
-                    }
-
-                    *set_port_send_id = TrackPendingSendId(handle, reject.shared_from_this());
-                    if (!*set_port_send_id) {
-                       throw UnknownError("Failed to track server port send request");
-                    }
-
-                    auto const& data =
-                      co_await RequestDataOnSimObject<DataId::SET_PORT, ServerPort>(
-                        SIMCONNECT_OBJECT_ID_USER, handle
-                      );
-                    assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-
-                    auto const sim_port = data.dw_data_.value_;
-
-                    if (server_port_ != port) {
-                       resolve(false);
-                       co_return;
-                    }
-
-                    if (sim_port == port) {
-                       std::cout << "SimConnect: Server port " << sim_port
-                                 << " set successfully in simulator" << std::endl;
-                       resolve(true);
-                       co_return;
-                    } else {
-                       reject.Apply<UnknownError>(
-                         "Failed to set server port in simulator, got " + std::to_string(sim_port)
-                         + " expected " + std::to_string(port)
-                       );
-                       co_return;
-                    }
-                 }
-
-                 assert(false);
+                 co_await PublishServerPortAttempt(port, set_port_send_id, resolve, reject);
                  co_return;
               } catch (Disconnected const&) {
                  throw;
@@ -394,6 +396,94 @@ SimConnect::AICreateNonATCAircraft(
    );
 }
 
+Promise<void>
+SimConnect::WatchEnumerationTimeout(
+  std::shared_ptr<std::size_t>  remaining,
+  std::shared_ptr<Reject const> reject
+) {
+   assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+
+   std::size_t last_remaining = *remaining;
+   while (last_remaining && *reject) {
+      co_await Wait(RETRY_DELAY);
+      assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+
+      if (*remaining == last_remaining) {
+         reject->Apply<Timeout>("Timed out while requesting data on sim object");
+         break;
+      }
+
+      last_remaining = *remaining;
+   }
+   co_return;
+}
+
+void
+SimConnect::ProcessEnumeratedLiveries(
+  SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const& data,
+  std::shared_ptr<Liveries>                                  result,
+  std::shared_ptr<Resolve<Liveries> const>                   resolve,
+  std::shared_ptr<Reject const>                              reject,
+  std::shared_ptr<std::size_t>                               remaining
+) {
+   try {
+      if (*remaining == std::numeric_limits<std::size_t>::max()) {
+         *remaining = data.dwOutOf;
+      }
+      if (*remaining == 0) {
+         reject->Apply<UnknownError>("Received sim object enumeration with zero total count");
+         return;
+      }
+
+      --*remaining;
+
+      // SimConnect defines rgData as a one-element array holding a variable-length payload.
+      for (auto const& livery : std::span{std::addressof(data.rgData[0]), data.dwArraySize}) {
+         result->emplace(livery.AircraftTitle, livery.LiveryName);
+      }
+
+      if (data.dwEntryNumber == (data.dwOutOf - 1)) {
+         assert(*remaining == 0);
+         (*resolve)(std::move(*result));
+      }
+   } catch (std::exception const& error) {
+      reject->Apply<UnknownError>(
+        std::string("Failed to process sim object enumeration: ") + error.what()
+      );
+   } catch (...) {
+      reject->Apply<UnknownError>("Failed to process sim object enumeration: unknown failure");
+   }
+}
+
+bool
+SimConnect::RegisterEnumeratedRequest(
+  SIMCONNECT_DATA_REQUEST_ID               request_id,
+  std::shared_ptr<Liveries>                result,
+  std::shared_ptr<Resolve<Liveries> const> resolve,
+  std::shared_ptr<Reject const>            reject,
+  std::shared_ptr<std::size_t>             remaining
+) {
+   try {
+      pending_enumerated_simobjects_.try_emplace(
+        request_id,
+        [result, resolve, reject, remaining](
+          SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const& data
+        ) {
+           ProcessEnumeratedLiveries(data, result, resolve, reject, remaining);
+        },
+        reject
+      );
+      return true;
+   } catch (std::exception const& error) {
+      reject->Apply<UnknownError>(
+        std::string("Failed to register sim object enumeration: ") + error.what()
+      );
+   } catch (...) {
+      reject->Apply<UnknownError>("Failed to register sim object enumeration: unknown failure");
+   }
+   return false;
+}
+
 Promise<Liveries>
 SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType) {
    auto const request_id = ++request_id_;
@@ -413,82 +503,15 @@ SimConnect::EnumerateSimObjectsAndLiveries(SIMCONNECT_SIMOBJECT_TYPE objectType)
            auto const remaining =
              std::make_shared<std::size_t>(std::numeric_limits<std::size_t>::max());
 
-           Promise handler{
-             [this, reject = reject.shared_from_this(), remaining]() -> Promise<void> {
-                assert(std::this_thread::get_id() == MessageQueue::ThreadId());
+           WatchEnumerationTimeout(remaining, reject.shared_from_this()).Detach();
 
-                std::size_t last_remaining = *remaining;
-                while (last_remaining && *reject) {
-                   co_await Wait(RETRY_DELAY);
-                   assert(std::this_thread::get_id() == MessageQueue::ThreadId());
-
-                   if (*remaining == last_remaining) {
-                      reject->Apply<Timeout>("Timed out while requesting data on sim object");
-                      break;
-                   }
-
-                   last_remaining = *remaining;
-                }
-                co_return;
-             }
-           };
-
-           try {
-              auto result = std::make_shared<Liveries>();
-              pending_enumerated_simobjects_.try_emplace(
-                request_id,
-                [result,
-                 resolve = resolve.shared_from_this(),
-                 reject  = reject.shared_from_this(),
-                 handler = std::move(handler),
-                 remaining](
-                  SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const& data
-                ) mutable {
-                   try {
-                      if (*remaining == std::numeric_limits<std::size_t>::max()) {
-                         *remaining = data.dwOutOf;
-                      }
-                      if (*remaining == 0) {
-                         reject->Apply<UnknownError>(
-                           "Received sim object enumeration with zero total count"
-                         );
-                         return;
-                      }
-
-                      --*remaining;
-
-                      for (std::size_t i = 0; i < data.dwArraySize; ++i) {
-                         auto const& livery = data.rgData[i];
-                         result->emplace(livery.AircraftTitle, livery.LiveryName);
-                      }
-
-                      if (data.dwEntryNumber == (data.dwOutOf - 1)) {
-                         assert(*remaining == 0);
-                         (*resolve)(std::move(*result));
-                      }
-                   } catch (std::exception const& error) {
-                      reject->Apply<UnknownError>(
-                        std::string("Failed to process sim object enumeration: ") + error.what()
-                      );
-                   } catch (...) {
-                      reject->Apply<UnknownError>(
-                        "Failed to process sim object enumeration: unknown failure"
-                      );
-                   }
-                },
-                reject.shared_from_this()
-              );
-           } catch (std::exception const& error) {
-              reject.Apply<UnknownError>(
-                std::string("Failed to register sim object enumeration: ") + error.what()
-              );
-
-              co_return;
-           } catch (...) {
-              reject.Apply<UnknownError>(
-                "Failed to register sim object enumeration: unknown failure"
-              );
-
+           if (!RegisterEnumeratedRequest(
+                 request_id,
+                 std::make_shared<Liveries>(),
+                 resolve.shared_from_this(),
+                 reject.shared_from_this(),
+                 remaining
+               )) {
               co_return;
            }
 

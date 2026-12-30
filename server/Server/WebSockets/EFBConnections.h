@@ -38,30 +38,42 @@ public:
       std::shared_ptr<SOCKET> socket_;
    };
 
-   /** @brief Sockets operation. */
-   auto const& Sockets() const { return sockets_; }
-   /** @brief Empty declaration. */
-   [[nodiscard]] bool Empty() const { return sockets_.empty(); }
-   /** @brief Contains declaration. */
-   [[nodiscard]] bool Contains(std::size_t id) const {
+   /** @brief Return the active connections. */
+   [[nodiscard]] auto const& Sockets() const noexcept { return sockets_; }
+   /** @brief Return whether no connection is active. */
+   [[nodiscard]] bool Empty() const noexcept { return sockets_.empty(); }
+   /** @brief Return whether a connection id is active.
+    *
+    * @param id Connection id to find. */
+   [[nodiscard]] bool Contains(std::size_t id) const noexcept {
       return std::ranges::any_of(sockets_, [id](auto const& item) {
          return item.id_ == id;
       });
    }
-   /** @brief Member declaration. */
-   std::shared_ptr<SOCKET> Primary() const { return Empty() ? nullptr : sockets_.front().socket_; }
+   /** @brief Return the primary EFB connection, or null when none is active. */
+   [[nodiscard]] std::shared_ptr<SOCKET> Primary() const noexcept {
+      return Empty() ? nullptr : sockets_.front().socket_;
+   }
 
-   /** @brief Add declaration. */
-   void Add(std::size_t id, std::shared_ptr<SOCKET> socket) {
+   /** @brief Add a connection.
+    *
+    * @param id Connection id.
+    * @param socket Socket to register.
+    * @throws std::bad_alloc If the connection list cannot grow. */
+   void Add(std::size_t id, std::shared_ptr<SOCKET> socket) noexcept(false) {
       assert(!Contains(id));
       sockets_.push_back({id, std::move(socket)});
    }
 
-   /** @brief RemoveRequester declaration. */
-   void RemoveRequester(std::size_t id) { uploads_.erase(id); }
+   /** @brief Remove upload tracking for a requester.
+    *
+    * @param id Requester id. */
+   void RemoveRequester(std::size_t id) noexcept { uploads_.erase(id); }
 
-   /** @brief Remove declaration. */
-   void Remove(std::size_t id) {
+   /** @brief Remove a connection and fail its interrupted uploads.
+    *
+    * @param id Connection id. */
+   void Remove(std::size_t id) noexcept {
       std::erase_if(sockets_, [id](auto const& item) {
          return item.id_ == id;
       });
@@ -81,50 +93,29 @@ public:
       }
    }
 
-   /** @brief Send declaration. */
-   void Send(std::size_t requester, ws::Message message) {
-      if (auto const nav = std::get_if<ws::msg::ExportNav>(&message)) {
-         for (auto const& connection : sockets_) {
-            connection.socket_->VDispatchMessage(requester, *nav);
-         }
-      } else if (auto const pdfs = std::get_if<ws::msg::ExportPdfs>(&message)) {
-         RemoveRequester(requester);
-
-         if (Empty()) {
-            std::cerr << "Cannot upload PDFs: no EFB connected" << std::endl;
-            return;
-         }
-
-         auto& upload  = uploads_[requester];
-         upload.token_ = next_token_++;
-
-         for (auto const& connection : sockets_) {
-            upload.recipients_.push_back(connection.id_);
-            upload.waiting_.insert(connection.id_);
-            connection.socket_->VDispatchMessage(upload.token_, *pdfs);
-         }
-      } else if (auto const blob = std::get_if<ws::msg::PdfBlob>(&message)) {
-         if (auto const it = uploads_.find(requester); it != uploads_.end()) {
-            // New connections must not receive chunks without the batch header.
-            for (auto const& connection : sockets_) {
-               if (
-                 std::ranges::find(it->second.recipients_, connection.id_)
-                 != it->second.recipients_.end()
-               ) {
-                  connection.socket_->VDispatchMessage(it->second.token_, *blob);
-               }
-            }
-         } else {
-            std::cerr << "PDF chunk received without an active upload for requester " << requester
-                      << std::endl;
-         }
+   /** @brief Broadcast one message to the appropriate EFB connections.
+    *
+    * @param requester Requester id.
+    * @param message Message to dispatch.
+    * @throws std::bad_alloc If upload tracking or dispatch metadata cannot be allocated. */
+   void Send(std::size_t requester, ws::Message message) noexcept(false) {
+      if (auto const* nav = std::get_if<ws::msg::ExportNav>(&message)) {
+         Broadcast(requester, *nav);
+      } else if (auto const* pdfs = std::get_if<ws::msg::ExportPdfs>(&message)) {
+         StartUpload(requester, *pdfs);
+      } else if (auto const* blob = std::get_if<ws::msg::PdfBlob>(&message)) {
+         ForwardBlob(requester, *blob);
       } else if (auto const socket = Primary()) {
          socket->VDispatchMessage(requester, std::move(message));
       }
    }
 
-   /** @brief Member declaration. */
-   std::optional<std::size_t> Processed(std::size_t connection, std::size_t token) {
+   /** @brief Mark one connection's PDF token as processed.
+    *
+    * @param connection Connection acknowledging the token.
+    * @param token Upload token.
+    * @return Requester id once all recipients processed the upload, or std::nullopt. */
+   std::optional<std::size_t> Processed(std::size_t connection, std::size_t token) noexcept {
       for (auto it = uploads_.begin(); it != uploads_.end(); ++it) {
          auto& upload = it->second;
 
@@ -144,6 +135,51 @@ public:
    }
 
 private:
+   /** @brief Broadcast a navigation message to all connections. */
+   void Broadcast(std::size_t requester, ws::msg::ExportNav const& nav) noexcept(false) {
+      for (auto const& connection : sockets_) {
+         connection.socket_->VDispatchMessage(requester, nav);
+      }
+   }
+
+   /** @brief Start tracking a PDF upload across all connections. */
+   void StartUpload(std::size_t requester, ws::msg::ExportPdfs const& pdfs) noexcept(false) {
+      RemoveRequester(requester);
+
+      if (Empty()) {
+         std::cerr << "Cannot upload PDFs: no EFB connected" << std::endl;
+         return;
+      }
+
+      auto& upload  = uploads_[requester];
+      upload.token_ = next_token_++;
+
+      for (auto const& connection : sockets_) {
+         upload.recipients_.push_back(connection.id_);
+         upload.waiting_.insert(connection.id_);
+         connection.socket_->VDispatchMessage(upload.token_, pdfs);
+      }
+   }
+
+   /** @brief Forward one PDF chunk to the upload recipients. */
+   void ForwardBlob(std::size_t requester, ws::msg::PdfBlob const& blob) noexcept(false) {
+      auto const it = uploads_.find(requester);
+      if (it == uploads_.end()) {
+         std::cerr << "PDF chunk received without an active upload for requester " << requester
+                   << std::endl;
+         return;
+      }
+
+      // New connections must not receive chunks without the batch header.
+      for (auto const& connection : sockets_) {
+         if (
+           std::ranges::find(it->second.recipients_, connection.id_) != it->second.recipients_.end()
+         ) {
+            connection.socket_->VDispatchMessage(it->second.token_, blob);
+         }
+      }
+   }
+
    struct Upload {
       std::size_t                     token_{};
       std::vector<std::size_t>        recipients_{};

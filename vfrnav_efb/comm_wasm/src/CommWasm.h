@@ -75,10 +75,12 @@ struct Payload {
 };
 
 class WasmHandler;
+/** @brief Callback type for CommBus events. */
+using WasmCallback =
+  std::optional<std::string> (WasmHandler::*)(std::string_view, std::string_view);
 /** @brief Type alias. */
-using Context = std::pair<
-  WasmHandler*,
-  std::optional<std::string> (WasmHandler::*)(std::string_view, std::string_view)>;
+using Context = std::pair<WasmHandler*, WasmCallback>;
+/** @brief WASM CommBus event handler. */
 class WasmHandler {
 public:
    /** @brief WasmHandler declaration. */
@@ -88,9 +90,9 @@ public:
    WasmHandler(WasmHandler const&)            = delete;
    WasmHandler& operator=(WasmHandler const&) = delete;
    /** @brief WasmHandler declaration. */
-   WasmHandler(WasmHandler&&)                 = default;
+   WasmHandler(WasmHandler&&) = default;
    /** @brief operator declaration. */
-   WasmHandler& operator=(WasmHandler&&)      = default;
+   WasmHandler& operator=(WasmHandler&&) = default;
 
    /** @brief StoreBlobContext declaration. */
    Context& StoreBlobContext();
@@ -138,7 +140,7 @@ public:
    /** @brief Member declaration. */
    std::optional<Payload> ParsePayload(std::string_view payload);
    /** @brief Member declaration. */
-   std::string            BuildPayload(std::string_view key, std::string_view data);
+   std::string BuildPayload(std::string_view key, std::string_view data);
 
    friend void OnEvent(char const* buffer, unsigned int size, void* ctx);
    friend void OnWasmInit(char const* buffer, unsigned int size, void* ctx);
@@ -147,13 +149,11 @@ private:
    /** @brief Member declaration. */
    std::deque<Context> contexts_{};
    /** @brief Member declaration. */
-   std::size_t         request_id_counter_ = 0;
+   std::size_t request_id_counter_ = 0;
    /** @brief Member declaration. */
    std::size_t last_saved_blob_id_ = [] {
-      /** @brief Member declaration. */
       std::ifstream stream(std::string{OUTPUT_FOLDER} + "/last_saved_blob_id.txt");
       if (stream.is_open()) {
-         /** @brief Member declaration. */
          std::size_t id = 0;
          stream >> id;
          return id;
@@ -166,10 +166,8 @@ private:
    }();
    /** @brief Member declaration. */
    std::size_t current_blob_id_ = [this]() {
-      /** @brief Member declaration. */
       std::ifstream stream(std::string{OUTPUT_FOLDER} + "/current_blob_id.txt");
       if (stream.is_open()) {
-         /** @brief Member declaration. */
          std::size_t id = 0;
          stream >> id;
          return id;
@@ -180,9 +178,8 @@ private:
       }
    }();
 
-   template <
-     std::optional<std::string> (WasmHandler::*MEMBER_POINTER)(std::string_view, std::string_view)>
    /** @brief MakeContext declaration. */
+   template <WasmCallback MEMBER_POINTER>
    Context& MakeContext() {
       if (
         auto it = std::find_if(
@@ -201,17 +198,17 @@ private:
    }
 
    /** @brief Member declaration. */
-   std::string      SaveBlobEntry(Payload const& payload);
+   std::string SaveBlobEntry(Payload const& payload);
    /** @brief Member declaration. */
    std::string_view DeleteBlobEntry(std::string_view key);
    /** @brief Member declaration. */
-   std::string      LoadBlobEntry(std::string_view key);
+   std::string LoadBlobEntry(std::string_view key);
 
-   std::optional<std::string>
    /** @brief OnStoreBlobEvent declaration. */
-   OnStoreBlobEvent(std::string_view request_id, std::string_view buffer);
    std::optional<std::string>
+   OnStoreBlobEvent(std::string_view request_id, std::string_view buffer);
    /** @brief OnDeleteBlobEvent declaration. */
+   std::optional<std::string>
    OnDeleteBlobEvent(std::string_view request_id, std::string_view buffer);
    /** @brief Member declaration. */
    std::optional<std::string> OnGetBlobEvent(std::string_view request_id, std::string_view buffer);
@@ -219,33 +216,33 @@ private:
    /** @brief Member declaration. */
    std::optional<std::string> OnWasmInitEvent(std::string_view request_id, std::string_view buffer);
 
-   std::optional<std::string>
    /** @brief OnStoreFlightsEvent declaration. */
-   OnStoreFlightsEvent(std::string_view request_id, std::string_view buffer);
    std::optional<std::string>
+   OnStoreFlightsEvent(std::string_view request_id, std::string_view buffer);
    /** @brief OnGetFlightsEvent declaration. */
+   std::optional<std::string>
    OnGetFlightsEvent(std::string_view request_id, std::string_view buffer);
 
-   std::optional<std::string>
    /** @brief OnGetLastSavedBlobIdEvent declaration. */
+   std::optional<std::string>
    OnGetLastSavedBlobIdEvent(std::string_view request_id, std::string_view buffer);
-   std::optional<std::string>
    /** @brief OnGetCurrentBlobIdEvent declaration. */
+   std::optional<std::string>
    OnGetCurrentBlobIdEvent(std::string_view request_id, std::string_view buffer);
-   std::optional<std::string>
    /** @brief OnStoreCurrentBlobIdEvent declaration. */
+   std::optional<std::string>
    OnStoreCurrentBlobIdEvent(std::string_view request_id, std::string_view buffer);
-   std::optional<std::string>
    /** @brief OnStoreLastSavedBlobIdEvent declaration. */
+   std::optional<std::string>
    OnStoreLastSavedBlobIdEvent(std::string_view request_id, std::string_view buffer);
-   std::optional<std::string>
    /** @brief OnGetTabletShortcutEvent declaration. */
+   std::optional<std::string>
    OnGetTabletShortcutEvent(std::string_view request_id, std::string_view buffer);
-   std::optional<std::string>
    /** @brief OnSetTabletShortcutEvent declaration. */
-   OnSetTabletShortcutEvent(std::string_view request_id, std::string_view buffer);
    std::optional<std::string>
+   OnSetTabletShortcutEvent(std::string_view request_id, std::string_view buffer);
    /** @brief OnTabletJoystickEvent declaration. */
+   std::optional<std::string>
    OnTabletJoystickEvent(std::string_view request_id, std::string_view buffer);
    /** @brief Member declaration. */
    std::optional<std::string> OnGetPortEvent(std::string_view request_id, std::string_view buffer);
@@ -257,5 +254,5 @@ private:
    /** @brief Member declaration. */
    std::unique_ptr<Simulator> simulator_{};
    /** @brief Member declaration. */
-   std::string                shortcut_{"Ctrl+T"};
+   std::string shortcut_{"Ctrl+T"};
 };

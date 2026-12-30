@@ -66,27 +66,26 @@ const buildProject = async (name: string, port: number) => {
    }
 }
 
-for (const val of process.argv) {
-   if (val === "taskbar") {
+const TARGET_FLAGS: ReadonlyArray<readonly [string, string, number]> = [
+   ["taskbar", "taskbar", DEV_SERVER_PORTS.taskbar],
+   ["taskbar-tooltip", "taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip],
+   ["app", "app", DEV_SERVER_PORTS.app]
+];
 
-      console.log("Building taskbar...")
+const selectedTargets = TARGET_FLAGS.filter(([flag]) => process.argv.includes(flag));
 
-      await lint("taskbar");
-      await buildProject("taskbar", DEV_SERVER_PORTS.taskbar)
-
-   } else if (val === "taskbar-tooltip") {
-
-      console.log("Building taskbar_tooltip...")
-
-      await lint("taskbar_tooltip");
-      await buildProject("taskbar_tooltip", DEV_SERVER_PORTS.taskbar_tooltip)
-
-   } else if (val === "app") {
-
-      console.log("Building app...")
-
-      await lint("app");
-      await buildProject("app", DEV_SERVER_PORTS.app)
-
+const buildTarget = async (index: number): Promise<void> => {
+   const target = selectedTargets[index];
+   if (!target) {
+      return;
    }
-}
+
+   const [flag, targetName, port] = target;
+   process.stdout.write(`Building ${flag === "taskbar-tooltip" ? "taskbar_tooltip" : flag}...\n`);
+
+   await lint(targetName);
+   await buildProject(targetName, port);
+   await buildTarget(index + 1);
+};
+
+await buildTarget(0);

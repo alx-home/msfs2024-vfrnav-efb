@@ -26,10 +26,6 @@ html {
    font-family: Inter-normal, "NotoSansSC", sans-serif;
 }
 
-:root {
-   font-family: Inter-Bold, "NotoSansSC", sans-serif;
-}
-
 .ol-attribution {
    display: none !important;
 }
@@ -61,6 +57,7 @@ html {
    --button-height: calc(1.5em * var(--base-ratio));
    --button-width: calc(1.75em * var(--base-ratio));
 
+   font-family: Inter-Bold, "NotoSansSC", sans-serif;
    font-size: calc(var(--font-size, var(--default-font-size, 100%)) * var(--panel-width) / var(--base-width));
 }
 

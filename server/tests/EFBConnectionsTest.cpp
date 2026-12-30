@@ -5,6 +5,7 @@
 
 #include "../Server/WebSockets/EFBConnections.h"
 #include <catch2/catch_test_macros.hpp>
+#include "TestRegistration.h"
 #include <json/json.inl>
 
 namespace {
@@ -18,17 +19,46 @@ constexpr std::size_t NAV_DATA_ID{7};
 struct Socket {
    std::vector<ws::Proxy> messages_{};
    void                   VDispatchMessage(std::size_t id, ws::Message message) {
-      messages_.push_back({.id_ = id, .content_ = std::move(message)});
+      ws::Proxy proxy;
+      proxy.id_      = id;
+      proxy.content_ = std::move(message);
+      messages_.push_back(std::move(proxy));
    }
 };
 
+ws::msg::Pdf
+MakePdf(std::string name, std::string id, std::size_t num_blobs) {
+   ws::msg::Pdf pdf;
+
+   pdf.name_      = std::move(name);
+   pdf.id_        = std::move(id);
+   pdf.num_blobs_ = num_blobs;
+
+   return pdf;
+}
+
 ws::msg::ExportPdfs
 Batch() {
-   return {.pdfs_ = {{.name_ = "Chart.pdf", .id_ = "chart-id", .num_blobs_ = 2}}};
+   ws::msg::ExportPdfs batch;
+   batch.pdfs_.push_back(MakePdf("Chart.pdf", "chart-id", 2));
+
+   return batch;
+}
+
+ws::msg::PdfBlob
+MakeBlob(std::string data, std::size_t document = 0, std::size_t id = 0) {
+   ws::msg::PdfBlob blob;
+   blob.document_ = document;
+   blob.id_       = id;
+   blob.data_     = std::move(data);
+
+   return blob;
 }
 }  // namespace
 
-TEST_CASE("Uploads reach every EFB while ordinary queries use one", "[efb][upload]") {
+namespace {
+void
+EfbConnectionsTest1() {
    EFBConnections<Socket> connections;
    auto                   first  = std::make_shared<Socket>();
    auto                   second = std::make_shared<Socket>();
@@ -36,16 +66,18 @@ TEST_CASE("Uploads reach every EFB while ordinary queries use one", "[efb][uploa
    connections.Add(SECOND_CONNECTION_ID, second);
 
    ws::msg::ExportNav nav;
-   nav.data_.push_back({.id_ = NAV_DATA_ID, .name_ = "LFPO - LFOX"});
+   ws::msg::NavData   nav_data;
+
+   nav_data.id_   = NAV_DATA_ID;
+   nav_data.name_ = "LFPO - LFOX";
+
+   nav.data_.push_back(std::move(nav_data));
    nav.deviation_preset_ = "Compass";
+
    connections.Send(FIRST_REQUESTER_ID, nav);
    connections.Send(FIRST_REQUESTER_ID, Batch());
-   connections.Send(
-     FIRST_REQUESTER_ID, ws::msg::PdfBlob{.document_ = 0, .id_ = 0, .data_ = "JVBERi0="}
-   );
-   connections.Send(
-     FIRST_REQUESTER_ID, ws::msg::PdfBlob{.document_ = 0, .id_ = 1, .data_ = "ZW9m"}
-   );
+   connections.Send(FIRST_REQUESTER_ID, MakeBlob("JVBERi0=", 0, 0));
+   connections.Send(FIRST_REQUESTER_ID, MakeBlob("ZW9m", 0, 1));
 
    REQUIRE(first->messages_.size() == 4);
    REQUIRE(second->messages_.size() == 4);
@@ -72,11 +104,18 @@ TEST_CASE("Uploads reach every EFB while ordinary queries use one", "[efb][uploa
    connections.Remove(SECOND_CONNECTION_ID);
    CHECK(connections.Empty());
 }
+}  // namespace
 
-TEST_CASE(
-  "PDF completion waits for all recipients and rejects stale acknowledgements",
-  "[efb][pdf]"
-) {
+test_support::Registrar<&EfbConnectionsTest1> const EFB_CONNECTIONS_TEST1_REGISTRAR{
+  "server/tests/EFBConnectionsTest.cpp",
+  32,
+  "Uploads reach every EFB while ordinary queries use one",
+  "[efb][upload]"
+};
+
+namespace {
+void
+EfbConnectionsTest2() {
    EFBConnections<Socket> connections;
    auto                   first  = std::make_shared<Socket>();
    auto                   second = std::make_shared<Socket>();
@@ -99,11 +138,18 @@ TEST_CASE(
    CHECK_FALSE(connections.Processed(SECOND_CONNECTION_ID, token));
    CHECK(connections.Processed(FIRST_CONNECTION_ID, token) == FIRST_REQUESTER_ID);
 }
+}  // namespace
 
-TEST_CASE(
-  "PDF batches snapshot recipients and keep simultaneous requesters separate",
+test_support::Registrar<&EfbConnectionsTest2> const EFB_CONNECTIONS_TEST2_REGISTRAR{
+  "server/tests/EFBConnectionsTest.cpp",
+  77,
+  "PDF completion waits for all recipients and rejects stale acknowledgements",
   "[efb][pdf]"
-) {
+};
+
+namespace {
+void
+EfbConnectionsTest3() {
    EFBConnections<Socket> connections;
    auto                   first  = std::make_shared<Socket>();
    auto                   second = std::make_shared<Socket>();
@@ -111,20 +157,30 @@ TEST_CASE(
    connections.Send(FIRST_REQUESTER_ID, Batch());
    auto const first_token = first->messages_.back().id_;
    connections.Add(SECOND_CONNECTION_ID, second);
-   connections.Send(FIRST_REQUESTER_ID, ws::msg::PdfBlob{.data_ = "first"});
+   connections.Send(FIRST_REQUESTER_ID, MakeBlob("first"));
    REQUIRE(second->messages_.empty());
    connections.Send(SECOND_REQUESTER_ID, Batch());
    auto const second_token = first->messages_.back().id_;
    CHECK(first_token != second_token);
-   connections.Send(SECOND_REQUESTER_ID, ws::msg::PdfBlob{.data_ = "second"});
+   connections.Send(SECOND_REQUESTER_ID, MakeBlob("second"));
    CHECK(second->messages_.size() == 2);
    CHECK(std::get<ws::msg::PdfBlob>(second->messages_.back().content_).data_ == "second");
    CHECK(connections.Processed(FIRST_CONNECTION_ID, first_token) == FIRST_REQUESTER_ID);
    CHECK_FALSE(connections.Processed(FIRST_CONNECTION_ID, second_token));
    CHECK(connections.Processed(SECOND_CONNECTION_ID, second_token) == SECOND_REQUESTER_ID);
 }
+}  // namespace
 
-TEST_CASE("Interrupted PDF uploads cannot report success or contaminate retries", "[efb][pdf]") {
+test_support::Registrar<&EfbConnectionsTest3> const EFB_CONNECTIONS_TEST3_REGISTRAR{
+  "server/tests/EFBConnectionsTest.cpp",
+  104,
+  "PDF batches snapshot recipients and keep simultaneous requesters separate",
+  "[efb][pdf]"
+};
+
+namespace {
+void
+EfbConnectionsTest4() {
    EFBConnections<Socket> connections;
    auto                   first  = std::make_shared<Socket>();
    auto                   second = std::make_shared<Socket>();
@@ -133,7 +189,7 @@ TEST_CASE("Interrupted PDF uploads cannot report success or contaminate retries"
    connections.Send(FIRST_REQUESTER_ID, Batch());
    auto const token = first->messages_.back().id_;
    connections.Remove(SECOND_CONNECTION_ID);
-   connections.Send(FIRST_REQUESTER_ID, ws::msg::PdfBlob{.data_ = "remaining"});
+   connections.Send(FIRST_REQUESTER_ID, MakeBlob("remaining"));
    CHECK(std::get<ws::msg::PdfBlob>(first->messages_.back().content_).data_ == "remaining");
    CHECK_FALSE(connections.Processed(FIRST_CONNECTION_ID, token));
    connections.Send(FIRST_REQUESTER_ID, Batch());
@@ -144,11 +200,18 @@ TEST_CASE("Interrupted PDF uploads cannot report success or contaminate retries"
    connections.RemoveRequester(FIRST_REQUESTER_ID);
    CHECK_FALSE(connections.Processed(FIRST_CONNECTION_ID, abandoned));
 }
+}  // namespace
 
-TEST_CASE(
-  "Disconnecting an acknowledged EFB does not fail the remaining recipients",
+test_support::Registrar<&EfbConnectionsTest4> const EFB_CONNECTIONS_TEST4_REGISTRAR{
+  "server/tests/EFBConnectionsTest.cpp",
+  128,
+  "Interrupted PDF uploads cannot report success or contaminate retries",
   "[efb][pdf]"
-) {
+};
+
+namespace {
+void
+EfbConnectionsTest5() {
    EFBConnections<Socket> connections;
    auto                   first  = std::make_shared<Socket>();
    auto                   second = std::make_shared<Socket>();
@@ -160,3 +223,11 @@ TEST_CASE(
    connections.Remove(FIRST_CONNECTION_ID);
    CHECK(connections.Processed(SECOND_CONNECTION_ID, token) == FIRST_REQUESTER_ID);
 }
+}  // namespace
+
+test_support::Registrar<&EfbConnectionsTest5> const EFB_CONNECTIONS_TEST5_REGISTRAR{
+  "server/tests/EFBConnectionsTest.cpp",
+  149,
+  "Disconnecting an acknowledged EFB does not fail the remaining recipients",
+  "[efb][pdf]"
+};

@@ -18,6 +18,8 @@
 #include <window/FileDialog.h>
 
 Promise<std::string>
-Main::OpenFile(std::string defaultPath, std::vector<dialog::Filter> const& filters) {
+Main::OpenFile(std::string defaultPath, std::vector<dialog::Filter> const& filters) noexcept(
+  false
+) {
    co_return co_await dialog::OpenFile(defaultPath, filters);
 }

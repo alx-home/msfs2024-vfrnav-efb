@@ -26,24 +26,31 @@ public:
     *
     * @param plan Aircraft plan to classify.
     * @param output Managed package output directory.
-    * @param deep Whether the source is a VFS projection that may expose mounted overlays. */
-   static void MarkInstalled(Plan& plan, std::filesystem::path const& output, bool deep);
+    * @param deep Whether the source is a VFS projection that may expose mounted overlays.
+    * @throws std::bad_alloc If diagnostics or temporary paths cannot be allocated. */
+   static void MarkInstalled(Plan& plan, std::filesystem::path const& output, bool deep) noexcept(
+     false
+   );
 
    /** @brief Detect conflicting non-owned overlays in Community packages.
     *
     * @param plan Aircraft plan to classify.
-    * @param paths Fleet source and output locations. */
-   static void MarkForeign(Plan& plan, Paths const& paths);
+    * @param paths Fleet source and output locations.
+    * @throws std::filesystem::filesystem_error If Community entries cannot be enumerated.
+    * @throws std::bad_alloc If diagnostics cannot be allocated. */
+   static void MarkForeign(Plan& plan, Paths const& paths) noexcept(false);
 
    /** @brief Summarize aircraft classifications in a report.
     *
     * @param report Report whose counts are updated. */
-   static void FillCounts(Report& report);
+   static void FillCounts(Report& report) noexcept;
 
    /** @brief Read verified installed aircraft without requiring source access.
     *
     * @param report Report receiving installed aircraft.
-    * @param output Managed package output directory. */
-   static void ReadInstalled(Report& report, std::filesystem::path const& output);
+    * @param output Managed package output directory.
+    * @throws std::filesystem::filesystem_error If the output directory cannot be enumerated.
+    * @throws std::bad_alloc If report entries cannot be allocated. */
+   static void ReadInstalled(Report& report, std::filesystem::path const& output) noexcept(false);
 };
 }  // namespace tablet

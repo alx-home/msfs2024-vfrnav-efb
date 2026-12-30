@@ -32,11 +32,13 @@ namespace fs = std::filesystem;
 
 class HashProvider {
 public:
-   /** @brief Open the SHA-256 algorithm provider or report initialization failure. */
-   HashProvider();
+   /** @brief Open the SHA-256 algorithm provider or report initialization failure.
+    *
+    * @throws FleetError If the provider cannot be opened. */
+   HashProvider() noexcept(false);
 
    /** @brief Release the owned BCrypt algorithm provider. */
-   ~HashProvider();
+   ~HashProvider() noexcept;
 
    /** @brief Disallow copying the owned provider. */
    HashProvider(HashProvider const&) = delete;
@@ -51,25 +53,25 @@ public:
    HashProvider& operator=(HashProvider&&) = delete;
 
    /** @brief Borrow the algorithm handle for a hash operation. */
-   [[nodiscard]] BCRYPT_ALG_HANDLE Get() const;
+   [[nodiscard]] BCRYPT_ALG_HANDLE Get() const noexcept;
 
 private:
    BCRYPT_ALG_HANDLE handle_{};
 };
 
-HashProvider::HashProvider() {
+HashProvider::HashProvider() noexcept(false) {
    if (BCryptOpenAlgorithmProvider(&handle_, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0) {
       throw FleetError(FleetError::Code::SHA256_INIT_FAILED);
    }
 }
 
-HashProvider::~HashProvider() { BCryptCloseAlgorithmProvider(handle_, 0); }
+HashProvider::~HashProvider() noexcept { BCryptCloseAlgorithmProvider(handle_, 0); }
 
 BCRYPT_ALG_HANDLE
-HashProvider::Get() const { return handle_; }
+HashProvider::Get() const noexcept { return handle_; }
 
 std::string
-FileSystem::Lower(std::string text) {
+FileSystem::Lower(std::string text) noexcept(false) {
    std::ranges::transform(text, text.begin(), [](unsigned char ch) {
       return static_cast<char>(std::tolower(ch));
    });
@@ -77,7 +79,7 @@ FileSystem::Lower(std::string text) {
 }
 
 std::string
-FileSystem::Trim(std::string text) {
+FileSystem::Trim(std::string text) noexcept(false) {
    auto first{text.find_first_not_of(" \t\r\n\"")};
    if (first == std::string::npos) {
       return {};
@@ -92,7 +94,7 @@ FileSystem::Trim(std::string text) {
 }
 
 fs::path
-FileSystem::ExtendedPath(fs::path const& path) {
+FileSystem::ExtendedPath(fs::path const& path) noexcept(false) {
    auto absolute{fs::absolute(path).lexically_normal().native()};
    if (absolute.starts_with(L"\\\\?\\")) {
       return fs::path{absolute};
@@ -106,7 +108,7 @@ FileSystem::ExtendedPath(fs::path const& path) {
 }
 
 void
-FileSystem::SafePath(fs::path path) {
+FileSystem::SafePath(fs::path path) noexcept(false) {
    for (; !path.empty(); path = path.parent_path()) {
       auto attributes{GetFileAttributesW(path.c_str())};
       if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
@@ -120,7 +122,7 @@ FileSystem::SafePath(fs::path path) {
 }
 
 std::string
-FileSystem::ReadBytes(fs::path const& path) {
+FileSystem::ReadBytes(fs::path const& path) noexcept(false) {
    FileSystem::SafePath(path);
 
    std::ifstream input{FileSystem::ExtendedPath(path), std::ios::binary};
@@ -139,7 +141,7 @@ FileSystem::ReadBytes(fs::path const& path) {
 }
 
 std::string
-FileSystem::Read(fs::path const& path) {
+FileSystem::Read(fs::path const& path) noexcept(false) {
    auto text{FileSystem::ReadBytes(path)};
    if (text.starts_with("\xFF\xFE")) {
       if (text.size() % 2) {
@@ -191,7 +193,7 @@ FileSystem::Read(fs::path const& path) {
 }
 
 std::string
-FileSystem::Hash(std::string_view text) {
+FileSystem::Hash(std::string_view text) noexcept(false) {
    constexpr std::size_t SHA256_DIGEST_SIZE{32};
 
    HashProvider                                  algorithm{};
@@ -224,7 +226,7 @@ FileSystem::Hash(std::string_view text) {
 }
 
 std::vector<fs::path>
-FileSystem::Files(fs::path const& root) {
+FileSystem::Files(fs::path const& root) noexcept(false) {
    FileSystem::SafePath(root);
 
    std::vector<fs::path> result{};
@@ -241,7 +243,7 @@ FileSystem::Files(fs::path const& root) {
 }
 
 fs::path
-FileSystem::VirtualPath(std::string text) {
+FileSystem::VirtualPath(std::string text) noexcept(false) {
    if (text.empty()) {
       throw FleetError(FleetError::Code::EMPTY_VIRTUAL_PATH);
    }
@@ -263,7 +265,7 @@ FileSystem::VirtualPath(std::string text) {
 }
 
 fs::path
-FileSystem::Resolve(std::vector<fs::path> const& roots, fs::path const& relative) {
+FileSystem::Resolve(std::vector<fs::path> const& roots, fs::path const& relative) noexcept(false) {
    for (auto const& root : roots) {
       auto target{root / relative};
 
@@ -277,7 +279,7 @@ FileSystem::Resolve(std::vector<fs::path> const& roots, fs::path const& relative
 }
 
 std::string
-FileSystem::QuoteIni(std::string_view input) {
+FileSystem::QuoteIni(std::string_view input) noexcept(false) {
    std::string out{"\""};
 
    for (char ch : input) {
@@ -293,7 +295,7 @@ FileSystem::QuoteIni(std::string_view input) {
 }
 
 void
-FileSystem::Write(fs::path const& path, std::string_view bytes) {
+FileSystem::Write(fs::path const& path, std::string_view bytes) noexcept(false) {
    auto target{FileSystem::ExtendedPath(path)};
 
    fs::create_directories(target.parent_path());
@@ -311,7 +313,7 @@ FileSystem::Write(fs::path const& path, std::string_view bytes) {
 }
 
 std::string
-FileSystem::Pretty(std::string name) {
+FileSystem::Pretty(std::string name) noexcept(false) {
    std::ranges::replace(name, '_', ' ');
    std::ranges::replace(name, '-', ' ');
 

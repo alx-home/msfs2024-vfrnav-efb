@@ -23,7 +23,7 @@
 namespace tablet {
 
 std::string
-Templates::Load(std::string_view name) {
+Templates::Load(std::string_view name) noexcept(false) {
    auto const bytes{Resource(name)};
 
    return {
@@ -35,12 +35,14 @@ Templates::Load(std::string_view name) {
 }
 
 std::string
-Templates::Render(std::string_view name, Replacements replacements) {
+Templates::Render(std::string_view name, Replacements replacements) noexcept(false) {
    return Replace(Load(name), replacements);
 }
 
+namespace {
+
 bool
-Templates::IsMarker(std::string_view name) {
+IsMarker(std::string_view name) noexcept {
    if (name.empty() || name.front() < 'A' || name.front() > 'Z') {
       return false;
    }
@@ -51,19 +53,40 @@ Templates::IsMarker(std::string_view name) {
    });
 }
 
-std::string
-Templates::Replace(std::string_view text, Replacements replacements) {
+std::map<std::string_view, std::string_view>
+CollectValues(Templates::Replacements const& replacements) {
    std::map<std::string_view, std::string_view> values{};
-   std::set<std::string_view>                   used{};
-
    for (auto const& [name, value] : replacements) {
       if (!IsMarker(name) || !values.emplace(name, value).second) {
          throw FleetError::WithName(FleetError::Code::INVALID_TEMPLATE_REPLACEMENT, name);
       }
    }
+   return values;
+}
 
-   std::string output{};
-   std::size_t cursor{};
+std::string_view
+MarkerName(std::string_view text, std::size_t start, std::size_t end) {
+   if (end == std::string_view::npos) {
+      return {};
+   }
+
+   return text.substr(start + 1, end - start - 1);
+}
+
+}  // namespace
+
+bool
+Templates::IsMarker(std::string_view name) noexcept {
+   return ::tablet::IsMarker(name);
+}
+
+std::string
+Templates::Replace(std::string_view text, Templates::Replacements replacements) noexcept(false) {
+   auto const values = CollectValues(replacements);
+
+   std::set<std::string_view> used{};
+   std::string                output{};
+   std::size_t                cursor{};
 
    while (cursor < text.size()) {
       auto const start{text.find('@', cursor)};
@@ -75,9 +98,7 @@ Templates::Replace(std::string_view text, Replacements replacements) {
       output.append(text.substr(cursor, start - cursor));
 
       auto const end{text.find('@', start + 1)};
-      auto const name{
-        end == std::string_view::npos ? std::string_view{} : text.substr(start + 1, end - start - 1)
-      };
+      auto const name{MarkerName(text, start, end)};
       if (!IsMarker(name)) {
          output += '@';
          cursor = start + 1;

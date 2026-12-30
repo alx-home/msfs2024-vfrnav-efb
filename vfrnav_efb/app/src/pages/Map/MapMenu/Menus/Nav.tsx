@@ -35,6 +35,8 @@ import { Coordinate } from 'ol/coordinate';
 import { useEvent } from 'react-use-event-hook';
 import { useMapSettings, useMapSubSettings } from '@pages/Map/MapSettings';
 import { useTranslation } from '@shared/i18n/I18nContext';
+import { MenuItemEditButton, MenuItemLabel } from './MenuItemParts';
+import { buildExportNavPayload } from '@pages/NavLog/NavExport';
 
 export interface NavData {
   id: number,
@@ -53,36 +55,13 @@ export interface NavData {
   layer: VectorLayer
 };
 
-const Label = ({ name, shortName, editMode, reduced }: {
-  name: string,
-  shortName: string,
-  editMode: boolean,
-  reduced: boolean
-}) => {
-  return <div
-    className='flex flex-row pt-1 grow'
-    style={editMode ? { display: 'none' } : {}}>
-    {/*
-      <div className="text-nowrap hidden @[85px]/label:flex">{name}</div>
-      <div className="text-nowrap hidden @[55px]/label:flex @[85px]/label:hidden">nav: {shortName}</div>
-      <div className="text-nowrap flex @[55px]/label:hidden">{shortName}</div>
-       */}
-    {!reduced && <div className="text-nowrap overflow-hidden h-[20px] flex group-hocus:hidden">{name}</div>}
-    <div className={"text-nowrap overflow-hidden h-[20px] " + (reduced ? 'flex' : "hidden group-hocus:flex")}>{shortName}</div>
-  </div>;
-};
-
-const Edit = ({ onClick, image, alt, background }: {
+const MenuItemEdit = ({ onClick, image, alt, background }: {
   onClick: MouseEventHandler<HTMLButtonElement>,
   image: string,
   alt: string,
   background: string
-}) => {
-  return <button className={`flex w-8 h-8 hover:brightness-125 focus:border-2 focus:border-with  ${background}`}
-    onClick={onClick}>
-    <img className='w-6 h-6 min-w-6 min-h-6 grow mt-auto mb-auto justify-center cursor-pointer' src={image} alt={alt} />
-  </button>;
-};
+}) => <MenuItemEditButton onClick={onClick} image={image} alt={alt} background={background}
+  imageClassName='w-6 h-6 min-w-6 min-h-6 grow mt-auto mb-auto justify-center cursor-pointer' />;
 
 const Input = ({ editMode, setEditMode, name, id }: {
   editMode: boolean,
@@ -176,14 +155,14 @@ const NavItem = ({ name, shortName, active, id, reduced, setDraggable }: {
     <Button className={'flex flex-row grow max-w-full mx-[5px] @container/label'}
       active={!editMode}
       onClick={onClick}>
-      <Label name={name} shortName={shortName} editMode={editMode} reduced={reduced} />
+      <MenuItemLabel name={name} shortName={shortName} editMode={editMode} reduced={reduced} />
       {!reduced && <Input editMode={editMode} setEditMode={setEditMode} id={id} name={name} />}
     </Button>
     {!reduced && (<div className={'transition duration-std flex flex-row [&>*:not(:first-child)]:ml-[5px] overflow-hidden max-w-[4.4rem] h-8 mt-auto mb-auto w-0 group-hocus:w-full'}
       style={{ display: (editMode ? 'none' : ''), transitionProperty: 'width' }}
     >
-      <Edit onClick={onEdit} image={editImg} alt={t('map.nav.item.edit')} background='bg-msfs' />
-      <Edit onClick={onRemove} image={deleteImg} alt={t('map.nav.item.delete')} background='bg-red-600' />
+      <MenuItemEdit onClick={onEdit} image={editImg} alt={t('map.nav.item.edit')} background='bg-msfs' />
+      <MenuItemEdit onClick={onRemove} image={deleteImg} alt={t('map.nav.item.delete')} background='bg-red-600' />
     </div>)}
   </div>;
 };
@@ -208,7 +187,6 @@ const Add = ({ name, image, onClick, disabled, active, reduced }: PropsWithChild
 };
 
 const Item = ({ children, className, setDraggable }: PropsWithChildren<{
-  order: number,
   className: string,
   setDraggable: Dispatch<SetStateAction<boolean>>
 }>) => {
@@ -252,7 +230,7 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
   const [draggable, setDraggable] = useState(true);
   const [uploading, setUploading] = useState(false);
   const childs = useMemo(() => navData.map((item, index) => {
-    return <Item key={navData[index].id} order={navData[index].order} className='flex' setDraggable={setDraggable}>
+    return <Item key={navData[index].id} className='flex' setDraggable={setDraggable}>
       <NavItem key={item.id} active={item.active} id={item.id} name={item.name} shortName={item.shortName} reduced={reduced} />
     </Item>
   })
@@ -267,36 +245,9 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
   const exportNav = useEvent(() => {
     setUploading(true);
 
-    messageHandler.send({
-      __EXPORT_NAV__: true,
-
-      data: navData.map(data => ({
-        id: data.id,
-        name: data.name,
-        order: data.order,
-        active: data.active,
-        shortName: data.shortName,
-        coords: data.coords,
-        properties: data.properties,
-        waypoints: data.waypoints,
-        loadedFuel: data.loadedFuel,
-        departureTime: data.departureTime,
-        taxiTime: data.taxiTime,
-        taxiConso: data.taxiConso,
-        link: data.link
-      })),
-      deviationCurve: deviationPreset === 'custom' ? deviationCurve : [],
-      deviationPreset,
-      fuelUnit,
-      fuelCurve: fuelPreset === 'custom' ? fuelCurve.map(elem => ({
-        thrust: elem[0],
-        curves: elem[1].map(curve => ({
-          alt: curve[0],
-          values: curve[1]
-        }))
-      })) : [],
-      fuelPreset
-    })
+    messageHandler.send(buildExportNavPayload({
+      navData, deviationPreset, fuelUnit, fuelPreset, deviationCurve, fuelCurve
+    }))
 
     setTimeout(() => setUploading(false), 1000);
   });
@@ -322,14 +273,14 @@ export const Nav = ({ closeMenu, className, style, reduced }: {
         </Draggable>
       </div>
     </Scroll>
-      <div className={'flex flex-col mt-auto' + (reduced ? ' mb-2 gap-1 [&_button]:p-0' : ' p-2')}>
-        <div className={'flex' + (reduced ? '' : ' pt-4')}>
-          <Add name={t('map.nav.create')} image={newFileImg} onClick={onAdd} reduced={reduced} />
-        </div>
-        <div className={'flex' + (reduced ? ' flex-col gap-1' : '')}>
-          <Add name={t('map.nav.import')} image={importImg} disabled={true} onClick={importNav} reduced={reduced} />
-          <Add name={t('map.nav.export')} image={exportImg} disabled={!efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav} reduced={reduced} />
-        </div>
+    <div className={'flex flex-col mt-auto' + (reduced ? ' mb-2 gap-1 [&_button]:p-0' : ' p-2')}>
+      <div className={'flex' + (reduced ? '' : ' pt-4')}>
+        <Add name={t('map.nav.create')} image={newFileImg} onClick={onAdd} reduced={reduced} />
       </div>
+      <div className={'flex' + (reduced ? ' flex-col gap-1' : '')}>
+        <Add name={t('map.nav.import')} image={importImg} disabled={true} onClick={importNav} reduced={reduced} />
+        <Add name={t('map.nav.export')} image={exportImg} disabled={!efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav} reduced={reduced} />
+      </div>
+    </div>
   </div >
 };

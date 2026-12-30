@@ -36,7 +36,7 @@ export default function Notifications({ language, onSelectTopic }: {
         <SupportIcon name="bell" />
         {unreadCount > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-page bg-accent text-[11px] leading-none font-bold text-[#06201d]">{unreadCount}</span>}
       </button>
-      <div id="important-messages" popover="auto" role="dialog" aria-labelledby="notification-title"
+      <dialog id="important-messages" popover="auto" aria-labelledby="notification-title"
         onToggle={event => {
           if (event.newState !== "open") { return; }
           setReadIds(currentIds);
@@ -85,7 +85,7 @@ export default function Notifications({ language, onSelectTopic }: {
             </a>
           </article>
         </div>
-      </div>
+      </dialog>
     </>
   );
 }

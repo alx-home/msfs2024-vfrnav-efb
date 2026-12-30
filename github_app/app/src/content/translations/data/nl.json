@@ -1,0 +1,140 @@
+{
+  "title": "VFRNav EFB-handleiding - MSFS 2024",
+  "description": "Leer MSFS2024 VFRNav installeren en gebruiken voor kaarten, vliegplannen, navigatielogboeken en weersinformatie.",
+  "language": "Taal",
+  "navLabel": "Hoofdnavigatie",
+  "nav": [
+    "Overzicht",
+    "Functies",
+    "Installeren",
+    "Gebruik",
+    "Bediening",
+    "Support"
+  ],
+  "hero": [
+    "Een cockpitmaatje voor VFR",
+    "Plan de route. Houd overzicht.",
+    "VFRNav voegt kaarten, luchthavenkaarten, pdf's en vluchtplanning toe aan de geïntegreerde EFB van Microsoft Flight Simulator 2024. Het is gemaakt voor VFR en ondersteunt ook IFR.",
+    "Downloaden op Flightsim.to",
+    "VFRNav gebruiken",
+    "Gratis en gemaakt door de community. Installeer het Community-pakket of de installer, niet allebei."
+  ],
+  "route": [
+    "VLIEGPLAN / VFR-KAART",
+    "Routeoverzicht",
+    "Kaart en navigatielogboek",
+    "PLANNEN / VLIEGEN / TERUGKIJKEN"
+  ],
+  "workflow": [
+    "Aan de slag",
+    "Kies een pakket op Flightsim.to, open VFRNav vanuit de EFB van de simulator en gebruik de hulpmiddelen voor je vlucht."
+  ],
+  "steps": [
+    "Kies in het downloadgedeelte van Flightsim.to het Legacy Community-pakket of de installer.",
+    "Start MSFS 2024, open de EFB-appstarter en selecteer VFRNav.",
+    "Bereid route, kaartlagen, kaarten en navigatielogboek voor of tijdens de vlucht voor.",
+    "Bekijk luchthaveninformatie tijdens de vlucht en controleer na de landing de opgenomen route."
+  ],
+  "features": [
+    "EFB-functies",
+    "Plan vluchten, raadpleeg cockpitinformatie en bekijk routes met een geïntegreerd hulpmiddel.",
+    "VFR-kaarten van OACI, Google, OpenStreetMap en hoogtebronnen; VFR-lagen zijn standaard ingeschakeld.",
+    "Bekijk VAC-kaarten en pdf's in de cockpit; download Franse VAC-kaarten via SIA of voeg lokale bestanden toe met de server.",
+    "Toon het vliegplan op de kaart, maak navigatielogboeken en draag plannen over via de VFRNav-server.",
+    "Neem vluchten op en bekijk de route achteraf; logboeken en prestatiegegevens kunnen ook worden geïmporteerd en geëxporteerd.",
+    "Bekijk luchthavengegevens en METAR-/TAF-weerinformatie in de EFB.",
+    "Twee EFB-modi: pas het 2D-paneel aan in VR of voeg een plaatsbare 3D-tablet toe aan je vliegtuig en wijzig positie, rotatie en schaal."
+  ],
+  "install": [
+    "Installatieopties",
+    "Download het pakket op Flightsim.to en volg de instructies bij die versie.",
+    "Legacy Community: plaats het pakket in de Community-map van MSFS 2024, start daarna de simulator en open de EFB.",
+    "Installer: voer deze uit en volg de stappen. De VFRNav-server is inbegrepen voor extra bestands- en externe-EFB-functies.",
+    "Belangrijk: installeer slechts één versie tegelijk. Externe toegang via browser/apparaat is nu grotendeels functioneel, maar externe EFB-instellingen worden nog niet tussen sessies bewaard."
+  ],
+  "using": [
+    "De EFB gebruiken",
+    "Een praktische tekstgids voor de belangrijkste functies en taken van de add-on.",
+    [
+      [
+        "VFRNav openen en instellen",
+        "Start VFRNav vanuit de EFB-appstarter van de simulator. Algemene instellingen omvatten formaat, richting, helderheid, eenheden en favorieten. Voor VR raadt de pagina Groot en Horizontaal aan."
+      ],
+      [
+        "De route op de kaart plannen",
+        "Kies kaartlagen en stel de zichtbaarheid in. Volg de vliegtuigpositie, toon de route en waypoints en gebruik kaartdetails of bereikcirkels om het gebied te beoordelen."
+      ],
+      [
+        "Documenten vinden en lezen",
+        "Het documentenpaneel biedt Local, SIA, TEMSI en Weather Fronts. Voer voor een Franse SIA-VAC-kaart de ICAO-code van het vliegveld in en download de kaart. Pdf's openen in de viewer; voor lokale uploads is de server nodig."
+      ],
+      [
+        "Het navigatielogboek gebruiken",
+        "Bekijk waypoints, hoogte, verwachte tijd en brandstof. De prestatiepagina toont kompasafwijking en brandstofverbruik. De server ondersteunt bestandsimport/export en planoverdracht."
+      ],
+      [
+        "Weer en luchtruim controleren",
+        "Open luchthaveninformatie voor METAR en TAF. De kaart kan AZBA-activiteitsgebieden tonen; selecteer een zone voor tijdvenster, hoogtegrenzen en opmerkingen."
+      ],
+      [
+        "De vlucht terugkijken",
+        "Open een opgenomen vlucht voor de track en opgeslagen registraties. In de kaartweergave draait Alt + Shift + slepen de kaart, het kaartmannetje verandert het standpunt en schuifregelaars passen de weergave aan. De server biedt ook een externe EFB."
+      ]
+    ]
+  ],
+  "controls": [
+    "Muis- en pdf-bediening",
+    "De EFB-bewegingen hieronder gelden in 2D-modus. Pdf-bewegingen gelden wanneer een document geopend is.",
+    [
+      "Ctrl + slepen met de linkermuisknop: verplaats de EFB in 2D.",
+      "Ctrl + Shift + slepen met de linkermuisknop: pas het zichtbare EFB-gebied aan.",
+      "Alt + slepen: verplaats de EFB in het simulatorgebied.",
+      "Ctrl + Shift + rechtsklik: herstel de standaardgrootte. Ctrl + Alt + rechtsklik: herlaad het EFB-besturingssysteem.",
+      "Pdf's: muiswiel voor verticaal scrollen, Ctrl + wiel voor horizontaal scrollen en Alt/Shift + wiel of +/- knoppen om te zoomen. Klik en sleep met de wielknop om te pannen."
+    ]
+  ],
+  "notes": [
+    "Beperkingen en transparantie",
+    "Lees deze opmerkingen over pdf's en het aanpassen van het formaat.",
+    [
+      [
+        "Pdf-weergave",
+        "De simulator gebruikt een oudere ingebouwde browser, waardoor pdf's soms verkeerd worden weergegeven. Zoom in of uit om opnieuw te tekenen. Zeer grote pdf's, zoals handleidingen, kunnen de simulator laten vastlopen."
+      ],
+      [
+        "EFB-formaat",
+        "Deze workaround verandert het zichtbare gebied, niet de werkelijke EFB-grootte. Elementen achter de EFB zijn mogelijk niet aanklikbaar."
+      ],
+      [
+        "Antivirusrapporten",
+        "Sommige heuristische antivirusprogramma's kunnen de gecomprimeerde installer ten onrechte markeren. Bekijk de VirusTotal-resultaten per versie en de openbare broncode voordat je installeert."
+      ],
+      [
+        "Carrièremodus",
+        "De simulator sluit elk gepatcht vliegtuig uit van carrièremissies; verwijder de vliegtuigpatches en herstart MSFS voordat je de carrièremodus speelt. De patch voor de Asobo C172sp G1000 of Microsoft A320neo kan zelfs de volledige carrièremodus ontoegankelijk maken. Ik onderzoek of het mogelijk is om de 3D-EFB in de carrièremodus te laten werken."
+      ],
+      [
+        "Testen van de 3D-EFB-patch",
+        "Ik heb niet gecontroleerd of de 3D-EFB-patch met elk vliegtuig goed werkt. Schakel alleen patches in voor vliegtuigen die je wilt gebruiken en laat het me weten als je een probleem tegenkomt."
+      ],
+      [
+        "Externe EFB",
+        "Ondersteuning voor externe browsers en apparaten is nu grotendeels functioneel, maar instellingen in de externe EFB worden nog niet tussen sessies bewaard."
+      ]
+    ]
+  ],
+  "support": [
+    "Downloads en support",
+    "Download VFRNav op Flightsim.to. Gebruik de projectlinks voor documentatie, feedback, community en broncode.",
+    [
+      "Downloaden op Flightsim.to",
+      "Installatie- en gebruikswiki",
+      "Probleem melden of verbetering voorstellen",
+      "Community-Discord",
+      "Broncode",
+      "Feedback over de standalone-app geven"
+    ],
+    "MSFS2024 VFRNav is een gratis communityproject. Microsoft Flight Simulator is een handelsmerk van Microsoft.",
+    "VirusTotal-rapporten"
+  ]
+}

@@ -47,7 +47,7 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
 }) => {
    const graphRef = useRef<HTMLDivElement>(null);
 
-   const [selectorState, setSelectorPos] = useState<{ dataset: number, pos: [number, number] }>({ dataset: 0, pos: [0, 0] })
+   const [selectorState, setSelectorState] = useState<{ dataset: number, pos: [number, number] }>({ dataset: 0, pos: [0, 0] })
    const [selectorPos, selectorDataset] = useMemo(() => [selectorState.pos, selectorState.dataset], [selectorState])
    const [selectorCount, setSelectorCount] = useState(0)
    const [pointCount, setPointCount] = useState(0)
@@ -160,7 +160,7 @@ export const Content = ({ baseDatasets, bounds, span, showLegend, datasetLegend,
    const lines = useMemo(() => datasets.map((dataset, datasetIndex) => dataset.filter((_, index) => index !== 0).map((elem, index) =>
       <Line key={`${datasetIndex}:${index}`} index={index} parentRef={graphRef} graphWidth={graphWidth} graphHeight={graphHeight}
          addPoint={addPoint} editIndex={editIndex} editPoint={editPoint} removePoint={removePoint}
-         setSelectorCount={setSelectorCount} setSelector={setSelectorPos} setPointCount={setPointCount}
+         setSelectorCount={setSelectorCount} setSelector={setSelectorState} setPointCount={setPointCount}
          dataset_index={datasetIndex} from={dataset[index]} to={elem} bounds={bounds} />
    )), [addPoint, bounds, datasets, editIndex, editPoint, graphHeight, graphWidth, removePoint])
 

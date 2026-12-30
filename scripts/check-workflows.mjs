@@ -498,11 +498,11 @@ function isFoldedScalar(value) {
       return false;
    }
 
-   const modifier = value[1];
-
-   if (modifier === undefined) {
-      return value.length === 1;
+   if (value.length === 1) {
+      return true;
    }
+
+   const modifier = value[1];
 
    return value.length === 2 && FOLDED_MODIFIERS.includes(modifier);
 }

@@ -276,18 +276,37 @@ const Transitions = ({ data }: {
    </>
 };
 
+const MetarReport = ({ title, metar, taf, t }: {
+   title: string,
+   metar?: string,
+   taf?: string,
+   t: ReturnType<typeof useTranslation>['t']
+}) => (
+   <Category title={title}>
+      {metar ? <SubCategory title={t('layers.airport.metar')}>{metar}</SubCategory> : <></>}
+      {taf ? <SubCategory title={t('layers.airport.taf')}>{taf}</SubCategory> : <></>}
+   </Category>
+);
+
+const getMetarAvailability = (metar: MetarT) => {
+   const hasMetar = Boolean(metar.metar);
+   const hasTaf = Boolean(metar.taf);
+   const hasLocalMetar = metar.localMetar ?? '';
+   const hasLocalTaf = metar.localTaf ?? '';
+
+   return {
+      hasReport: hasMetar || hasTaf,
+      hasFallback: (!hasMetar && Boolean(hasLocalMetar)) || (!hasTaf && Boolean(hasLocalTaf)),
+      fallbackMetar: hasMetar ? undefined : hasLocalMetar,
+      fallbackTaf: hasTaf ? undefined : hasLocalTaf
+   };
+};
+
 const Metar = ({ data }: {
    data: AirportFacility
 }) => {
    const { t } = useTranslation();
    const [metar, setMetar] = useState<MetarT | undefined>(undefined);
-
-   const hasMetar = Boolean(metar?.metar);
-   const hasTaf = Boolean(metar?.taf);
-   const hasLocalMetar = Boolean(metar?.localMetar);
-   const hasLocalTaf = Boolean(metar?.localTaf);
-   const hasReport = hasMetar || hasTaf;
-   const hasFallback = (!hasMetar && hasLocalMetar) || (!hasTaf && hasLocalTaf);
 
    useEffect(() => {
       const ended = {
@@ -305,43 +324,21 @@ const Metar = ({ data }: {
       };
    }, [data.icao, data.lat, data.lon])
 
-   return <>{
-      (metar ? <>
-         {hasReport ?
-            <Category title={t('layers.airport.airport')}>
-               {hasMetar ?
-                  <SubCategory title={t('layers.airport.metar')}>
-                     {metar.metar}
-                  </SubCategory>
-                  : <></>
-               }
-               {hasTaf ?
-                  <SubCategory title={t('layers.airport.taf')}>
-                     {metar.taf}
-                  </SubCategory>
-                  : <></>}
-            </Category>
-            : <></>
-         }
-         {hasFallback ?
-            <Category title={t('layers.airport.nearestAirport')}>
-               {(!hasMetar && hasLocalMetar) ?
-                  <SubCategory title={t('layers.airport.metar')}>
-                     {metar.localMetar}
-                  </SubCategory>
-                  : <></>
-               }
-               {(!hasTaf && hasLocalTaf) ?
-                  <SubCategory title={t('layers.airport.taf')}>
-                     {metar.localTaf}
-                  </SubCategory>
-                  : <></>}
-            </Category>
-            : <></>
-         }
-      </ >
-         : <h2 className='text-lg'>{t('layers.airport.loading')}</h2>)
-   }</>
+   if (!metar) {
+      return <h2 className='text-lg'>{t('layers.airport.loading')}</h2>;
+   }
+
+   const { hasReport, hasFallback, fallbackMetar, fallbackTaf } = getMetarAvailability(metar);
+
+   return <>
+      {hasReport && <MetarReport title={t('layers.airport.airport')} metar={metar.metar} taf={metar.taf} t={t} />}
+      {hasFallback && (
+         <MetarReport title={t('layers.airport.nearestAirport')}
+            metar={fallbackMetar}
+            taf={fallbackTaf}
+            t={t} />
+      )}
+   </>;
 };
 
 

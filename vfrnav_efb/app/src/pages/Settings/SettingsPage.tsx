@@ -47,12 +47,13 @@ import { OptionsItem } from "./OptionsItem";
 
 import undoImg from "@alx-home/images/undo.svg";
 
+const WARNINGS_TITLE_KEY = 'settings.warnings.title';
 
 export const WarnPopup = ({ resolve }: {
    resolve: () => void
 }) => {
    const { t } = useTranslation();
-   const warningsTitle = t('settings.warnings.title');
+   const warningsTitle = t(WARNINGS_TITLE_KEY);
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const close = useCallback(() => {
@@ -80,7 +81,7 @@ export const CleanupRecordsPopup = ({ resolve }: {
    resolve: () => void
 }) => {
    const { t } = useTranslation();
-   const warningsTitle = t('settings.warnings.title');
+   const warningsTitle = t(WARNINGS_TITLE_KEY);
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const close = useEvent(() => {
@@ -122,7 +123,7 @@ export const ResetSettingsPopup = ({ resolve }: {
    resolve: () => void
 }) => {
    const { t } = useTranslation();
-   const warningsTitle = t('settings.warnings.title');
+   const warningsTitle = t(WARNINGS_TITLE_KEY);
    const setPopup = useSettings(settings => settings.setPopup);
    const emptyPopup = useSettings(settings => settings.emptyPopup);
    const setSharedSettings = useSettings(settings => settings.setSharedSettings);
@@ -192,15 +193,15 @@ export const SettingsPage = () => {
          messageHandler.send({
             __SET_PANEL_SIZE__: true,
 
-            enabled,
-            borderScale,
-            dpiScale,
             x: panelOffsetX,
             y: panelOffsetY,
             width: panelWidth,
             height: panelHeight,
             menuDpiScale: menuDpi,
-            captionBar: showEFBCaption
+            captionBar: showEFBCaption,
+            enabled,
+            borderScale,
+            dpiScale,
          });
       }
    });

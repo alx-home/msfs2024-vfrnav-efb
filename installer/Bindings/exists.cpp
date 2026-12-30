@@ -18,6 +18,6 @@
 #include <filesystem>
 
 Promise<bool>
-Main::Exists(std::string path) {
+Main::Exists(std::string path) noexcept(false) {
    co_return std::filesystem::exists(path);
 }

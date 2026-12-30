@@ -53,15 +53,17 @@ public:
 
    Resolvers() = default;
    /** @brief Release resources. */
-   ~Resolvers();
+   ~Resolvers() noexcept;
 
    Resolvers(Resolvers const&)            = delete;
    Resolvers& operator=(Resolvers const&) = delete;
    Resolvers(Resolvers&&)                 = delete;
    Resolvers& operator=(Resolvers&&)      = delete;
 
-   /** @brief RejectAll declaration. */
-   void RejectAll();
+   /** @brief Reject all pending resolvers with a disconnect error.
+    *
+    * @throws std::bad_alloc If rejecting a resolver cannot allocate its error. */
+   void RejectAll() noexcept(false);
 };
 
 #include "Resolvers.inl"
@@ -69,9 +71,12 @@ public:
 class Main;
 /** @brief Server declaration. */
 struct Server : public MessageQueue<true> {
-   /** @brief Server declaration. */
-   Server(Main& main);
-   ~Server() override;
+   /** @brief Server declaration.
+    *
+    * @param main Owning application.
+    * @throws std::runtime_error If the worker thread cannot start. */
+   Server(Main& main) noexcept(false);
+   ~Server() noexcept override;
    Server(Server const&)            = delete;
    Server& operator=(Server const&) = delete;
    Server(Server&&)                 = delete;
@@ -88,7 +93,7 @@ struct Server : public MessageQueue<true> {
       using std::function<void(std::size_t id, ws::Message)>::function;
 
       /** @brief DEFAULT_LATITUDE declaration. */
-      static constexpr double DEFAULT_LATITUDE  = -1000;
+      static constexpr double DEFAULT_LATITUDE = -1000;
       /** @brief DEFAULT_LONGITUDE declaration. */
       static constexpr double DEFAULT_LONGITUDE = -1000;
 
@@ -98,36 +103,50 @@ struct Server : public MessageQueue<true> {
       double lon_{DEFAULT_LONGITUDE};
    };
 
-   /** @brief GetPort declaration. */
-   uint16_t    GetPort() const;
-   /** @brief GetState declaration. */
-   ServerState GetState(Lock) const;
-   /** @brief SetServerPort declaration. */
-   void        SetServerPort(uint16_t);
+   /** @brief Return the configured server port.
+    *
+    * @return Configured port number.
+    * @throws std::bad_optional_access If registry settings have no port value. */
+   uint16_t GetPort() const noexcept(false);
+   /** @brief Return the current server state.
+    *
+    * @param lock Held shared lock.
+    * @return Server state string view. */
+   ServerState GetState(Lock) const noexcept(false);
+   /** @brief Update the configured server port and notify watchers.
+    *
+    * @param port New port number.
+    * @throws std::bad_optional_access If registry settings have no port value. */
+   void SetServerPort(uint16_t) noexcept(false);
 
-   /** @brief FlushState declaration. */
-   void FlushState();
-   /** @brief RejectAll declaration. */
-   void RejectAll();
-   /** @brief Notify declaration. */
-   void Notify(ServerState state, Lock);
+   /** @brief Notify state watchers of the current state.
+    *
+    * @throws std::system_error If the shared lock cannot be acquired. */
+   void FlushState() noexcept(false);
+   /** @brief Reject all pending state watchers. */
+   void RejectAll() noexcept(false);
+   /** @brief Notify state watchers with a new state.
+    *
+    * @param state New state.
+    * @param lock Held lock protecting state. */
+   void Notify(ServerState state, Lock) noexcept(false);
 
-   /** @brief CloseSockets declaration. */
-   void CloseSockets();
+   /** @brief Close all active WebSocket connections. */
+   void CloseSockets() noexcept;
 
-   /** @brief Switch declaration. */
-   void Switch();
-   /** @brief Shutdown declaration. */
-   void Shutdown();
-   /** @brief Start declaration. */
-   void Start();
+   /** @brief Restart the listener with the currently configured port. */
+   void Switch() noexcept;
+   /** @brief Stop the server listener and join its worker. */
+   void Shutdown() noexcept;
+   /** @brief Start the server listener on its worker thread. */
+   void Start() noexcept;
 
    /**
     * @brief Persist every synchronised leaf and its timestamp.
     *
     * @throws std::filesystem::filesystem_error when the file cannot be written.
     */
-   void SaveSyncedSettings() const;
+   void SaveSyncedSettings() const noexcept(false);
 
    /**
     * @brief Read the synchronised leaves written by a previous session.
@@ -135,7 +154,7 @@ struct Server : public MessageQueue<true> {
     * A missing, unreadable or malformed file is logged and leaves the store empty, so a
     * corrupted file cannot stop the server from starting.
     */
-   void LoadSyncedSettings();
+   void LoadSyncedSettings() noexcept(false);
 
    /**
     * @brief Merge a client's changed leaves into the stored state and relay the outcome.
@@ -144,40 +163,66 @@ struct Server : public MessageQueue<true> {
     *
     * @param id Requester receiving the leaves it has to adopt.
     * @param message Incoming `__SYNC_SETTINGS__` payload.
-    */
-   void HandleSyncSettings(std::size_t id, ws::Message&& message);
+    * @throws std::bad_alloc If decoded entries or messages cannot be allocated. */
+   void HandleSyncSettings(std::size_t id, ws::Message&& message) noexcept(false);
 
-   /** @brief HandleSetLang declaration. */
-   void HandleSetLang(ws::Message&& message);
-   /** @brief HandleGetLang declaration. */
-   void HandleGetLang(std::size_t id, ws::Message&& message);
-   /** @brief HandleWatchLang declaration. */
-   void HandleWatchLang(std::size_t id, ws::Message&& message);
+   /** @brief HandleSetLang declaration.
+    *
+    * @param message Incoming language payload.
+    * @throws std::bad_alloc If stored or broadcast language data cannot be allocated. */
+   void HandleSetLang(ws::Message&& message) noexcept(false);
+   /** @brief HandleGetLang declaration.
+    *
+    * @param id Requesting client id.
+    * @param message Incoming request payload.
+    * @throws std::bad_alloc If reply messages cannot be allocated. */
+   void HandleGetLang(std::size_t id, ws::Message&& message) noexcept(false);
+   /** @brief HandleWatchLang declaration.
+    *
+    * @param id Requesting client id.
+    * @param message Incoming request payload.
+    * @throws std::bad_alloc If reply messages cannot be allocated. */
+   void HandleWatchLang(std::size_t id, ws::Message&& message) noexcept(false);
 
-   /** @brief VDispatchMessage declaration. */
-   bool VDispatchMessage(std::size_t id, ws::Message&& message);
-   /** @brief SetMessageHandler declaration. */
-   void SetMessageHandler(std::size_t id, MessageHandler&&);
-   /** @brief UnsetMessageHandler declaration. */
-   void UnsetMessageHandler(std::size_t id);
+   /** @brief Dispatch one incoming WebSocket message.
+    *
+    * @param id Client id.
+    * @param message Incoming message.
+    * @return Whether a handler consumed the message.
+    * @throws std::bad_alloc If dispatch metadata cannot be allocated. */
+   bool VDispatchMessage(std::size_t id, ws::Message&& message) noexcept(false);
+   /** @brief Register a message handler for a client id.
+    *
+    * @param id Client id.
+    * @param message_handler Handler to register.
+    * @throws std::bad_alloc If the handler map grows. */
+   void SetMessageHandler(std::size_t id, MessageHandler&&) noexcept(false);
+   /** @brief Remove a registered message handler.
+    *
+    * @param id Client id. */
+   void UnsetMessageHandler(std::size_t id) noexcept(false);
 
-   /** @brief WatchServerState declaration. */
-   void WatchServerState(Resolve<ServerState> const& resolve, Reject const& reject);
+   /** @brief Register a watcher for server state changes.
+    *
+    * @param resolve Resolver receiving state updates.
+    * @param reject Rejecter receiving terminal failures.
+    * @throws std::bad_alloc If the watcher list grows. */
+   void WatchServerState(Resolve<ServerState> const& resolve, Reject const& reject) noexcept(false);
 
    /** @brief main declaration. */
-   Main&                       main_;
+   Main& main_;
    /** @brief running declaration. */
-   bool                        running_ = false;
+   bool running_ = false;
    /** @brief Member declaration. */
-   mutable std::shared_mutex   mutex_{};
+   mutable std::shared_mutex mutex_{};
    /** @brief Member declaration. */
    std::condition_variable_any cv_{};
    /** @brief resolvers declaration. */
-   Resolvers<ServerState>      resolvers_{};
+   Resolvers<ServerState> resolvers_{};
    /** @brief efb_connected declaration. */
-   bool                        efb_connected_{false};
+   bool efb_connected_{false};
    /** @brief want_run declaration. */
-   bool                        want_run_{[]() {
+   bool want_run_{[]() {
       auto& registry = registry::Get();
       return *registry.alx_home_->settings_->auto_start_server_;
    }()};
@@ -195,9 +240,9 @@ struct Server : public MessageQueue<true> {
    /** @brief Member declaration. */
    std::unordered_map<std::size_t, MessageHandler> message_handlers_{};
    /** @brief efb_sockets declaration. */
-   EFBConnections<EFBWebSocket>                    efb_sockets_{};
+   EFBConnections<EFBWebSocket> efb_sockets_{};
    /** @brief Member declaration. */
-   std::vector<std::shared_ptr<EFBWebSocket>>      web_sockets_{};
+   std::vector<std::shared_ptr<EFBWebSocket>> web_sockets_{};
 
    /** @brief Most recent value and timestamp of every synchronised leaf, keyed by dotted
     *  path. */
@@ -208,22 +253,76 @@ struct Server : public MessageQueue<true> {
    std::jthread thread_{};
 
 private:
-   /** @brief Answer one HTTP request with the embedded web application. */
-   static transport::HttpResponse Respond(transport::Server::Request const& request);
+   /** @brief Run one server start/stop cycle on the requested port.
+    *
+    * @param lock Held lock guarding lifecycle state.
+    * @throws std::exception Any transport startup or event-loop failure. */
+   void RunOnPort(std::unique_lock<std::shared_mutex>& lock) noexcept(false);
 
-   /** @brief Hand a connection to a WebSocket session and wait for it to finish. */
+   /** @brief Run the server lifecycle loop on its worker thread.
+    *
+    * @param stoken Stop token requesting shutdown.
+    * @throws std::exception Any transport startup or event-loop failure. */
+   void RunThread(std::stop_token stoken) noexcept(false);
+
+   /** @brief Apply one client's synchronised settings payload.
+    *
+    * @param id Client id.
+    * @param message Incoming settings snapshot or delta.
+    * @throws std::bad_alloc If decoded settings cannot be allocated. */
+   void ApplySyncSettings(std::size_t id, ws::Message const& message) noexcept(false);
+
+   /** @brief Send entries newer than the supplied watermark to a client.
+    *
+    * @param id Client id.
+    * @param since Watermark of the last sent entry.
+    * @throws std::bad_alloc If outgoing messages cannot be allocated. */
+   void SendSyncedSince(std::size_t id, std::uint64_t since) noexcept(false);
+
+   /** @brief Merge client entries and broadcast winners and personal values.
+    *
+    * @param id Sending client id.
+    * @param entries Client entries to merge.
+    * @throws std::bad_alloc If outgoing messages or maps cannot be allocated. */
+   void MergeSyncedEntries(
+     std::size_t                                  id,
+     std::vector<ws::msg::settings::Entry> const& entries
+   ) noexcept(false);
+
+   /** @brief Answer one HTTP request with the embedded web application.
+    *
+    * @param request Incoming HTTP request.
+    * @return HTTP response.
+    * @throws std::bad_alloc If the response body cannot be allocated. */
+   static transport::HttpResponse Respond(transport::Server::Request const& request) noexcept(
+     false
+   );
+
+   /** @brief Hand a connection to a WebSocket session and wait for it to finish.
+    *
+    * @param self Owning server.
+    * @param request Incoming HTTP upgrade request.
+    * @param socket Accepted connection socket.
+    * @return Promise resolved when the session ends.
+    * @throws std::exception Any transport or session initialization failure. */
    static Promise<void> Upgrade(
      Server&                                 self,
      transport::Server::Request const&       request,
      std::shared_ptr<transport::AsyncSocket> socket
-   );
+   ) noexcept(false);
 
-   /** @brief Handshake, identify the peer, then keep the connection until its session ends. */
+   /** @brief Handshake, identify the peer, then keep the connection until its session ends.
+    *
+    * @param self Owning server.
+    * @param request Incoming HTTP upgrade request.
+    * @param socket Accepted connection socket.
+    * @return Promise resolved when the session ends.
+    * @throws std::exception Any WebSocket handshake or session failure. */
    static Promise<void> UpgradeBody(
      Server&                                 self,
      transport::HttpRequest                  request,
      std::shared_ptr<transport::AsyncSocket> socket
-   );
+   ) noexcept(false);
 };
 
 /** @brief Server::EFBWebSocket declaration. */
@@ -243,37 +342,111 @@ public:
      std::shared_ptr<transport::WebSocketStream> stream,
      bool                                        web_browser,
      std::shared_ptr<CVPromise>                  closed
-   );
+   ) noexcept(false);
    /** @brief Release resources. */
-   ~EFBWebSocket();
+   ~EFBWebSocket() noexcept;
    EFBWebSocket(EFBWebSocket const&)            = delete;
    EFBWebSocket& operator=(EFBWebSocket const&) = delete;
    EFBWebSocket(EFBWebSocket&&)                 = delete;
    EFBWebSocket& operator=(EFBWebSocket&&)      = delete;
 
-   /** @brief Start declaration. */
+   /** @brief Start declaration.
+    *
+    * @throws std::exception Any transport or initial-message failure. */
    void Start() noexcept(false);
    /** @brief Stop declaration. */
    void Stop() noexcept(false);
 
-   /** @brief VDispatchMessage declaration. */
-   void VDispatchMessage(std::size_t id, ws::Message&& message);
-   /** @brief VSendMessage declaration. */
-   void VSendMessage(std::size_t id, ws::Message&& message);
+   /** @brief VDispatchMessage declaration.
+    *
+    * @param id Sending client id.
+    * @param message Incoming message.
+    * @throws std::bad_alloc If handlers allocate data. */
+   void VDispatchMessage(std::size_t id, ws::Message&& message) noexcept(false);
+   /** @brief VSendMessage declaration.
+    *
+    * @param id Target client id.
+    * @param message Outgoing message.
+    * @throws std::bad_alloc If serialization allocates data. */
+   void VSendMessage(std::size_t id, ws::Message&& message) noexcept(false);
 
 private:
-   static Promise<void> ReadLoop(std::shared_ptr<EFBWebSocket> self);
+   /** @brief Run the session read loop until the socket closes.
+    *
+    * @param self Shared session handle.
+    * @return Promise resolved when reading ends.
+    * @throws std::exception Any transport failure. */
+   static Promise<void> ReadLoop(std::shared_ptr<EFBWebSocket> self) noexcept(false);
+   /** @brief Send one file payload to the requesting client.
+    *
+    * @param self Shared session handle.
+    * @param requester Requesting client id.
+    * @param file_id File correlation id.
+    * @param file_data File contents.
+    * @return Promise resolved when the file is sent.
+    * @throws std::exception Any transport failure. */
    static Promise<void> SendFile(
      std::shared_ptr<EFBWebSocket> self,
      std::size_t                   requester,
      std::size_t                   file_id,
      std::string                   file_data
-   );
-   void OnMessage(std::string data);
-   /** @brief Serialize and enqueue one application message, resolving after socket write. */
-   Promise<void> QueueMessage(std::size_t id, ws::Message&& message);
-   /** @brief Log an asynchronous send failure and stop this connection. */
-   void HandleSendFailure(std::exception_ptr error);
+   ) noexcept(false);
+   /** @brief Deserialize and dispatch one incoming message.
+    *
+    * @param data Raw message payload.
+    * @throws std::bad_alloc If deserialization allocates data. */
+   void OnMessage(std::string data) noexcept(false);
+   /** @brief Route messages that are not handled by the common dispatcher.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleDirectMessage(ws::Proxy message) noexcept(false);
+   /** @brief Handle an inbound file-open request.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleOpenFile(ws::Proxy message) noexcept(false);
+   /** @brief Handle an inbound file transfer request.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleGetFile(ws::Proxy message) noexcept(false);
+   /** @brief Handle routed messages sent with a requester id.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleRoutedMessage(ws::Proxy message) noexcept(false);
+   /** @brief Handle a PDF processed acknowledgement.
+    *
+    * @param token PDF transfer token.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandlePdfProcessed(std::size_t token) noexcept(false);
+   /** @brief Broadcast a message to all other clients.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleBroadcast(ws::Proxy message) noexcept(false);
+   /** @brief Send a message to one selected client.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleTargetedMessage(ws::Proxy message) noexcept(false);
+   /** @brief Send browser or EFB initial state messages.
+    *
+    * @throws std::bad_alloc If outgoing messages allocate data. */
+   void SendInitialMessages() noexcept(false);
+   /** @brief Serialize and enqueue one application message, resolving after socket write.
+    *
+    * @param id Target client id.
+    * @param message Outgoing message.
+    * @return Promise resolved after socket write.
+    * @throws std::bad_alloc If serialization allocates data. */
+   Promise<void> QueueMessage(std::size_t id, ws::Message&& message) noexcept(false);
+   /** @brief Log an asynchronous send failure and stop this connection.
+    *
+    * @param error Failure reported by the async write.
+    * @throws std::bad_alloc If logging allocates data. */
+   void HandleSendFailure(std::exception_ptr error) noexcept(false);
    /** @brief Tell the upgrade handler this session no longer owns the connection. */
    void NotifyClosed() noexcept;
 

@@ -35,16 +35,14 @@ const installer = join(
 );
 
 if (!existsSync(installer)) {
-   process.stdout.write(
-     'cpp_utils submodule is not checked out; skipping shared git hook installation.\n'
-   );
+  process.stdout.write(
+    'cpp_utils submodule is not checked out; skipping shared git hook installation.\n'
+  );
 } else {
-   // S4036: hook installation must run the developer's own node and checkout; the arguments are
-   // the repository root and a literal option.
-   const result = spawnSync(
-     process.execPath,
-     [installer, '--repo', repositoryRoot, '--recursive'],
-     { stdio: 'inherit' }
-   ); // NOSONAR
-   process.exitCode = result.status ?? 1;
+  const result = spawnSync(
+    process.execPath,
+    [installer, '--repo', repositoryRoot, '--recursive'],
+    { stdio: 'inherit' }
+  );
+  process.exitCode = result.status ?? 1;
 }

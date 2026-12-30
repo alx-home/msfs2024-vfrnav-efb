@@ -12,8 +12,6 @@
  * You should have received a copy of the GNU General Public License along with this program. If
  * not, see <https://www.gnu.org/licenses/>.
  */
-/* eslint-disable @typescript-eslint/no-this-alias */
-/* eslint-disable no-redeclare */
 /* eslint-disable no-empty */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable getter-return */
@@ -134,7 +132,7 @@ function extractTransformStyles(sourceNode) {
         if (!transform || transform === "none") {
             return "";
         }
-        return transform.replace(/translate\(\D*\d+[^,]*,\D*\d+[^,]*\)\s*/g, "");
+        return transform.replace(/translate\([^,)]*,[^,)]*\)\s*/g, "");
     });
 }
 function translateElementToPoint(element, pnt, originalTransforms, offset, centerOnCoordinates) {
@@ -182,48 +180,37 @@ function applyDragImageSnapback(sourceEl, dragImage, dragImageTransforms, transi
     setTimeout(transitionEndCb, durationInMs);
 }
 
-var DataTransfer = (function () {
-    function dataTransfer(_dataStore, _setDragImageHandler) {
+var DataTransfer = class dataTransfer {
+    constructor(_dataStore, _setDragImageHandler) {
         this._dataStore = _dataStore;
         this._setDragImageHandler = _setDragImageHandler;
         this._dropEffect = DROP_EFFECTS[0];
     }
-    Object.defineProperty(dataTransfer.prototype, "dropEffect", {
-        get() {
-            return this._dropEffect;
-        },
-        set(value) {
-            if (this._dataStore.mode !== 0
-                && ALLOWED_EFFECTS.includes(value)) {
-                this._dropEffect = value;
-            }
-        },
-        enumerable: false,
-        configurable: true
-    });
-    Object.defineProperty(dataTransfer.prototype, "types", {
-        get() {
-            if (this._dataStore.mode !== 0) {
-                return Object.freeze(this._dataStore.types);
-            }
-        },
-        enumerable: false,
-        configurable: true
-    });
-    Object.defineProperty(dataTransfer.prototype, "effectAllowed", {
-        get() {
-            return this._dataStore.effectAllowed;
-        },
-        set(value) {
-            if (this._dataStore.mode === 2
-                && ALLOWED_EFFECTS.includes(value)) {
-                this._dataStore.effectAllowed = value;
-            }
-        },
-        enumerable: false,
-        configurable: true
-    });
-    dataTransfer.prototype.setData = function (type, data) {
+    get dropEffect() {
+        return this._dropEffect;
+    }
+    set dropEffect(value) {
+        if (this._dataStore.mode !== 0
+            && ALLOWED_EFFECTS.includes(value)) {
+            this._dropEffect = value;
+        }
+    }
+    get types() {
+        if (this._dataStore.mode !== 0) {
+            return Object.freeze(this._dataStore.types);
+        }
+        return undefined;
+    }
+    get effectAllowed() {
+        return this._dataStore.effectAllowed;
+    }
+    set effectAllowed(value) {
+        if (this._dataStore.mode === 2
+            && ALLOWED_EFFECTS.includes(value)) {
+            this._dataStore.effectAllowed = value;
+        }
+    }
+    setData(type, data) {
         if (this._dataStore.mode === 2) {
             if (type.includes(" ")) {
                 throw new Error("illegal arg: type contains space");
@@ -233,19 +220,19 @@ var DataTransfer = (function () {
                 this._dataStore.types.push(type);
             }
         }
-    };
-    dataTransfer.prototype.getData = function (type) {
+    }
+    getData(type) {
         if (this._dataStore.mode === 1
             || this._dataStore.mode === 2) {
             return this._dataStore.data[type] || "";
         }
         return "";
-    };
-    dataTransfer.prototype.clearData = function (format) {
+    }
+    clearData(format) {
         if (this._dataStore.mode === 2) {
             if (format && this._dataStore.data[format]) {
                 delete this._dataStore.data[format];
-                var index = this._dataStore.types.indexOf(format);
+                const index = this._dataStore.types.indexOf(format);
                 if (index > -1) {
                     this._dataStore.types.splice(index, 1);
                 }
@@ -254,14 +241,13 @@ var DataTransfer = (function () {
             this._dataStore.data = {};
             this._dataStore.types = [];
         }
-    };
-    dataTransfer.prototype.setDragImage = function (image, x, y) {
+    }
+    setDragImage(image, x, y) {
         if (this._dataStore.mode === 2) {
             this._setDragImageHandler(image, x, y);
         }
-    };
-    return dataTransfer;
-}());
+    }
+};
 
 function tryFindDraggableTarget(event) {
     for (const element of event.composedPath()) {
@@ -329,22 +315,20 @@ function dispatchDragEvent(dragEvent, targetElement, touchEvent, dataStore, data
     dataStore.mode = 0;
     return cancelled;
 }
+const DRAG_OPERATIONS = [
+    { drop: DROP_EFFECTS[1], prefix: DROP_EFFECTS[1], marker: null },
+    { drop: DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX], prefix: DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX], marker: "Link" },
+    { drop: DROP_EFFECTS[2], prefix: DROP_EFFECTS[2], marker: "Move" },
+];
 function determineDragOperation(effectAllowed, dropEffect) {
     if (!effectAllowed || effectAllowed === ALLOWED_EFFECTS[ALLOWED_EFFECT_LINK_INDEX]) {
         return dropEffect;
     }
-    if (dropEffect === DROP_EFFECTS[1] && effectAllowed.indexOf(DROP_EFFECTS[1]) === 0) {
-        return DROP_EFFECTS[1];
-    }
-    else if (dropEffect === DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX]
-        && (effectAllowed.indexOf(DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX]) === 0 || effectAllowed.includes("Link"))) {
-        return DROP_EFFECTS[DRAG_OPERATION_COPY_INDEX];
-    }
-    else if (dropEffect === DROP_EFFECTS[2]
-        && (effectAllowed.indexOf(DROP_EFFECTS[2]) === 0 || effectAllowed.includes("Move"))) {
-        return DROP_EFFECTS[2];
-    }
-    return DROP_EFFECTS[0];
+    const operation = DRAG_OPERATIONS.find(candidate =>
+        candidate.drop === dropEffect
+        && (effectAllowed.indexOf(candidate.prefix) === 0
+            || (candidate.marker !== null && effectAllowed.includes(candidate.marker))));
+    return operation?.drop ?? DROP_EFFECTS[0];
 }
 function elementFromPoint(x, y) {
     var el = document.elementFromPoint(x, y);
@@ -361,8 +345,8 @@ function elementFromPoint(x, y) {
     return undefined;
 }
 
-var DragOperationController = (function () {
-    function dragOperationController(_initialEvent, _config, _sourceNode, _dragOperationEndedCb) {
+var DragOperationController = class dragOperationController {
+    constructor(_initialEvent, _config, _sourceNode, _dragOperationEndedCb) {
         this._initialEvent = _initialEvent;
         this._config = _config;
         this._sourceNode = _sourceNode;
@@ -377,8 +361,7 @@ var DragOperationController = (function () {
         addDocumentListener("pointerup", this._touchEndOrCancelHandler, false);
         addDocumentListener("pointercancel", this._touchEndOrCancelHandler, false);
     }
-    dragOperationController.prototype._setup = function () {
-        var _this = this;
+    _setup() {
         this._dragOperationState = 1;
         this._currentDragOperation = DROP_EFFECTS[0];
         this._dragDataStore = {
@@ -396,10 +379,10 @@ var DragOperationController = (function () {
             y: null
         };
         var dragImageSrc = this._sourceNode;
-        this._dataTransfer = new DataTransfer(this._dragDataStore, function (element, x, y) {
+        this._dataTransfer = new DataTransfer(this._dragDataStore, (element, x, y) => {
             dragImageSrc = element;
             if (typeof x === "number" || typeof y === "number") {
-                _this._dragImageOffset = {
+                this._dragImageOffset = {
                     x: x || 0,
                     y: y || 0
                 };
@@ -413,7 +396,7 @@ var DragOperationController = (function () {
             return false;
         }
         updateCentroidCoordinatesOfTouchesIn("page", this._lastTouchEvent, this._dragImagePageCoordinates);
-        var dragImage = this._config.dragImageSetup(dragImageSrc);
+        const dragImage = this._config.dragImageSetup(dragImageSrc);
         this._dragImageTransforms = extractTransformStyles(dragImage);
         dragImage.style.position = "absolute";
         dragImage.style.left = "0px";
@@ -421,42 +404,42 @@ var DragOperationController = (function () {
         dragImage.style.zIndex = "999999";
         dragImage.classList.add(CLASS_DRAG_IMAGE, CLASS_DRAG_OPERATION_ICON);
         this._dragImage = dragImage;
-        if (!this._dragImageOffset) {
-            if (this._config.dragImageOffset) {
-                this._dragImageOffset = {
-                    x: this._config.dragImageOffset.x,
-                    y: this._config.dragImageOffset.y
-                };
-            }
-            else if (this._config.dragImageCenterOnTouch) {
-                var cs = getComputedStyle(dragImageSrc);
-                this._dragImageOffset = {
-                    x: 0 - Number.parseInt(cs.marginLeft, 10),
-                    y: 0 - Number.parseInt(cs.marginTop, 10)
-                };
-            }
-            else {
-                var targetRect = dragImageSrc.getBoundingClientRect();
-                var cs = getComputedStyle(dragImageSrc);
-                this._dragImageOffset = {
-                    x: targetRect.left - this._initialEvent.clientX - Number.parseInt(cs.marginLeft, 10) + targetRect.width / 2,
-                    y: targetRect.top - this._initialEvent.clientY - Number.parseInt(cs.marginTop, 10) + targetRect.height / 2
-                };
-            }
-        }
+        this._dragImageOffset ??= this._computeDragImageOffset(dragImageSrc);
         translateElementToPoint(this._dragImage, this._dragImagePageCoordinates, this._dragImageTransforms, this._dragImageOffset, this._config.dragImageCenterOnTouch);
         document.body.appendChild(this._dragImage);
-        this._iterationIntervalId = window.setInterval(function () {
-            if (_this._iterationLock) {
+        this._iterationIntervalId = window.setInterval(() => {
+            if (this._iterationLock) {
                 return;
             }
-            _this._iterationLock = true;
-            _this._dragAndDropProcessModelIteration();
-            _this._iterationLock = false;
+            this._iterationLock = true;
+            this._dragAndDropProcessModelIteration();
+            this._iterationLock = false;
         }, this._config.iterationInterval);
         return true;
-    };
-    dragOperationController.prototype._cleanup = function () {
+    }
+    _computeDragImageOffset(dragImageSrc) {
+        if (this._config.dragImageOffset) {
+            return {
+                x: this._config.dragImageOffset.x,
+                y: this._config.dragImageOffset.y
+            };
+        }
+
+        const computedStyle = getComputedStyle(dragImageSrc);
+        if (this._config.dragImageCenterOnTouch) {
+            return {
+                x: 0 - Number.parseInt(computedStyle.marginLeft, 10),
+                y: 0 - Number.parseInt(computedStyle.marginTop, 10)
+            };
+        }
+
+        const targetRect = dragImageSrc.getBoundingClientRect();
+        return {
+            x: targetRect.left - this._initialEvent.clientX - Number.parseInt(computedStyle.marginLeft, 10) + targetRect.width / 2,
+            y: targetRect.top - this._initialEvent.clientY - Number.parseInt(computedStyle.marginTop, 10) + targetRect.height / 2
+        };
+    }
+    _cleanup() {
         if (this._iterationIntervalId) {
             clearInterval(this._iterationIntervalId);
             this._iterationIntervalId = null;
@@ -469,9 +452,8 @@ var DragOperationController = (function () {
             this._dragImage = null;
         }
         this._dragOperationEndedCb(this._config, this._lastTouchEvent, this._dragOperationState);
-    };
-    dragOperationController.prototype._onTouchMove = function (event) {
-        var _this = this;
+    }
+    _onTouchMove(event) {
         this._lastTouchEvent = event;
         if (this._dragOperationState === 0) {
             let startDrag = true;
@@ -480,7 +462,7 @@ var DragOperationController = (function () {
                     startDrag = this._config.dragStartConditionOverride(event);
                 }
                 catch (e) {
-                    console.error("dnd-poly: error in dragStartConditionOverride hook: " + e);
+                    console.info("dnd-poly: error in dragStartConditionOverride hook: " + e);
                     startDrag = false;
                 }
             }
@@ -504,35 +486,35 @@ var DragOperationController = (function () {
                 this._config.dragImageTranslateOverride(event, {
                     x: this._currentHotspotCoordinates.x,
                     y: this._currentHotspotCoordinates.y
-                }, this._immediateUserSelection, function (offsetX, offsetY) {
-                    if (!_this._dragImage) {
+                }, this._immediateUserSelection, (offsetX, offsetY) => {
+                    if (!this._dragImage) {
                         return;
                     }
                     handledDragImageTranslate = true;
-                    _this._currentHotspotCoordinates.x += offsetX;
-                    _this._currentHotspotCoordinates.y += offsetY;
-                    _this._dragImagePageCoordinates.x += offsetX;
-                    _this._dragImagePageCoordinates.y += offsetY;
-                    translateElementToPoint(_this._dragImage, _this._dragImagePageCoordinates, _this._dragImageTransforms, _this._dragImageOffset, _this._config.dragImageCenterOnTouch);
+                    this._currentHotspotCoordinates.x += offsetX;
+                    this._currentHotspotCoordinates.y += offsetY;
+                    this._dragImagePageCoordinates.x += offsetX;
+                    this._dragImagePageCoordinates.y += offsetY;
+                    translateElementToPoint(this._dragImage, this._dragImagePageCoordinates, this._dragImageTransforms, this._dragImageOffset, this._config.dragImageCenterOnTouch);
                 });
                 if (handledDragImageTranslate) {
                     return;
                 }
             }
             catch (e) {
-                console.log("dnd-poly: error in dragImageTranslateOverride hook: " + e);
+                console.info("dnd-poly: error in dragImageTranslateOverride hook: " + e);
             }
         }
         translateElementToPoint(this._dragImage, this._dragImagePageCoordinates, this._dragImageTransforms, this._dragImageOffset, this._config.dragImageCenterOnTouch);
-    };
-    dragOperationController.prototype._onTouchEndOrCancel = function (event) {
+    }
+    _onTouchEndOrCancel(event) {
         if (this._config.dragImageTranslateOverride) {
             try {
                 this._config.dragImageTranslateOverride(undefined, undefined, undefined, function () {
                 });
             }
             catch (e) {
-                console.log("dnd-poly: error in dragImageTranslateOverride hook: " + e);
+                console.info("dnd-poly: error in dragImageTranslateOverride hook: " + e);
             }
         }
         if (this._dragOperationState === 0) {
@@ -545,63 +527,79 @@ var DragOperationController = (function () {
         } else {
             this._dragOperationState = DRAG_STATE_OPERATION;
         }
-    };
-    dragOperationController.prototype._cancelDrag = function () {
-        var _this = this;
+    }
+    _cancelDrag() {
         var dragFailed = this._dragOperationEnded(this._dragOperationState);
         if (dragFailed) {
-            applyDragImageSnapback(this._sourceNode, this._dragImage, this._dragImageTransforms, function () {
-                _this._finishDragOperation();
+            applyDragImageSnapback(this._sourceNode, this._dragImage, this._dragImageTransforms, () => {
+                this._finishDragOperation();
             });
             return;
         }
         this._finishDragOperation();
-    };
-    dragOperationController.prototype._dragAndDropProcessModelIteration = function () {
+    }
+    _dragAndDropProcessModelIteration() {
         var previousDragOperation = this._currentDragOperation;
-        this._dragDataStore.mode = 3;
-        this._dataTransfer.dropEffect = DROP_EFFECTS[0];
-        var dragCancelled = dispatchDragEvent("drag", this._sourceNode, this._lastTouchEvent, this._dragDataStore, this._dataTransfer);
-        if (dragCancelled) {
-            this._currentDragOperation = DROP_EFFECTS[0];
-        }
-
+        var dragCancelled = this._dispatchDragStart();
         if (dragCancelled || this._dragOperationState === DRAG_STATE_OPERATION || this._dragOperationState === DRAG_STATE_CANCELLED) {
             this._cancelDrag();
             return;
         }
+
         var newUserSelection = this._config.elementFromPoint(this._currentHotspotCoordinates.x, this._currentHotspotCoordinates.y);
         var previousTargetElement = this._currentDropTarget;
-        if (newUserSelection !== this._immediateUserSelection && newUserSelection !== this._currentDropTarget) {
-            this._immediateUserSelection = newUserSelection;
-            if (this._currentDropTarget !== null) {
-                this._dragDataStore.mode = 3;
-                this._dataTransfer.dropEffect = DROP_EFFECTS[0];
-                dispatchDragEvent("dragexit", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false);
-            }
-            if (this._immediateUserSelection === null) {
-                this._currentDropTarget = this._immediateUserSelection;
-            }
-            else {
-                this._dragDataStore.mode = 3;
-                this._dataTransfer.dropEffect = determineDropEffect(this._dragDataStore.effectAllowed, this._sourceNode);
-                if (dispatchDragEvent("dragenter", this._immediateUserSelection, this._lastTouchEvent, this._dragDataStore, this._dataTransfer)) {
-                    this._currentDropTarget = this._immediateUserSelection;
-                    this._currentDragOperation = determineDragOperation(this._dataTransfer.effectAllowed, this._dataTransfer.dropEffect);
-                }
-                else if (this._immediateUserSelection !== document.body) {
-                    this._currentDropTarget = document.body;
-                }
-            }
-        }
-        if (previousTargetElement !== this._currentDropTarget && (isDOMElement(previousTargetElement))) {
-            this._dragDataStore.mode = 3;
-            this._dataTransfer.dropEffect = DROP_EFFECTS[0];
+
+        this._updateUserSelection(newUserSelection);
+
+        if (previousTargetElement !== this._currentDropTarget && isDOMElement(previousTargetElement)) {
+            this._setDropEffect(DROP_EFFECTS[0]);
             dispatchDragEvent("dragleave", previousTargetElement, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false, this._currentDropTarget);
         }
+
+        this._updateDropTargets();
+        this._updateDragImageClass(previousDragOperation);
+    }
+
+    _dispatchDragStart() {
+        this._dragDataStore.mode = 3;
+        this._dataTransfer.dropEffect = DROP_EFFECTS[0];
+        var dragCancelled = dispatchDragEvent("drag", this._sourceNode, this._lastTouchEvent, this._dragDataStore, this._dataTransfer);
+
+        if (dragCancelled) {
+            this._currentDragOperation = DROP_EFFECTS[0];
+        }
+
+        return dragCancelled;
+    }
+
+    _updateUserSelection(newUserSelection) {
+        if (newUserSelection === this._immediateUserSelection || newUserSelection === this._currentDropTarget) {
+            return;
+        }
+        this._immediateUserSelection = newUserSelection;
+        if (this._currentDropTarget !== null) {
+            this._setDropEffect(DROP_EFFECTS[0]);
+            dispatchDragEvent("dragexit", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false);
+        }
+        this._updateNewDropTarget();
+    }
+    _updateNewDropTarget() {
+        if (this._immediateUserSelection === null) {
+            this._currentDropTarget = this._immediateUserSelection;
+            return;
+        }
+        this._setDropEffect(determineDropEffect(this._dragDataStore.effectAllowed, this._sourceNode));
+        if (dispatchDragEvent("dragenter", this._immediateUserSelection, this._lastTouchEvent, this._dragDataStore, this._dataTransfer)) {
+            this._currentDropTarget = this._immediateUserSelection;
+            this._currentDragOperation = determineDragOperation(this._dataTransfer.effectAllowed, this._dataTransfer.dropEffect);
+        }
+        else if (this._immediateUserSelection !== document.body) {
+            this._currentDropTarget = document.body;
+        }
+    }
+    _updateDropTargets() {
         if (isDOMElement(this._currentDropTarget)) {
-            this._dragDataStore.mode = 3;
-            this._dataTransfer.dropEffect = determineDropEffect(this._dragDataStore.effectAllowed, this._sourceNode);
+            this._setDropEffect(determineDropEffect(this._dragDataStore.effectAllowed, this._sourceNode));
             if (dispatchDragEvent("dragover", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer) === false) {
                 this._currentDragOperation = DROP_EFFECTS[0];
             }
@@ -609,52 +607,62 @@ var DragOperationController = (function () {
                 this._currentDragOperation = determineDragOperation(this._dataTransfer.effectAllowed, this._dataTransfer.dropEffect);
             }
         }
+    }
+    _updateDragImageClass(previousDragOperation) {
         if (previousDragOperation !== this._currentDragOperation) {
             this._dragImage.classList.remove(CLASS_PREFIX + previousDragOperation);
         }
-        var currentDragOperationClass = CLASS_PREFIX + this._currentDragOperation;
-        this._dragImage.classList.add(currentDragOperationClass);
-    };
-    dragOperationController.prototype._dragOperationEnded = function (state) {
+        this._dragImage.classList.add(CLASS_PREFIX + this._currentDragOperation);
+    }
+    _setDropEffect(dropEffect) {
+        this._dragDataStore.mode = 3;
+        this._dataTransfer.dropEffect = dropEffect;
+    }
+    _dragOperationEnded(state) {
         var dragFailed = (this._currentDragOperation === DROP_EFFECTS[0]
             || this._currentDropTarget === null
             || state === DRAG_STATE_CANCELLED);
         if (dragFailed) {
-            if (isDOMElement(this._currentDropTarget)) {
-                this._dragDataStore.mode = 3;
-                this._dataTransfer.dropEffect = DROP_EFFECTS[0];
-                dispatchDragEvent("dragleave", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false);
-            }
+            this._cancelDropTarget();
         }
         else {
-            if (isDOMElement(this._currentDropTarget)) {
-                this._dragDataStore.mode = 1;
-                this._dataTransfer.dropEffect = this._currentDragOperation;
-                if (dispatchDragEvent("drop", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer) ===
-                    true) {
-                    this._currentDragOperation = this._dataTransfer.dropEffect;
-                }
-                else {
-                    this._currentDragOperation = DROP_EFFECTS[0];
-                }
-            }
+            this._completeDrop();
         }
         return dragFailed;
-    };
-    dragOperationController.prototype._finishDragOperation = function () {
-        this._dragDataStore.mode = 3;
+    }
+    _cancelDropTarget() {
+        if (isDOMElement(this._currentDropTarget)) {
+            this._setDropEffect(DROP_EFFECTS[0]);
+            dispatchDragEvent("dragleave", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false);
+        }
+    }
+    _completeDrop() {
+        if (!isDOMElement(this._currentDropTarget)) {
+            return;
+        }
+
+        this._dragDataStore.mode = 1;
         this._dataTransfer.dropEffect = this._currentDragOperation;
+        if (dispatchDragEvent("drop", this._currentDropTarget, this._lastTouchEvent, this._dragDataStore, this._dataTransfer) ===
+            true) {
+            this._currentDragOperation = this._dataTransfer.dropEffect;
+        }
+        else {
+            this._currentDragOperation = DROP_EFFECTS[0];
+        }
+    }
+    _finishDragOperation() {
+        this._setDropEffect(this._currentDragOperation);
         dispatchDragEvent("dragend", this._sourceNode, this._lastTouchEvent, this._dragDataStore, this._dataTransfer, false);
         this._dragOperationState = 2;
         this._cleanup();
-    };
-    return dragOperationController;
-}());
+    }
+};
 
 var config = {
     iterationInterval: 150,
-    tryFindDraggableTarget,
     dragImageSetup: createDragImage,
+    tryFindDraggableTarget,
     elementFromPoint
 };
 var activeDragOperation;
@@ -758,7 +766,7 @@ function dragOperationEnded(_config, event, state) {
             }
         }
         catch (e) {
-            console.log("dnd-poly: error in defaultActionOverride: " + e);
+            console.info("dnd-poly: error in defaultActionOverride: " + e);
         }
     }
     activeDragOperation = null;

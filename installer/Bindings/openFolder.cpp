@@ -18,6 +18,6 @@
 #include <window/FileDialog.h>
 
 Promise<std::string>
-Main::OpenFolder(std::string defaultPath) {
+Main::OpenFolder(std::string defaultPath) noexcept(false) {
    co_return co_await dialog::OpenFolder(defaultPath);
 }

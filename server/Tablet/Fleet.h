@@ -145,11 +145,16 @@ class Fleet {
 public:
    /** @brief Awaitable hop moving the current coroutine onto a pool worker thread. */
    using Dispatch = std::function<Promise<void>()>;
+   /** @brief Type alias. */
+   using Paths = tablet::Paths;
 
    /** @brief Locate Community and VFS projection using FindMSFS and simulator configuration.
     *
-    * @return Discovered fleet paths. */
-   static Paths FindPaths();
+    * @return Discovered fleet paths.
+    * @throws FleetError If MSFS or its community path cannot be discovered.
+    * @throws std::regex_error If the configuration matcher fails to compile.
+    * @throws std::bad_alloc If discovered paths cannot be allocated. */
+   static Paths FindPaths() noexcept(false);
 
    /** @brief Scan, install, inventory, or remove verified aircraft packages, processing every
     * aircraft in parallel on the pool workers.
@@ -226,7 +231,7 @@ public:
      std::string const&              mode,
      std::string const&              action,
      std::vector<std::string> const& selection = {}
-   );
+   ) noexcept(false);
 
    /** @brief Execute a fleet operation using configured paths and JSON-selected aircraft ids.
     *
@@ -241,7 +246,7 @@ public:
      std::string const& mode,
      std::string const& action,
      std::string const& selectionJson = "[]"
-   );
+   ) noexcept(false);
 
 private:
    /** @brief Coroutine owning the managed operation; parameters are copied into its frame.
@@ -252,14 +257,17 @@ private:
     * @param action Fleet operation to perform.
     * @param selection Aircraft IDs selected for the operation.
     *
-    * @return Promise for the fleet report. */
+    * @return Promise for the fleet report.
+    * @throws FleetError If the operation or discovered paths are invalid.
+    * @throws std::filesystem::filesystem_error If scanning or file operations fail.
+    * @throws std::bad_alloc If report data cannot be allocated. */
    static Promise<Report> ManageTask(
      Dispatch                 dispatch,
      Paths                    paths,
      std::string              mode,
      std::string              action,
      std::vector<std::string> selection
-   );
+   ) noexcept(false);
 
    /** @brief Coroutine decoding the JSON selection before running the managed operation.
     *
@@ -268,14 +276,20 @@ private:
     * @param action Fleet operation to perform.
     * @param selectionJson JSON array of selected aircraft IDs.
     *
-    * @return Promise for the serialized fleet report. */
+    * @return Promise for the serialized fleet report.
+    * @throws FleetError If selection or operation parameters are invalid.
+    * @throws js::ParsingError If the selection JSON is invalid.
+    * @throws std::bad_alloc If report data cannot be allocated. */
    static Promise<std::string> ManageJsonTask(
      Dispatch    dispatch,
      std::string mode,
      std::string action,
      std::string selectionJson
-   );
+   ) noexcept(false);
 
-   static promise::Mutex& ManagementMutex();
+   /** @brief Return the process-wide mutex guarding fleet mutations.
+    *
+    * @return Reference to the management mutex. */
+   static promise::Mutex& ManagementMutex() noexcept;
 };
 }  // namespace tablet
