@@ -22,9 +22,12 @@
 
 #include <promise/promise.h>
 #include <promise/MessageQueue.h>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <map>
+#include <variant>
 #include <type_traits>
 #include <utils/MessageQueueProxy.inl>
 #include <windows/Event.h>
@@ -232,10 +235,9 @@ struct SimobjectData {
    DWORD dw_define_count_{};  // data count (number of datums, *not* byte count)
                               //
                               //
-   std::chrono::steady_clock::time_point
-     /** @brief last_update_time declaration. */
-     last_update_time_{};  // not part of SimConnect data, but useful
-                           // for tracking when the data was received
+   /** @brief last_update_time declaration. */
+   std::chrono::steady_clock::time_point last_update_time_{};
+   // not part of SimConnect data, but useful for tracking when the data was received
    /** @brief dw_data declaration. */
    DATA_TYPE dw_data_{};  // data begins here, dw_define_count_ data items
 };
@@ -270,12 +272,20 @@ struct IsStdArray<std::array<T, N>> : std::true_type {};
 /** @brief Forward declaration. */
 template <class T>
 inline constexpr bool IS_STD_ARRAY = IsStdArray<std::remove_cvref_t<T>>::value;
-/** @brief Forward declaration. */
-template <class T>
-inline constexpr bool IS_VECTOR = requires(T t) {
-   std::is_same_v<std::remove_cvref_t<T>, std::vector<typename std::remove_cvref_t<T>::value_type>>;
-};
 
+/** @brief Detect whether a type is a std::vector. */
+template <class T>
+struct IsVector : std::false_type {};
+
+/** @brief Detect whether a type is a std::vector. */
+template <class T, class ALLOC>
+struct IsVector<std::vector<T, ALLOC>> : std::true_type {};
+
+/** @brief Whether T is a std::vector. */
+template <class T>
+inline constexpr bool IS_VECTOR = IsVector<std::remove_cvref_t<T>>::value;
+
+/** @brief SimConnect client managing the simulator connection and message queue. */
 class SimConnect : private promise::MessageQueue {
 public:
    /** @brief Type alias. */
@@ -316,7 +326,6 @@ public:
 
    /** @brief Forward declaration. */
    template <class TYPE>
-
       requires(!IS_STD_ARRAY<TYPE> && !IS_VECTOR<TYPE>)
    [[nodiscard]] Promise<void>
    SetDataOnSimObject(DataId id, SIMCONNECT_OBJECT_ID objectId, DWORD flags, TYPE&& data);
@@ -385,9 +394,59 @@ private:
    /** @brief Wait declaration. */
    Promise<void> Wait(std::chrono::milliseconds timeout) const;
 
+   /** @brief Wait for connection and message-queue ownership. */
+   Promise<void> WaitProxyReady() const;
+   /** @brief Invoke a proxy operation after it is bound to the message queue. */
+   template <class FUN>
+   [[nodiscard]] Promise<promise::return_t<promise::return_t<FUN>>> InvokeProxy(FUN& func) const;
    /** @brief Forward declaration. */
    template <class FUN>
    [[nodiscard]] Promise<promise::return_t<promise::return_t<FUN>>> Proxy(FUN func) const;
+   /** @brief Complete the connection promise and clear pending requests. */
+   void ClearPendingRequests();
+   /** @brief Register all SimConnect data definitions. */
+   bool ConfigureDataDefinitions(std::shared_ptr<void*> const& handle);
+   /** @brief Register all SimConnect event mappings. */
+   bool ConfigureEvents(std::shared_ptr<void*> const& handle);
+   /** @brief Subscribe to server port query events. */
+   bool SubscribeServerPortRequests(std::shared_ptr<void*> const& handle);
+   /** @brief Dispatch one available SimConnect message batch. */
+   void ProcessPendingMessages(std::shared_ptr<void*> const& handle);
+   /** @brief Read and dispatch messages until the queue is exhausted or fails. */
+   void DrainPendingMessages(std::shared_ptr<void*> const& handle);
+   /** @brief Report a failed SimConnect dispatch retrieval. */
+   void ReportDispatchFailure(HRESULT result);
+   /** @brief Run the SimConnect dispatch loop until stopped. */
+   void RunDispatchLoop(std::stop_token const& stoken, std::shared_ptr<void*> const& handle);
+
+   /** @brief Attempt one server-port publication exchange. */
+   Promise<void> PublishServerPortAttempt(
+     uint32_t                              port,
+     std::shared_ptr<std::optional<DWORD>> set_port_send_id,
+     Resolve<bool> const&                  resolve,
+     Reject const&                         reject
+   );
+   /** @brief Watch a sim-object enumeration for timeout. */
+   Promise<void> WatchEnumerationTimeout(
+     std::shared_ptr<std::size_t>  remaining,
+     std::shared_ptr<Reject const> reject
+   );
+   /** @brief Process one sim-object enumeration response. */
+   static void ProcessEnumeratedLiveries(
+     SIMCONNECT_RECV_ENUMERATE_SIMOBJECT_AND_LIVERY_LIST const& data,
+     std::shared_ptr<Liveries>                                  result,
+     std::shared_ptr<Resolve<Liveries> const>                   resolve,
+     std::shared_ptr<Reject const>                              reject,
+     std::shared_ptr<std::size_t>                               remaining
+   );
+   /** @brief Register a pending sim-object enumeration request. */
+   bool RegisterEnumeratedRequest(
+     SIMCONNECT_DATA_REQUEST_ID               request_id,
+     std::shared_ptr<Liveries>                result,
+     std::shared_ptr<Resolve<Liveries> const> resolve,
+     std::shared_ptr<Reject const>            reject,
+     std::shared_ptr<std::size_t>             remaining
+   );
 
    /** @brief Forward declaration. */
    template <DataId ID>
@@ -420,6 +479,16 @@ private:
    template <DataId ID>
    [[nodiscard]] bool
    AddToFacilityDefinition(std::shared_ptr<void*> const& handle, std::string_view datumName);
+   /** @brief Add facility member field definitions. */
+   template <DataId ID, class T>
+   [[nodiscard]] bool AddFacilityMembers(std::shared_ptr<void*> const& handle);
+   /** @brief Add one facility section definition. */
+   template <DataId ID, class T, class SECTION>
+   [[nodiscard]] bool
+   AddFacilitySection(std::shared_ptr<void*> const& handle, SECTION const& section);
+   /** @brief Add facility section definitions. */
+   template <DataId ID, class T>
+   [[nodiscard]] bool AddFacilitySections(std::shared_ptr<void*> const& handle);
    /** @brief template <DataId ID, class T> operation. */
    template <DataId ID, class T>
    [[nodiscard]] bool AddToFacilityDefinition(std::shared_ptr<void*> const& handle);
@@ -427,13 +496,39 @@ private:
    template <DataId ID, class T>
    [[nodiscard]] bool AddToFacilityDefinition();
 
-   /** @brief template <DataId ID, class T> operation. */
-   template <DataId ID, class T>
-   [[nodiscard]] Promise<std::vector<T>> RequestDataOnSimObjectType(
+   /** @brief Process one sim-object data response. */
+   template <DataId ID, class DATA_TYPE>
+   void ProcessSimObjectTypeData(
+     SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE const& data,
+     std::vector<DATA_TYPE>&                      result,
+     Reject const&                                reject
+   );
+   /** @brief Wait for a quiet period and resolve collected sim-object data. */
+   template <class DATA_TYPE>
+   Promise<void> WaitAndResolveSimObjectType(
+     std::shared_ptr<std::vector<DATA_TYPE>>                result,
+     std::shared_ptr<Resolve<std::vector<DATA_TYPE>> const> resolve,
+     std::shared_ptr<Reject const>                          reject
+   ) const;
+   /** @brief template <DataId ID, class DATA_TYPE> operation. */
+   template <DataId ID, class DATA_TYPE>
+   [[nodiscard]] Promise<std::vector<DATA_TYPE>> RequestDataOnSimObjectType(
      SIMCONNECT_SIMOBJECT_TYPE objectType,
      uint32_t                  radius = 0,
      std::shared_ptr<void*>    handle = nullptr
    );
+
+   /** @brief Accumulates streamed facility data until its end marker. */
+   template <class DATA_TYPE>
+   struct FacilityDataCollector;
+   /** @brief Accumulates one facilities list response. */
+   template <class TYPE>
+   struct FacilitiesListCollector;
+   /** @brief Watch a facilities list request for timeout. */
+   Promise<void> WatchFacilitiesListTimeout(
+     std::shared_ptr<std::size_t>  remaining,
+     std::shared_ptr<Reject const> reject
+   ) const;
 
    /** @brief template <DataId ID, class DATA_TYPE> operation. */
    template <DataId ID, class DATA_TYPE>
@@ -495,6 +590,46 @@ private:
 
    /** @brief Dispatch declaration. */
    void Dispatch(SIMCONNECT_RECV const& data);
+
+   /** @brief Dispatch a client event notification. */
+   void HandleEventMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle a connection opened notification. */
+   void HandleOpenMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle a SimConnect exception. */
+   void HandleExceptionMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle an assigned object id notification. */
+   void HandleAssignedMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle an enumerated sim-object list. */
+   void HandleEnumeratedMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle one facilities list variant. */
+   template <class LIST>
+   void HandleFacilityListMessage(SIMCONNECT_RECV const& data, std::string_view label);
+   /** @brief Handle an airport list notification. */
+   void HandleAirportListMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle a VOR list notification. */
+   void HandleVorListMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle an NDB list notification. */
+   void HandleNdbListMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle a waypoint list notification. */
+   void HandleWaypointListMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle sim-object data. */
+   void HandleSimObjectDataMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle facility data chunks. */
+   void HandleFacilityDataMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle facility data completion. */
+   void HandleFacilityDataEndMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle sim-object data filtered by type. */
+   void HandleSimObjectDataTypeMessage(SIMCONNECT_RECV const& data);
+   /** @brief Handle simulator shutdown notification. */
+   void HandleQuitMessage(SIMCONNECT_RECV const& data);
+   /** @brief Forward one pending response or log an unknown request id. */
+   template <class PENDING, class PAYLOAD>
+   static void ForwardPending(
+     PENDING&         pending,
+     DWORD            request_id,
+     PAYLOAD const&   payload,
+     std::string_view label
+   );
 
    /** @brief request_id declaration. */
    SIMCONNECT_DATA_REQUEST_ID request_id_{0};

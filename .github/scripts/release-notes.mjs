@@ -27,21 +27,24 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/*
- * Parsing patterns.
- *
- * The lines of a release entry are short, but they come from a file a pull request can edit, so
- * each pattern is written so the engine cannot backtrack between two quantifiers: runs are
- * matched with a negated class and a repetition is never followed by something it can also
- * consume. The area and section delimiters are therefore found with `[^\n]*` closed by a single
- * non-space character, rather than with a lazy `.+?` followed by `\s*`.
- */
-const AREA = /^###[ \t]+(?<area>[^\n]*[^ \t\n])[ \t]*###$/;
-// The status line of an entry has no space after its delimiter (`***🐞 Fixes:***`), while an area
-// does (`### ALL ###`): the section delimiter therefore accepts none.
-const SECTION = /^\*\*\*[ \t]*(?<section>[^\n]*[^ \t\n])[ \t]*\*\*\*$/;
+const AREA_DELIMITER = "###";
+const SECTION_DELIMITER = "***";
 const ENGLISH = /^[ \t]*-[ \t]+(?<text>[^ \t\n][^\n]*)$/;
 const FRENCH = /^ {2,}(?<text>[^-\s][^\n]*)$/;
+
+function delimitedContent(line, delimiter, requireLeadingSpace) {
+  if (!line.startsWith(delimiter) || !line.endsWith(delimiter)) {
+    return null;
+  }
+  if (line.length <= delimiter.length * 2) {
+    return null;
+  }
+  if (requireLeadingSpace && !/[ \t]/.test(line[delimiter.length])) {
+    return null;
+  }
+  const content = line.slice(delimiter.length, -delimiter.length).trim();
+  return content || null;
+}
 
 function addSection(area, title) {
   if (!area) {
@@ -65,6 +68,26 @@ function addNote(section, text, notes, index) {
   return Boolean(frenchMatch);
 }
 
+function classifyLine(line) {
+  if (!line.trim()) {
+    return { kind: "other" };
+  }
+  const trimmed = line.trim();
+  const areaTitle = delimitedContent(trimmed, AREA_DELIMITER, true);
+  if (areaTitle) {
+    return { kind: "area", title: areaTitle };
+  }
+  const sectionTitle = delimitedContent(trimmed, SECTION_DELIMITER, false);
+  if (sectionTitle) {
+    return { kind: "section", title: sectionTitle };
+  }
+  const englishMatch = ENGLISH.exec(line);
+  if (!englishMatch) {
+    return { kind: "other" };
+  }
+  return { kind: "note", text: englishMatch.groups.text.trim() };
+}
+
 /** Convert the flat note lines of a release entry into areas and sections. */
 export function parseNotes(notes) {
   const areas = [];
@@ -73,20 +96,25 @@ export function parseNotes(notes) {
 
   for (let index = 0; index < notes.length; index += 1) {
     const line = (notes[index] ?? "").trimEnd();
-    const trimmed = line.trim();
-    if (trimmed) {
-      const areaMatch = AREA.exec(trimmed);
-      const sectionMatch = SECTION.exec(trimmed);
-      const englishMatch = ENGLISH.exec(line);
-      if (areaMatch) {
-        area = { title: areaMatch.groups.area.trim(), sections: [] };
+    const parsed = classifyLine(line);
+
+    switch (parsed.kind) {
+      case "area":
+        area = { title: parsed.title, sections: [] };
         areas.push(area);
         section = null;
-      } else if (sectionMatch) {
-        section = addSection(area, sectionMatch.groups.section.trim());
-      } else if (englishMatch && addNote(section, englishMatch.groups.text.trim(), notes, index)) {
-        index += 1;
-      }
+        break;
+      case "section":
+        section = addSection(area, parsed.title);
+        break;
+      case "note":
+        if (addNote(section, parsed.text, notes, index)) {
+          index += 1;
+        }
+        break;
+      default:
+        // Lines that are neither headings nor notes are intentionally skipped.
+        break;
     }
   }
 
@@ -175,8 +203,8 @@ export function generate({ releaseNotes, brief, version }) {
 
 function main([notesPath, briefPath, outputPath, version] = []) {
   if (!notesPath || !briefPath || !outputPath || !version) {
-    console.error(
-      "Usage: node release-notes.mjs <release-notes.json> <brief.md> <output.md> <version>"
+    process.stderr.write(
+      "Usage: node release-notes.mjs <release-notes.json> <brief.md> <output.md> <version>\n"
     );
     process.exitCode = 1;
     return;

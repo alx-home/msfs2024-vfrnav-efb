@@ -193,45 +193,38 @@ export const AirportsLayer = memo(function AirportsLayerComponent({
 
 
   const token = useRef(0);
+  const fetchFacility = useEvent((icao: string, currentToken: number, missingFacilities: Map<string, string>) =>
+    window.getFacility(icao).then(data => {
+      if (token.current !== currentToken) {
+        return;
+      }
+
+      const facility = JSON.parse(data) as AirportFacility;
+      if (missingFacilities.has(facility.icao)) {
+        missingFacilities.delete(facility.icao);
+        addFacilityEvent(facility);
+      }
+    }));
+
   const onGetFacilities = useEvent(async (facilities: string[]) => {
     token.current += 1;
     const currentToken = token.current;
 
     // The list contains the facilities that are missing and need to be requested from the main process.
     const missingFacilities = updateLayerEvent(facilities);
+    const icaos = [...missingFacilities.values()].filter(Boolean);
 
-    const promises: Promise<void>[] = [];
-
-    for (const icao of missingFacilities.values()) {
-      if (token.current !== currentToken) {
-        break;
-      }
-
-      if (icao) {
-        promises.push(window.getFacility(icao).then(data => {
-          if (token.current !== currentToken) {
-            return;
-          }
-
-          const facility = JSON.parse(data) as AirportFacility;
-
-          if (missingFacilities.has(facility.icao)) {
-            missingFacilities.delete(facility.icao);
-            addFacilityEvent(facility);
-          }
-        }));
-
-        // We limit the number of concurrent requests to 10 to avoid overwhelming the main process.
-        if (promises.length >= 10) {
-          await Promise.all(promises);
-          promises.length = 0; // Clear the promises array after awaiting them
-        }
-      }
+    // We limit the number of concurrent requests to 10 to avoid overwhelming the main process.
+    const batches: string[][] = [];
+    for (let start = 0; start < icaos.length; start += 10) {
+      batches.push(icaos.slice(start, start + 10));
     }
 
-    if (promises.length > 0) {
-      await Promise.all(promises);
-    }
+    await batches.reduce((chain: Promise<void>, batch) => chain.then(async () => {
+      if (token.current === currentToken) {
+        await Promise.all(batch.map(icao => fetchFacility(icao, currentToken, missingFacilities)));
+      }
+    }), Promise.resolve());
   });
 
   useEffect(() => {

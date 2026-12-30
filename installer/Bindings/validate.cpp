@@ -40,89 +40,89 @@ namespace {
 
 constexpr std::uint16_t DEFAULT_SERVER_PORT{48578};
 
-}  // namespace
+struct CleanupCandidate {
+   std::string path_{};
+   std::string prefix_{};
+};
 
-Promise<>
-Main::Validate(
-  js::Enum<"Startup", "Login", "Never"> startupOption,
-  std::string                           addonPath,
-  std::string                           installPath
+std::vector<CleanupCandidate>
+CollectCleanupCandidates(
+  std::string const& previousAddon,
+  std::string const& addonPath,
+  std::string const& installPath,
+  std::string const& oldInstall
 ) {
-   auto const lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
-   if (!lock) {
-      co_return Error(
-        "MSFS2024 VFRNav' Server is already running.",
-        "Please close the program before retrying the installation process!"
+   std::vector<CleanupCandidate> candidates{};
+   if (!previousAddon.empty() && std::filesystem::exists(previousAddon)) {
+      candidates.push_back(
+        {.path_ = previousAddon, .prefix_ = "Couldn't cleanup previous version : "}
       );
    }
 
-   if (
-     std::filesystem::path const path{installPath};
-     !path.has_parent_path() || !std::filesystem::exists(path.parent_path())
-   ) {
-      co_return Fatal("Parent path not found : ", "\"" + installPath + "\"");
+   if (std::filesystem::exists(addonPath)) {
+      candidates.push_back({.path_ = addonPath, .prefix_ = "Couldn't cleanup : "});
    }
 
-   if (
-     std::filesystem::path const path{addonPath};
-     !path.has_parent_path() || !std::filesystem::exists(path.parent_path())
-   ) {
-      co_return Fatal("Parent path not found : ", "\"" + addonPath + "\"");
+   if (!oldInstall.empty() && installPath != oldInstall && std::filesystem::exists(oldInstall)) {
+      candidates.push_back({.path_ = oldInstall, .prefix_ = "Couldn't cleanup : "});
    }
 
+   return candidates;
+}
+
+bool
+HasExistingParent(std::string const& value) {
+   std::filesystem::path const path{value};
+   return path.has_parent_path() && std::filesystem::exists(path.parent_path());
+}
+
+bool
+HasCleanupError(std::pair<bool, std::string> const& cleanup) {
+   return !cleanup.first || !cleanup.second.empty();
+}
+
+}  // namespace
+
+Promise<std::pair<bool, std::string>>
+Main::CleanupPreviousPaths(std::string const& addonPath, std::string const& installPath) noexcept(
+  false
+) {
+   auto& settings = registry::Get().alx_home_->settings_;
+
+   auto const previousAddon = settings->addon_       ? *settings->addon_
+                              : settings->community_ ? *settings->community_
+                                                     : "";
+   auto const oldInstall    = settings->destination_ ? *settings->destination_ : "";
+
+   auto const candidates =
+     CollectCleanupCandidates(previousAddon, addonPath, installPath, oldInstall);
+
+   for (auto const& candidate : candidates) {
+      if (!co_await webview_.Call<bool>("clean_path", candidate.path_)) {
+         co_return std::pair{false, std::string{}};
+      }
+
+      std::error_code ec{};
+      if (std::filesystem::remove_all(candidate.path_, ec) == static_cast<std::uintmax_t>(-1)) {
+         co_return std::pair{false, candidate.prefix_ + ec.message() + candidate.path_};
+      }
+   }
+
+   co_return std::pair{true, std::string{}};
+}
+
+std::string
+Main::WriteInstallation(std::string const& addonPath, std::string const& installPath) noexcept(
+  false
+) {
    auto& registry = registry::Get();
    auto& settings = registry.alx_home_->settings_;
 
-   if (
-     auto const addon = settings->addon_       ? *settings->addon_
-                        : settings->community_ ? *settings->community_
-                                               : "";
-     addon.size() && std::filesystem::exists(addon)
-   ) {
-      if (co_await webview_.Call<bool>("clean_path", addon)) {
-         std::error_code ec{};
-         if (std::filesystem::remove_all(addon, ec) == static_cast<std::uintmax_t>(-1)) {
-            co_return Fatal("Couldn't cleanup previous version : ", ec.message(), addon);
-         }
-      } else {
-         co_return;
-      }
-   }
-
-   if (std::filesystem::exists(addonPath)) {
-      if (co_await webview_.Call<bool>("clean_path", addonPath)) {
-         std::error_code ec{};
-         if (std::filesystem::remove_all(addonPath, ec) == static_cast<std::uintmax_t>(-1)) {
-            co_return Fatal("Couldn't cleanup : ", ec.message(), addonPath);
-         }
-      } else {
-         co_return;
-      }
-   }
-
-   if (
-     auto const oldInstall = (settings->destination_ ? *settings->destination_ : "");
-     oldInstall.size() && (installPath != oldInstall) && std::filesystem::exists(oldInstall)
-   ) {
-      if (co_await webview_.Call<bool>("clean_path", oldInstall)) {
-         std::error_code ec{};
-         if (std::filesystem::remove_all(oldInstall, ec) == static_cast<std::uintmax_t>(-1)) {
-            co_return Fatal("Couldn't cleanup : ", ec.message(), oldInstall);
-         }
-      } else {
-         co_return;
-      }
-   }
-
-   if (auto result = launch_mode::Never(); result.size()) {
-      Warning(result);
-   }
-
-   auto const default_fuel_preset =
+   auto const defaultFuelPreset =
      settings->default_fuel_preset_ ? *settings->default_fuel_preset_ : "";
-   auto const default_deviation_preset =
+   auto const defaultDeviationPreset =
      settings->default_deviation_preset_ ? *settings->default_deviation_preset_ : "";
-   auto const server_port =
+   auto const serverPort =
      settings->server_port_ ? static_cast<int32_t>(*settings->server_port_) : -1;
 
    registry.Clear();
@@ -139,44 +139,37 @@ Main::Validate(
    settings->destination_       = installPath;
    settings->auto_start_server_ = true;
    settings->server_port_ =
-     server_port == -1 ? DEFAULT_SERVER_PORT : static_cast<uint16_t>(server_port);
-
+     serverPort == -1 ? DEFAULT_SERVER_PORT : static_cast<uint16_t>(serverPort);
    settings->lang_ = lang_;
 
-   if (default_deviation_preset.size()) {
-      settings->default_deviation_preset_ = default_deviation_preset;
+   if (!defaultDeviationPreset.empty()) {
+      settings->default_deviation_preset_ = defaultDeviationPreset;
    }
 
-   if (default_fuel_preset.size()) {
-      settings->default_fuel_preset_ = default_fuel_preset;
+   if (!defaultFuelPreset.empty()) {
+      settings->default_fuel_preset_ = defaultFuelPreset;
    }
 
-   {
-      std::error_code ec{};
-      std::filesystem::create_directory(installPath, ec);
-      if (ec) {
-         co_return Fatal("Couldn't create directory : ", ec.message(), "\"" + installPath + "\"");
-      }
+   std::error_code ec{};
+   std::filesystem::create_directory(installPath, ec);
+   if (ec) {
+      return "Couldn't create directory : " + ec.message() + " \"" + installPath + "\"";
    }
 
-   {
-      std::ofstream file(
-        installPath + "\\msfs2024-vfrnav_server.exe", std::ios::trunc | std::ios::binary
-      );
+   std::ofstream file(
+     installPath + "\\msfs2024-vfrnav_server.exe", std::ios::trunc | std::ios::binary
+   );
 
-      if (!file.is_open()) {
-         co_return Fatal(
-           "Couldn't create file : ", "\"" + installPath + "\\msfs2024-vfrnav_server.exe" + "\""
-         );
-      }
-
-      file.write(
-        reinterpret_cast<char const*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
-          SERVER_BIN.data()
-        ),
-        static_cast<std::streamsize>(SERVER_BIN.size())  // NOLINT(*-narrowing-conversions)
-      );
+   if (!file.is_open()) {
+      return "Couldn't create file : \"" + installPath + "\\msfs2024-vfrnav_server.exe\"";
    }
+
+   file.write(
+     reinterpret_cast<char const*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+       SERVER_BIN.data()
+     ),
+     static_cast<std::streamsize>(SERVER_BIN.size())  // NOLINT(*-narrowing-conversions)
+   );
 
    auto const shortcutPath =
      GetAppData() + R"(\Microsoft\Windows\Start Menu\Programs\MSFS2024 VFRNav' Server.lnk)";
@@ -189,6 +182,13 @@ Main::Validate(
       Warning("Couldn't create shortcut (" + std::to_string(result) + "):", shortcutPath);
    }
 
+   return {};
+}
+
+void
+Main::ApplyStartupOption(js::Enum<"Startup", "Login", "Never"> const& startupOption) noexcept(
+  false
+) {
    if (startupOption == "Startup"_sv) {
       if (auto result = launch_mode::Startup(); result.size()) {
          Warning(result);
@@ -197,19 +197,58 @@ Main::Validate(
       if (auto result = launch_mode::Login(); result.size()) {
          Warning(result);
       }
-   } else {
-      if (auto result = launch_mode::Never(); result.size()) {
-         Warning(result);
-      }
+   } else if (auto result = launch_mode::Never(); result.size()) {
+      Warning(result);
    }
+}
+
+Promise<>
+Main::Validate(
+  js::Enum<"Startup", "Login", "Never"> startupOption,
+  std::string                           addonPath,
+  std::string                           installPath
+) noexcept(false) {
+   auto const lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
+   if (!lock) {
+      co_return Error(
+        "MSFS2024 VFRNav' Server is already running.",
+        "Please close the program before retrying the installation process!"
+      );
+   }
+
+   if (!HasExistingParent(installPath)) {
+      co_return Fatal("Parent path not found : ", "\"" + installPath + "\"");
+   }
+
+   if (!HasExistingParent(addonPath)) {
+      co_return Fatal("Parent path not found : ", "\"" + addonPath + "\"");
+   }
+
+   if (
+     auto const cleanup = co_await CleanupPreviousPaths(addonPath, installPath);
+     HasCleanupError(cleanup)
+   ) {
+      if (cleanup.second.empty()) {
+         co_return;
+      }
+      co_return Fatal(cleanup.second);
+   }
+
+   if (auto const error = WriteInstallation(addonPath, installPath); !error.empty()) {
+      co_return Fatal(error);
+   }
+
+   if (auto result = launch_mode::Never(); result.size()) {
+      Warning(result);
+   }
+
+   ApplyStartupOption(startupOption);
 
    try {
       vfrnav::installer::InstallCommunity(addonPath);
    } catch (std::exception const& e) {
       co_return Fatal(e.what());
    }
-
-   // Open your newly crafted toy ? :)
 
    if (co_await webview_.Call<bool>("start_program")) {
       webview_.Dispatch([this, installPath]() {

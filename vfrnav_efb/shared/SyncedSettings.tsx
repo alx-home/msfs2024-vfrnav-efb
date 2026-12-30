@@ -91,8 +91,7 @@ export const LOCAL_KEYS = [
  * An unlisted field would otherwise be silently never persisted.
  */
 type MissingLocalKey = Exclude<LocalKey, typeof LOCAL_KEYS[number]>;
-const LOCAL_KEYS_ARE_EXHAUSTIVE: MissingLocalKey extends never ? true : MissingLocalKey = true;
-void LOCAL_KEYS_ARE_EXHAUSTIVE;
+export const LOCAL_KEYS_ARE_EXHAUSTIVE: MissingLocalKey extends never ? true : MissingLocalKey = true;
 
 /**
  * @brief Value a leaf can hold: a scalar, or a whole array replaced as one.
@@ -211,6 +210,20 @@ const isArrayRecord = (record: unknown): record is { array: true, record: unknow
  * @param prefix Dotted path of the field.
  * @param into Receives one entry per leaf.
  */
+const collectObjectLeaves = (
+   record: Record<string, unknown>, defaultValue: unknown, prefix: string, into: Map<string, SyncedValue>
+) => {
+   for (const [key, sub] of Object.entries(record)) {
+      if (key !== 'defaultValues') {
+         const subDefault = ((typeof defaultValue === 'object') && (defaultValue !== null))
+            ? (defaultValue as Record<string, unknown>)[key]
+            : undefined;
+
+         collectLeaves(sub, subDefault, prefix ? `${prefix}.${key}` : key, into);
+      }
+   }
+};
+
 const collectLeaves = (
    record: unknown, defaultValue: unknown, prefix: string, into: Map<string, SyncedValue>
 ) => {
@@ -235,15 +248,7 @@ const collectLeaves = (
       return;
    }
 
-   for (const [key, sub] of Object.entries(record as Record<string, unknown>)) {
-      if (key !== 'defaultValues') {
-         const subDefault = ((typeof defaultValue === 'object') && (defaultValue !== null))
-            ? (defaultValue as Record<string, unknown>)[key]
-            : undefined;
-
-         collectLeaves(sub, subDefault, prefix ? `${prefix}.${key}` : key, into);
-      }
-   }
+   collectObjectLeaves(record as Record<string, unknown>, defaultValue, prefix, into);
 };
 
 /**
@@ -613,6 +618,73 @@ export const encodeSynced = (
  *
  * @returns The merged snapshot and the exchanged entries the caller has to apply.
  */
+const MAX_BMP_CODE_UNIT = 0xffff;
+const SURROGATE_HIGH_BASE = 0xd800;
+const ASTRAL_CODE_POINT_BASE = 0x10000;
+const SURROGATE_SHIFT = 10;
+
+const codeUnitAt = (value: string, index: number): number => {
+   const codePoint = value.codePointAt(index) ?? 0;
+   return codePoint > MAX_BMP_CODE_UNIT
+      ? SURROGATE_HIGH_BASE + ((codePoint - ASTRAL_CODE_POINT_BASE) >> SURROGATE_SHIFT)
+      : codePoint;
+};
+
+const compareCodeUnits = (left: string, right: string): number => {
+   const length = Math.min(left.length, right.length);
+   for (let index = 0; index < length; ++index) {
+      const difference = codeUnitAt(left, index) - codeUnitAt(right, index);
+
+      if (difference !== 0) {
+         return difference;
+      }
+   }
+
+   return left.length - right.length;
+};
+
+const isNewerEntry = (entry: SyncedEntry, current: { value: SyncedValue, date: number } | undefined): boolean => {
+   const currentDate = current?.date ?? 0;
+   if (entry.date !== currentDate) {
+      return entry.date > currentDate;
+   }
+
+   return (current !== undefined) && (compareCodeUnits(encodeValue(current.value), entry.value) < 0);
+};
+
+const mergeKnownEntry = (
+   merged: SyncedSnapshot, adopted: SyncedEntry[], reference: SyncedValue, entry: SyncedEntry
+) => {
+   const current = stampOf(merged, entry.name);
+   const value = decode(reference, entry.value);
+
+   // The same value at the same date is what both sides already agreed on: adopting it
+   // would only rewrite the settings with what they hold.
+   if ((value === undefined) || !isNewerEntry(entry, current) || (current && sameValue(current.value, value))) {
+      return;
+   }
+
+   merged[entry.name] = { value, date: entry.date };
+   adopted.push({ name: entry.name, value: encodeValue(value), date: entry.date });
+};
+
+const mergeEntry = (
+   schema: Map<string, SyncedValue>, merged: SyncedSnapshot, adopted: SyncedEntry[], entry: SyncedEntry
+) => {
+   if (typeof entry.date !== 'number') {
+      return;
+   }
+
+   const reference = schema.get(entry.name);
+   if (reference !== undefined) {
+      mergeKnownEntry(merged, adopted, reference, entry);
+   } else if (!LOCAL_SCHEMA.has(entry.name) && isNewerEntry(entry, stampOf(merged, entry.name))) {
+      // Outside this scope: only a path no client knows is kept, so another version can
+      // receive it back. A leaf this client owns locally is never taken from the wire.
+      merged[entry.name] = { value: entry.value, date: entry.date };
+   }
+};
+
 const mergeWith = (
    schema: Map<string, SyncedValue>, snapshot: SyncedSnapshot, entries: SyncedEntry[]
 ) => {
@@ -620,31 +692,7 @@ const mergeWith = (
    const adopted: SyncedEntry[] = [];
 
    for (const entry of entries) {
-      if (typeof entry.date === 'number') {
-         const reference = schema.get(entry.name);
-         const current = stampOf(merged, entry.name);
-         const currentDate = current?.date ?? 0;
-         const newer = (entry.date > currentDate)
-            || ((entry.date === currentDate) && (current !== undefined)
-               && (encodeValue(current.value) < entry.value));
-
-         if (reference === undefined) {
-            // Outside this scope: only a path no client knows is kept, so another version can
-            // receive it back. A leaf this client owns locally is never taken from the wire.
-            if (newer && !LOCAL_SCHEMA.has(entry.name)) {
-               merged[entry.name] = { value: entry.value, date: entry.date };
-            }
-         } else {
-            const value = decode(reference, entry.value);
-
-            // The same value at the same date is what both sides already agreed on: adopting it
-            // would only rewrite the settings with what they hold.
-            if ((value !== undefined) && newer && !(current && sameValue(current.value, value))) {
-               merged[entry.name] = { value, date: entry.date };
-               adopted.push({ name: entry.name, value: encodeValue(value), date: entry.date });
-            }
-         }
-      }
+      mergeEntry(schema, merged, adopted, entry);
    }
 
    return { merged, adopted };

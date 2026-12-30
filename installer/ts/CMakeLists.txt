@@ -36,6 +36,7 @@ ts_app(TARGET_NAME installer_app
 
       ${CMAKE_CURRENT_SOURCE_DIR}/app/App/App.tsx
       ${CMAKE_CURRENT_SOURCE_DIR}/app/App/Body.tsx
+      ${CMAKE_CURRENT_SOURCE_DIR}/../../common/ts/I18nHelper.tsx
 
       ${CMAKE_CURRENT_SOURCE_DIR}/package.json
 )

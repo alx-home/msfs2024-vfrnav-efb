@@ -50,6 +50,8 @@
 std::atomic<std::size_t> WinRefCount::s__refcount{};
 
 namespace {
+constexpr int     HTTP_OK_STATUS           = 200;
+constexpr int     HTTP_NOT_FOUND_STATUS    = 404;
 constexpr int     MODAL_WINDOW_WIDTH       = 1024;
 constexpr int     MODAL_WINDOW_HEIGHT      = 680;
 constexpr int     MODAL_MIN_WIDTH          = 500;
@@ -127,7 +129,7 @@ struct Params<WINDOW> {
 }  // namespace
 
 template <WIN WINDOW>
-Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
+Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate) noexcept(false)
    : main_(&main)
    , thread_{
        [this](std::stop_token stoken, std::function<void()> on_terminate) constexpr {
@@ -163,50 +165,8 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
              SetThreadDescription(GetCurrentThread(), Params<WINDOW>::NAME);
 
              auto init = std::make_shared<std::atomic<bool>>(true);
-
-             webview_ = std::make_unique<webview::webview>(webview::webview::Args{
-               .debug =
-#ifndef NDEBUG
-                 true,
-#else
-                 false,
-#endif
-               .options =
-                 []() constexpr {
-                    auto const options{webview::detail::Win32EdgeEngine::MakeOptions()};
-                    webview::detail::Win32EdgeEngine::SetSchemesOption({"app", "coui"}, options);
-                    return options;
-                 }(),
-               .user_data_dir     = user_data_dir_,
-               .style             = 0,
-               .exStyle           = Params<WINDOW>::MODAL ? WS_EX_DLGMODALFRAME : WS_EX_TOOLWINDOW,
-               .on_terminate      = std::move(on_terminate),
-               .invisible         = Params<WINDOW>::HIDDEN,
-               .persistent_window = WINDOW == WIN::MAIN,
-               .on_hide_callback =
-                 [this, init]() constexpr {
-                    if (!*init) {
-                       DecRefcount();
-                    }
-                 },
-             });
-
-             webview_->Hide();
-             *init = false;
-             if constexpr (Params<WINDOW>::HIDDEN) {
-                // Nothing to do, the window remains hidden
-             } else if constexpr (Params<WINDOW>::MODAL) {
-                webview_->SetTitleBarColor(
-                  TITLE_BAR_RED, TITLE_BAR_GREEN, TITLE_BAR_BLUE, TITLE_BAR_ALPHA
-                );
-             } else if constexpr (WINDOW == WIN::TASKBAR_TOOLTIP) {
-                webview_->SetBackgroung(
-                  TOOLTIP_BACKGROUND_RED,
-                  TOOLTIP_BACKGROUND_GREEN,
-                  TOOLTIP_BACKGROUND_BLUE,
-                  TOOLTIP_BACKGROUND_ALPHA
-                );
-             }
+             CreateWebview(std::move(on_terminate), init);
+             ConfigureWebviewStyle();
 
 #ifndef WATCH_MODE
              InstallResourceHandler();
@@ -218,29 +178,7 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
       });)_");
 #endif
 
-             if constexpr (Params<WINDOW>::MODAL) {
-                webview_->SetSize(MODAL_WINDOW_WIDTH, MODAL_WINDOW_HEIGHT, webview::Hint::NONE);
-                webview_->SetSize(MODAL_MIN_WIDTH, MODAL_MIN_HEIGHT, webview::Hint::MIN);
-             } else {
-                if constexpr (WINDOW == WIN::TASKBAR_TOOLTIP) {
-                   webview_->SetSize(
-                     TOOLTIP_WINDOW_WIDTH, TOOLTIP_WINDOW_HEIGHT, webview::Hint::STATIC
-                   );
-
-                   auto const trayRect = win32::SystemTray::GetTrayWndRect();
-                   webview_->SetPos(
-                     trayRect.left + TOOLTIP_TRAY_OFFSET - webview_->Width() / 2,
-                     trayRect.top - webview_->Height()
-                   );
-                } else {
-                   webview_->SetSize(
-                     TASKBAR_WINDOW_WIDTH, TASKBAR_WINDOW_HEIGHT, webview::Hint::STATIC
-                   );
-                }
-
-                webview_->SetTopMost();
-             }
-
+             ConfigureWindowLayout();
              InstallBindings();
 
 #ifdef WATCH_MODE
@@ -250,12 +188,7 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
 #endif
           };
 
-          webview_->Run();
-          {
-             std::scoped_lock lock{mutex_};
-             event_loop_exited_ = true;
-          }
-          cv_.notify_all();
+          RunEventLoop();
        },
        std::move(on_terminate)
      } {
@@ -280,7 +213,96 @@ Window<WINDOW>::Window(Main& main, std::function<void()> on_terminate)
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::OnTerminate() {
+Window<WINDOW>::CreateWebview(
+  std::function<void()>              on_terminate,
+  std::shared_ptr<std::atomic<bool>> init
+) noexcept(false) {
+   webview_ = std::make_unique<webview::webview>(webview::webview::Args{
+     .debug =
+#ifndef NDEBUG
+       true,
+#else
+       false,
+#endif
+     .options =
+       []() constexpr {
+          auto const options{webview::detail::Win32EdgeEngine::MakeOptions()};
+          webview::detail::Win32EdgeEngine::SetSchemesOption({"app", "coui"}, options);
+          return options;
+       }(),
+     .user_data_dir     = user_data_dir_,
+     .style             = 0,
+     .exStyle           = Params<WINDOW>::MODAL ? WS_EX_DLGMODALFRAME : WS_EX_TOOLWINDOW,
+     .on_terminate      = std::move(on_terminate),
+     .invisible         = Params<WINDOW>::HIDDEN,
+     .persistent_window = WINDOW == WIN::MAIN,
+     .on_hide_callback =
+       [this, init]() constexpr {
+          if (!*init) {
+             DecRefcount();
+          }
+       },
+   });
+
+   webview_->Hide();
+   *init = false;
+}
+
+template <WIN WINDOW>
+void
+Window<WINDOW>::ConfigureWebviewStyle() noexcept(false) {
+   if constexpr (Params<WINDOW>::HIDDEN) {
+      // Nothing to do, the window remains hidden
+   } else if constexpr (Params<WINDOW>::MODAL) {
+      webview_->SetTitleBarColor(TITLE_BAR_RED, TITLE_BAR_GREEN, TITLE_BAR_BLUE, TITLE_BAR_ALPHA);
+   } else if constexpr (WINDOW == WIN::TASKBAR_TOOLTIP) {
+      webview_->SetBackgroung(
+        TOOLTIP_BACKGROUND_RED,
+        TOOLTIP_BACKGROUND_GREEN,
+        TOOLTIP_BACKGROUND_BLUE,
+        TOOLTIP_BACKGROUND_ALPHA
+      );
+   }
+}
+
+template <WIN WINDOW>
+void
+Window<WINDOW>::ConfigureWindowLayout() noexcept(false) {
+   if constexpr (Params<WINDOW>::MODAL) {
+      webview_->SetSize(MODAL_WINDOW_WIDTH, MODAL_WINDOW_HEIGHT, webview::Hint::NONE);
+      webview_->SetSize(MODAL_MIN_WIDTH, MODAL_MIN_HEIGHT, webview::Hint::MIN);
+      return;
+   }
+
+   if constexpr (WINDOW == WIN::TASKBAR_TOOLTIP) {
+      webview_->SetSize(TOOLTIP_WINDOW_WIDTH, TOOLTIP_WINDOW_HEIGHT, webview::Hint::STATIC);
+
+      auto const trayRect = win32::SystemTray::GetTrayWndRect();
+      webview_->SetPos(
+        trayRect.left + TOOLTIP_TRAY_OFFSET - webview_->Width() / 2,
+        trayRect.top - webview_->Height()
+      );
+   } else {
+      webview_->SetSize(TASKBAR_WINDOW_WIDTH, TASKBAR_WINDOW_HEIGHT, webview::Hint::STATIC);
+   }
+
+   webview_->SetTopMost();
+}
+
+template <WIN WINDOW>
+void
+Window<WINDOW>::RunEventLoop() noexcept(false) {
+   webview_->Run();
+   {
+      std::scoped_lock lock{mutex_};
+      event_loop_exited_ = true;
+   }
+   cv_.notify_all();
+}
+
+template <WIN WINDOW>
+void
+Window<WINDOW>::OnTerminate() noexcept {
    DecRefcount();
 
    if (!main_->Terminated()) {
@@ -290,12 +312,12 @@ Window<WINDOW>::OnTerminate() {
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::Dispatch(std::function<void()> func) const {
+Window<WINDOW>::Dispatch(std::function<void()> func) const noexcept(false) {
    webview_->Dispatch(std::move(func));
 }
 
 template <WIN WINDOW>
-Window<WINDOW>::~Window() {
+Window<WINDOW>::~Window() noexcept {
    Dispatch([this]() constexpr {
       vfs_watcher_stopping_ = true;
       vfs_watcher_.reset();
@@ -325,7 +347,7 @@ Window<WINDOW>::~Window() {
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::Hide() const {
+Window<WINDOW>::Hide() const noexcept(false) {
    if (webview_->Hidden()) {
       return;
    }
@@ -335,7 +357,7 @@ Window<WINDOW>::Hide() const {
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::DecRefcount() const {
+Window<WINDOW>::DecRefcount() const noexcept {
    if constexpr (WINDOW != WIN::TASKBAR_TOOLTIP) {
       if (!--s__refcount && !main_->Terminated()) {
          // Show ToolTip
@@ -346,7 +368,7 @@ Window<WINDOW>::DecRefcount() const {
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::Show() const {
+Window<WINDOW>::Show() const noexcept(false) {
    assert(webview_);
    if (webview_->Hidden()) {
       ++s__refcount;
@@ -357,49 +379,49 @@ Window<WINDOW>::Show() const {
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::Restore() const {
+Window<WINDOW>::Restore() const noexcept(false) {
    assert(webview_);
    webview_->Restore();
 }
 
 template <WIN WINDOW>
 void
-Window<WINDOW>::SetPos(int x, int y) {
+Window<WINDOW>::SetPos(int x, int y) noexcept(false) {
    assert(webview_);
    webview_->SetPos(x, y);
 }
 
 template <WIN WINDOW>
 int
-Window<WINDOW>::Width() const {
+Window<WINDOW>::Width() const noexcept(false) {
    assert(webview_);
    return webview_->Width();
 }
 
 template <WIN WINDOW>
 int
-Window<WINDOW>::Height() const {
+Window<WINDOW>::Height() const noexcept(false) {
    assert(webview_);
    return webview_->Height();
 }
 
 template <WIN WINDOW>
 webview::Pos
-Window<WINDOW>::GetPos() const {
+Window<WINDOW>::GetPos() const noexcept(false) {
    assert(webview_);
    return webview_->GetPos();
 }
 
 template <WIN WINDOW>
 webview::Size
-Window<WINDOW>::GetSize() const {
+Window<WINDOW>::GetSize() const noexcept(false) {
    assert(webview_);
    return webview_->GetSize();
 }
 
 template <WIN WINDOW>
 webview::Bounds
-Window<WINDOW>::GetBounds() const {
+Window<WINDOW>::GetBounds() const noexcept(false) {
    assert(webview_);
    return webview_->GetBounds();
 }
@@ -407,7 +429,7 @@ Window<WINDOW>::GetBounds() const {
 #ifndef WATCH_MODE
 template <WIN WINDOW>
 void
-Window<WINDOW>::InstallResourceHandler() {
+Window<WINDOW>::InstallResourceHandler() noexcept(false) {
    auto const filters = []() constexpr -> std::vector<std::string_view> {
       if constexpr (WINDOW == WIN::EFB) {
          // Passthrough other requests
@@ -433,21 +455,28 @@ Window<WINDOW>::InstallResourceHandler() {
            if (resource != resources.end()) {
               std::vector<char> data{};
               data.resize(resource->second.size());
-              std::ranges::copy(resource->second, reinterpret_cast<std::byte*>(data.data()));
+              std::ranges::copy(
+                resource->second,
+                reinterpret_cast<  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+                  std::byte*>(data.data())
+              );
 
               std::string const contentType{transport::MimeType(file)};
 
               return webview::http::response_t{
                 .body         = data,
                 .reasonPhrase = "Ok",
-                .statusCode   = 200,
+                .statusCode   = HTTP_OK_STATUS,
                 .headers = {{"Content-Type", contentType}, {"Access-Control-Allow-Origin", "*"}}
               };
            }
         }
 
         return webview::http::response_t{
-          .body = {}, .reasonPhrase = "Not Found", .statusCode = 404, .headers = {}
+          .body         = {},
+          .reasonPhrase = "Not Found",
+          .statusCode   = HTTP_NOT_FOUND_STATUS,
+          .headers      = {}
         };
      }
    );
@@ -462,7 +491,9 @@ void
 Window<WINDOW>::Bind(std::string_view name, RETURN (Window::*member_ptr)(ARGS...)) {
    [&]<std::size_t... INDEX>(std::index_sequence<INDEX...>) constexpr {
       webview_->Bind(
-        name, std::function<RETURN(ARGS...)>{std::bind(member_ptr, this, std::_Ph<INDEX + 1>{}...)}
+        name, std::function<RETURN(ARGS...)>{[this, member_ptr](ARGS... args) -> RETURN {
+           return std::invoke(member_ptr, this, std::forward<ARGS>(args)...);
+        }}
       );
    }(std::make_index_sequence<sizeof...(ARGS)>());
 }
@@ -527,7 +558,7 @@ Window<WINDOW>::Fatal(STR&&... message) {
 
 template <WIN WINDOW>
 webview::webview&
-Window<WINDOW>::Webview() const {
+Window<WINDOW>::Webview() const noexcept(false) {
    if (webview_) {
       return *webview_;
    }

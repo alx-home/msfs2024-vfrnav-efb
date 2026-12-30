@@ -15,6 +15,8 @@
 
 import type { LocaleMap } from "./types";
 
+const LAST_CHECKED_PT = "Última consulta";
+
 type UpdateText = {
   checked: string; analyzed: string; pending: string; vendors: string; none: string; noLabel: string; explanation: string;
 };
@@ -39,7 +41,7 @@ export const antivirusUpdates = {
     explanation: "Automatische Aktualisierung alle sechs Stunden. Gezählt werden schädliche oder verdächtige Befunde unter abgeschlossenen Prüfungen; Zeitüberschreitungen, Fehler und nicht unterstützte Engines sind ausgeschlossen. Keine Echtzeitdaten: Zeitstempel prüfen und den aktuellen Bericht bei VirusTotal öffnen."
   },
   es: {
-    checked: "Última consulta", analyzed: "Análisis de VirusTotal", pending: "Pendiente de comprobación automática",
+    checked: LAST_CHECKED_PT, analyzed: "Análisis de VirusTotal", pending: "Pendiente de comprobación automática",
     vendors: "Proveedores que alertaron y etiquetas de detección", none: "Ningún veredicto malicioso o sospechoso en este análisis.",
     noLabel: "Sin etiqueta de detección",
     explanation: "Actualización automática cada seis horas. El contador incluye veredictos maliciosos o sospechosos entre los análisis completados; excluye tiempos agotados, fallos y motores incompatibles. No son datos en directo: consulta las fechas y abre VirusTotal para ver el informe actual."
@@ -69,13 +71,13 @@ export const antivirusUpdates = {
     explanation: "Automatyczna aktualizacja co sześć godzin. Licznik obejmuje złośliwe lub podejrzane wyniki ukończonych analiz; pomija limity czasu, błędy i nieobsługiwane silniki. To nie są dane na żywo: sprawdź daty i otwórz VirusTotal, aby zobaczyć aktualny raport."
   },
   pt: {
-    checked: "Última consulta", analyzed: "Análise VirusTotal", pending: "A aguardar verificação automática",
+    checked: LAST_CHECKED_PT, analyzed: "Análise VirusTotal", pending: "A aguardar verificação automática",
     vendors: "Fornecedores que sinalizaram e etiquetas de deteção", none: "Nenhum veredito malicioso ou suspeito nesta análise.",
     noLabel: "Sem etiqueta de deteção fornecida",
     explanation: "Atualização automática a cada seis horas. A contagem inclui vereditos maliciosos ou suspeitos entre análises concluídas; exclui tempos excedidos, falhas e motores incompatíveis. Não são dados em direto: consulte as datas e abra o VirusTotal para ver o relatório atual."
   },
   "pt-BR": {
-    checked: "Última consulta", analyzed: "Análise do VirusTotal", pending: "Aguardando verificação automática",
+    checked: LAST_CHECKED_PT, analyzed: "Análise do VirusTotal", pending: "Aguardando verificação automática",
     vendors: "Fornecedores que sinalizaram e rótulos de detecção", none: "Nenhum veredito malicioso ou suspeito nesta análise.",
     noLabel: "Nenhum rótulo de detecção fornecido",
     explanation: "Atualização automática a cada seis horas. A contagem inclui vereditos maliciosos ou suspeitos entre análises concluídas; exclui tempos esgotados, falhas e mecanismos incompatíveis. Não são dados ao vivo: confira as datas e abra o VirusTotal para ver o relatório atual."

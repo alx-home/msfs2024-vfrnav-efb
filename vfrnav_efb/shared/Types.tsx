@@ -74,78 +74,63 @@ export type TypeRecord<T> = TypeRecord2<T> & {
   defaultValues: T
 };
 
-declare global {
-  interface String {
-    hashCode(_seed?: number): number;
-  }
-}
+const SCALAR_TYPE_NAMES = new Set(['boolean', 'number', 'bigint', 'string']);
 
-export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
-  if (['boolean', 'number', 'bigint', 'string'].includes(typeof type)) {
-    return typeof elem === type;
-  }
+const isScalarType = (type: unknown): boolean => SCALAR_TYPE_NAMES.has(typeof type);
 
+const isTwoKeyRecord = (type: unknown): type is Record<string, unknown> =>
+  (type !== null) && (typeof type === 'object') && (Object.keys(type).length === 2);
 
-  console.assert(typeof type === 'object')
+const isArrayTypeRecord = (type: unknown): type is { array: true, record: unknown } =>
+  isTwoKeyRecord(type) && ('array' in type) && ('record' in type);
 
-  if (Object.keys(type as any).length === 2 && (type as any)['array'] && (type as any)['record']) {
-    if (!Array.isArray(elem)) {
-      return false;
-    }
+const isOptionalTypeRecord = (type: unknown): type is { optional: true, record: unknown } =>
+  isTwoKeyRecord(type) && ('optional' in type) && ('record' in type);
 
-    return elem.reduce((last, current) => last && isType(current, (type as any).record), true);
-  }
-
-  if (Object.keys(type as any).length === 2 && (type as any)['optional'] && (type as any)['record']) {
-    if (elem === undefined) {
-      return true;
-    } else {
-      return isType(elem, (type as any).record)
-    }
-  } else if (typeof elem !== 'object') {
+const isMatchingObject = <T,>(elem: unknown, type: object): elem is T => {
+  if ((typeof elem !== 'object') || (elem === null)) {
     return false;
   }
 
-  for (const [key, value] of Object.entries(type as object)) {
-    const subElem = (elem as T)[key as keyof T];
-
-    if (!isType(subElem, value as TypeRecord<unknown>)) {
+  for (const [key, value] of Object.entries(type)) {
+    if (key !== 'defaultValues'
+      && !isType((elem as Record<string, unknown>)[key], value as TypeRecord<unknown>)) {
       return false;
     }
   }
 
   return true;
+};
+
+export const isType = <T,>(elem: unknown, type: TypeRecord<T>): elem is T => {
+  if (isScalarType(type)) {
+    return typeof elem === type;
+  }
+
+  console.assert(typeof type === 'object');
+
+  if (isArrayTypeRecord(type)) {
+    if (!Array.isArray(elem)) {
+      return false;
+    }
+
+    return elem.every(current => isType(current, type.record as TypeRecord<unknown>));
+  }
+
+  if (isOptionalTypeRecord(type)) {
+    return (elem === undefined) || isType(elem, type.record as TypeRecord<unknown>);
+  }
+
+  return isMatchingObject<T>(elem, type as object);
 }
 
-const reduceImpl = <T,>(elem: T, type: unknown): T => {
-  console.assert(type !== undefined)
-
-  if (['boolean', 'number', 'bigint', 'string'].includes(typeof type)) {
-    return elem;
-  }
-
-  if (Object.keys(type as any).length === 2 && (type as any)['array'] && (type as any)['record']) {
-    console.assert(Array.isArray(elem));
-    return (elem as []).map(value => reduceImpl(value, (type as any).record)).filter(value => value !== undefined) as T;
-  }
-
-  console.assert(typeof type === 'object')
-
-  if (Object.keys(type as any).length === 2 && (type as any)['optional'] && (type as any)['record']) {
-    if (elem !== undefined) {
-      return reduceImpl(elem, (type as any).record);
-    } else {
-      return undefined as T;
-    }
-  }
-
-  console.assert(typeof elem === 'object')
+const reduceKnownObject = <T,>(elem: T, type: object): T => {
+  console.assert(typeof elem === 'object');
 
   const result: object = {};
-  for (const [key, value] of Object.entries(type as object)) {
-    if (key !== "defaultValues") {
+  for (const [key, value] of Object.entries(type)) {
+    if (key !== 'defaultValues') {
       const subElem = elem[key as keyof T];
-
       const res = reduceImpl(subElem, value);
       if (res !== undefined) {
         (result[key as keyof object] as unknown) = res;
@@ -154,6 +139,27 @@ const reduceImpl = <T,>(elem: T, type: unknown): T => {
   }
 
   return result as T;
+};
+
+const reduceImpl = <T,>(elem: T, type: unknown): T => {
+  console.assert(type !== undefined);
+
+  if (isScalarType(type)) {
+    return elem;
+  }
+
+  if (isArrayTypeRecord(type)) {
+    console.assert(Array.isArray(elem));
+    return (elem as []).map(value => reduceImpl(value, type.record)).filter(value => value !== undefined) as T;
+  }
+
+  console.assert(typeof type === 'object');
+
+  if (isOptionalTypeRecord(type)) {
+    return elem === undefined ? undefined as T : reduceImpl(elem, type.record);
+  }
+
+  return reduceKnownObject(elem, type as object);
 }
 
 export const reduce = <T,>(elem: T, type: TypeRecord<T>): T => reduceImpl(elem, type)
@@ -237,41 +243,45 @@ const GenRecord2 = <T,>(defaultValue: T): PartialTypeRecord<T> => {
   return result as PartialTypeRecord<T>;
 }
 
-const AppendExt = (extensions: any, record?: any): any => {
-  if (['boolean', 'number', 'bigint', 'string'].includes(typeof extensions)) {
-    return extensions;
-  }
-
-  if (Object.keys(extensions).length === 2 && extensions['array'] && extensions['record']) {
-    if (record) {
-      console.assert(Object.keys(record).length === 2 && record['array'] && record['record'])
-      return { array: true, record: AppendExt(extensions.record, record!.record) };
-    }
-
-    return extensions;
-  }
-
-  console.assert(typeof extensions === 'object')
-
-  if (record) {
-    const result = (Object.keys(extensions).length === 2 && extensions['optional'] && extensions['record'])
-      ? { optional: true, record }
-      : record;
-
-    for (const [key, value] of Object.entries(extensions as Record<string, unknown>)) {
-      if (key !== "defaultValues") {
-        if (!result[key]) {
-          result[key] = value;
-        } else {
-          result[key] = AppendExt(value, record[key]);
-        }
+const mergeExtensions = (result: any, extensions: Record<string, unknown>, record: any): any => {
+  for (const [key, value] of Object.entries(extensions)) {
+    if (key !== "defaultValues") {
+      if (!result[key]) {
+        result[key] = value;
+      } else {
+        result[key] = AppendExt(value, record[key]);
       }
     }
+  }
 
-    return result;
-  } else {
+  return result;
+};
+
+const AppendExt = (extensions: any, record?: any): any => {
+  if (isScalarType(extensions)) {
     return extensions;
   }
+
+  if (isArrayTypeRecord(extensions)) {
+    if (!record) {
+      return extensions;
+    }
+
+    console.assert(Object.keys(record).length === 2 && record['array'] && record['record']);
+    return { array: true, record: AppendExt(extensions.record, record.record) };
+  }
+
+  console.assert(typeof extensions === 'object');
+
+  if (!record) {
+    return extensions;
+  }
+
+  const result = isOptionalTypeRecord(extensions)
+    ? { optional: true, record }
+    : record;
+
+  return mergeExtensions(result, extensions as Record<string, unknown>, record);
 }
 
 /**

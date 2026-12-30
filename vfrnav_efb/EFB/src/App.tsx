@@ -145,6 +145,7 @@ export class VfrNavApp extends App {
   public install(_props: AppInstallProps): Promise<void> {
     this.efbSettingsManager.addAppToFavorites(this);
     this.manager = new Manager(this.bus);
+    this.manager.start();
     return Promise.resolve();
   }
 

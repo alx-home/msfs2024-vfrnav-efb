@@ -55,20 +55,108 @@ struct Processor : std::function<ProcessorReturn(SIMCONNECT_RECV_FACILITY_DATA c
 /** @brief Forward declaration. */
 template <class SELF>
 struct ProcessorImpl {
+   /** @brief Construct the CRTP base for a derived facility type. */
+   ProcessorImpl() = default;  // NOLINT(bugprone-crtp-constructor-accessibility)
+   /** @brief Copy-construct the CRTP base. */
+   ProcessorImpl(ProcessorImpl const&) =
+     default;  // NOLINT(bugprone-crtp-constructor-accessibility)
+   /** @brief Copy-assign the CRTP base. */
+   ProcessorImpl& operator=(ProcessorImpl const&) = default;
+   /** @brief Move-construct the CRTP base. */
+   ProcessorImpl(ProcessorImpl&&) = default;  // NOLINT(bugprone-crtp-constructor-accessibility)
+   /** @brief Move-assign the CRTP base. */
+   ProcessorImpl& operator=(ProcessorImpl&&) = default;
+   /** @brief Destroy the CRTP base. */
+   ~ProcessorImpl() = default;
+
 protected:
-   /** @brief GetProcessor declaration. */
-   std::shared_ptr<Processor>
-   GetProcessor(this SELF& self, std::shared_ptr<Processor> const& parent_processor = nullptr);
+   /** @brief Return the processor handling one facility message type.
+    *
+    * @param self Derived facility object receiving decoded members and sections.
+    * @param parent_processor Processor to return to once all sections are consumed.
+    * @return Processor callback for the facility stream.
+    * @throws std::bad_alloc If the processor allocation or callback storage cannot be allocated. */
+   std::shared_ptr<Processor> GetProcessor(
+     this SELF&                        self,
+     std::shared_ptr<Processor> const& parent_processor = nullptr
+   ) noexcept(false);
 
 private:
+   /** @brief Decode fixed-size member fields from a facility data chunk.
+    *
+    * @param self Derived facility object receiving decoded member values.
+    * @param data Raw SimConnect facility chunk.
+    * @return Empty string on success, otherwise a diagnostic message.
+    * @throws std::bad_alloc If an error message cannot be allocated.
+    * @throws std::out_of_range If a received list item index is inconsistent with the target
+    * container. */
    template <class...>
       requires(requires { SELF::MEMBERS; })
-   std::string ProcessMembers(this SELF& self, SIMCONNECT_RECV_FACILITY_DATA const& data);
+   std::string ProcessMembers(this SELF& self, SIMCONNECT_RECV_FACILITY_DATA const& data) noexcept(
+     false
+   );
 
+   /** @brief Build the processor for one section index.
+    *
+    * @param self Derived facility object receiving decoded sections.
+    * @param parent_processor Processor to return to after the final section.
+    * @return Processor callback for this section index.
+    * @throws std::bad_alloc If the processor allocation or callback storage cannot be allocated. */
    template <std::size_t INDEX>
       requires(requires { SELF::SECTIONS; })
-   std::shared_ptr<Processor>
-   MakeSectionProcessor(this SELF& self, std::shared_ptr<Processor> const& parent_processor);
+   std::shared_ptr<Processor> MakeSectionProcessor(
+     this SELF&                        self,
+     std::shared_ptr<Processor> const& parent_processor
+   ) noexcept(false);
+
+   /** @brief Build the processor following one section index.
+    *
+    * @param self Derived facility object receiving decoded sections.
+    * @param parent_processor Processor to return to after the final section.
+    * @return Processor for the next section, or parent_processor after the last section.
+    * @throws std::bad_alloc If the next processor allocation fails. */
+   template <std::size_t INDEX>
+      requires(requires { SELF::SECTIONS; })
+   std::shared_ptr<Processor> NextSectionProcessor(
+     this SELF&                        self,
+     std::shared_ptr<Processor> const& parent_processor
+   ) noexcept(false);
+
+   /** @brief Append and process one list section entry.
+    *
+    * @param self Derived facility object receiving the list entry.
+    * @param item_index Zero-based index of the received list item.
+    * @param list_size Total number of items in the list.
+    * @param data Raw SimConnect facility chunk.
+    * @param parent_processor Processor to continue with after the final list item.
+    * @param self_ptr Shared processor kept for remaining list items.
+    * @return Updated processor and optional error message.
+    * @throws std::bad_alloc If the list entry or processor allocation fails. */
+   template <std::size_t INDEX>
+      requires(requires { SELF::SECTIONS; })
+   ProcessorReturn ProcessListSection(
+     this SELF&                           self,
+     std::size_t                          item_index,
+     std::size_t                          list_size,
+     SIMCONNECT_RECV_FACILITY_DATA const& data,
+     std::shared_ptr<Processor> const&    parent_processor,
+     std::shared_ptr<Processor> const&    self_ptr
+   ) noexcept(false);
+
+   /** @brief Process a non-list section entry.
+    *
+    * @param self Derived facility object receiving the section value.
+    * @param data Raw SimConnect facility chunk.
+    * @param parent_processor Processor to continue with after this section.
+    * @return Updated processor and optional error message.
+    * @throws std::bad_alloc If the processor allocation fails. */
+   template <std::size_t INDEX>
+      requires(requires { SELF::SECTIONS; })
+   ProcessorReturn ProcessSingleSection(
+     this SELF&                           self,
+     SIMCONNECT_RECV_FACILITY_DATA const& data,
+     std::shared_ptr<Processor> const&    parent_processor
+   ) noexcept(false);
 };
 
 }  // namespace smc::facility

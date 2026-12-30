@@ -19,11 +19,24 @@
 #include <vector>
 
 namespace launch_mode {
-/** @brief Member declaration. */
-std::vector<std::string> Startup(bool clean = false);
-/** @brief Member declaration. */
-std::vector<std::string> Login(bool clean = false);
-/** @brief Member declaration. */
-std::vector<std::string> Never();
+/** @brief Configure the application to start with MSFS.
+ *
+ * @param clean Whether the existing registration should be removed instead.
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::regex_error If exe.xml serialization fails to compile a regular expression. */
+std::vector<std::string> Startup(bool clean = false) noexcept(false);
+/** @brief Configure the application to start at Windows login.
+ *
+ * @param clean Whether the existing registry value should be removed instead.
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated. */
+std::vector<std::string> Login(bool clean = false) noexcept(false);
+/** @brief Remove all automatic start registrations.
+ *
+ * @return Empty vector on success, otherwise error fragments.
+ * @throws std::bad_alloc If strings or vectors cannot be allocated.
+ * @throws std::regex_error If exe.xml serialization fails to compile a regular expression. */
+std::vector<std::string> Never() noexcept(false);
 
 }  // namespace launch_mode

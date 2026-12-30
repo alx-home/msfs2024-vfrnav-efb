@@ -18,7 +18,7 @@
 #include <filesystem>
 
 Promise<bool>
-Main::ParentExists(std::string path) {
+Main::ParentExists(std::string path) noexcept(false) {
    std::filesystem::path const fspath = path;
    co_return fspath.has_parent_path() && std::filesystem::exists(fspath.parent_path());
 }

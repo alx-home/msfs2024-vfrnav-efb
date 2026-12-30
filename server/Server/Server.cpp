@@ -75,7 +75,7 @@ constexpr std::string_view EFB_CONTENT_SECURITY_POLICY =
 }  // namespace
 
 ServerState
-Server::GetState(Server::Lock) const {
+Server::GetState(Server::Lock) const noexcept(false) {
    if (running_) {
       return "running";
    } else if (GetPort() == 0) {
@@ -86,13 +86,13 @@ Server::GetState(Server::Lock) const {
 }
 
 uint16_t
-Server::GetPort() const {
+Server::GetPort() const noexcept(false) {
    auto& registry = registry::Get();
    return *registry.alx_home_->settings_->server_port_;
 }
 
 void
-Server::SetServerPort(uint16_t port) {
+Server::SetServerPort(uint16_t port) noexcept(false) {
    registry::Get().alx_home_->settings_->server_port_ = port;
 
    std::shared_lock lock{mutex_};
@@ -100,18 +100,18 @@ Server::SetServerPort(uint16_t port) {
 }
 
 void
-Server::FlushState() {
+Server::FlushState() noexcept(false) {
    std::shared_lock lock{mutex_};
    Notify(GetState(lock), lock);
 }
 
 void
-Server::RejectAll() {
+Server::RejectAll() noexcept(false) {
    resolvers_.RejectAll();
 }
 
 void
-Server::Notify(ServerState state, Server::Lock) {
+Server::Notify(ServerState state, Server::Lock) noexcept(false) {
    Resolvers<ServerState>::Vector resolvers{};
    std::swap(resolvers_, resolvers);
 
@@ -125,7 +125,7 @@ Server::Notify(ServerState state, Server::Lock) {
 }
 
 void
-Server::Switch() {
+Server::Switch() noexcept {
    std::unique_lock lock{mutex_};
    want_run_ = !want_run_;
    if (http_) {
@@ -135,7 +135,7 @@ Server::Switch() {
 }
 
 void
-Server::Shutdown() {
+Server::Shutdown() noexcept {
    std::unique_lock lock{mutex_};
    want_run_ = false;
    if (http_) {
@@ -145,7 +145,7 @@ Server::Shutdown() {
 }
 
 void
-Server::CloseSockets() {
+Server::CloseSockets() noexcept {
    if (http_) {
       // The library stops accepting and closes every connection it owns, which ends each session
       // and releases the upgrade handlers waiting on them.
@@ -195,7 +195,7 @@ Server::CloseSockets() {
 }
 
 void
-Server::Start() {
+Server::Start() noexcept {
    std::unique_lock lock{mutex_};
    if (!http_) {
       want_run_ = true;
@@ -203,106 +203,18 @@ Server::Start() {
    }
 }
 
-Server::Server(Main& main)
+Server::Server(Main& main) noexcept(false)
    : MessageQueue("Server Message queue")
    , main_{main}
    , thread_{[this](std::stop_token stoken) {
-      SetThreadDescription(GetCurrentThread(), L"Server");
-      ScopeExit flush_on_exit{[this]() {
-         FlushState();
-      }};
-
-      std::unique_lock lock{mutex_};
-
-      bool first_run = true;
-      while (!stoken.stop_requested()) {
-         if (first_run) {
-            first_run = false;
-         } else {
-            cv_.wait(lock, [this, &stoken] {
-               return want_run_ || stoken.stop_requested();
-            });
-         }
-
-         if (stoken.stop_requested()) {
-            break;
-         }
-
-         if (want_run_) {
-            auto const port = GetPort();
-
-            if (port == 0) {
-               Notify("invalid_port", lock);
-               continue;
-            }
-
-            try {
-               transport::ServerConfig    config{};
-               transport::SecurityOptions security{};
-               security.exposure_                = transport::Exposure::LAN;
-               security.port_                    = port;
-               security.loopback_origins_        = {"app://app", "coui://html_ui"};
-               security.requests_per_second_     = LAN_REQUESTS_PER_SECOND;
-               security.request_burst_           = LAN_REQUEST_BURST;
-               security.content_security_policy_ = std::string{EFB_CONTENT_SECURITY_POLICY};
-               security.log_access_              = false;
-
-               static_cast<void>(transport::Secure(config, std::move(security)));
-
-               http_ = transport::Server::Create(config);
-               http_->OnRequest(&Server::Respond);
-               http_->OnUpgrade([this](
-                                  transport::Server::Request const&       request,
-                                  std::shared_ptr<transport::AsyncSocket> socket
-                                ) {
-                  return Upgrade(*this, request, socket);
-               });
-
-               ScopeExit verify_shutdown{[this] {
-                  (void)this;
-                  assert(efb_sockets_.Empty());
-                  assert(web_sockets_.empty());
-               }};
-
-               ScopeExit clear_http{[this]() {
-                  http_ = nullptr;
-               }};
-
-               running_ = true;
-               Notify("running", lock);
-
-               lock.unlock();
-               {
-                  main_.SendServerPortToEFB(port);
-
-                  auto running = http_->Run();
-                  running.WaitDone();
-
-                  main_.SendServerPortToEFB(0);
-               }
-               lock.lock();
-            } catch (std::exception const& e) {
-               std::cerr << "Error starting server: " << e.what() << std::endl;
-               if (!lock.owns_lock()) {
-                  lock.lock();
-               }
-
-               want_run_ = false;
-               running_  = false;
-               Notify("invalid_port", lock);
-            }
-         }
-
-         running_  = false;
-         want_run_ = false;
-         Notify(GetState(lock), lock);
-      }
+      RunThread(stoken);
    }} {
    struct Watcher {
       std::unique_ptr<std::function<void()>> func_{};
    };
    std::shared_ptr<Watcher> watcher = std::make_shared<Watcher>();
-   watcher->func_                   = std::make_unique<std::function<void()>>([this, watcher] {
+
+   watcher->func_ = std::make_unique<std::function<void()>>([this, watcher] {
       Dispatch([this, watcher = std::move(watcher)]() {
          main_.WatchLang()
            .Then([this, watcher = std::move(watcher)](LangUpdate const& lang) {
@@ -312,11 +224,13 @@ Server::Server(Main& main)
                   .id_ = 0, .result_ = lang.value_, .date_ = lang.date_
                 }
               );
+
               (*watcher->func_)();
            })
            .Detach();
       });
    });
+
    (*watcher->func_)();
 
    Dispatch([this]() {
@@ -324,7 +238,106 @@ Server::Server(Main& main)
    });
 }
 
-Server::~Server() {
+void
+Server::RunOnPort(std::unique_lock<std::shared_mutex>& lock) noexcept(false) {
+   auto const port = GetPort();
+
+   if (port == 0) {
+      Notify("invalid_port", lock);
+      return;
+   }
+
+   try {
+      transport::ServerConfig    config{};
+      transport::SecurityOptions security{};
+      security.exposure_                = transport::Exposure::LAN;
+      security.port_                    = port;
+      security.loopback_origins_        = {"app://app", "coui://html_ui"};
+      security.requests_per_second_     = LAN_REQUESTS_PER_SECOND;
+      security.request_burst_           = LAN_REQUEST_BURST;
+      security.content_security_policy_ = std::string{EFB_CONTENT_SECURITY_POLICY};
+      security.log_access_              = false;
+
+      static_cast<void>(transport::Secure(config, std::move(security)));
+
+      http_ = transport::Server::Create(config);
+      http_->OnRequest(&Server::Respond);
+      http_->OnUpgrade([this](
+                         transport::Server::Request const&       request,
+                         std::shared_ptr<transport::AsyncSocket> socket
+                       ) {
+         return Upgrade(*this, request, socket);
+      });
+
+      ScopeExit verify_shutdown{[this] {
+         (void)this;
+         assert(efb_sockets_.Empty());
+         assert(web_sockets_.empty());
+      }};
+
+      ScopeExit clear_http{[this]() {
+         http_ = nullptr;
+      }};
+
+      running_ = true;
+      Notify("running", lock);
+
+      lock.unlock();
+      {
+         main_.SendServerPortToEFB(port);
+
+         auto running = http_->Run();
+         running.WaitDone();
+
+         main_.SendServerPortToEFB(0);
+      }
+      lock.lock();
+   } catch (std::exception const& e) {
+      std::cerr << "Error starting server: " << e.what() << std::endl;
+      if (!lock.owns_lock()) {
+         lock.lock();
+      }
+
+      want_run_ = false;
+      running_  = false;
+      Notify("invalid_port", lock);
+   }
+}
+
+void
+Server::RunThread(std::stop_token stoken) noexcept(false) {
+   SetThreadDescription(GetCurrentThread(), L"Server");
+   ScopeExit flush_on_exit{[this]() {
+      FlushState();
+   }};
+
+   std::unique_lock lock{mutex_};
+
+   bool first_run = true;
+   while (!stoken.stop_requested()) {
+      if (!first_run) {
+         cv_.wait(lock, [this, &stoken] {
+            return want_run_ || stoken.stop_requested();
+         });
+      }
+
+      first_run = false;
+
+      if (stoken.stop_requested()) {
+         break;
+      }
+
+      if (want_run_) {
+         RunOnPort(lock);
+      }
+
+      running_  = false;
+      want_run_ = false;
+      Notify(GetState(lock), lock);
+   }
+}
+
+Server::~Server() noexcept {
    assert(thread_.joinable());
    Stop();
    thread_.request_stop();
@@ -334,7 +347,7 @@ Server::~Server() {
 }
 
 transport::HttpResponse
-Server::Respond(transport::Server::Request const& request) {
+Server::Respond(transport::Server::Request const& request) noexcept(false) {
    return HttpSession::Respond(request);
 }
 
@@ -343,7 +356,7 @@ Server::Upgrade(
   Server&                                 self,
   transport::Server::Request const&       request,
   std::shared_ptr<transport::AsyncSocket> socket
-) {
+) noexcept(false) {
    // The handler owns the connection until its promise settles, so the body is a coroutine that
    // waits for the session to end. `co_await` on a bare `Promise` is unsupported, hence the split.
    auto task = [server = &self, raw = request.Raw(), socket]() {
@@ -358,7 +371,7 @@ Server::UpgradeBody(
   Server&                                 self,
   transport::HttpRequest                  request,
   std::shared_ptr<transport::AsyncSocket> socket
-) {
+) noexcept(false) {
    if (!self.want_run_) {
       co_return;
    }
@@ -413,7 +426,7 @@ Server::UpgradeBody(
 }
 
 void
-Server::SaveSyncedSettings() const {
+Server::SaveSyncedSettings() const noexcept(false) {
    auto&      registry = registry::Get();
    auto const path     = *registry.alx_home_->settings_->destination_ + "/Data";
    std::filesystem::create_directories(path);
@@ -437,7 +450,7 @@ Server::SaveSyncedSettings() const {
 }
 
 void
-Server::LoadSyncedSettings() {
+Server::LoadSyncedSettings() noexcept(false) {
    auto&      registry = registry::Get();
    auto const path     = *registry.alx_home_->settings_->destination_ + "/Data/SyncedSettings.json";
 
@@ -472,91 +485,99 @@ Server::LoadSyncedSettings() {
 }
 
 void
-Server::HandleSyncSettings(std::size_t id, ws::Message&& message) {
+Server::SendSyncedSince(std::size_t id, std::uint64_t since) noexcept(false) {
+   // Empty request: hand the caller the leaves newer than the date of its last sync,
+   // so a client that already converged transfers (and receives) almost nothing. A
+   // client built before the watermark existed asks for everything.
+   std::vector<ws::msg::settings::Entry> entries{};
+   for (auto const& entry : synced_settings_) {
+      if (entry.second.date_ > since) {
+         entries.emplace_back(entry.second);
+      }
+   }
+
+   if (entries.empty()) {
+      return;
+   }
+
+   if (auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()) {
+      handler_it->second(1, ws::msg::settings::SyncedSettings{.entries_ = std::move(entries)});
+   }
+}
+
+bool
+ShouldReplaceEntry(
+  std::map<std::string, ws::msg::settings::Entry> const& synced_settings,
+  ws::msg::settings::Entry const&                        entry
+) {
+   auto const it = synced_settings.find(entry.name_);
+   return it == synced_settings.end() || it->second.date_ < entry.date_
+          || (it->second.date_ == entry.date_ && it->second.value_ < entry.value_);
+}
+
+void
+Server::MergeSyncedEntries(
+  std::size_t                                  id,
+  std::vector<ws::msg::settings::Entry> const& entries
+) noexcept(false) {
+   bool                                  save = false;
+   std::vector<ws::msg::settings::Entry> winners{};
+   std::vector<ws::msg::settings::Entry> personal{};
+
+   for (auto const& entry : entries) {
+      auto it = synced_settings_.find(entry.name_);
+      if (it == synced_settings_.end()) {
+         synced_settings_.emplace(entry.name_, entry);
+         winners.emplace_back(entry);
+         save = true;
+      } else if (ShouldReplaceEntry(synced_settings_, entry)) {
+         it->second = entry;
+         winners.emplace_back(entry);
+         save = true;
+      } else {
+         personal.emplace_back(it->second);
+      }
+   }
+
+   if (save) {
+      SaveSyncedSettings();
+   }
+
+   if (!winners.empty()) {
+      for (auto const& message_handler : message_handlers_) {
+         message_handler.second(1, ws::msg::settings::SyncedSettings{.entries_ = winners});
+      }
+   }
+
+   if (!personal.empty()) {
+      if (
+        auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()
+      ) {
+         handler_it->second(1, ws::msg::settings::SyncedSettings{.entries_ = personal});
+      }
+   }
+}
+
+void
+Server::ApplySyncSettings(std::size_t id, ws::Message const& message) noexcept(false) {
+   auto const& sync = std::get<ws::msg::settings::SyncSettings>(message);
+   if (sync.entries_.empty()) {
+      SendSyncedSince(id, sync.since_.value_or(0));
+      return;
+   }
+
+   MergeSyncedEntries(id, sync.entries_);
+}
+
+void
+Server::HandleSyncSettings(std::size_t id, ws::Message&& message) noexcept(false) {
    Dispatch([this, id, message = std::move(message)]() {
-      auto const& sync = std::get<ws::msg::settings::SyncSettings>(message);
-
-      if (sync.entries_.empty()) {
-         // Empty request: hand the caller the leaves newer than the date of its last sync,
-         // so a client that already converged transfers (and receives) almost nothing. A
-         // client built before the watermark existed asks for everything.
-         auto const                            since = sync.since_.value_or(0);
-         std::vector<ws::msg::settings::Entry> entries{};
-
-         for (auto const& entry : synced_settings_) {
-            if (entry.second.date_ > since) {
-               entries.emplace_back(entry.second);
-            }
-         }
-
-         if (entries.empty()) {
-            return;
-         }
-
-         if (
-           auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()
-         ) {
-            handler_it->second(
-              1, ws::msg::settings::SyncedSettings{.entries_ = std::move(entries)}
-            );
-         }
-
-         return;
-      }
-
-      bool                                  save = false;
-      std::vector<ws::msg::settings::Entry> winners{};
-      std::vector<ws::msg::settings::Entry> personal{};
-
-      for (auto const& entry : sync.entries_) {
-         auto const it = synced_settings_.find(entry.name_);
-
-         // A tie is broken by the value itself, exactly like the clients do: without it, two
-         // edits made in the same millisecond would each be refused by the other side's copy
-         // and the clients would keep diverging for ever.
-         bool const wins =
-           (it == synced_settings_.end()) || (it->second.date_ < entry.date_)
-           || ((it->second.date_ == entry.date_) && (it->second.value_ < entry.value_));
-
-         if (it == synced_settings_.end()) {
-            synced_settings_.emplace(entry.name_, entry);
-            winners.emplace_back(entry);
-            save = true;
-         } else if (wins) {
-            it->second = entry;
-            winners.emplace_back(entry);
-            save = true;
-         } else {
-            // The stored value is at least as recent: the sender has to adopt it, or
-            // simply be acknowledged when both sides already agree.
-            personal.emplace_back(it->second);
-         }
-      }
-
-      if (save) {
-         SaveSyncedSettings();
-      }
-
-      if (!winners.empty()) {
-         // Push the accepted changes to every client, including the sender so it knows
-         // the entry no longer needs to be published.
-         for (auto const& message_handler : message_handlers_) {
-            message_handler.second(1, ws::msg::settings::SyncedSettings{.entries_ = winners});
-         }
-      }
-
-      if (!personal.empty()) {
-         if (
-           auto const handler_it = message_handlers_.find(id); handler_it != message_handlers_.end()
-         ) {
-            handler_it->second(1, ws::msg::settings::SyncedSettings{.entries_ = personal});
-         }
-      }
+      ApplySyncSettings(id, message);
    });
 }
 
 void
-Server::HandleSetLang(ws::Message&& message) {
+Server::HandleSetLang(ws::Message&& message) noexcept(false) {
    Dispatch([this, message = std::move(message)]() {
       auto const& set_lang = std::get<ws::msg::lang::SetLang>(message);
       this->main_.SetLang(set_lang.value_, set_lang.date_);
@@ -564,7 +585,7 @@ Server::HandleSetLang(ws::Message&& message) {
 }
 
 void
-Server::HandleGetLang(std::size_t id, ws::Message&& message) {
+Server::HandleGetLang(std::size_t id, ws::Message&& message) noexcept(false) {
    Dispatch([this, id = id, message = std::move(message)]() {
       if (auto const it = message_handlers_.find(id); it != message_handlers_.end()) {
          it->second(
@@ -580,7 +601,7 @@ Server::HandleGetLang(std::size_t id, ws::Message&& message) {
 }
 
 void
-Server::HandleWatchLang(std::size_t id, ws::Message&& message) {
+Server::HandleWatchLang(std::size_t id, ws::Message&& message) noexcept(false) {
    auto watch = std::get<ws::msg::lang::WatchLang>(std::move(message));
    Dispatch([this, id, message_id = std::move(watch.id_)]() {
       main_.WatchLang()
@@ -612,7 +633,7 @@ Server::HandleWatchLang(std::size_t id, ws::Message&& message) {
 }
 
 bool
-Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
+Server::VDispatchMessage(std::size_t id, ws::Message&& message) noexcept(false) {
    if (std::holds_alternative<ws::msg::lang::SetLang>(message)) {
       HandleSetLang(std::move(message));
    } else if (std::holds_alternative<ws::msg::lang::GetLang>(message)) {
@@ -645,7 +666,7 @@ Server::VDispatchMessage(std::size_t id, ws::Message&& message) {
 }
 
 void
-Server::SetMessageHandler(std::size_t id, MessageHandler&& message_handler) {
+Server::SetMessageHandler(std::size_t id, MessageHandler&& message_handler) noexcept(false) {
    Dispatch([this, id, message_handler = std::move(message_handler)]() {
       auto const [handler, _] = message_handlers_.emplace(id, std::move(message_handler));
       assert(_);
@@ -672,7 +693,7 @@ Server::SetMessageHandler(std::size_t id, MessageHandler&& message_handler) {
 }
 
 void
-Server::UnsetMessageHandler(std::size_t id) {
+Server::UnsetMessageHandler(std::size_t id) noexcept(false) {
    try {
       Dispatch([this, id]() {
          efb_sockets_.RemoveRequester(id);
@@ -685,7 +706,9 @@ Server::UnsetMessageHandler(std::size_t id) {
 }
 
 void
-Server::WatchServerState(Resolve<ServerState> const& resolve, Reject const& reject) {
+Server::WatchServerState(Resolve<ServerState> const& resolve, Reject const& reject) noexcept(
+  false
+) {
    std::unique_lock lock{mutex_};
    resolvers_.emplace_back(resolve.shared_from_this(), reject.shared_from_this());
 }

@@ -45,6 +45,29 @@ interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
 let messageHandler: MessageHandler | null = null;
 
 const TABLET_READ_RETRY_DELAY_MS = 500;
+const PANEL_WIDTH_VAR = '--panel-width';
+const PANEL_HEIGHT_VAR = '--panel-height';
+const PANEL_UI_SELECTOR = '.panel-ui';
+const PANEL_UI_ACTIONS_SELECTOR = '.panel-ui-actions';
+const BORDER_WIDTH_VAR = '--border-width';
+const RESIZE_DELAY_MS = 100;
+
+const getComputedNumber = (name: string): number =>
+  Number.parseInt(window.getComputedStyle(document.body).getPropertyValue(name), 10);
+
+const isOnPanelBorder = (event: MouseEvent, panel: HTMLElement): boolean => {
+  const bounds = panel.getBoundingClientRect();
+  const styles = globalThis.getComputedStyle(panel);
+  const left = Number.parseFloat(styles.borderLeftWidth);
+  const right = Number.parseFloat(styles.borderRightWidth);
+  const top = Number.parseFloat(styles.borderTopWidth);
+  const bottom = Number.parseFloat(styles.borderBottomWidth);
+
+  return (event.clientX < (bounds.left + left))
+    || (event.clientX >= (bounds.right - right))
+    || (event.clientY < (bounds.top + top))
+    || (event.clientY >= (bounds.bottom - bottom));
+};
 
 export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   public readonly tabName = MainPage.name;
@@ -447,6 +470,119 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.resizeStyles.clear();
   }
 
+  private applyPanelCssVariables(mode: string, orientation: string, panelWidth: number, panelHeight: number) {
+    for (const element of document.body.children) {
+      this.rememberResizeStyles(element as HTMLElement, [PANEL_WIDTH_VAR, PANEL_HEIGHT_VAR, '--orientation', '--mode']);
+      (element as HTMLElement).style.setProperty(PANEL_WIDTH_VAR, panelWidth.toFixed(0));
+      (element as HTMLElement).style.setProperty(PANEL_HEIGHT_VAR, panelHeight.toFixed(0));
+      (element as HTMLElement).style.setProperty('--orientation', orientation);
+      (element as HTMLElement).style.setProperty('--mode', mode);
+    }
+  }
+
+  private applyIframeRootStyles(mode: string) {
+    const iframeRoot = this.elementRef.getOrDefault()?.contentWindow?.document.documentElement;
+    if (!iframeRoot) {
+      return;
+    }
+
+    this.rememberResizeStyles(iframeRoot, ['--dpi-scale', '--resize-ratio', '--font-size']);
+    iframeRoot.style.setProperty('--dpi-scale', mode === '2D' ? (this.menuDpiScale / (this.dpiScale * this.widthRatio)).toString() : '1');
+    iframeRoot.style.setProperty('--resize-ratio', mode === '2D' ? this.widthRatio.toFixed(2) : '1');
+    iframeRoot.style.setProperty('--font-size', mode === '2D' ? (this.dpiScale * 100).toFixed(0) + '%' : '100%');
+  }
+
+  private updateResizeOutline(mode: string, viewportWidth: number, viewportHeight: number, lastChild: HTMLElement) {
+    if ((mode !== '2D') || !this.resizing) {
+      if (this.resizeOutline) {
+        this.resizeOutline.remove();
+        this.resizeOutline = null;
+      }
+
+      return;
+    }
+
+    if (this.resizeOutline) {
+      return;
+    }
+
+    this.resizeOutline = document.createElement('div');
+    this.resizeOutline.style.userSelect = 'none';
+    this.resizeOutline.style.pointerEvents = 'none';
+    this.resizeOutline.inert = true;
+    this.resizeOutline.style.boxSizing = 'border-box';
+    this.resizeOutline.style.boxShadow = '0 0 0 10px #00b4ff inset';
+    this.resizeOutline.style.position = 'absolute';
+    this.resizeOutline.style.height = viewportHeight.toFixed(0) + "px";
+    this.resizeOutline.style.width = viewportWidth.toFixed(0) + "px";
+    this.resizeOutline.className = 'efb-resize-outline';
+    this.resizeOutline.style.top = `${lastChild.offsetTop + window.scrollY}px`;
+    this.resizeOutline.style.left = `${lastChild.offsetLeft + window.scrollX}px`;
+    document.body.appendChild(this.resizeOutline);
+  }
+
+  private applyPanelControls(
+    mode: string, viewportWidth: number, viewportHeight: number,
+    panelWidth: number, panelOffsetX: number, panelOffsetY: number
+  ) {
+    const actionsElement: HTMLElement | null = document.body.querySelector(PANEL_UI_ACTIONS_SELECTOR);
+    const lastChild: HTMLElement | null = document.body.querySelector(PANEL_UI_SELECTOR);
+    console.assert(actionsElement !== null);
+    console.assert(lastChild !== null);
+
+    if (!actionsElement || !lastChild) {
+      return;
+    }
+
+    this.rememberResizeStyles(actionsElement, ['display', 'margin-right', 'transform']);
+    this.rememberResizeStyles(lastChild, [
+      BORDER_WIDTH_VAR, 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+      'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
+      'border-image-width', 'transform'
+    ]);
+    const borderWidth = document.body.style.getPropertyValue(BORDER_WIDTH_VAR);
+
+    actionsElement.style.display = this.captionBar ? '' : 'none';
+    actionsElement.style.marginRight = (viewportWidth - panelWidth).toFixed(0) + "px";
+    actionsElement.style.transform = `translate(${panelOffsetX.toFixed(0)}px, ${panelOffsetY.toFixed(0)}px)`;
+
+    lastChild.style.setProperty(BORDER_WIDTH_VAR, (this.borderScale * Number.parseInt(borderWidth, 10)).toFixed(2));
+    lastChild.style.borderWidth = `calc(1px * ${this.borderScale} * var(--border-height)) calc(1px * ${BORDER_WIDTH_VAR})`;
+    lastChild.style.borderRadius = `calc(var(--tablet-border-radius) * ${this.borderScale})`;
+    lastChild.style.borderImageWidth = `calc(22px * ${this.borderScale})`;
+    lastChild.style.transform = `translate(${panelOffsetX.toFixed(0)}px, ${panelOffsetY.toFixed(0)}px)`;
+
+    this.updateResizeOutline(mode, viewportWidth, viewportHeight, lastChild);
+  }
+
+  private getPanelLayout(mode: string, viewportWidth: number, viewportHeight: number) {
+    const is2D = mode === '2D';
+    const panelWidth = Math.floor(viewportWidth * (is2D ? this.widthRatio : 1));
+    const panelHeight = Math.floor(viewportHeight * (is2D ? this.heightRatio : 1));
+    const panelOffsetX = Math.floor(viewportWidth - panelWidth) * (is2D ? this.xRatio : 0);
+    const panelOffsetY = Math.floor(viewportHeight - panelHeight) * (is2D ? this.yRatio : 0);
+
+    return { panelWidth, panelHeight, panelOffsetX, panelOffsetY };
+  }
+
+  private applyResizeLayout() {
+    const hidden = (document.body.firstElementChild as HTMLElement || null)?.classList.contains('panel-ui-actions--hidden') ?? true;
+    const mode = this.props.settings.getSetting('mode').value === 0 ? '2D' : '3D';
+    if (mode === '2D' && hidden) {
+      return;
+    }
+
+    const orientation = this.props.settings.getSetting('orientationMode').value === 0 ? 'vertical' : 'horizontal';
+    const viewportWidth = getComputedNumber(PANEL_WIDTH_VAR);
+    const viewportHeight = getComputedNumber(PANEL_HEIGHT_VAR);
+    const { panelWidth, panelHeight, panelOffsetX, panelOffsetY } =
+      this.getPanelLayout(mode, viewportWidth, viewportHeight);
+
+    this.applyPanelCssVariables(mode, orientation, panelWidth, panelHeight);
+    this.applyIframeRootStyles(mode);
+    this.applyPanelControls(mode, viewportWidth, viewportHeight, panelWidth, panelOffsetX, panelOffsetY);
+  }
+
   public addResizeCallback = () => {
     if (!this.resizeEnabled) {
       this.disableResize();
@@ -458,101 +594,13 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
         // Delay to ensure EFB is fully loaded
         const timeout = window.setTimeout(() => {
           this.resizeTimeouts.delete(timeout);
-          const hidden = (document.body.firstElementChild as HTMLElement || null)?.classList.contains('panel-ui-actions--hidden') ?? true;
-          const mode = this.props.settings.getSetting('mode').value === 0 ? '2D' : '3D';
-
-          if (mode === '2D' && hidden) {
-            return;
-          }
-
-          const orientation = this.props.settings.getSetting('orientationMode').value === 0 ? 'vertical' : 'horizontal';
-          const viewportWidth = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-width'), 10);
-          const viewportHeight = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-height'), 10);
-          const panelWidth = Math.floor(viewportWidth * (mode === '2D' ? this.widthRatio : 1));
-          const panelHeight = Math.floor(viewportHeight * (mode === '2D' ? this.heightRatio : 1));
-          const panelOffsetX = Math.floor((viewportWidth - panelWidth)) * (mode === '2D' ? this.xRatio : 0);
-          const panelOffsetY = Math.floor((viewportHeight - panelHeight)) * (mode === '2D' ? this.yRatio : 0);
-
-          for (const element of document.body.children) {
-            this.rememberResizeStyles(element as HTMLElement, ['--panel-width', '--panel-height', '--orientation', '--mode']);
-
-            (element as HTMLElement).style.setProperty('--panel-width', panelWidth.toFixed(0));
-            (element as HTMLElement).style.setProperty('--panel-height', panelHeight.toFixed(0));
-            (element as HTMLElement).style.setProperty('--orientation', orientation);
-            (element as HTMLElement).style.setProperty('--mode', mode);
-          }
-
-          const iframeRoot = this.elementRef.getOrDefault()?.contentWindow?.document.documentElement;
-          if (iframeRoot) {
-            this.rememberResizeStyles(iframeRoot, ['--dpi-scale', '--resize-ratio', '--font-size']);
-
-            iframeRoot.style.setProperty('--dpi-scale', mode === '2D' ? (this.menuDpiScale / (this.dpiScale * this.widthRatio)).toString() : '1');
-            iframeRoot.style.setProperty('--resize-ratio', mode === '2D' ? this.widthRatio.toFixed(2) : '1');
-            iframeRoot.style.setProperty('--font-size', mode === '2D' ? (this.dpiScale * 100).toFixed(0) + '%' : '100%');
-          }
-
-          const actionsElement: HTMLElement | null = document.body.querySelector('.panel-ui-actions');
-          const lastChild: HTMLElement | null = document.body.querySelector('.panel-ui');
-          console.assert(actionsElement !== null);
-          console.assert(lastChild !== null);
-
-
-          if (actionsElement && lastChild) {
-            this.rememberResizeStyles(actionsElement, ['display', 'margin-right', 'transform']);
-            this.rememberResizeStyles(lastChild, [
-              '--border-width', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
-              'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
-              'border-image-width', 'transform'
-            ]);
-            const borderWidth = document.body.style.getPropertyValue('--border-width');
-
-            if (this.captionBar) {
-              actionsElement.style.display = '';
-            } else {
-              actionsElement.style.display = 'none';
-            }
-
-            actionsElement.style.marginRight = (viewportWidth - panelWidth).toFixed(0) + "px";
-            actionsElement.style.transform = `translate(${panelOffsetX.toFixed(0)}px, ${panelOffsetY.toFixed(0)}px)`;
-
-            lastChild.style.setProperty('--border-width', (this.borderScale * Number.parseInt(borderWidth, 10)).toFixed(2));
-            lastChild.style.borderWidth = `calc(1px * ${this.borderScale} * var(--border-height)) calc(1px * var(--border-width))`;
-            lastChild.style.borderRadius = `calc(var(--tablet-border-radius) * ${this.borderScale})`;
-            lastChild.style.borderImageWidth = `calc(22px * ${this.borderScale})`;
-            lastChild.style.transform = `translate(${panelOffsetX.toFixed(0)}px, ${panelOffsetY.toFixed(0)}px)`;
-
-            if ((mode === '2D') && this.resizing) {
-              if (!this.resizeOutline) {
-                this.resizeOutline = document.createElement('div');
-
-                this.resizeOutline.style.userSelect = 'none';
-                this.resizeOutline.style.pointerEvents = 'none';
-                this.resizeOutline.inert = true;
-                this.resizeOutline.style.boxSizing = 'border-box';
-                this.resizeOutline.style.boxShadow = '0 0 0 10px #00b4ff inset';
-                this.resizeOutline.style.position = 'absolute';
-                this.resizeOutline.style.top = '0px';
-                this.resizeOutline.style.left = '0px';
-                this.resizeOutline.style.height = viewportHeight.toFixed(0) + "px";
-                this.resizeOutline.style.width = viewportWidth.toFixed(0) + "px";
-                this.resizeOutline.className = 'efb-resize-outline';
-
-                this.resizeOutline.style.top = `${lastChild.offsetTop + window.scrollY}px`;
-                this.resizeOutline.style.left = `${lastChild.offsetLeft + window.scrollX}px`;
-
-                document.body.appendChild(this.resizeOutline);
-              }
-            } else if (this.resizeOutline) {
-              this.resizeOutline.remove();
-              this.resizeOutline = null;
-            }
-          }
-        }, 100);
+          this.applyResizeLayout();
+        }, RESIZE_DELAY_MS);
         this.resizeTimeouts.add(timeout);
       };
 
       window.addEventListener('resize', this.resizeCallback);
-      const firstChild = document.body.querySelector('.panel-ui-actions');
+      const firstChild = document.body.querySelector(PANEL_UI_ACTIONS_SELECTOR);
       if (firstChild) {
         this.onHideObserver = new MutationObserver(() => {
           this.resizeCallback?.();
@@ -565,62 +613,61 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   };
 
   private readonly mouseMoveCallback = (event: MouseEvent) => {
-    if (this.resizing && this.resizeEnabled) {
-      event.stopPropagation();
-
-      const originX = this.resizing.x ?? event.pageX;
-      const originY = this.resizing.y ?? event.pageY;
-      if (this.resizing.x === null || this.resizing.y === null) {
-        this.resizing.x = originX;
-        this.resizing.y = originY;
-      }
-
-      const deltaX = event.pageX - originX;
-      const deltaY = event.pageY - originY;
-      const panelWidth = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-width'), 10);
-      const panelHeight = Number.parseInt(window.getComputedStyle(document.body).getPropertyValue('--panel-height'), 10);
-
-      if (this.resizing.type === 'move') {
-        this.setPanelSize({
-          __SET_PANEL_SIZE__: true,
-
-          enabled: this.resizeEnabled,
-          captionBar: this.captionBar,
-          x: Math.max(0, Math.min(1.0, this.resizing.xRatio + deltaX / (panelWidth - this.resizing.widthRatio * panelWidth))),
-          y: Math.max(0, Math.min(1.0, this.resizing.yRatio + deltaY / (panelHeight - this.resizing.heightRatio * panelHeight))),
-          width: this.widthRatio,
-          height: this.heightRatio,
-          borderScale: this.borderScale,
-          dpiScale: this.dpiScale,
-          menuDpiScale: this.menuDpiScale
-        });
-      } else {
-        const width = Math.max(0.1, Math.min(1.0, this.resizing.widthRatio + deltaX / panelWidth));
-        const height = Math.max(0.1, Math.min(1.0, this.resizing.heightRatio + deltaY / panelHeight));
-
-        const blankWidth = (panelWidth - width * panelWidth);
-        const oldBlankWidth = (panelWidth - this.resizing.widthRatio * panelWidth);
-        const x = blankWidth === 0 ? 0 : this.resizing.xRatio * oldBlankWidth / blankWidth;
-
-        const blankHeight = (panelHeight - height * panelHeight);
-        const oldBlankHeight = (panelHeight - this.resizing.heightRatio * panelHeight);
-        const y = blankHeight === 0 ? 0 : this.resizing.yRatio * oldBlankHeight / blankHeight;
-
-        this.setPanelSize({
-          __SET_PANEL_SIZE__: true,
-          width,
-          height,
-
-          enabled: this.resizeEnabled,
-          captionBar: this.captionBar,
-          x: Math.max(0, Math.min(1.0, x)),
-          y: Math.max(0, Math.min(1.0, y)),
-          borderScale: this.borderScale,
-          dpiScale: this.dpiScale,
-          menuDpiScale: this.menuDpiScale
-        });
-      }
+    const resizing = this.resizing;
+    if (!resizing || !this.resizeEnabled) {
+      return;
     }
+
+    event.stopPropagation();
+    const originX = resizing.x ?? event.pageX;
+    const originY = resizing.y ?? event.pageY;
+    if (resizing.x === null || resizing.y === null) {
+      resizing.x = originX;
+      resizing.y = originY;
+    }
+
+    const deltaX = event.pageX - originX;
+    const deltaY = event.pageY - originY;
+    const panelWidth = getComputedNumber(PANEL_WIDTH_VAR);
+    const panelHeight = getComputedNumber(PANEL_HEIGHT_VAR);
+
+    if (resizing.type === 'move') {
+      this.setPanelSize({
+        __SET_PANEL_SIZE__: true,
+        captionBar: this.captionBar,
+        x: Math.max(0, Math.min(1.0, resizing.xRatio + deltaX / (panelWidth - resizing.widthRatio * panelWidth))),
+        y: Math.max(0, Math.min(1.0, resizing.yRatio + deltaY / (panelHeight - resizing.heightRatio * panelHeight))),
+        width: this.widthRatio,
+        height: this.heightRatio,
+        enabled: this.resizeEnabled,
+        borderScale: this.borderScale,
+        dpiScale: this.dpiScale,
+        menuDpiScale: this.menuDpiScale
+      });
+      return;
+    }
+
+    const width = Math.max(0.1, Math.min(1.0, resizing.widthRatio + deltaX / panelWidth));
+    const height = Math.max(0.1, Math.min(1.0, resizing.heightRatio + deltaY / panelHeight));
+    const blankWidth = panelWidth - width * panelWidth;
+    const oldBlankWidth = panelWidth - resizing.widthRatio * panelWidth;
+    const x = blankWidth === 0 ? 0 : resizing.xRatio * oldBlankWidth / blankWidth;
+    const blankHeight = panelHeight - height * panelHeight;
+    const oldBlankHeight = panelHeight - resizing.heightRatio * panelHeight;
+    const y = blankHeight === 0 ? 0 : resizing.yRatio * oldBlankHeight / blankHeight;
+
+    this.setPanelSize({
+      __SET_PANEL_SIZE__: true,
+      width,
+      height,
+      captionBar: this.captionBar,
+      x: Math.max(0, Math.min(1.0, x)),
+      y: Math.max(0, Math.min(1.0, y)),
+      enabled: this.resizeEnabled,
+      borderScale: this.borderScale,
+      dpiScale: this.dpiScale,
+      menuDpiScale: this.menuDpiScale
+    });
   };
 
   private setCanDrag(canDrag: boolean): void {
@@ -636,24 +683,9 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       return;
     }
 
-    const panel = document.body.querySelector<HTMLElement>('.panel-ui');
-    let onBorder = false;
-
-    if (panel && event.currentTarget === panel) {
-      const bounds = panel.getBoundingClientRect();
-      const styles = globalThis.getComputedStyle(panel);
-      const left = Number.parseFloat(styles.borderLeftWidth);
-      const right = Number.parseFloat(styles.borderRightWidth);
-      const top = Number.parseFloat(styles.borderTopWidth);
-      const bottom = Number.parseFloat(styles.borderBottomWidth);
-
-      onBorder = (event.clientX < (bounds.left + left))
-        || (event.clientX >= (bounds.right - right))
-        || (event.clientY < (bounds.top + top))
-        || (event.clientY >= (bounds.bottom - bottom));
-    }
-
-    this.setCanDrag(onBorder || this.resizeEnabled && event.altKey);
+    const panel = document.body.querySelector<HTMLElement>(PANEL_UI_SELECTOR);
+    const onBorder = Boolean(panel && event.currentTarget === panel && isOnPanelBorder(event, panel));
+    this.setCanDrag(onBorder || (this.resizeEnabled && event.altKey));
   };
 
   public listenCanDrag = () => {
@@ -734,36 +766,47 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.setCanDrag(false);
   };
 
+  private isResizeGesture(event: MouseEvent): boolean {
+    return event.ctrlKey && event.shiftKey && !event.altKey && event.button === 0;
+  }
+
+  private isMoveGesture(event: MouseEvent): boolean {
+    return event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0;
+  }
+
+  private startResizeGesture(event: MouseEvent, type: 'resize' | 'move') {
+    event.stopPropagation();
+    event.preventDefault();
+
+    // Hide the EFB to prevent it from capturing pointer events during resizing.
+    const efb = document.body.querySelector(PANEL_UI_SELECTOR)!.firstChild as HTMLElement;
+    this.hiddenResizeContent ??= {
+      element: efb,
+      display: efb.style.getPropertyValue('display'),
+      priority: efb.style.getPropertyPriority('display')
+    };
+    efb.style.display = "none";
+
+    this.resizing = {
+      x: null,
+      y: null,
+      xRatio: this.xRatio,
+      yRatio: this.yRatio,
+      widthRatio: this.widthRatio,
+      heightRatio: this.heightRatio,
+      type
+    };
+  }
+
   private readonly mouseDownCallback = (event: MouseEvent) => {
     if (!this.resizeEnabled || !this.resizeCallback || this.resizing) {
       return;
     }
 
-    const resizing = event.ctrlKey && event.shiftKey && !event.altKey && (event.button === 0);
-    const moving = event.ctrlKey && !event.shiftKey && !event.altKey && (event.button === 0);
-
-    if (resizing || moving) {
-      event.stopPropagation();
-      event.preventDefault();
-
-      // Hide the EFB to prevent it from capturing pointer events during resizing.
-      const efb = document.body.querySelector('.panel-ui')!.firstChild as HTMLElement;
-      this.hiddenResizeContent ??= {
-        element: efb,
-        display: efb.style.getPropertyValue('display'),
-        priority: efb.style.getPropertyPriority('display')
-      };
-      efb.style.display = "none";
-
-      this.resizing = {
-        x: null,
-        y: null,
-        xRatio: this.xRatio,
-        yRatio: this.yRatio,
-        widthRatio: this.widthRatio,
-        heightRatio: this.heightRatio,
-        type: resizing ? 'resize' : 'move'
-      };
+    if (this.isResizeGesture(event)) {
+      this.startResizeGesture(event, 'resize');
+    } else if (this.isMoveGesture(event)) {
+      this.startResizeGesture(event, 'move');
     }
   };
 

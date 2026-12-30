@@ -16,6 +16,7 @@
 #include "../Tablet/VfsWatcher.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "TestRegistration.h"
 #include <windows.h>
 #include <chrono>
 #include <cstdio>
@@ -27,54 +28,58 @@
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
 
-TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-watcher]") {
-   auto root =
-     fs::temp_directory_path() / ("vfrnav-vfs-watch-" + std::to_string(GetCurrentProcessId()));
-   {
-      INFO("Test directory already exists: " << root.string());
-      REQUIRE_FALSE(fs::exists(root));
-   }
-   REQUIRE(fs::create_directory(root));
+namespace {
 
-   struct Cleanup {
-      explicit Cleanup(fs::path root)
-         : root_{std::move(root)} {}
-      fs::path root_;
-      ~Cleanup() {
-         try {
-            std::error_code error;
-            fs::remove_all(root_, error);
-         } catch (std::exception const& error) {
-            static_cast<void>(std::fputs("Cannot clean watcher test directory: ", stderr));
-            static_cast<void>(std::fputs(error.what(), stderr));
-            static_cast<void>(std::fputc('\n', stderr));
-         } catch (...) {
-            static_cast<void>(std::fputs("Cannot clean watcher test directory\n", stderr));
-         }
+using StatusFuture = std::future<tablet::VfsStatus>;
+
+struct Cleanup {
+   explicit Cleanup(fs::path root)
+      : root_{std::move(root)} {}
+   fs::path root_;
+   ~Cleanup() {
+      try {
+         std::error_code error;
+         fs::remove_all(root_, error);
+      } catch (std::exception const& error) {
+         static_cast<void>(std::fputs("Cannot clean watcher test directory: ", stderr));
+         static_cast<void>(std::fputs(error.what(), stderr));
+         static_cast<void>(std::fputc('\n', stderr));
+      } catch (...) {
+         static_cast<void>(std::fputs("Cannot clean watcher test directory\n", stderr));
       }
-      Cleanup(Cleanup const&)            = delete;
-      Cleanup& operator=(Cleanup const&) = delete;
-      Cleanup(Cleanup&&)                 = delete;
-      Cleanup& operator=(Cleanup&&)      = delete;
-   } cleanup{root};
+   }
+   Cleanup(Cleanup const&)            = delete;
+   Cleanup& operator=(Cleanup const&) = delete;
+   Cleanup(Cleanup&&)                 = delete;
+   Cleanup& operator=(Cleanup&&)      = delete;
+};
 
-   auto projection = root / "VFSProjection";
-   auto initial    = tablet::VfsStatus::Read(projection);
+StatusFuture
+WatchNext(tablet::VfsWatcher& watcher, tablet::VfsStatus const& previous) {
+   auto result = std::make_shared<std::promise<tablet::VfsStatus>>();
+   auto future = result->get_future();
+   watcher.Watch(previous, [result](auto const& status) {
+      result->set_value(status);
+   });
+   return future;
+}
+
+tablet::VfsStatus
+WaitStatus(StatusFuture& future, std::string_view message, std::chrono::seconds timeout) {
+   INFO(message);
+   REQUIRE(future.wait_for(timeout) == std::future_status::ready);
+   return future.get();
+}
+
+void
+CheckProjectionTransitions(tablet::VfsWatcher& watcher, fs::path const& projection) {
+   auto const initial = tablet::VfsStatus::Read(projection);
    {
       INFO("Missing projection must explain why scanning is blocked");
       REQUIRE((!initial.available_ && initial.state_ == tablet::VfsState::NOT_ENABLED));
    }
 
-   tablet::VfsWatcher watcher{projection};
-   auto               next = [&watcher](tablet::VfsStatus const& previous) {
-      auto result = std::make_shared<std::promise<tablet::VfsStatus>>();
-      auto future = result->get_future();
-      watcher.Watch(previous, [result](auto const& status) {
-         result->set_value(status);
-      });
-      return future;
-   };
-   auto enabled_future = next(initial);
+   auto enabled_future = WatchNext(watcher, initial);
    auto airplanes      = projection / "SimObjects" / "Airplanes";
    fs::create_directories(airplanes);
    {
@@ -83,48 +88,40 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
    }
 
    // The empty-tree error is itself a state change; subscribe again after it.
-   {
-      INFO("Watcher missed projection creation");
-      REQUIRE(enabled_future.wait_for(4s) == std::future_status::ready);
-   }
-   auto empty = enabled_future.get();
+   auto const empty = WaitStatus(enabled_future, "Watcher missed projection creation", 4s);
    {
       INFO("Empty projection enabled scanning");
       REQUIRE_FALSE(empty.available_);
    }
 
-   auto populated_future = next(empty);
+   auto populated_future = WatchNext(watcher, empty);
    fs::create_directory(airplanes / "Aircraft");
-   {
-      INFO("Populated projection did not report readiness");
-      REQUIRE(populated_future.wait_for(4s) == std::future_status::ready);
-   }
-   auto populated = populated_future.get();
+   auto const populated =
+     WaitStatus(populated_future, "Populated projection did not report readiness", 4s);
    {
       INFO("Populated projection did not enable scanning");
       REQUIRE(populated.available_);
    }
 
-   auto disabled_future = next({.available_ = true, .state_ = tablet::VfsState::OK});
+   tablet::VfsStatus const ready{.available_ = true, .state_ = tablet::VfsState::OK, .detail_ = ""};
+   auto                    disabled_future = WatchNext(watcher, ready);
    fs::remove_all(projection);
-   {
-      INFO("Removed projection did not report its state change");
-      REQUIRE(disabled_future.wait_for(4s) == std::future_status::ready);
-   }
-   auto disabled = disabled_future.get();
+   auto const disabled =
+     WaitStatus(disabled_future, "Removed projection did not report its state change", 4s);
    {
       INFO("Removed projection did not disable scanning");
       REQUIRE_FALSE(disabled.available_);
    }
 
-   auto immediate_future = next({.available_ = true, .state_ = tablet::VfsState::OK});
-   {
-      INFO("Watch must return current state when the caller missed an event");
-      REQUIRE(immediate_future.wait_for(0s) == std::future_status::ready);
-   }
-   auto const immediate = immediate_future.get();
+   auto       immediate_future = WatchNext(watcher, ready);
+   auto const immediate        = WaitStatus(
+     immediate_future, "Watch must return current state when the caller missed an event", 0s
+   );
    REQUIRE_FALSE(immediate.available_);
+}
 
+void
+CheckWatcherShutdown(fs::path const& projection) {
    auto stopped_result{std::make_shared<std::promise<tablet::VfsStatus>>()};
    auto stopped_future{stopped_result->get_future()};
    {
@@ -136,11 +133,8 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
       );
    }
 
-   {
-      INFO("Watcher destruction must complete pending requests");
-      REQUIRE(stopped_future.wait_for(0s) == std::future_status::ready);
-   }
-   auto const stopped{stopped_future.get()};
+   auto const stopped =
+     WaitStatus(stopped_future, "Watcher destruction must complete pending requests", 0s);
    {
       INFO("Watcher destruction must report a stopped monitor");
       REQUIRE(
@@ -149,3 +143,28 @@ TEST_CASE("VFS watcher tracks projection readiness and shutdown", "[tablet][vfs-
       );
    }
 }
+
+void
+VfsWatcherTest1() {
+   auto root =
+     fs::temp_directory_path() / ("vfrnav-vfs-watch-" + std::to_string(GetCurrentProcessId()));
+   {
+      INFO("Test directory already exists: " << root.string());
+      REQUIRE_FALSE(fs::exists(root));
+   }
+   REQUIRE(fs::create_directory(root));
+   Cleanup cleanup{root};
+
+   auto               projection = root / "VFSProjection";
+   tablet::VfsWatcher watcher{projection};
+   CheckProjectionTransitions(watcher, projection);
+   CheckWatcherShutdown(projection);
+}
+}  // namespace
+
+test_support::Registrar<&VfsWatcherTest1> const VFS_WATCHER_TEST1_REGISTRAR{
+  "server/tests/VfsWatcherTest.cpp",
+  31,
+  "VFS watcher tracks projection readiness and shutdown",
+  "[tablet][vfs-watcher]"
+};

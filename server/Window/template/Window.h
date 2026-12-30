@@ -43,15 +43,28 @@ struct WinRefCount {
 };
 
 /** @brief class declaration. */
-enum class WIN { MAIN, TASKBAR, TASKBAR_TOOLTIP, EFB };
+enum class WIN {
+   /** @brief Main settings window. */
+   MAIN,
+   /** @brief Taskbar window. */
+   TASKBAR,
+   /** @brief Taskbar tooltip window. */
+   TASKBAR_TOOLTIP,
+   /** @brief EFB window. */
+   EFB
+};
 /** @brief Forward declaration. */
 template <WIN WINDOW>
 class Window : private WinRefCount {
 public:
-   /** @brief Window declaration. */
-   Window(Main& main, std::function<void()> on_terminate = []() constexpr {});
+   /** @brief Window declaration.
+    *
+    * @param main Owning application.
+    * @param on_terminate Callback invoked when the window terminates.
+    * @throws std::exception If the webview thread or message handler dispatch cannot start. */
+   Window(Main& main, std::function<void()> on_terminate = []() constexpr {}) noexcept(false);
    /** @brief Release resources. */
-   ~Window();
+   ~Window() noexcept;
 
    Window(Window const&)     = default;
    Window(Window&&) noexcept = default;
@@ -59,38 +72,75 @@ public:
    Window& operator=(Window const&)     = default;
    Window& operator=(Window&&) noexcept = default;
 
-   /** @brief DecRefcount declaration. */
-   void DecRefcount() const;
-   /** @brief Hide declaration. */
-   void Hide() const;
-   /** @brief Show declaration. */
-   void Show() const;
-   /** @brief Restore declaration. */
-   void Restore() const;
+   /** @brief Decrement the window reference count. */
+   void DecRefcount() const noexcept;
+   /** @brief Hide the window.
+    *
+    * @throws std::exception If the platform webview fails to hide. */
+   void Hide() const noexcept(false);
+   /** @brief Show the window.
+    *
+    * @throws std::exception If the platform webview fails to show. */
+   void Show() const noexcept(false);
+   /** @brief Restore the window.
+    *
+    * @throws std::exception If the platform webview fails to restore. */
+   void Restore() const noexcept(false);
 
-   /** @brief SetPos declaration. */
-   void                          SetPos(int x, int y);
-   /** @brief Width declaration. */
-   [[nodiscard]] int             Width() const;
-   /** @brief Height declaration. */
-   [[nodiscard]] int             Height() const;
-   /** @brief webview declaration. */
-   [[nodiscard]] webview::Size   GetSize() const;
-   /** @brief webview declaration. */
-   [[nodiscard]] webview::Pos    GetPos() const;
-   /** @brief webview declaration. */
-   [[nodiscard]] webview::Bounds GetBounds() const;
+   /** @brief Move the window to the requested position.
+    *
+    * @param x Horizontal position.
+    * @param y Vertical position.
+    * @throws std::exception If the platform webview fails to move. */
+   void SetPos(int x, int y) noexcept(false);
+   /** @brief Return the window width. */
+   [[nodiscard]] int Width() const noexcept(false);
+   /** @brief Return the window height. */
+   [[nodiscard]] int Height() const noexcept(false);
+   /** @brief Return the window size. */
+   [[nodiscard]] webview::Size GetSize() const noexcept(false);
+   /** @brief Return the window position. */
+   [[nodiscard]] webview::Pos GetPos() const noexcept(false);
+   /** @brief Return the window bounds. */
+   [[nodiscard]] webview::Bounds GetBounds() const noexcept(false);
 
-   /** @brief OnTerminate declaration. */
-   void OnTerminate();
+   /** @brief Flush server state when the window terminates. */
+   void OnTerminate() noexcept;
 
-   /** @brief Dispatch declaration. */
-   void Dispatch(std::function<void()>) const;
+   /** @brief Dispatch work onto the webview UI thread.
+    *
+    * @param func Callback to invoke.
+    * @throws std::exception If the platform dispatch fails. */
+   void Dispatch(std::function<void()>) const noexcept(false);
 
-   /** @brief webview declaration. */
-   [[nodiscard]] webview::webview& Webview() const;
+   /** @brief Return the underlying platform webview.
+    *
+    * @return Reference to the owned webview. */
+   [[nodiscard]] webview::webview& Webview() const noexcept(false);
 
 private:
+   /** @brief Create and configure the platform webview instance.
+    *
+    * @param on_terminate Called when the window requests termination.
+    * @param init Shared flag set once the initial window setup completes.
+    * @throws std::exception If the webview cannot be created. */
+   void CreateWebview(
+     std::function<void()>              on_terminate,
+     std::shared_ptr<std::atomic<bool>> init
+   ) noexcept(false);
+   /** @brief Apply platform-specific visual styling to the webview.
+    *
+    * @throws std::exception If webview styling fails. */
+   void ConfigureWebviewStyle() noexcept(false);
+   /** @brief Size and position the webview according to its window kind.
+    *
+    * @throws std::exception If webview layout fails. */
+   void ConfigureWindowLayout() noexcept(false);
+   /** @brief Start running the webview event loop and publish completion state.
+    *
+    * @throws std::exception If the webview event loop fails. */
+   void RunEventLoop() noexcept(false);
+
    Main* main_;
 
 #ifndef WATCH_MODE
@@ -131,21 +181,26 @@ private:
     * @param action Fleet operation to perform.
     * @param selectionJson JSON array of selected aircraft IDs.
     *
-    * @return Promise for the serialized report. */
-   Promise<std::string>
-   ManageEfbAircraft(std::string mode, std::string action, std::string selectionJson);
+    * @return Promise for the serialized report.
+    * @throws std::bad_alloc If operation state cannot be allocated. */
+   Promise<std::string> ManageEfbAircraft(
+     std::string mode,
+     std::string action,
+     std::string selectionJson
+   ) noexcept(false);
    /** @brief Complete when VFS availability differs from the caller's previous state.
     *
     * @param resolve Callback receiving the serialized updated state.
     * @param reject Rejection callback supplied by the promise binding; unused by this handler.
     * @param previous JSON-encoded state last observed by the caller.
     *
-    * @return Promise for the serialized updated state. */
+    * @return Promise for the serialized updated state.
+    * @throws std::bad_alloc If watcher state cannot be allocated. */
    Promise<std::string> WatchVfsProjection(
      promise::Resolve<std::string> const& resolve,
      promise::Reject const&               reject,
      std::string                          previous
-   );
+   ) noexcept(false);
 
    Promise<> VDispatchMessage(ws::Message message, bool oneShot);
 

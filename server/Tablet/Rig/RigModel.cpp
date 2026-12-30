@@ -75,17 +75,29 @@ private:
 
 public:
    /** Initializes the glTF document and binary buffer. */
-   RigModelBuilder() { model_.scenes_.emplace_back(); }
+   RigModelBuilder() noexcept(false) { model_.scenes_.emplace_back(); }
 
    /** Returns the mutable glTF model under construction. */
-   RigModel::Document& Model() { return model_; }
+   RigModel::Document& Model() noexcept { return model_; }
 
    /** Returns the procedural binary buffer. */
-   std::vector<char>& Bytes() { return bytes_; }
+   std::vector<char>& Bytes() noexcept { return bytes_; }
 
-   /** Appends float values and creates a glTF accessor for them. */
-   std::size_t
-   Access(std::vector<float> const& values, unsigned width, bool bounds = false, int target = 0) {
+   /** Appends float values and creates a glTF accessor for them.
+    *
+    * @param values Flat component values.
+    * @param width Components per element.
+    * @param bounds Whether to compute accessor min/max bounds.
+    * @param target Optional OpenGL buffer target.
+    * @return Accessor index.
+    * @throws std::out_of_range If values do not fill a complete element.
+    * @throws std::bad_alloc If accessor or binary storage cannot be allocated. */
+   std::size_t Access(
+     std::vector<float> const& values,
+     unsigned                  width,
+     bool                      bounds = false,
+     int                       target = 0
+   ) noexcept(false) {
       auto& views{model_.buffer_views_};
       views.push_back(
         {.buffer_      = buffer_,
@@ -137,8 +149,15 @@ public:
       return accessors.size() - 1;
    }
 
-   /** Adds a uniquely identified node to the glTF model. */
-   std::size_t Node(std::string const& name, std::vector<std::size_t> children = {}) {
+   /** Adds a uniquely identified node to the glTF model.
+    *
+    * @param name Node name.
+    * @param children Optional child node indices.
+    * @return New node index.
+    * @throws std::bad_alloc If node storage cannot be allocated. */
+   std::size_t Node(std::string const& name, std::vector<std::size_t> children = {}) noexcept(
+     false
+   ) {
       auto& nodes{model_.nodes_};
       nodes.push_back(
         {.name_       = name,
@@ -148,8 +167,13 @@ public:
       return nodes.size() - 1;
    }
 
-   /** Returns the mutable child list of an existing node, creating it when absent. */
-   std::vector<std::size_t>& Children(std::size_t index) {
+   /** Returns the mutable child list of an existing node, creating it when absent.
+    *
+    * @param index Existing node index.
+    * @return Mutable child index list.
+    * @throws std::out_of_range If index does not name an existing node.
+    * @throws std::bad_alloc If the child list cannot be allocated. */
+   std::vector<std::size_t>& Children(std::size_t index) noexcept(false) {
       auto& node{model_.nodes_.at(index)};
       if (!node.children_) {
          node.children_ = std::vector<std::size_t>{};
@@ -157,14 +181,23 @@ public:
       return node.children_.value();
    }
 
-   /** Adds animation samplers and channels referenced by the authored behaviors. */
+   /** Adds animation samplers and channels referenced by the authored behaviors.
+    *
+    * @param node Target node index.
+    * @param name Animation name.
+    * @param path Target property path.
+    * @param values Keyframe values.
+    * @param width Components per keyframe.
+    * @throws std::out_of_range If width does not divide values evenly.
+    * @throws std::invalid_argument If no keyframes are provided.
+    * @throws std::bad_alloc If animation storage cannot be allocated. */
    void Animate(
      std::size_t               node,
      std::string const&        name,
      std::string const&        path,
      std::vector<float> const& values,
      unsigned                  width
-   ) {
+   ) noexcept(false) {
       unsigned           count{static_cast<unsigned>(values.size()) / width};
       std::vector<float> times{};
 
@@ -182,7 +215,16 @@ public:
       );
    }
 
-   /** Builds an unindexed flat-shaded box mesh beneath the specified parent. */
+   /** Builds an unindexed flat-shaded box mesh beneath the specified parent.
+    *
+    * @param parent Existing parent node index.
+    * @param name Mesh and node name.
+    * @param x,y,z Local translation.
+    * @param color Material index.
+    * @param hx,hy,hz Half extents.
+    * @return New node index.
+    * @throws std::out_of_range If a mesh corner face index is invalid.
+    * @throws std::bad_alloc If geometry or node storage cannot be allocated. */
    std::size_t Box(
      std::size_t        parent,
      std::string const& name,
@@ -193,7 +235,7 @@ public:
      float              hx = DEFAULT_HANDLE_EXTENT,
      float              hy = DEFAULT_HANDLE_EXTENT,
      float              hz = DEFAULT_HANDLE_EXTENT
-   ) {
+   ) noexcept(false) {
       // Original unindexed flat-shaded cube; no stock mesh is copied into code.
       std::vector<float>                        positions{}, normals{};
       const std::array<std::array<float, 3>, 8> corners{
@@ -250,6 +292,51 @@ public:
       return index;
    }
 
+   using Point = std::array<float, 3>;
+
+   static void AppendTriangle(
+     std::vector<float>& positions,
+     std::vector<float>& normals,
+     Point               a,
+     Point               c,
+     Point               d
+   ) noexcept(false) {
+      Point u{}, v{}, normal{};
+
+      for (int n{0}; n < 3; ++n) {
+         u.at(n) = c.at(n) - a.at(n);
+         v.at(n) = d.at(n) - a.at(n);
+      }
+
+      normal = {
+        u.at(1) * v.at(2) - u.at(2) * v.at(1),
+        u.at(2) * v.at(0) - u.at(0) * v.at(2),
+        u.at(0) * v.at(1) - u.at(1) * v.at(0)
+      };
+
+      float length{std::sqrt(
+        normal.at(0) * normal.at(0) + normal.at(1) * normal.at(1) + normal.at(2) * normal.at(2)
+      )};
+      if (length < NORMAL_LENGTH_EPSILON) {
+         return;
+      }
+
+      for (auto const& p : {a, c, d}) {
+         for (int n{0}; n < 3; ++n) {
+            positions.push_back(p.at(n));
+            normals.push_back(normal.at(n) / length);
+         }
+      }
+   }
+
+   static Point AxisPoint(int axis, float along, float a, float c) noexcept(false) {
+      Point p{};
+      p.at(axis)           = along;
+      p.at((axis + 1) % 3) = a;
+      p.at((axis + 2) % 3) = c;
+      return p;
+   }
+
    /**
     * @brief Builds a procedural translation arrow or rotation ring beneath parent.
     *
@@ -262,89 +349,18 @@ public:
     * @throws std::out_of_range If an internal point or axis index is invalid.
     * @throws std::bad_alloc If geometry storage allocation fails.
     */
-   void Gizmo(std::size_t parent, std::string const& name, int axis, bool ring, unsigned color) {
-      using Point = std::array<float, 3>;
+   void Gizmo(
+     std::size_t        parent,
+     std::string const& name,
+     int                axis,
+     bool               ring,
+     unsigned           color
+   ) noexcept(false) {
       std::vector<float> positions{}, normals{};
-      auto               triangle{[&](Point a, Point c, Point d) {
-         Point u{}, v{}, normal{};
-
-         for (int n{0}; n < 3; ++n) {
-            u.at(n) = c.at(n) - a.at(n);
-            v.at(n) = d.at(n) - a.at(n);
-         }
-
-         normal = {
-           u.at(1) * v.at(2) - u.at(2) * v.at(1),
-           u.at(2) * v.at(0) - u.at(0) * v.at(2),
-           u.at(0) * v.at(1) - u.at(1) * v.at(0)
-         };
-
-         float length{std::sqrt(
-           normal.at(0) * normal.at(0) + normal.at(1) * normal.at(1) + normal.at(2) * normal.at(2)
-         )};
-         if (length < NORMAL_LENGTH_EPSILON) {
-            return;
-         }
-
-         for (auto const& p : {a, c, d}) {
-            for (int n{0}; n < 3; ++n) {
-               positions.push_back(p.at(n));
-               normals.push_back(normal.at(n) / length);
-            }
-         }
-      }};
-      auto               point{[axis](float along, float a, float c) {
-         Point p{};
-
-         p.at(axis)           = along;
-         p.at((axis + 1) % 3) = a;
-         p.at((axis + 2) % 3) = c;
-         return p;
-      }};
-      constexpr float    tau{2.f * static_cast<float>(std::numbers::pi)};
-
       if (ring) {
-         // Closed, thick 3D torus in the plane normal to the selected axis.
-         auto sample{[&](int major, int minor) {
-            float a{tau * static_cast<float>(major) / static_cast<float>(RING_MAJOR_SEGMENTS)};
-            float c{tau * static_cast<float>(minor) / static_cast<float>(RING_MINOR_SEGMENTS)};
-            float radius{RING_MAJOR_RADIUS + RING_MINOR_RADIUS * std::cos(c)};
-
-            return point(
-              RING_MINOR_RADIUS * std::sin(c), radius * std::cos(a), radius * std::sin(a)
-            );
-         }};
-
-         for (int major{0}; major < RING_MAJOR_SEGMENTS; ++major) {
-            for (int minor{0}; minor < RING_MINOR_SEGMENTS; ++minor) {
-               auto a{sample(major, minor)}, c{sample(major + 1, minor)};
-               auto d{sample(major + 1, minor + 1)}, e{sample(major, minor + 1)};
-
-               triangle(a, c, d);
-               triangle(a, d, e);
-            }
-         }
+         BuildRing(axis, positions, normals);
       } else {
-         // Double-ended arrow: cylindrical shaft with two conical arrowheads.
-         const std::array<float, 6> along{-.06f, -.044f, -.044f, .044f, .044f, .06f};
-         const std::array<float, 6> radii{0, .011f, .0035f, .0035f, .011f, 0};
-
-         for (int segment{0}; segment < ARROW_SEGMENT_COUNT; ++segment) {
-            for (int slice{0}; slice < ARROW_SLICE_COUNT; ++slice) {
-               auto sample{[&](int end, int side) {
-                  float a{tau * static_cast<float>(side) / static_cast<float>(ARROW_SLICE_COUNT)};
-
-                  return point(
-                    along.at(end), radii.at(end) * std::cos(a), radii.at(end) * std::sin(a)
-                  );
-               }};
-               auto a{sample(segment, slice)}, c{sample(segment, slice + 1)};
-               auto d{sample(segment + 1, slice + 1)}, e{sample(segment + 1, slice)};
-
-               triangle(a, c, d);
-               triangle(a, d, e);
-            }
-         }
+         BuildArrow(axis, positions, normals);
       }
 
       auto pos{Access(positions, 3, true, GL_ARRAY_BUFFER_TARGET)},
@@ -362,85 +378,132 @@ public:
       auto  index{Node(name)};
       auto& node{model_.nodes_.at(index)};
 
-      node.mesh_ = mesh;
-      // Editing controls are centered in front of the tablet, normal mode hides
-      // them so the native screen has no extra left-click interception.
+      node.mesh_        = mesh;
       node.translation_ = std::array<double, 3>{
         RigInfo::SCREEN_CENTER_X,
         RigInfo::SCREEN_CENTER_Y,
         RigInfo::SCREEN_SURFACE_Z - RigInfo::GIZMO_SURFACE_CLEARANCE
       };
+
       Children(parent).push_back(index);
+   }
+
+   static void
+   BuildRing(int axis, std::vector<float>& positions, std::vector<float>& normals) noexcept(false) {
+      constexpr float tau{2.f * static_cast<float>(std::numbers::pi)};
+      auto            sample{[&](int major, int minor) {
+         float a{tau * static_cast<float>(major) / static_cast<float>(RING_MAJOR_SEGMENTS)};
+         float c{tau * static_cast<float>(minor) / static_cast<float>(RING_MINOR_SEGMENTS)};
+         float radius{RING_MAJOR_RADIUS + RING_MINOR_RADIUS * std::cos(c)};
+
+         return AxisPoint(
+           axis, RING_MINOR_RADIUS * std::sin(c), radius * std::cos(a), radius * std::sin(a)
+         );
+      }};
+
+      for (int major{0}; major < RING_MAJOR_SEGMENTS; ++major) {
+         for (int minor{0}; minor < RING_MINOR_SEGMENTS; ++minor) {
+            auto a{sample(major, minor)}, c{sample(major + 1, minor)};
+            auto d{sample(major + 1, minor + 1)}, e{sample(major, minor + 1)};
+
+            AppendTriangle(positions, normals, a, c, d);
+            AppendTriangle(positions, normals, a, d, e);
+         }
+      }
+   }
+
+   static void BuildArrow(
+     int                 axis,
+     std::vector<float>& positions,
+     std::vector<float>& normals
+   ) noexcept(false) {
+      constexpr float            tau{2.f * static_cast<float>(std::numbers::pi)};
+      std::array<float, 6> const along{-.06f, -.044f, -.044f, .044f, .044f, .06f};
+      std::array<float, 6> const radii{0, .011f, .0035f, .0035f, .011f, 0};
+
+      for (int segment{0}; segment < ARROW_SEGMENT_COUNT; ++segment) {
+         for (int slice{0}; slice < ARROW_SLICE_COUNT; ++slice) {
+            auto sample{[&](int end, int side) {
+               float a{tau * static_cast<float>(side) / static_cast<float>(ARROW_SLICE_COUNT)};
+
+               return AxisPoint(
+                 axis, along.at(end), radii.at(end) * std::cos(a), radii.at(end) * std::sin(a)
+               );
+            }};
+
+            auto a{sample(segment, slice)}, c{sample(segment, slice + 1)};
+            auto d{sample(segment + 1, slice + 1)}, e{sample(segment + 1, slice)};
+
+            AppendTriangle(positions, normals, a, c, d);
+            AppendTriangle(positions, normals, a, d, e);
+         }
+      }
    }
 };
 }  // namespace
 
-RigModel::Data
-RigModel::Build() {
-   RigModelBuilder b{};
-   auto&           model{b.Model()};
-   model.asset_ = {.version_ = "2.0", .generator_ = "VFRNAV procedural transform parent"};
-   model.scene_ = 0;
-   model.extensions_used_.emplace_back("ASOBO_unique_id");
+namespace {
 
-   auto& scenes{model.scenes_};
-   if (scenes.size() != 1) {
-      throw std::invalid_argument("Prototype requires exactly one glTF scene");
-   }
-
-   // Node order implements aircraft-local translation, then heading/pitch/bank.
-   auto tx{b.Node("VFRNAV_X")}, ty{b.Node("VFRNAV_Y")}, tz{b.Node("VFRNAV_Z")};
-   auto heading{b.Node("VFRNAV_HEADING")}, pitch{b.Node("VFRNAV_PITCH")},
-     bank{b.Node("VFRNAV_BANK")};
-   auto scale{b.Node("VFRNAV_SCALE")};
-   auto mount{b.Node(RigInfo::MOUNT_NODE)};
-   auto native_mount{b.Node("VFRNAV_NATIVE_TABLET_MOUNT")};
-   b.Animate(native_mount, "VFRNAV_ANIM_NATIVE_TABLET", "scale", {1, 1, 1, 0, 0, 0}, 3);
-
-   model.nodes_.at(mount).children_ = std::vector<std::size_t>{native_mount};
-
-   const std::array chain{tx, ty, tz, heading, pitch, bank, scale, mount};
-
-   for (std::size_t n{0}; n + 1 < chain.size(); ++n) {
-      model.nodes_.at(chain.at(n)).children_ = std::vector<std::size_t>{chain.at(n + 1)};
-   }
-
-   scenes.at(0).nodes_              = {tx};
-   model.nodes_.at(ty).translation_ = std::array<double, 3>{0, MOUNT_Y_OFFSET, 0};
-   model.nodes_.at(tz).translation_ = std::array<double, 3>{0, 0, MOUNT_Z_OFFSET};
+template <std::size_t N>
+void
+AddTranslationAnimations(RigModelBuilder& b, std::array<std::size_t, N> const& chain) noexcept(
+  false
+) {
    for (int axis{0}; axis < 3; ++axis) {
-      std::vector<float> values{};
-
-      values.resize(TRANSLATION_KEY_COUNT, 0.f);
-      // SDK/stock observed attachment X points left; verify raw-glTF sign in sim.
+      std::vector<float> values(TRANSLATION_KEY_COUNT, 0.f);
       values.at(axis) = axis == 0 ? TRANSLATION_ANIMATION_OFFSET : -TRANSLATION_ANIMATION_OFFSET;
       values.at(axis + 3) = -values.at(axis);
-
-      std::string key{AXIS_NAMES.at(static_cast<std::size_t>(axis))};
-
-      b.Animate(chain.at(axis), "VFRNAV_ANIM_" + key, "translation", values, 3);
+      b.Animate(
+        chain.at(static_cast<std::size_t>(axis)),
+        "VFRNAV_ANIM_" + std::string{AXIS_NAMES.at(static_cast<std::size_t>(axis))},
+        "translation",
+        values,
+        3
+      );
    }
+}
+
+void
+AddRotationAnimation(
+  RigModelBuilder&   b,
+  std::size_t        node,
+  std::string const& name,
+  std::size_t        axis
+) noexcept(false) {
+   std::vector<float> values{};
+
+   for (int degrees{ROTATION_MIN_DEGREES}; degrees <= ROTATION_MAX_DEGREES;
+        degrees += ROTATION_STEP_DEGREES) {
+      double angle{degrees * std::numbers::pi / DEGREES_PER_TURN};
+
+      for (std::size_t n{0}; n < 3u; ++n) {
+         values.push_back(n == axis ? static_cast<float>(std::sin(angle)) : 0.f);
+      }
+
+      values.push_back(static_cast<float>(std::cos(angle)));
+   }
+
+   b.Animate(node, "VFRNAV_ANIM_" + name, "rotation", values, 4);
+}
+
+template <std::size_t N>
+void
+AddNodeAnimations(
+  RigModelBuilder&                  b,
+  std::array<std::size_t, N> const& chain,
+  std::size_t                       heading,
+  std::size_t                       pitch,
+  std::size_t                       bank,
+  std::size_t                       scale
+) noexcept(false) {
+   AddTranslationAnimations(b, chain);
 
    for (auto const& rotation : std::array<std::pair<std::size_t, std::string>, 3>{
           {{heading, "HEADING"}, {pitch, "PITCH"}, {bank, "BANK"}}
         }) {
-      std::vector<float> values{};
-      int axis{rotation.second == "PITCH" ? 0 : rotation.second == "HEADING" ? 1 : 2};
-
-      // Intermediate keys avoid the identical-antipodal +/-180 endpoint
-      // shortest-path interpolation collapsing a full rotation.
-      for (int degrees{ROTATION_MIN_DEGREES}; degrees <= ROTATION_MAX_DEGREES;
-           degrees += ROTATION_STEP_DEGREES) {
-         double angle{degrees * std::numbers::pi / DEGREES_PER_TURN};
-
-         for (int n{0}; n < 3; ++n) {
-            values.push_back(n == axis ? static_cast<float>(std::sin(angle)) : 0.f);
-         }
-
-         values.push_back(static_cast<float>(std::cos(angle)));
-      }
-
-      b.Animate(rotation.first, "VFRNAV_ANIM_" + rotation.second, "rotation", values, 4);
+      int         axis{rotation.second == "PITCH" ? 0 : rotation.second == "HEADING" ? 1 : 2};
+      std::size_t axis_index{static_cast<std::size_t>(axis)};
+      AddRotationAnimation(b, rotation.first, rotation.second, axis_index);
    }
 
    b.Animate(
@@ -450,9 +513,11 @@ RigModel::Build() {
      {SCALE_ANIMATION_VALUE, SCALE_ANIMATION_VALUE, SCALE_ANIMATION_VALUE, 3, 3, 3},
      3
    );
+}
 
+unsigned
+AddHandleMaterials(RigModel::Document& model) noexcept(false) {
    auto material{model.materials_.size()};
-
    for (std::vector<double> color :
         {std::vector<double>{1, .12, .08, 1},
          std::vector<double>{.1, 1, .15, 1},
@@ -467,7 +532,12 @@ RigModel::Build() {
       );
    }
 
-   auto proxy_material{model.materials_.size()};
+   return static_cast<unsigned>(material);
+}
+
+unsigned
+AddProxyMaterial(RigModel::Document& model) noexcept(false) {
+   auto proxy_material{static_cast<unsigned>(model.materials_.size())};
 
    model.materials_.push_back(
      {.name_         = "VFRNAV_RIGHT_CLICK_PROXY",
@@ -475,62 +545,115 @@ RigModel::Build() {
       .extensions_   = RigModel::MaterialExtensions{.invisible_ = {.enabled_ = true}}}
    );
    model.extensions_used_.emplace_back("ASOBO_material_invisible");
-   // Original narrow frame perimeter, not a screen overlay. Right-only
-   // MouseRects are a runtime probe: native left-input arbitration is unverified.
+
+   return proxy_material;
+}
+
+void
+AddFrameProxies(RigModelBuilder& b, std::size_t mount, unsigned proxy_material) noexcept(false) {
    for (int side{0}; side < 4; ++side) {
       auto name{"VFRNAV_FRAME_PROXY_" + std::to_string(side)};
       bool vertical{side < 2};
+      auto x = static_cast<float>(RigInfo::SCREEN_CENTER_X)
+               + (vertical ? (side == 0 ? -FRAME_PROXY_X_OFFSET : FRAME_PROXY_X_OFFSET) : 0.f);
+      auto y = static_cast<float>(RigInfo::SCREEN_CENTER_Y)
+               + (vertical ? 0.f : (side == 2 ? -FRAME_PROXY_Y_OFFSET : FRAME_PROXY_Y_OFFSET));
 
       b.Box(
         mount,
         name,
-        static_cast<float>(RigInfo::SCREEN_CENTER_X)
-          + (vertical ? (side == 0 ? -FRAME_PROXY_X_OFFSET : FRAME_PROXY_X_OFFSET) : 0),
-        static_cast<float>(RigInfo::SCREEN_CENTER_Y)
-          + (vertical ? 0 : (side == 2 ? -FRAME_PROXY_Y_OFFSET : FRAME_PROXY_Y_OFFSET)),
+        x,
+        y,
         FRAME_PROXY_Z_OFFSET,
-        static_cast<unsigned>(proxy_material),
+        proxy_material,
         vertical ? FRAME_PROXY_SHORT_SIZE : FRAME_PROXY_LONG_SIZE,
         vertical ? FRAME_PROXY_VERTICAL_SIZE : FRAME_PROXY_SHORT_SIZE,
         FRAME_PROXY_DEPTH
       );
    }
+}
 
+void
+AddEditSurface(RigModelBuilder& b, std::size_t mount, unsigned proxy_material) noexcept(false) {
    auto shield{b.Node("VFRNAV_EDIT_INPUT_SHIELD")};
-
    b.Children(mount).push_back(shield);
-   model.nodes_.at(shield).scale_ = std::array<double, 3>{0, 0, 0};
+   b.Model().nodes_.at(shield).scale_ = std::array<double, 3>{0, 0, 0};
    b.Animate(shield, "VFRNAV_ANIM_EDIT_TABLET", "scale", {0, 0, 0, 1, 1, 1}, 3);
-   // Invisible input surface only; the installed stock model supplies the body.
    b.Box(
      shield,
      "VFRNAV_EDIT_INPUT_SURFACE",
      static_cast<float>(RigInfo::SCREEN_CENTER_X),
      static_cast<float>(RigInfo::SCREEN_CENTER_Y),
      static_cast<float>(RigInfo::SCREEN_SURFACE_Z - RigInfo::GIZMO_SURFACE_CLEARANCE / 2),
-     static_cast<unsigned>(proxy_material),
+     proxy_material,
      EDIT_SURFACE_WIDTH,
      EDIT_SURFACE_HEIGHT,
      EDIT_SURFACE_DEPTH
    );
-   for (int mode{1}; mode <= 3; ++mode) {
-      auto group_name{"VFRNAV_MODE_" + std::to_string(mode)};
-      auto group{b.Node(group_name)};
+}
 
-      // Keep handle sizes and pick volumes independent of tablet resizing.
+void
+AddModeGizmos(RigModelBuilder& b, std::size_t bank, unsigned material) noexcept(false) {
+   for (int mode{1}; mode <= 3; ++mode) {
+      auto group{b.Node("VFRNAV_MODE_" + std::to_string(mode))};
+
       b.Children(bank).push_back(group);
 
-      int count{mode == 3 ? 1 : 3};
-
-      for (int axis{0}; axis < count; ++axis) {
-         auto name{"VFRNAV_HANDLE_" + std::to_string(mode) + "_" + std::to_string(axis)};
-         int  geometry_axis{mode == 2 ? (axis == 0 ? 0 : axis == 1 ? 2 : 1) : axis};
-
+      for (int axis{0}; axis < (mode == 3 ? 1 : 3); ++axis) {
+         int geometry_axis{mode == 2 ? (axis == 0 ? 0 : axis == 1 ? 2 : 1) : axis};
          b.Gizmo(
-           group, name, geometry_axis, mode == 2, static_cast<unsigned>(material + geometry_axis)
+           group,
+           "VFRNAV_HANDLE_" + std::to_string(mode) + "_" + std::to_string(axis),
+           geometry_axis,
+           mode == 2,
+           material + static_cast<unsigned>(geometry_axis)
          );
       }
    }
+}
+
+}  // namespace
+
+RigModel::Data
+RigModel::Build() noexcept(false) {
+   RigModelBuilder b{};
+   auto&           model{b.Model()};
+   model.asset_ = {.version_ = "2.0", .generator_ = "VFRNAV procedural transform parent"};
+   model.scene_ = 0;
+   model.extensions_used_.emplace_back("ASOBO_unique_id");
+
+   auto& scenes{model.scenes_};
+   if (scenes.size() != 1) {
+      throw std::invalid_argument("Prototype requires exactly one glTF scene");
+   }
+
+   auto tx{b.Node("VFRNAV_X")}, ty{b.Node("VFRNAV_Y")}, tz{b.Node("VFRNAV_Z")};
+   auto heading{b.Node("VFRNAV_HEADING")}, pitch{b.Node("VFRNAV_PITCH")},
+     bank{b.Node("VFRNAV_BANK")};
+   auto scale{b.Node("VFRNAV_SCALE")};
+   auto mount{b.Node(RigInfo::MOUNT_NODE)};
+   auto native_mount{b.Node("VFRNAV_NATIVE_TABLET_MOUNT")};
+
+   b.Animate(native_mount, "VFRNAV_ANIM_NATIVE_TABLET", "scale", {1, 1, 1, 0, 0, 0}, 3);
+   model.nodes_.at(mount).children_ = std::vector<std::size_t>{native_mount};
+
+   const std::array chain{tx, ty, tz, heading, pitch, bank, scale, mount};
+   for (std::size_t n{0}; n + 1 < chain.size(); ++n) {
+      model.nodes_.at(chain.at(n)).children_ = std::vector<std::size_t>{chain.at(n + 1)};
+   }
+
+   scenes.at(0).nodes_              = {tx};
+   model.nodes_.at(ty).translation_ = std::array<double, 3>{0, MOUNT_Y_OFFSET, 0};
+   model.nodes_.at(tz).translation_ = std::array<double, 3>{0, 0, MOUNT_Z_OFFSET};
+
+   AddNodeAnimations(b, chain, heading, pitch, bank, scale);
+
+   auto const material       = AddHandleMaterials(model);
+   auto const proxy_material = AddProxyMaterial(model);
+
+   AddFrameProxies(b, mount, proxy_material);
+   AddEditSurface(b, mount, proxy_material);
+   AddModeGizmos(b, bank, material);
 
    model.buffers_.push_back({.uri_ = "rig.bin", .byte_length_ = b.Bytes().size()});
    return {.model_ = std::move(b.Model()), .bytes_ = std::move(b.Bytes())};

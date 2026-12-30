@@ -65,13 +65,26 @@ export const detailTopicIds = [
   "detail-charts", "detail-airports", "detail-recording", "detail-server"
 ] as const;
 
+const HASH_PREFIX_TABS: ReadonlyArray<readonly [string, TabId]> = [
+  ["release-", "releases"],
+  ["antivirus-", "antivirus"]
+];
+
+const HASH_TOPIC_TABS: Readonly<Record<string, TabId>> = {
+  workflow: "overview",
+  features: "overview",
+  screenshots: "using",
+  controls: "using",
+  "efb-modes": "using"
+};
+
 export function getTabFromHash(locationHash = window.location.hash): TabId {
   const hash = locationHash.slice(1);
-  if (hash.startsWith("release-")) { return "releases"; }
-  if (hash.startsWith("antivirus-")) { return "antivirus"; }
-  if (hash === "workflow" || hash === "features") { return "overview"; }
+  for (const [prefix, tab] of HASH_PREFIX_TABS) {
+    if (hash.startsWith(prefix)) { return tab; }
+  }
+  if (hash in HASH_TOPIC_TABS) { return HASH_TOPIC_TABS[hash]; }
   if ((usageTopicIds as readonly string[]).includes(hash)) { return "using"; }
   if ((detailTopicIds as readonly string[]).includes(hash)) { return "details"; }
-  if (hash === "screenshots" || hash === "controls" || hash === "efb-modes") { return "using"; }
   return tabIds.find(tab => tab === hash) ?? "overview";
 }

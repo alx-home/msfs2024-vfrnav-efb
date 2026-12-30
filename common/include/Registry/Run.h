@@ -22,8 +22,8 @@
 
 namespace registry {
 
-template <Store STORE, class PARENT>
 /** @brief Run class. */
+template <Store STORE, class PARENT>
 class Run : public Key<STORE, "Run", PARENT, true> {
 public:
    /** @brief Type alias. */

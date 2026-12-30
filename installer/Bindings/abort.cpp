@@ -16,6 +16,6 @@
 #include "main.h"
 
 Promise<>
-Main::Abort() {
+Main::Abort() noexcept(false) {
    co_return webview_.Terminate();
 }

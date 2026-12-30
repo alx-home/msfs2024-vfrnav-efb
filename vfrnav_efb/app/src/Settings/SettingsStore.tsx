@@ -478,21 +478,37 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
    */
   const watchServerConnection = useEvent(async (stopped: { value: boolean }) => {
     if (window.watchServerState) {
-      while (!stopped.value) {
-        if (await window.watchServerState() === 'running') {
+      const pollServerState = async (): Promise<void> => {
+        if (stopped.value) {
+          return;
+        }
+
+        if (await window.watchServerState!() === 'running') {
           onServerConnected();
         }
-      }
-    } else if (window.severStateChanged) {
-      let running = false;
 
-      while (!stopped.value) {
-        running = await window.severStateChanged(running);
+        await pollServerState();
+      };
 
-        if (running) {
+      await pollServerState();
+      return;
+    }
+
+    if (window.severStateChanged) {
+      const pollServerState = async (running: boolean): Promise<void> => {
+        if (stopped.value) {
+          return;
+        }
+
+        const next = await window.severStateChanged(running);
+        if (next) {
           onServerConnected();
         }
-      }
+
+        await pollServerState(next);
+      };
+
+      await pollServerState(false);
     }
   });
 
@@ -504,17 +520,21 @@ const SettingsStoreInitializer = ({ children, setPopup, emptyPopup, setPage }: P
    * @param stopped Set once the caller unregistered: the poll then stops for good.
    */
   const watchSyncedPeers = useEvent(async (stopped: { value: boolean }) => {
-    let previous = serializeSyncedSnapshot(syncedStamps.current);
-
-    while (!stopped.value) {
-      previous = await window.watchSyncedSettingsPeers!(previous);
-
+    const pollPeers = async (previous: string): Promise<void> => {
       if (stopped.value) {
         return;
       }
 
-      onPeerSyncedSettings(previous);
-    }
+      const next = await window.watchSyncedSettingsPeers!(previous);
+      if (stopped.value) {
+        return;
+      }
+
+      onPeerSyncedSettings(next);
+      await pollPeers(next);
+    };
+
+    await pollPeers(serializeSyncedSnapshot(syncedStamps.current));
   });
 
   /**

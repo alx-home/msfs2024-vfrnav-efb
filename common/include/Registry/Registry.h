@@ -41,8 +41,8 @@ public:
 
 namespace details {
 
-template <Store STORE>
 /** @brief Registry class. */
+template <Store STORE>
 class Registry : public registry::Key<STORE, "", void> {
 public:
    /** @brief current_version declaration. */
@@ -60,9 +60,9 @@ public:
 
 }  // namespace details
 
+/** @brief Get declaration. */
 template <Store STORE = Store::EHKEY_CURRENT_USER>
 inline constexpr auto&
-/** @brief Get declaration. */
 Get() {
    return Registry<STORE, details::Registry<STORE>>::Get();
 }

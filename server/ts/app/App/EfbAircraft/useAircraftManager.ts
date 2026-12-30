@@ -123,12 +123,11 @@ const useVfsStatus = () => {
                   throw new Error("Invalid VFS monitoring response.");
                }
 
-
                if (stopped) {
                   return;
                }
 
-               setVfs({ available: status.available, state: status.status, detail: status.detail });
+               setVfs({ available: status.available, state: status.status as VfsState, detail: status.detail });
                previous = json;
             }
          } catch (reason) {
@@ -256,82 +255,87 @@ const FLEET_MESSAGE_KEYS: Record<string, TranslationKey> = {
 
 };
 
-const translateFleetMessage = (value: string, t: TranslateFn): string => {
-   if (value.startsWith("FLEET_MSG:")) {
-      try {
-         const parsed: unknown = JSON.parse(value.slice("FLEET_MSG:".length));
-         if (record(parsed) && typeof parsed.code === "string") {
-            const key = FLEET_MESSAGE_KEYS[parsed.code];
-            if (key) {
-               const params: Record<string, string> = {};
-               if (typeof parsed.path === "string") {
-                  params.path = parsed.path;
-               }
-               if (typeof parsed.error === "string") {
-                  params.error = formatOperationError(parsed.error, t);
-               }
-               if (typeof parsed.name === "string") {
-                  params.name = parsed.name;
-               }
-               return t(key, params);
-            }
-         }
-      } catch {
-         // Fallback to raw message
-      }
+const parseJsonObject = (value: string): Record<string, unknown> | undefined => {
+   try {
+      const parsed: unknown = JSON.parse(value);
+      return record(parsed) ? parsed : undefined;
+   } catch {
+      return undefined;
    }
-   return value;
+};
+
+const buildParams = (parsed: Record<string, unknown>, t: TranslateFn, includeSection: boolean): Record<string, string> => {
+   const params: Record<string, string> = {};
+
+   if (typeof parsed.path === "string") {
+      params.path = parsed.path;
+   }
+
+   if (typeof parsed.error === "string") {
+      params.error = formatOperationError(includeSection ? translateFleetMessage(parsed.error, t) : parsed.error, t);
+   }
+
+   if (includeSection && typeof parsed.section === "string") {
+      params.section = parsed.section;
+   }
+
+   if (typeof parsed.name === "string") {
+      params.name = parsed.name;
+   }
+
+   return params;
+};
+
+const translateFleetMessage = (value: string, t: TranslateFn): string => {
+   if (!value.startsWith("FLEET_MSG:")) {
+      return value;
+   }
+
+   const parsed = parseJsonObject(value.slice("FLEET_MSG:".length));
+   if (!parsed || typeof parsed.code !== "string") {
+      return value;
+   }
+
+   const key = FLEET_MESSAGE_KEYS[parsed.code];
+   if (!key) {
+      return value;
+   }
+
+   const params = buildParams(parsed, t, false);
+   return t(key, params);
 };
 
 const formatFleetError = (raw: string, t: TranslateFn): string => {
-   try {
-      const parsed: unknown = JSON.parse(raw);
-      if (record(parsed) && typeof parsed.code === "string") {
-         const key = FLEET_ERROR_KEYS[parsed.code];
-         if (key) {
-            const params: Record<string, string> = {};
-            if (typeof parsed.path === "string") {
-               params.path = parsed.path;
-            }
-            if (typeof parsed.error === "string") {
-               params.error = formatOperationError(translateFleetMessage(parsed.error, t), t);
-            }
-            if (typeof parsed.section === "string") {
-               params.section = parsed.section;
-            }
-            if (typeof parsed.name === "string") {
-               params.name = parsed.name;
-            }
-            return t(key, params);
-         }
-      }
-   } catch {
-      // Fallback to raw message
+   const parsed = parseJsonObject(raw);
+   const code = parsed?.code;
+   if (!parsed || typeof code !== "string") {
+      return `FLEET_ERR:${raw}`;
    }
-   return `FLEET_ERR:${raw}`;
+
+   const key = FLEET_ERROR_KEYS[code];
+   if (!key) {
+      return `FLEET_ERR:${raw}`;
+   }
+
+   const params = buildParams(parsed, t, true);
+   return t(key, params);
 };
 
 const formatOperationError = (reason: unknown, t: TranslateFn): string => {
    const message = reason instanceof Error ? reason.message : String(reason);
-
    if (message.startsWith("FLEET_ERR:")) {
       return formatFleetError(message.slice("FLEET_ERR:".length), t);
    }
-
    if (message.startsWith("VFS_STATUS:")) {
-      try {
-         const parsed: unknown = JSON.parse(message.slice("VFS_STATUS:".length));
-         const parsedStatus = record(parsed) && typeof parsed.status === "number"
-            ? parsed.status : VfsState.OK;
-         const hasStatusDetails = parsedStatus !== VfsState.OK
-            && parsedStatus in vfsStateKey && typeof parsed.detail === "string";
-         if (record(parsed) && hasStatusDetails) {
-            return t(`aircraftResults.vfs.${vfsStateKey[parsed.status as Exclude<VfsState, VfsState.OK>]}`, {
-               error: parsed.detail
-            });
-         }
-      } catch {
-         // Fallback to raw message
+      const parsed = parseJsonObject(message.slice("VFS_STATUS:".length));
+      const parsedStatus = parsed && typeof parsed.status === "number" ? parsed.status : VfsState.OK;
+      const hasStatusDetails = parsedStatus !== VfsState.OK
+         && parsedStatus in vfsStateKey && typeof parsed?.detail === "string";
+
+      if (parsed && hasStatusDetails) {
+         return t(`aircraftResults.vfs.${vfsStateKey[parsed.status as Exclude<VfsState, VfsState.OK>]}`, {
+            error: parsed.detail
+         });
       }
    }
 

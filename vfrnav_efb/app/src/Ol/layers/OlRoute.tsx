@@ -15,7 +15,7 @@
 
 import { OlLayerProp } from "./OlLayer";
 import VectorSource from "ol/source/Vector";
-import { Feature } from "ol";
+import { Feature, Map as olMap } from "ol";
 import { Geometry, MultiLineString, SimpleGeometry } from "ol/geom";
 import VectorLayer from "ol/layer/Vector";
 import Draw from "ol/interaction/Draw";
@@ -36,7 +36,8 @@ import { ExportNav, Properties, PropertiesRecord } from "@shared/NavData";
 import { usableSpeed } from "@shared/Settings";
 import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
 import { useEvent } from "react-use-event-hook";
-import { useMapSubSettings } from "@pages/Map/MapSettings";
+import { MapSettings, useMapSubSettings } from "@pages/Map/MapSettings";
+import { GlobalSettings } from "@Settings/Settings";
 import { translate, useTranslation } from "@shared/i18n/I18nContext";
 import { State } from "ol/render";
 
@@ -49,6 +50,499 @@ const NEGATIVE_HALF_TURN = -180;
 const MARKER_OFFSET_RATIO = 0.25;
 const LABEL_OFFSET_RATIO = 1.5;
 const LABEL_VERTICAL_PADDING = 5;
+
+type RouteRenderContext = {
+   map: olMap,
+   mapSettings: GlobalSettings['map'],
+   mapRotation: number,
+   mapSize: number[],
+   context: CanvasRenderingContext2D,
+   updateProps: MapSettings['updateNavProps'],
+   toCanvas: (_coord: Coordinate) => Coordinate,
+   fromCanvas: (_coord: Coordinate) => Coordinate,
+   getCoordinateFromPixel: (_coord: Coordinate) => Coordinate
+};
+
+const getIntersection = (a: Coordinate, b: Coordinate, c: Coordinate, d: Coordinate): Coordinate | undefined => {
+   const ratio = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0]))
+      / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]));
+
+   if (ratio >= 1 || ratio <= 0) {
+      return undefined;
+   }
+
+   return [a[0] + ratio * (b[0] - a[0]), a[1] + ratio * (b[1] - a[1])];
+};
+
+const clipRouteSegment = (
+   coord: Coordinate, nextCoord: Coordinate, mapSize: number[],
+   toCanvas: (_coord: Coordinate) => Coordinate, fromCanvas: (_coord: Coordinate) => Coordinate
+): [Coordinate, Coordinate] => {
+   let result: [Coordinate, Coordinate] = [coord, nextCoord];
+   const topLeft = toCanvas([0, 0]);
+   const topRight = toCanvas([mapSize[0], 0]);
+   const bottomRight = toCanvas([mapSize[0], mapSize[1]]);
+   const bottomLeft = toCanvas([0, mapSize[1]]);
+
+   const clipAgainst = (c: Coordinate, d: Coordinate, replacesStart: (_start: Coordinate) => boolean) => {
+      const intersection = getIntersection(result[0], result[1], c, d);
+      if (!intersection) {
+         return;
+      }
+
+      result = replacesStart(fromCanvas(result[0])) ? [intersection, result[1]] : [result[0], intersection];
+   };
+
+   clipAgainst(topLeft, topRight, start => fromCanvas(start)[1] <= 0);
+   clipAgainst(topRight, bottomRight, start => fromCanvas(start)[0] >= mapSize[0]);
+   clipAgainst(bottomLeft, bottomRight, start => fromCanvas(start)[1] >= mapSize[1]);
+   clipAgainst(topLeft, bottomLeft, start => fromCanvas(start)[0] <= 0);
+
+   return result;
+};
+
+type RouteTextRender = RouteRenderContext & {
+   angle: number,
+   offset: number,
+   center: Coordinate,
+   distance: number,
+   maxSize: number
+};
+
+const drawSingleRouteText = (
+   context: CanvasRenderingContext2D,
+   textString: string,
+   background: boolean,
+   bottom: boolean,
+   textIndex: number,
+   render: RouteTextRender
+): boolean => {
+   const { mapSettings, maxSize, center, angle, offset, distance } = render;
+   const textSize = Math.min(maxSize, maxSize * (distance - mapSettings.markerSize * LABEL_OFFSET_RATIO) / context.measureText(textString).width);
+   context.font = `900 ${textSize.toFixed(0)}px Inter-bold, sans-serif`;
+
+   if (textSize < mapSettings.text.minSize) {
+      return false;
+   }
+
+   context.textAlign = "center";
+   context.translate(center[0], center[1]);
+   context.rotate(angle * Math.PI / DEGREES_PER_HALF_TURN);
+   const verticalOffset = bottom
+      ? textSize + mapSettings.text.borderSize * 0.25 + textIndex * maxSize
+      : -mapSettings.text.borderSize * MARKER_OFFSET_RATIO - LABEL_VERTICAL_PADDING - textIndex * maxSize;
+   context.translate(offset, verticalOffset);
+
+   if (background) {
+      context.strokeText(textString, 0, 0);
+   } else {
+      context.fillStyle = `rgba(${mapSettings.text.color.red.toFixed(0)}, ${mapSettings.text.color.green.toFixed(0)}, ${mapSettings.text.color.blue.toFixed(0)}, ${mapSettings.text.color.alpha})`;
+      context.fillText(textString, 0, 0);
+   }
+
+   return true;
+};
+
+const drawSplitRouteText = (
+   context: CanvasRenderingContext2D,
+   text: string[],
+   background: boolean,
+   bottom: boolean,
+   render: RouteTextRender,
+   lineIndex: number
+): boolean => {
+   console.assert(lineIndex === 0);
+   let subIndex = 0;
+   let drawn = false;
+
+   for (const subtext of text) {
+      if (drawRouteText(context, [subtext], background, bottom, subIndex, render, lineIndex)) {
+         ++subIndex;
+         drawn = true;
+      }
+   }
+
+   return drawn;
+};
+
+const drawRouteText = (
+   context: CanvasRenderingContext2D,
+   text: string[],
+   background: boolean,
+   bottom: boolean,
+   textIndex: number,
+   render: RouteTextRender,
+   lineIndex: number
+): boolean => {
+   const { mapSettings, distance } = render;
+
+   context.save();
+   context.lineJoin = 'round';
+   context.strokeStyle = `rgba(${mapSettings.text.borderColor.red.toFixed(0)}, ${mapSettings.text.borderColor.green.toFixed(0)}, ${mapSettings.text.borderColor.blue.toFixed(0)}, ${mapSettings.text.borderColor.alpha})`;
+   context.lineWidth = Math.floor(mapSettings.text.borderSize);
+   context.font = `900 ${render.maxSize.toFixed(0)}px Inter-bold, sans-serif`;
+
+   const textString = text.join(' ');
+   const textWidth = context.measureText(textString).width;
+   let drawn = false;
+
+   if (text.length === 1) {
+      drawn = drawSingleRouteText(context, textString, background, bottom, textIndex, render);
+   } else if (textWidth < (distance - mapSettings.markerSize * LABEL_OFFSET_RATIO)) {
+      drawn = drawRouteText(context, [text.join("  ")], background, bottom, 0, render, lineIndex);
+   } else {
+      drawn = drawSplitRouteText(context, text, background, bottom, render, lineIndex);
+   }
+
+   context.restore();
+   return drawn;
+};
+
+const formatRouteDuration = (days: number, hours: number, minutes: number, seconds: number): string => {
+   const hoursString = `${days && hours < 10 ? '0' : ''}${hours}`;
+   const minutesString = `${minutes < 10 ? '0' : ''}${minutes}`;
+   const secondsString = `${seconds < 10 ? '0' : ''}${seconds}`;
+   const hasHours = Boolean(days || hours);
+   const hasMinutes = Boolean(hasHours || minutes);
+   const dayString = days ? `${days}d ` : '';
+   const hoursPart = hasHours ? `${hoursString}:` : '';
+   const minutesPart = hasMinutes ? `${minutesString}:` : '';
+
+   return `${dayString}${hoursPart}${minutesPart}${secondsString}`;
+};
+
+const getRouteLabelAngle = (TC: number, mapAngle: number) => {
+   let angle = (TC - DEGREES_PER_QUARTER_TURN + mapAngle) % DEGREES_PER_FULL_TURN;
+
+   if (angle < NEGATIVE_HALF_TURN) {
+      angle += DEGREES_PER_FULL_TURN;
+   } else if (angle > DEGREES_PER_HALF_TURN) {
+      angle -= DEGREES_PER_FULL_TURN;
+   }
+
+   return angle;
+};
+
+const getRouteLabelOffset = (angle: number, markerSize: number): number => {
+   const offset = markerSize * MARKER_OFFSET_RATIO;
+   const isBelowHorizontal = angle < 0 && angle < NEGATIVE_QUARTER_TURN;
+   const isNearHorizontal = angle > 0 && angle < DEGREES_PER_QUARTER_TURN;
+
+   return isBelowHorizontal || isNearHorizontal ? -offset : offset;
+};
+
+const getRouteLabelPlacement = (TC: number, mapAngle: number, markerSize: number) => {
+   let angle = getRouteLabelAngle(TC, mapAngle);
+   const offset = getRouteLabelOffset(angle, markerSize);
+
+   if (angle < NEGATIVE_QUARTER_TURN || angle > DEGREES_PER_QUARTER_TURN) {
+      angle -= DEGREES_PER_HALF_TURN;
+   }
+
+   angle -= mapAngle;
+
+   return { angle, offset };
+};
+
+const getRouteLabelGeometry = (
+   coord: Coordinate,
+   nextCoord: Coordinate,
+   render: RouteRenderContext
+) => {
+   const clipped = clipRouteSegment(coord, nextCoord, render.mapSize, render.toCanvas, render.fromCanvas);
+   const vector = [clipped[1][0] - clipped[0][0], clipped[1][1] - clipped[0][1]];
+   const center: Coordinate = [(clipped[0][0] + clipped[1][0]) >> 1, (clipped[0][1] + clipped[1][1]) >> 1];
+   const distance = Math.hypot(vector[0], vector[1]);
+
+   return { center, distance };
+};
+
+const formatRouteDelta = (cDelta: number): string => {
+   if (cDelta === 0) {
+      return '';
+   }
+
+   return `${cDelta > 0 ? ' +' : ' '}${cDelta.toFixed()}`;
+};
+
+const formatRouteAltitude = (altitude: number): string =>
+   altitude < 10000 ? String(altitude) : "FL" + (altitude / 100).toFixed(0);
+
+const buildRouteLabelTexts = (data: NavData, index: number) => {
+   const waypoint = data.waypoints[index];
+   const nextWaypoint = data.waypoints[index + 1];
+   const from = waypoint + (waypoint.length && !nextWaypoint.length ? " →" : "");
+   const to = (nextWaypoint.length ? "→ " : "") + nextWaypoint;
+
+   return { from, to };
+};
+
+const drawRouteLabel = (
+   data: NavData, index: number, fullCoords: Coordinate[], render: RouteRenderContext
+) => {
+   const coord = fullCoords[index];
+   const nextCoord = fullCoords[index + 1];
+   const props = render.updateProps(index < data.properties.length ? data.properties[index] : PropertiesRecord.defaultValues,
+      render.getCoordinateFromPixel(coord), render.getCoordinateFromPixel(nextCoord), false);
+   const { CH, TC, MH, dist, altitude, dur, remark } = props;
+   const { days, hours, minutes, seconds } = dur;
+   const mapAngle = render.mapRotation * DEGREES_PER_HALF_TURN / Math.PI;
+   const { angle, offset } = getRouteLabelPlacement(TC, mapAngle, render.mapSettings.markerSize);
+   const { center, distance } = getRouteLabelGeometry(coord, nextCoord, render);
+   const maxSize = render.mapSettings.text.maxSize;
+   const textRender: RouteTextRender = { ...render, angle, offset, center, distance, maxSize };
+   const ch = Math.round(CH);
+   const cDelta = Math.round(MH - CH);
+   const { from, to } = buildRouteLabelTexts(data, index);
+   const durationText = formatRouteDuration(days, hours, minutes, seconds);
+
+   for (const background of [true, false]) {
+      const deltaString = formatRouteDelta(cDelta);
+      drawRouteText(render.context, [`${ch.toString() + deltaString}\u00b0 ${Math.round(dist).toString()} nm`, durationText],
+         background, false, 0, textRender, index);
+      const altitudeText = "↑" + formatRouteAltitude(altitude);
+      drawRouteText(render.context, [
+         altitudeText,
+         ...(from.length ? [from] : []),
+         ...(to.length ? [to] : []),
+         ...(remark.length ? ["@" + remark] : [])
+      ], background, true, 0, textRender, index);
+   }
+};
+
+const drawRouteLines = (context: CanvasRenderingContext2D, fullCoords: Coordinate[], firstActive: number) => {
+   context.lineWidth = 5;
+   context.strokeStyle = "rgb(255, 255, 255)";
+   context.beginPath();
+   context.moveTo(fullCoords[0][0], fullCoords[0][1]);
+
+   for (const [index, coord] of fullCoords.entries()) {
+      if (index > 0) {
+         context.lineTo(coord[0], coord[1]);
+      }
+   }
+
+   context.stroke();
+
+   context.lineWidth = 4;
+   context.strokeStyle = firstActive ? "rgb(0, 200, 120)" : "rgb(31, 41, 55)";
+   context.beginPath();
+   context.moveTo(fullCoords[0][0], fullCoords[0][1]);
+   for (const [index, coord] of fullCoords.entries()) {
+      if (index > 0) {
+         context.lineTo(coord[0], coord[1]);
+
+         if (index === firstActive) {
+            context.stroke();
+            context.strokeStyle = "rgb(31, 41, 55)";
+            context.beginPath();
+            context.moveTo(coord[0], coord[1]);
+         }
+      }
+   }
+
+   context.stroke();
+};
+
+const drawRouteMarkers = (
+   context: CanvasRenderingContext2D, fullCoords: Coordinate[], map: olMap, size: number,
+   markers: { green: HTMLImageElement | null, red: HTMLImageElement | null, blue: HTMLImageElement | null }
+) => {
+   for (const [index, coord] of fullCoords.entries()) {
+      context.save();
+      context.translate(coord[0], coord[1]);
+      context.rotate(-map.getView().getRotation());
+
+      if (index === 0) {
+         context.drawImage(markers.green!, -size / 2, -size, size, size);
+      } else if (index === fullCoords.length - 1) {
+         context.drawImage(markers.red!, -size / 2, -size, size, size);
+      } else {
+         context.drawImage(markers.blue!, -size / 2, -size, size, size);
+      }
+
+      context.restore();
+   }
+};
+
+const findChangedCoordinateIndex = (oldCoords: number[][], newCoords: number[][]): number => {
+   for (const [i, coord] of oldCoords.entries()) {
+      if (i >= newCoords.length || coord[0] !== newCoords[i][0] || coord[1] !== newCoords[i][1]) {
+         return i;
+      }
+   }
+
+   return newCoords.length > oldCoords.length ? oldCoords.length : -1;
+};
+
+type CoordinateUpdater = (_props: Properties, _prevCoords: Coordinate, _coords: Coordinate) => Properties;
+
+const applyFeatureChange = (
+   data: NavData, newCoords: number[][],
+   updateProps: CoordinateUpdater
+): boolean => {
+   const oldCoords = data.coords;
+   console.assert(Math.abs(oldCoords.length - newCoords.length) <= 1);
+
+   const index = findChangedCoordinateIndex(oldCoords, newCoords);
+   if (index === -1) {
+      return false;
+   }
+
+   console.assert(index >= 0);
+   console.assert(index <= oldCoords.length);
+
+   data.coords = newCoords.map(coords => [...coords]);
+   data.properties = data.properties.map(props => ({ ...props }));
+   data.waypoints = [...data.waypoints];
+
+   console.assert(data.properties.length === data.waypoints.length - 1);
+
+   if (oldCoords.length !== newCoords.length) {
+      if (oldCoords.length < newCoords.length) {
+         const prevIndex = Math.max(index - 1, 0);
+         const prevProps = data.properties[prevIndex];
+
+         data.properties.splice(prevIndex, 0, { ...prevProps, wind: { ...prevProps.wind }, vor: { ...prevProps.vor } });
+         data.waypoints.splice(index, 0, "");
+
+         data.properties[index].active = index + 1 === data.properties.length
+            ? true
+            : data.properties[index + 1].active;
+      } else {
+         data.properties.splice(Math.max(index - 1, 0), 1);
+         data.waypoints.splice(index, 1);
+      }
+   }
+
+   if (index < data.properties.length) {
+      console.assert(index < newCoords.length - 1);
+      data.properties[index] = updateProps(data.properties[index], newCoords[index], newCoords[index + 1]);
+   }
+
+   if ((index > 0) && (index < newCoords.length)) {
+      data.properties[index - 1] = updateProps(data.properties[index - 1], newCoords[index - 1], newCoords[index]);
+   }
+
+   return true;
+};
+
+const applyFeatureSnapshots = (
+   oldData: NavData[],
+   snapshots: { id: number | string | undefined, newCoords: number[][] }[],
+   updateProps: CoordinateUpdater
+): NavData[] => {
+   const newNavData = oldData.map(data => ({ ...data }));
+   let hasChanges = false;
+
+   for (const feature of snapshots) {
+      const data = newNavData.find(elem => elem.id === feature.id)!;
+      if (applyFeatureChange(data, feature.newCoords, updateProps)) {
+         hasChanges = true;
+      }
+   }
+
+   return hasChanges ? newNavData : oldData;
+};
+
+const setupRouteLayer = (
+   map: olMap, source: VectorSource<Feature<Geometry>>,
+   modifyFeatures: (_features: Feature<MultiLineString>[]) => void,
+   setLayer: (_layer: VectorLayer) => void,
+   setModify: (_modify: Modify) => void,
+   setSnap: (_snap: Snap) => void
+) => {
+   const routeLayer = new VectorLayer({ source });
+   routeLayer.setRenderOrder((a, b) => (a.get('order') ?? 0) - (b.get('order') ?? 0));
+   map.addLayer(routeLayer);
+   setLayer(routeLayer);
+
+   const modifyInteraction = new Modify({ source, deleteCondition: doubleClick });
+   modifyInteraction.on('modifystart', e => {
+      for (const feature of e.features.getArray() as Feature<MultiLineString>[]) {
+         const listener = () => {
+            modifyFeatures([feature]);
+            feature.un('change', listener);
+         };
+         feature.on('change', listener);
+      }
+   });
+
+   modifyInteraction.on('modifyend', e => {
+      modifyFeatures(e.features.getArray() as Feature<MultiLineString>[]);
+   });
+
+   map.addInteraction(modifyInteraction);
+   setModify(modifyInteraction);
+   const snapInteraction = new Snap({ source });
+   map.addInteraction(snapInteraction);
+   setSnap(snapInteraction);
+
+   return () => {
+      map.removeInteraction(modifyInteraction);
+      map.removeInteraction(snapInteraction);
+      map.removeLayer(routeLayer);
+   };
+};
+
+const createRouteFeature = (data: NavData, source: VectorSource<Feature<Geometry>>) => {
+   const newFeature = new Feature<MultiLineString>(new MultiLineString([data.coords]));
+   newFeature.setId(data.id);
+   newFeature.set('order', data.order);
+
+   if (data.active) {
+      source.addFeature(newFeature);
+   }
+
+   return newFeature;
+};
+
+const setPendingRef = (pending: { current: boolean }, value: boolean) => {
+   pending.current = value;
+};
+
+const syncRouteFeatures = (
+   navData: NavData[], features: Map<number, Feature<MultiLineString>>,
+   source: VectorSource<Feature<Geometry>>,
+   setLastNavData: (_data: NavData[]) => void,
+   setFeatures: (_features: Map<number, Feature<MultiLineString>>) => void,
+   pending: { current: boolean }
+) => {
+   const newData = navData.filter(data => !features.has(data.id));
+   const oldData = navData.filter(data => features.has(data.id));
+
+   setPendingRef(pending, true);
+
+   for (const [id, feature] of features.entries()) {
+      if (!navData.some(data => data.id === id)) {
+         source.removeFeature(feature);
+      }
+   }
+
+   const newFeatures = new Map<number, Feature<MultiLineString>>();
+   for (const data of newData) {
+      newFeatures.set(data.id, createRouteFeature(data, source));
+   }
+
+   for (const data of oldData) {
+      const feature = source.getFeatureById(data.id) as Feature<MultiLineString> | undefined;
+      if (!feature) {
+         newFeatures.set(data.id, createRouteFeature(data, source));
+      } else {
+         feature.set('order', data.order);
+         if (!data.active) {
+            source.removeFeature(feature);
+         }
+
+         newFeatures.set(data.id, feature);
+      }
+   }
+
+   setLastNavData([...navData.map(data => ({ ...data }))]);
+   setFeatures(newFeatures);
+   console.assert(navData.length === newFeatures.size, 'Mismatch between navData and newFeatures');
+   setPendingRef(pending, false);
+};
 
 const useMap = () => {
    const defaultSpeed = useSettings(settings => settings.defaultSpeed);
@@ -140,81 +634,7 @@ const useMap = () => {
          newCoords: (feature.getGeometry() as MultiLineString).getCoordinates()[0].map(c => [...c])
       }));
 
-      setNavData(oldData => {
-         const newNavData = oldData.map(data => ({ ...data }));
-
-         let hasChanges = false;
-
-         for (const feature of snapshots) {
-            const data = newNavData.find(elem => elem.id === feature.id)!;
-
-            const oldCoords = data.coords;
-            const newCoords = feature.newCoords;
-            console.assert(Math.abs(oldCoords.length - newCoords.length) <= 1);
-
-            const index = (() => {
-               for (const [i, coord] of oldCoords.entries()) {
-                  if (i >= newCoords.length || coord[0] !== newCoords[i][0] || coord[1] !== newCoords[i][1]) {
-                     return i;
-                  }
-               }
-
-               if (newCoords.length > oldCoords.length) {
-                  return oldCoords.length;
-               }
-
-               return -1;
-            })()
-
-            if (index !== -1) {
-            console.assert(index >= 0);
-            console.assert(index <= oldCoords.length);
-
-            data.coords = newCoords.map(coords => [...coords]);
-            data.properties = data.properties.map(props => ({ ...props }));
-            data.waypoints = [...data.waypoints];
-
-            console.assert(data.properties.length === data.waypoints.length - 1);
-
-            // A coordinate has been added or removed, adjust properties and waypoints accordingly
-            if (oldCoords.length !== newCoords.length) {
-
-               // If a coordinate has been added, insert a new property and waypoint at the appropriate index
-               if (oldCoords.length < newCoords.length) {
-                  const prevIndex = Math.max(index - 1, 0);// Copy properties from the previous index, for first insertion, we use the first element
-                  const prevProps = data.properties[prevIndex];
-
-                  data.properties.splice(prevIndex, 0, { ...prevProps, wind: { ...prevProps.wind }, vor: { ...prevProps.vor } })
-                  data.waypoints.splice(index, 0, "");
-
-                  if (index + 1 === data.properties.length) {
-                     data.properties[index].active = true
-                  } else {
-                     data.properties[index].active = data.properties[index + 1].active
-                  }
-               }
-               // If a coordinate has been removed, remove the corresponding property and waypoint
-               else {
-                  data.properties.splice(Math.max(index - 1, 0), 1)
-                  data.waypoints.splice(index, 1);
-               }
-            }
-
-            if (index < data.properties.length) {
-               console.assert(index < newCoords.length - 1)
-               data.properties[index] = updateNavProps(data.properties[index], newCoords[index], newCoords[index + 1])
-            }
-
-            if ((index > 0) && (index < newCoords.length)) {
-               data.properties[index - 1] = updateNavProps(data.properties[index - 1], newCoords[index - 1], newCoords[index])
-            }
-
-            hasChanges = true;
-            }
-         }
-
-         return hasChanges ? newNavData : oldData;
-      });
+      setNavData(oldData => applyFeatureSnapshots(oldData, snapshots, (props, prevCoords, coords) => updateNavProps(props, prevCoords, coords)));
    });
 
    const source = useMemo(() => {
@@ -227,54 +647,8 @@ const useMap = () => {
       return result
    }, [addFeature, removeFeature]);
 
-   useEffect(() => {
-      const routeLayer = new VectorLayer({
-         source
-      });
-
-      routeLayer.setRenderOrder((a, b) => {
-         const orderA = a.get('order') ?? 0;
-         const orderB = b.get('order') ?? 0;
-         return orderA - orderB;
-      });
-
-      map.addLayer(routeLayer);
-      setLayer(routeLayer);
-
-      const modifyInteraction = new Modify({
-         source,
-         deleteCondition: doubleClick,
-      });
-
-      modifyInteraction.on('modifystart', e => {
-         const draggedFeatures = e.features.getArray() as Feature<MultiLineString>[];
-         for (const feature of draggedFeatures) {
-            const listener = () => {
-               // Fires as soon as OL inserts/moves the vertex during drag!
-               modifyFeatures([feature]);
-               feature.un('change', listener);
-            };
-            feature.on('change', listener);
-         }
-      })
-
-      modifyInteraction.on('modifyend', e => {
-         modifyFeatures(e.features.getArray() as Feature<MultiLineString>[]);
-      })
-
-      map.addInteraction(modifyInteraction);
-      setModify(modifyInteraction);
-
-      const snapInteraction = new Snap({ source });
-      map.addInteraction(snapInteraction);
-      setSnap(snapInteraction);
-
-      return () => {
-         map.removeInteraction(modifyInteraction);
-         map.removeInteraction(snapInteraction);
-         map.removeLayer(routeLayer);
-      };
-   }, [source, map, modifyFeatures]);
+   useEffect(() => setupRouteLayer(map, source, modifyFeatures, setLayer, setModify, setSnap),
+      [source, map, modifyFeatures]);
 
    if ((navData.length !== lastNavData.length)
       || navData.some((data, index) =>
@@ -282,66 +656,10 @@ const useMap = () => {
          || (data.order !== lastNavData[index]?.order)
          || (data.active !== lastNavData[index]?.active))) {
 
-      const newData = navData.filter(data => !features.has(data.id));
-      const oldData = navData.filter(data => features.has(data.id));
-
-      // The OpenLayers feature updates below must run synchronously in this pass, and they
-      // re-enter through the listeners installed above: the flag suppresses that, which is
-      // precisely what refs are for.
+      // The OpenLayers feature updates must run synchronously in this pass, and they
+      // re-enter through the listeners installed above: the flag suppresses that.
       // eslint-disable-next-line react-hooks/refs
-      pending.current = true;
-
-      // Remove features that are no longer in the new data
-      for (const [id, feature] of features.entries()) {
-         if (!navData.some(data => data.id === id)) {
-            source.removeFeature(feature);
-         }
-      }
-
-      // Add new features to the source
-      const newFeatures = new Map<number, Feature<MultiLineString>>();
-      for (const data of newData) {
-         const newFeature = new Feature<MultiLineString>(new MultiLineString([data.coords]));
-         newFeature.setId(data.id);
-         newFeature.set('order', data.order);
-
-         if (data.active) {
-            source.addFeature(newFeature);
-         }
-
-         newFeatures.set(data.id, newFeature);
-      }
-
-      // Update old features with new order and properties
-      for (const data of oldData) {
-         const feature = source.getFeatureById(data.id) as Feature<MultiLineString> | undefined;
-
-         if (feature) {
-            feature.set('order', data.order);
-
-            if (!data.active) {
-               source.removeFeature(feature);
-            }
-
-            newFeatures.set(data.id, feature);
-         } else {
-            // If the feature is not found in the source, create a new one
-            const newFeature = new Feature<MultiLineString>(new MultiLineString([data.coords]));
-            newFeature.setId(data.id);
-            newFeature.set('order', data.order);
-            if (data.active) {
-               source.addFeature(newFeature);
-            }
-
-            newFeatures.set(data.id, newFeature);
-         }
-      }
-
-      setLastNavData([...navData.map(data => ({ ...data }))]);
-      setFeatures(newFeatures);
-      console.assert(navData.length === newFeatures.size, 'Mismatch between navData and newFeatures');
-      // eslint-disable-next-line react-hooks/refs
-      pending.current = false;
+      syncRouteFeatures(navData, features, source, setLastNavData, setFeatures, pending);
    }
 
 
@@ -430,291 +748,60 @@ export const OlRouteLayer = memo(function OlRouteLayerComponent({
 
    const navRenderer = useEvent((coords: Coordinate[][], state: State, geom: MultiLineString) => {
       const context = state.context;
-
       const data = navData.find(item => item.id === state.feature.getId());
-
       if (!data) {
-         return null;
+         return;
       }
 
       const geometry = state.geometry.clone() as SimpleGeometry;
       geometry.setCoordinates(coords);
-
-      if (geometry.getType() === 'MultiLineString') {
-         context.save();
-         context.scale(state.pixelRatio, state.pixelRatio);
-
-         const mapRotation = state.rotation;
-         const mapSize = map.getSize()!;
-
-         const mapCenter = [mapSize[0] * 0.5, mapSize[1] * 0.5];
-         const mapCenter2 = ((coord: Coordinate) => {
-            const mrCos = Math.abs(Math.cos(mapRotation));
-            const mrSin = Math.abs(Math.sin(mapRotation));
-            return [coord[0] * mrCos + coord[1] * mrSin, coord[0] * mrSin + coord[1] * mrCos]
-         })(mapCenter)
-
-         const toCanvas = (coord: Coordinate) =>
-            rotate([coord[0] - mapCenter[0], coord[1] - mapCenter[1]], -mapRotation)
-               .map((elem, index) => mapCenter2[index] + elem);
-
-         const fromCanvas = (coord: Coordinate) =>
-            rotate([coord[0] - mapCenter2[0], coord[1] - mapCenter2[1]], mapRotation)
-               .map((elem, index) => mapCenter[index] + elem);
-
-         const getCoordinateFromPixel = (coord: Coordinate) => map.getCoordinateFromPixel(fromCanvas(coord));
-         const getPixelFromCoordinate = (coord: Coordinate) => toCanvas(map.getPixelFromCoordinate(coord));
-
-         const { properties, waypoints } = data;
-         const fullCoords = geom.getCoordinates()[0].map(coord => getPixelFromCoordinate(coord));
-
-         // Draw Distance/cap
-         //------------------------------
-         for (let index = 0; index < Math.min(fullCoords.length, waypoints.length) - 1; index++) {
-            const coord = fullCoords[index];
-
-            const nextCoord = fullCoords[index + 1];
-
-            const props = updateNavProps(index < properties.length ? properties[index] : PropertiesRecord.defaultValues, getCoordinateFromPixel(coord), getCoordinateFromPixel(nextCoord), false);
-            const { CH, TC, MH, dist, altitude, dur, remark } = props;
-            const waypoint = waypoints[index];
-            const nextWaypoint = waypoints[index + 1];
-            const { days, hours, minutes, seconds } = dur;
-
-            let angle = TC - DEGREES_PER_QUARTER_TURN;
-            const mapAngle = mapRotation * DEGREES_PER_HALF_TURN / Math.PI;
-
-            angle += mapAngle
-
-            angle %= DEGREES_PER_FULL_TURN;
-            if (angle < NEGATIVE_HALF_TURN) {
-               angle += DEGREES_PER_FULL_TURN;
-            } else if (angle > DEGREES_PER_HALF_TURN) {
-               angle -= DEGREES_PER_FULL_TURN;
-            }
-
-            let offset = mapSettings.markerSize * MARKER_OFFSET_RATIO;
-            const isBelowHorizontal = angle < 0 && angle < NEGATIVE_QUARTER_TURN;
-            const isNearHorizontal = angle > 0 && angle < DEGREES_PER_QUARTER_TURN;
-            if (isBelowHorizontal || isNearHorizontal) {
-               offset = -offset;
-            }
-
-            if (angle < NEGATIVE_QUARTER_TURN || angle > DEGREES_PER_QUARTER_TURN) {
-               angle = angle - DEGREES_PER_HALF_TURN;
-            }
-            angle -= mapAngle
-
-            const ch = Math.round(CH);
-            const cDelta = Math.round(MH - CH);
-
-            const maxSize = mapSettings.text.maxSize;
-
-            const topLeft = toCanvas([0, 0])
-            const topRight = toCanvas([mapSize[0], 0])
-            const bottomRight = toCanvas([mapSize[0], mapSize[1]])
-            const bottomLeft = toCanvas([0, mapSize[1]])
-
-            const getIntersection = (a: Coordinate, b: Coordinate, c: Coordinate, d: Coordinate) => {
-               const ratio = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0]))
-                  / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]))
-
-               if (ratio >= 1 || ratio <= 0) {
-                  return undefined
-               }
-
-               return [a[0] + ratio * (b[0] - a[0]), a[1] + ratio * (b[1] - a[1])]
-            }
-
-
-            const clippedCoords = (() => {
-               let result = [coord, nextCoord];
-               let int = getIntersection(result[0], result[1], topLeft, topRight)
-
-               if (int) {
-                  if (fromCanvas(result[0])[1] <= 0) {
-                     result = [int, result[1]]
-                  } else {
-                     result = [result[0], int]
-                  }
-               }
-
-               int = getIntersection(result[0], result[1], topRight, bottomRight)
-
-               if (int) {
-                  if (fromCanvas(result[0])[0] >= mapSize[0]) {
-                     result = [int, result[1]]
-                  } else {
-                     result = [result[0], int]
-                  }
-               }
-
-               int = getIntersection(result[0], result[1], bottomLeft, bottomRight)
-
-               if (int) {
-                  if (fromCanvas(result[0])[1] >= mapSize[1]) {
-                     result = [int, result[1]]
-                  } else {
-                     result = [result[0], int]
-                  }
-               }
-
-               int = getIntersection(result[0], result[1], topLeft, bottomLeft)
-
-               if (int) {
-                  if (fromCanvas(result[0])[0] <= 0) {
-                     result = [int, result[1]]
-                  } else {
-                     result = [result[0], int]
-                  }
-               }
-
-               return result;
-            })()
-
-            const vector = [clippedCoords[1][0] - clippedCoords[0][0], clippedCoords[1][1] - clippedCoords[0][1]];
-            const center = [(clippedCoords[0][0] + clippedCoords[1][0]) >> 1, (clippedCoords[0][1] + clippedCoords[1][1]) >> 1];
-            const distance = Math.hypot(vector[0], vector[1]);
-
-
-            const drawTextAt = (text: string[], background: boolean, bottom: boolean, textIndex: number): boolean => {
-               context.save();
-
-               context.lineJoin = 'round';
-               context.strokeStyle = `rgba(${mapSettings.text.borderColor.red.toFixed(0)}, ${mapSettings.text.borderColor.green.toFixed(0)}, ${mapSettings.text.borderColor.blue.toFixed(0)}, ${mapSettings.text.borderColor.alpha})`;
-               context.lineWidth = Math.floor(mapSettings.text.borderSize);
-               context.font = `900 ${maxSize.toFixed(0)}px Inter-bold, sans-serif`;
-               const textString = text.join(' ');
-               const textWidth = context.measureText(textString).width;
-               let drawned = false;
-
-               if (text.length === 1) {
-                  const textSize = Math.min(maxSize, maxSize * (distance - mapSettings.markerSize * LABEL_OFFSET_RATIO) / textWidth);
-                  context.font = `900 ${textSize.toFixed(0)}px Inter-bold, sans-serif`;
-
-                  if (textSize >= mapSettings.text.minSize) {
-                     drawned = true;
-
-                     context.textAlign = "center";
-                     context.translate(center[0], center[1]);
-                     context.rotate(angle * Math.PI / DEGREES_PER_HALF_TURN);
-                     context.translate(offset, (bottom
-                        ? textSize + mapSettings.text.borderSize * 0.25 + textIndex * maxSize
-                        : -mapSettings.text.borderSize * MARKER_OFFSET_RATIO - LABEL_VERTICAL_PADDING - textIndex * maxSize));
-
-                     if (background) {
-                        context.strokeText(textString, 0, 0);
-                     } else {
-                        context.fillStyle = `rgba(${mapSettings.text.color.red.toFixed(0)}, ${mapSettings.text.color.green.toFixed(0)}, ${mapSettings.text.color.blue.toFixed(0)}, ${mapSettings.text.color.alpha})`;
-                        context.fillText(textString, 0, 0);
-                     }
-                  }
-               } else if (textWidth < (distance - mapSettings.markerSize * LABEL_OFFSET_RATIO)) {
-                  drawned = drawTextAt([text.join("  ")], background, bottom, 0)
-               } else {
-                  console.assert(index === 0);
-
-                  let subIndex = 0;
-                  for (const subtext of text) {
-                     if (drawTextAt([subtext], background, bottom, subIndex)) {
-                        ++subIndex;
-                     }
-                  }
-               }
-
-               context.restore();
-               return drawned;
-            }
-
-            const drawText = (text: string[], background: boolean, bottom = false, textIndex = 0) => {
-               drawTextAt(text, background, bottom, textIndex)
-            }
-
-
-            for (const background of [true, false]) {
-               const hoursString = (days && (hours < 10) ? '0' : '') + hours.toString();
-               const minutesString = (minutes < 10 ? "0" : '') + minutes.toString();
-               let deltaString = '';
-            if (cDelta !== 0) {
-               deltaString = `${cDelta > 0 ? ' +' : ' '}${cDelta.toFixed()}`;
-            }
-               const secondsString = (seconds < 10 ? '0' : '') + seconds.toString();
-
-               drawText([`${ch.toString() + deltaString}\u00b0 ${Math.round(dist).toString()} nm`,
-               (days ? days.toString() + 'd ' : '')
-               + ((days || hours) ? (hoursString + ":") : "")
-               + ((days || hours || minutes) ? (minutesString + ":") : "")
-               + secondsString], background);
-
-               const from = waypoint + (waypoint.length && !nextWaypoint.length ? " →" : "");
-               const to = (nextWaypoint.length ? "→ " : "") + nextWaypoint;
-
-               drawText(["↑" + (altitude < 10000 ? altitude : "FL" + (altitude / 100).toFixed(0)),
-               ...(from.length ? [from] : []),
-               ...(to.length ? [to] : []),
-               ...(remark.length ? ["@" + remark] : [])], background, true)
-            }
-         };
-
-         // Draw lines Background
-         //------------------------------
-         context.lineWidth = 5;
-         context.strokeStyle = `rgb(255, 255, 255)`;
-         context.beginPath()
-         context.moveTo(fullCoords[0][0], fullCoords[0][1])
-         for (const [index, coord] of fullCoords.entries()) {
-            if (index > 0) {
-               context.lineTo(coord[0], coord[1])
-            }
-         }
-         context.stroke();
-
-         // Draw lines Foreground
-         //------------------------------
-         const firstActive = properties.findIndex(value => value.active);
-
-         context.lineWidth = 4;
-         context.strokeStyle = firstActive ? `rgb(0, 200, 120)` : `rgb(31, 41, 55)`;//@todo parameter
-         context.beginPath()
-         context.moveTo(fullCoords[0][0], fullCoords[0][1])
-
-         for (const [index, coord] of fullCoords.entries()) {
-            if (index > 0) {
-               context.lineTo(coord[0], coord[1])
-
-               if (index === firstActive) {
-                  context.stroke()
-
-                  context.strokeStyle = `rgb(31, 41, 55)`;
-                  context.beginPath()
-                  context.moveTo(coord[0], coord[1])
-               }
-            }
-         }
-         context.stroke();
-
-         // Draw markers
-         //------------------------------
-         for (const [index, coord] of fullCoords.entries()) {
-            const size = mapSettings.markerSize;
-
-            context.save();
-            context.translate(coord[0], coord[1]);
-            context.rotate(-map.getView().getRotation())
-            if (index === 0) {
-               // First Coord
-               context.drawImage(greenMarkerImg.current!, -size / 2, -size, size, size);
-            } else if (index === fullCoords.length - 1) {
-               // Last Coord
-               context.drawImage(redMarkerImg.current!, -size / 2, -size, size, size);
-            } else {
-               // Coord in between
-               context.drawImage(blueMarkerImg.current!, -size / 2, -size, size, size);
-            }
-            context.restore()
-         }
-         context.restore();
+      if (geometry.getType() !== 'MultiLineString') {
+         return;
       }
+
+      context.save();
+      context.scale(state.pixelRatio, state.pixelRatio);
+
+      const mapRotation = state.rotation;
+      const mapSize = map.getSize()!;
+      const mapCenter = [mapSize[0] * 0.5, mapSize[1] * 0.5];
+      const mapCenter2 = ((coord: Coordinate) => {
+         const mrCos = Math.abs(Math.cos(mapRotation));
+         const mrSin = Math.abs(Math.sin(mapRotation));
+         return [coord[0] * mrCos + coord[1] * mrSin, coord[0] * mrSin + coord[1] * mrCos];
+      })(mapCenter);
+      const toCanvas = (coord: Coordinate) =>
+         rotate([coord[0] - mapCenter[0], coord[1] - mapCenter[1]], -mapRotation)
+            .map((elem, index) => mapCenter2[index] + elem);
+      const fromCanvas = (coord: Coordinate) =>
+         rotate([coord[0] - mapCenter2[0], coord[1] - mapCenter2[1]], mapRotation)
+            .map((elem, index) => mapCenter[index] + elem);
+      const getCoordinateFromPixel = (coord: Coordinate) => map.getCoordinateFromPixel(fromCanvas(coord));
+      const getPixelFromCoordinate = (coord: Coordinate) => toCanvas(map.getPixelFromCoordinate(coord));
+      const fullCoords = geom.getCoordinates()[0].map(coord => getPixelFromCoordinate(coord));
+
+      const renderContext: RouteRenderContext = {
+         updateProps: (props, prevCoords, nextCoords) => updateNavProps(props, prevCoords, nextCoords, undefined),
+         map,
+         mapSettings,
+         mapRotation,
+         mapSize,
+         context,
+         toCanvas,
+         fromCanvas,
+         getCoordinateFromPixel
+      };
+      for (let index = 0; index < Math.min(fullCoords.length, data.waypoints.length) - 1; index++) {
+         drawRouteLabel(data, index, fullCoords, renderContext);
+      }
+
+      drawRouteLines(context, fullCoords, data.properties.findIndex(value => value.active));
+      drawRouteMarkers(context, fullCoords, map, mapSettings.markerSize, {
+         green: greenMarkerImg.current,
+         red: redMarkerImg.current,
+         blue: blueMarkerImg.current
+      });
+      context.restore();
    });
 
    const onExportNav = useEvent((data: {

@@ -63,6 +63,105 @@ const dmsToDD = (value: string) => {
   return ((direction === 'S' || direction === 'W') ? -1 : 1) * (degrees + minutes / SECONDS_PER_MINUTE + seconds / SECONDS_PER_HOUR)
 }
 
+type RawAzba = {
+  codeId: string,
+  txtRmk: string,
+  name: string,
+  initialCodeType: string,
+  valDistVerUpper: number,
+  valDistVerLower: number,
+  coordinates: {
+    longitude: string,
+    latitude: string
+  }[],
+  timeSlots: {
+    startTime: string,
+    endTime: string,
+  }[]
+};
+
+const buildAzbaDate = (year: string, month: string, day: string, hour: string, minutes: string, summer: boolean): Date =>
+  new Date(`${year}-${month}-${day}T${hour}:${minutes}:00${summer ? '+02:00' : '+01:00'}`);
+
+const isSummerDateForMarch = (year: string, day: number, hour: number): boolean => {
+  const lastDay = new Date(year + '-03-31T00:00:00+00:00').getUTCDay();
+  const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - WEEKDAY_COUNT_BEFORE_SUNDAY;
+
+  if (day === lastSunday) {
+    console.assert(hour !== 2);
+    return hour > 2;
+  }
+
+  return day > lastSunday;
+};
+
+const isSummerDateForOctober = (year: string, day: number, hour: number): boolean => {
+  const lastDay = new Date(year + '-10-31T00:00:00+00:00').getUTCDay();
+  const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - WEEKDAY_COUNT_BEFORE_SUNDAY;
+
+  if (day === lastSunday) {
+    return hour <= 2;
+  }
+
+  return day < lastSunday;
+};
+
+const toAzbaDate = (rawDate: string): Date => {
+  const [date, time] = rawDate.substring(0, rawDate.length - DMS_FLOAT_LENGTH).split('T');
+  const [year, month, day] = date.split('-');
+  const [hour, minutes] = time.split(':');
+
+  const monthNumber = +month;
+  const dayNumber = +day;
+  const hourNumber = +hour;
+
+  if (monthNumber > DST_MARCH_MONTH && monthNumber < DST_OCTOBER_MONTH) {
+    return buildAzbaDate(year, month, day, hour, minutes, true);
+  }
+
+  if (monthNumber === DST_MARCH_MONTH) {
+    return buildAzbaDate(year, month, day, hour, minutes, isSummerDateForMarch(year, dayNumber, hourNumber));
+  }
+
+  if (monthNumber === DST_OCTOBER_MONTH) {
+    return buildAzbaDate(year, month, day, hour, minutes, isSummerDateForOctober(year, dayNumber, hourNumber));
+  }
+
+  return buildAzbaDate(year, month, day, hour, minutes, false);
+};
+
+const parseAzba = (elem: RawAzba): Azba => ({
+  id: elem.codeId,
+  remark: elem.txtRmk,
+  name: `${elem.initialCodeType} ${elem.name}`,
+  upper: elem.valDistVerUpper,
+  lower: elem.valDistVerLower,
+  coordinates: elem.coordinates.map(coord => ({
+    longitude: dmsToDD(coord.longitude),
+    latitude: dmsToDD(coord.latitude)
+  })),
+  timeslots: elem.timeSlots.map(slot => ({
+    startTime: toAzbaDate(slot.startTime),
+    endTime: toAzbaDate(slot.endTime),
+  }))
+});
+
+const fetchAzba = async (addr: string, SIAAuth: string): Promise<Azba[]> => {
+  const response = await fetch(addr, {
+    method: 'GET',
+    headers: {
+      'Auth': getSIAAuth(SIAAuth, addr)
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('SIA AZBA fetch error: ' + response.statusText);
+  }
+
+  const azbaJson = await response.json() as { 'hydra:member': RawAzba[] };
+  return azbaJson['hydra:member'].map(parseAzba);
+};
+
 export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth: string) => {
 
   return useCallback(async (): Promise<Azba[]> => {
@@ -70,132 +169,29 @@ export const useSIAZBA = (SIAAZBAAddr: string, SIAAZBADateAddr: string, SIAAuth:
       return SIAAZBACache;
     }
 
-    return fetch(SIAAZBADateAddr, {
+    const response = await fetch(SIAAZBADateAddr, {
       method: 'GET',
       headers: {
         'Auth': getSIAAuth(SIAAuth, SIAAZBADateAddr)
       }
-    }).then(async (response): Promise<Azba[]> => {
-      if (response.ok) {
-        return response.json().then(json => {
-          const addr = SIAAZBAAddr
-            .replace('{date}', json.rtba)
-            .replace('{start_date}', (json.endDate as string).replaceAll(':', '%3A').replace('+', '%2B'))
-            .replace('{end_date}', (json.startDate as string).replaceAll(':', '%3A').replace('+', '%2B'));
-
-
-          SIAAZBACache = fetch(addr, {
-            method: 'GET',
-            headers: {
-              'Auth': getSIAAuth(SIAAuth, addr)
-            }
-          }).then(async azbaResponse => {
-            if (azbaResponse.ok) {
-              return azbaResponse.json().then(azbaJson => {
-                const result: Azba[] = [];
-
-                for (const elem of (azbaJson["hydra:member"] as {
-                  codeId: string,
-                  txtRmk: string,
-                  name: string,
-                  initialCodeType: string,
-                  valDistVerUpper: number,
-                  valDistVerLower: number,
-                  coordinates: {
-                    longitude: string,
-                    latitude: string
-                  }[],
-                  timeSlots: {
-                    startTime: string,
-                    endTime: string,
-                  }[]
-                }[])) {
-                  const toDate = (rawDate: string) => {
-                    const [date, time] = rawDate.substring(0, rawDate.length - DMS_FLOAT_LENGTH).split('T');
-
-                    const [year, month, day] = date.split('-');
-                    const [hour, minutes] = time.split(':');
-
-                    if (+month > DST_MARCH_MONTH && +month < DST_OCTOBER_MONTH) {
-                      // Summer
-                      return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
-                    } else if (+month === DST_MARCH_MONTH) {
-                      const lastDay = new Date(year + '-03-31T00:00:00+00:00').getUTCDay();
-                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - WEEKDAY_COUNT_BEFORE_SUNDAY;
-
-                      if (+day === lastSunday) {
-                        if (+hour > 2) {
-                          //Summer
-                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
-                        } else {
-                          console.assert(+hour < 2);
-                          // Winter
-                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
-                        }
-                      } else if (+day > lastSunday) {
-                        //Summer
-                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
-                      } else {
-                        //Winter
-                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
-                      }
-                    } else if (+month === 10) {
-                      const lastDay = new Date(year + '-10-31T00:00:00+00:00').getUTCDay();
-                      const lastSunday = DMS_LAST_DAY_OF_MONTH + lastDay - WEEKDAY_COUNT_BEFORE_SUNDAY;
-
-
-                      if (+day === lastSunday) {
-                        if (+hour > 2) {
-                          //Winter
-                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
-                        } else {
-                          // Summer
-                          return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
-                        }
-                      } else if (+day < lastSunday) {
-                        //Summer
-                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+02:00`);
-                      } else {
-                        //Winter
-                        return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
-                      }
-                    }
-
-                    // Winter
-                    return new Date(`${year}-${month}-${day}T${hour}:${minutes}:00+01:00`);
-                  }
-                  result.push({
-                    id: elem.codeId,
-                    remark: elem.txtRmk,
-                    name: `${elem.initialCodeType} ${elem.name}`,
-                    upper: elem.valDistVerUpper,
-                    lower: elem.valDistVerLower,
-                    coordinates: elem.coordinates.map(coord => {
-                      return {
-                        longitude: dmsToDD(coord.longitude),
-                        latitude: dmsToDD(coord.latitude)
-                      }
-                    }),
-                    timeslots: elem.timeSlots.map(slot => ({
-                      startTime: toDate(slot.startTime),
-                      endTime: toDate(slot.endTime),
-                    }))
-                  });
-                }
-
-                return result;
-              });
-            } else {
-              throw new Error('SIA AZBA fetch error: ' + response.statusText);
-            }
-          });
-
-          return SIAAZBACache ?? Promise.reject(new Error('SIA AZBA cache was not initialized'));
-        });
-      } else {
-        throw new Error('SIA AZBA date fetch error: ' + response.statusText);
-      }
     });
 
+    if (!response.ok) {
+      throw new Error('SIA AZBA date fetch error: ' + response.statusText);
+    }
+
+    const json = await response.json() as {
+      rtba: string,
+      startDate: string,
+      endDate: string
+    };
+
+    const addr = SIAAZBAAddr
+      .replace('{date}', json.rtba)
+      .replace('{start_date}', json.endDate.replaceAll(':', '%3A').replace('+', '%2B'))
+      .replace('{end_date}', json.startDate.replaceAll(':', '%3A').replace('+', '%2B'));
+
+    SIAAZBACache = fetchAzba(addr, SIAAuth);
+    return SIAAZBACache;
   }, [SIAAZBAAddr, SIAAZBADateAddr, SIAAuth]);
 }

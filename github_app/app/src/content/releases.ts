@@ -14,6 +14,8 @@
  */
 
 import type { LocaleMap } from "./types";
+
+const INSTALLER_SERVER_ES = "Instalador / servidor";
 import type { ReleaseComponent } from "./releases/manifest";
 
 export const releasesText = {
@@ -31,7 +33,7 @@ export const releasesText = {
   },
   es: {
     title: "Historial de versiones", intro: "Descubre las mejoras y correcciones de cada versión, de la más reciente a la más antigua.", versions: "Elegir una versión",
-    components: { all: "Todo el proyecto", server: "Instalador / servidor", efb: "EFB" }, improvements: "Mejoras", fixes: "Correcciones"
+    components: { all: "Todo el proyecto", server: INSTALLER_SERVER_ES, efb: "EFB" }, improvements: "Mejoras", fixes: "Correcciones"
   },
   it: {
     title: "Cronologia delle versioni", intro: "Scopri miglioramenti e correzioni di ogni versione, dalla più recente alla più vecchia.", versions: "Scegli una versione",
@@ -51,11 +53,11 @@ export const releasesText = {
   },
   pt: {
     title: "Histórico de versões", intro: "Descubra as melhorias e correções de cada versão, da mais recente à mais antiga.", versions: "Escolher uma versão",
-    components: { all: "Todo o projeto", server: "Instalador / servidor", efb: "EFB" }, improvements: "Melhorias", fixes: "Correções"
+    components: { all: "Todo o projeto", server: INSTALLER_SERVER_ES, efb: "EFB" }, improvements: "Melhorias", fixes: "Correções"
   },
   "pt-BR": {
     title: "Histórico de versões", intro: "Conheça as melhorias e correções de cada versão, da mais recente à mais antiga.", versions: "Escolha uma versão",
-    components: { all: "Todo o projeto", server: "Instalador / servidor", efb: "EFB" }, improvements: "Melhorias", fixes: "Correções"
+    components: { all: "Todo o projeto", server: INSTALLER_SERVER_ES, efb: "EFB" }, improvements: "Melhorias", fixes: "Correções"
   },
   ru: {
     title: "История версий", intro: "Улучшения и исправления каждой версии, от новых к старым.", versions: "Выберите версию",
