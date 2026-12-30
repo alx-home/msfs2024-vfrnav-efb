@@ -68,7 +68,7 @@ jobs:
       # annotations and quality-gate metrics (including estimated fixed issues) as one comment.
       - name: Publish SonarQube PR comment
         if: ${{ always() && !cancelled() }}
-        uses: alx-home/build_tools/.github/actions/sonar-pr-comment@8ba65cf9c9db442f6fa41e478acba3b14cc5b43f
+        uses: alx-home/build_tools/.github/actions/sonar-pr-comment@41a7abbb4869a84b1bb51262b8715a2a2506f0e8
         with:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
