@@ -20,7 +20,7 @@ message(STATUS "Fetching alx-home::ts-utils")
 FetchContent_Declare(
     ts_utils
     GIT_REPOSITORY https://github.com/alx-home/ts-utils
-    GIT_TAG 14ba41999243d3308aede223c2f46a5a053042a3
+    GIT_TAG 773356f828becaeb5cf861a0e3a1aaae8478247d
     GIT_PROGRESS TRUE
 )
 
@@ -68,7 +68,7 @@ message(STATUS "Fetching alx-home::jspronet")
 FetchContent_Declare(
     jspronet
     GIT_REPOSITORY https://github.com/alx-home/JSProNet.git
-    GIT_TAG d092d65966969e701814c40df1d5dd05bf2b7ae5
+    GIT_TAG 7f43702c41ac3e26f7ae9d50a6bdd815e5f00bcc
     GIT_PROGRESS TRUE
 )
 
