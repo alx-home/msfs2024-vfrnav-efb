@@ -24,8 +24,9 @@
  *  4. In a workflow triggered by `pull_request`, every `secrets.*` reference must sit in a job (or
  *     step) guarded by `head.repo.fork == false` or a `github.repository` equality check.
  *  5. A checkout must set `persist-credentials: false` unless the job intentionally pushes.
- *  6. A `pull_request` workflow must send SonarQube PR parameters and wait for the quality gate;
- *     scans without them would publish branch results and update the project metrics.
+ *  6. A `pull_request` workflow must send SonarQube PR parameters (plus `sonar.scm.revision` for
+ *     the Community Branch Plugin) and wait for the quality gate; scans without them would publish
+ *     branch results and update the project metrics.
  *
  * Workflows are parsed by hand rather than with regular expressions: every check looks for a known
  * prefix at a known position, which cannot backtrack, so a crafted workflow line cannot turn this
@@ -73,6 +74,7 @@ const WORKFLOW_RUN = 'workflow_run';
 const SECRET_PREFIX = 'secrets.';
 const SONAR_SCAN_ACTION = 'SonarSource/sonarqube-scan-action@';
 const SONAR_PULL_REQUEST_PREFIX = '-Dsonar.pullrequest.';
+const SONAR_SCM_REVISION = '-Dsonar.scm.revision=';
 const SONAR_QUALITY_GATE_WAIT = '-Dsonar.qualitygate.wait=true';
 const CHECKOUT_ACTION = 'actions/checkout@';
 const PERSIST_CREDENTIALS_KEY = 'persist-credentials:';
@@ -767,6 +769,10 @@ function checkPullRequestScan(text, report) {
    for (const { job, step } of sonarScanSteps(text.split(NEWLINE))) {
       if (!hasPullRequestArguments(step)) {
          report(`job "${job}" must pass the SonarQube pull request parameters`);
+      }
+
+      if (!contains(step, SONAR_SCM_REVISION)) {
+         report(`job "${job}" must pass sonar.scm.revision for the Community Branch Plugin`);
       }
 
       if (!contains(step, SONAR_QUALITY_GATE_WAIT)) {
