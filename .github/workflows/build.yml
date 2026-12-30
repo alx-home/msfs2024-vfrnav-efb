@@ -1,10 +1,12 @@
 name: Build
 
-# Pull requests only. SonarQube analyzes each PR as a pull request preview: findings are scoped
-# to the new code in the PR and the project's main-branch metrics are not updated. The scan step
-# fails when the quality gate reports a new issue. A follow-up step reads the check-run
-# annotations produced by the Community Branch Plugin and keeps one PR comment listing every
-# finding (file, line, severity, message) without exposing or linking the SonarQube server.
+# Pull requests and pushes to master. On pull requests, SonarQube analyzes the PR as a pull
+# request preview: findings are scoped to the new code in the PR and the project's main-branch
+# metrics are not updated. The scan step fails when the quality gate reports a new issue. A
+# follow-up step reads the check-run annotations produced by the Community Branch Plugin and keeps
+# one PR comment listing every finding (file, line, severity, message) without exposing or linking
+# the SonarQube server. On pushes to master (PR merge), the scan runs as a main-branch analysis so
+# the project metrics reflect the merged code; there is no PR to comment on.
 #
 # Security: this job consumes SONAR_* secrets, so it must never be reachable from a fork PR.
 # GitHub does not expose repository secrets to fork pull requests, and the job additionally
@@ -12,6 +14,9 @@ name: Build
 
 on:
   pull_request:
+    branches:
+      - master
+  push:
     branches:
       - master
 
@@ -24,9 +29,11 @@ jobs:
   build:
     name: Build and analyze
     # Secrets only exist on the canonical repository and are never sent to fork pull requests.
+    # Pushes to master are merged code from this repository; pull_request runs need a same-repo head.
     if: >-
       github.repository == 'alx-home/msfs2024-vfrnav-efb'
-      && github.event.pull_request.head.repo.fork == false
+      && (github.event_name == 'push'
+      || github.event.pull_request.head.repo.fork == false)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -58,14 +65,16 @@ jobs:
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
         with:
-          # Community Branch Plugin: analyze the PR as a pull request preview so main-branch
-          # metrics stay untouched, and fail the check when the quality gate reports any issue.
-          # sonar.scm.revision is required by the plugin to decorate GitHub pull requests.
+          # Community Branch Plugin: on pull requests, analyze as a pull request preview so
+          # main-branch metrics stay untouched and decorate the PR; sonar.scm.revision is required
+          # by the plugin and points at the PR head. On pushes to master, omit the pull request
+          # parameters so the scan updates the main-branch metrics, and point sonar.scm.revision
+          # at the merged commit. Both fail the check when the quality gate reports any issue.
           args: >
-            -Dsonar.pullrequest.key=${{ github.event.pull_request.number }}
-            -Dsonar.pullrequest.branch=${{ github.head_ref }}
-            -Dsonar.pullrequest.base=${{ github.base_ref }}
-            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha }}
+            ${{ github.event_name == 'pull_request'
+            && format('-Dsonar.pullrequest.key={0} -Dsonar.pullrequest.branch={1} -Dsonar.pullrequest.base={2}', github.event.pull_request.number, github.head_ref, github.base_ref)
+            || '' }}
+            -Dsonar.scm.revision=${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=600
         env:
@@ -75,8 +84,9 @@ jobs:
 
       # Runs even when the quality gate failed: the shared build_tools action keeps one comment with
       # the annotations, quality-gate metrics and a dashboard stored in refs/sonar-dashboard/artifacts.
+      # Pull requests only: a push to master has no PR to comment on.
       - name: Publish SonarQube PR comment
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && github.event_name == 'pull_request' }}
         uses: alx-home/build_tools/.github/actions/sonar-pr-comment@66776d314aad402d4971d1e2087ef7760424d179
         with:
           github-token: ${{ github.token }}
