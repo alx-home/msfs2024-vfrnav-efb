@@ -28,7 +28,7 @@ message(STATUS "Fetching alx-home::build_tools")
 FetchContent_Declare(
     build_tools
     GIT_REPOSITORY https://github.com/alx-home/build_tools
-    GIT_TAG 41a7abbb4869a84b1bb51262b8715a2a2506f0e8
+    GIT_TAG 66776d314aad402d4971d1e2087ef7760424d179
     GIT_PROGRESS TRUE
 )
 

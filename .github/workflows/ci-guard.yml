@@ -27,5 +27,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test workflow checks
+        run: node --test scripts/check-workflows.test.mjs
+
       - name: Check workflow invariants
         run: node scripts/check-workflows.mjs

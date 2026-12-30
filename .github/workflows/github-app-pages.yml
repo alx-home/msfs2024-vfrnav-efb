@@ -1,27 +1,36 @@
 name: Publish help site
 
-# Rebuilds the GitHub Pages app on master and commits the result to github-pages, which GitHub
-# Pages then publishes automatically (Settings > Pages > Build and deployment > Deploy from a
-# branch, branch github-pages, folder /).
+# Rebuilds the GitHub Pages app from master, uploads it as a Pages artifact and deploys it through
+# GitHub Actions (Settings > Pages > Build and deployment > Source: GitHub Actions). The latest
+# VirusTotal snapshot is read from the custom ref refs/github-pages/data and refreshed on a
+# schedule or when a manual run requests it. No generated output is committed under refs/heads.
 #
-# Security: this job holds the App credentials allowed to write to github-pages, so it must only run
-# on refs that require write access to the repository. Do not add pull_request /
-# pull_request_target / workflow_run triggers here.
+# Security: only the short-lived App token can update the data ref, and only from trusted
+# triggers. Do not add pull_request / pull_request_target / workflow_run triggers here.
 
 on:
   push:
     branches: [master]
     paths:
       - .github/workflows/github-app-pages.yml
-      - .github/scripts/publish-site.mjs
-      - .github/scripts/publish-site.test.mjs
+      - .github/scripts/pages-data.mjs
+      - .github/scripts/pages-data.test.mjs
       - github_app/**
       - package.json
       - submodules/ts-utils
       - submodules/ts-utils/**
+      - tests/CMakeLists.txt
+      - tests/JsIntegration.cpp
+  schedule:
+    - cron: "23 */6 * * *"
   workflow_dispatch:
+    inputs:
+      refresh_virustotal:
+        description: Refresh VirusTotal reports before deploying
+        type: boolean
+        default: true
 
-# The ambient token stays read-only; privilege comes from the App token below.
+# The ambient token stays read-only; job-level grants add only what each job needs.
 permissions:
   contents: read
 
@@ -30,19 +39,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     # Secrets live on the canonical repository only.
     if: github.repository == 'alx-home/msfs2024-vfrnav-efb'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Create pages App token
-        id: app-token
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        with:
-          app-id: ${{ secrets.VT_APP_ID }}
-          private-key: ${{ secrets.VT_APP_PRIVATE_KEY }}
-          permission-contents: write
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
@@ -52,21 +54,17 @@ jobs:
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule sync submodules/ts-utils
           git submodule update --init --recursive submodules/ts-utils
-      - name: Check out github-pages
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          ref: github-pages
-          path: pages
-          # Reading the branch and its history is all git needs: the commit below goes through the
-          # API so GitHub signs it.
-          token: ${{ steps.app-token.outputs.token }}
-          fetch-depth: 1
-          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - name: Test the publisher
-        run: node --test .github/scripts/publish-site.test.mjs
+      - name: Test the Pages data publisher
+        run: node --test .github/scripts/pages-data.test.mjs
+      - name: Test the VirusTotal updater
+        run: |
+          cmake -S tests -B "${RUNNER_TEMP}/virustotal-tests" -DCMAKE_BUILD_TYPE=Release \
+            -DVFRNAV_JS_TEST_SPEC='[virustotal]'
+          cmake --build "${RUNNER_TEMP}/virustotal-tests" --parallel
+          ctest --test-dir "${RUNNER_TEMP}/virustotal-tests" --output-on-failure --no-tests=error
       - name: Install build dependencies
         run: |
           # No lockfiles are committed, so every directory installs from scratch. The repository
@@ -79,12 +77,60 @@ jobs:
           npm install --no-audit --no-fund --legacy-peer-deps --prefix github_app/app
       - name: Build help site
         run: npm --prefix github_app/app run build
-      - name: Publish into the pages checkout
-        run: npm --prefix github_app/app run publish -- "$GITHUB_WORKSPACE/pages"
-      - name: Commit the published site
+      - name: Restore the last VirusTotal snapshot
         env:
-          # App token: commits made with GITHUB_TOKEN would not trigger the Pages build.
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: node .github/scripts/publish-site.mjs pages
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/pages-data.mjs read build/github_app/dist/virustotal.json
+      - name: Fetch current VirusTotal analyses
+        id: refresh
+        if: github.event_name == 'schedule' || inputs.refresh_virustotal
+        continue-on-error: true
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: node github_app/app/scripts/update-virustotal.mjs github_app/app/public/releases.json "${RUNNER_TEMP}/virustotal.json"
+      - name: Keep the last stored VirusTotal snapshot
+        if: steps.refresh.outcome == 'failure'
+        run: echo "::warning::VirusTotal refresh failed; deploying the last stored snapshot."
+      - name: Create Pages data App token
+        id: app-token
+        if: steps.refresh.outcome == 'success'
+        continue-on-error: true
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.VT_APP_ID }}
+          private-key: ${{ secrets.VT_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Keep the last stored VirusTotal snapshot without an App token
+        if: steps.refresh.outcome == 'success' && steps.app-token.outcome == 'failure'
+        run: echo "::warning::Could not create the data ref token; deploying the last stored snapshot."
+      - name: Store the refreshed VirusTotal snapshot
+        if: steps.refresh.outcome == 'success' && steps.app-token.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          if node .github/scripts/pages-data.mjs write "${RUNNER_TEMP}/virustotal.json"; then
+            cp "${RUNNER_TEMP}/virustotal.json" build/github_app/dist/virustotal.json
+          else
+            echo "::warning::Could not store the refreshed VirusTotal snapshot; deploying the last stored snapshot."
+          fi
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: build/github_app/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.repository == 'alx-home/msfs2024-vfrnav-efb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
