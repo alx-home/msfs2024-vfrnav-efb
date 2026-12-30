@@ -31,6 +31,7 @@ export const MAX_COMMENT_LENGTH = 60000;
 
 const SEVERITY_ORDER = { failure: 0, warning: 1, notice: 2 };
 const SEVERITY_LABELS = { failure: "Error", warning: "Warning", notice: "Notice" };
+const SEVERITY_ICONS = { failure: "❌", warning: "⚠️", notice: "ℹ️" };
 const API_VERSION = "2022-11-28";
 const PER_PAGE = 100;
 const MAX_ERROR_DETAIL_LENGTH = 500;
@@ -38,7 +39,9 @@ const DEFAULT_ATTEMPTS = 10;
 const DEFAULT_DELAY_MS = 3000;
 const TRUNCATION_RESERVE = 260;
 const FILE_HEADING_PREFIX = "### ";
-const ISSUE_LINE_PREFIX = "- **";
+const DETAILS_OPEN = "<details>";
+const DETAILS_CLOSE = "</details>";
+const UNKNOWN_FILE = "(unknown file)";
 
 function severityRank(level) {
    return SEVERITY_ORDER[level] ?? SEVERITY_ORDER.notice;
@@ -46,6 +49,17 @@ function severityRank(level) {
 
 function severityLabel(level) {
    return SEVERITY_LABELS[level] ?? "Notice";
+}
+
+function severityIcon(level) {
+   return SEVERITY_ICONS[level] ?? SEVERITY_ICONS.notice;
+}
+
+function pluralize(count, singular) {
+   if (count === 1) {
+      return `${count} ${singular}`;
+   }
+   return `${count} ${singular}s`;
 }
 
 function annotationLine(annotation) {
@@ -59,6 +73,14 @@ export function escapeMarkdown(text) {
       .replaceAll("\\", "\\\\")
       .replaceAll(/([`*_[\]<>])/g, String.raw`\$1`)
       .trim();
+}
+
+function escapeHtml(text) {
+   return String(text ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
 }
 
 export function sortAnnotations(annotations) {
@@ -82,7 +104,7 @@ export function sortAnnotations(annotations) {
    });
 }
 
-function summaryLine(annotations) {
+function severityCounts(annotations) {
    const counts = { failure: 0, warning: 0, notice: 0 };
    for (const annotation of annotations) {
       if (Object.hasOwn(counts, annotation.annotation_level)) {
@@ -91,12 +113,20 @@ function summaryLine(annotations) {
          counts.notice += 1;
       }
    }
+   return counts;
+}
 
-   let noun = "issues";
-   if (annotations.length === 1) {
-      noun = "issue";
-   }
-   return `**${annotations.length} new ${noun}:** ${counts.failure} errors, ${counts.warning} warnings, ${counts.notice} notices.`;
+function severityBreakdown(counts) {
+   return [
+      `${SEVERITY_ICONS.failure} ${pluralize(counts.failure, "error")}`,
+      `${SEVERITY_ICONS.warning} ${pluralize(counts.warning, "warning")}`,
+      `${SEVERITY_ICONS.notice} ${pluralize(counts.notice, "notice")}`
+   ].join(" · ");
+}
+
+function summaryLine(annotations) {
+   const issueCount = pluralize(annotations.length, "new issue");
+   return `**${issueCount}:** ${severityBreakdown(severityCounts(annotations))}.`;
 }
 
 function titleLine(conclusion) {
@@ -106,50 +136,90 @@ function titleLine(conclusion) {
    return "## SonarQube PR analysis — Quality Gate failed";
 }
 
-function issueSectionLines(sorted) {
-   const lines = [];
-   let currentPath = null;
-   for (const annotation of sorted) {
-      const path = String(annotation.path ?? "(unknown file)");
-      if (path !== currentPath) {
-         if (currentPath !== null) {
-            lines.push("");
-         }
-         currentPath = path;
-         lines.push(`${FILE_HEADING_PREFIX}\`${path.replaceAll("`", "\\`")}\``);
-      }
-
-      const line = annotationLine(annotation);
-      let location = "";
-      if (line > 0) {
-         location = ` L${line}`;
-      }
-      const message = escapeMarkdown(annotation.message);
-      lines.push(`${ISSUE_LINE_PREFIX}${severityLabel(annotation.annotation_level)}**${location} — ${message}`);
-   }
-   return lines;
+function detailsSummary(count, files) {
+   // A <details> block without an open attribute is collapsed by default on GitHub.
+   return `<summary>Show ${pluralize(count, "issue")} in ${pluralize(files, "file")}</summary>`;
 }
 
-function truncateIssueLines(issueLines, maxLength, prefixLength) {
-   const kept = [];
-   let length = prefixLength;
-   for (const line of issueLines) {
-      let separator = 0;
-      if (kept.length > 0) {
-         separator = 1;
+function groupByPath(sorted) {
+   const groups = new Map();
+   for (const annotation of sorted) {
+      const path = String(annotation.path ?? UNKNOWN_FILE);
+      if (!groups.has(path)) {
+         groups.set(path, []);
       }
-      if (length + separator + line.length > maxLength - TRUNCATION_RESERVE) {
-         break;
-      }
-      kept.push(line);
-      length += separator + line.length;
+      groups.get(path).push(annotation);
    }
+   return groups;
+}
 
-   // An empty file heading with no issue below it is noise when truncation cuts between them.
-   while (kept.length > 0 && kept.at(-1).startsWith(FILE_HEADING_PREFIX)) {
-      kept.pop();
+function issueLine(annotation) {
+   const line = annotationLine(annotation);
+   let location = "";
+   if (line > 0) {
+      location = ` · \`L${line}\``;
    }
-   return kept;
+   const message = escapeMarkdown(annotation.message);
+   const level = annotation.annotation_level;
+   return `- ${severityIcon(level)} **${severityLabel(level)}**${location} — ${message}`;
+}
+
+function reportedSeverityBreakdown(counts) {
+   const parts = [];
+   if (counts.failure > 0) {
+      parts.push(`${SEVERITY_ICONS.failure} ${pluralize(counts.failure, "error")}`);
+   }
+   if (counts.warning > 0) {
+      parts.push(`${SEVERITY_ICONS.warning} ${pluralize(counts.warning, "warning")}`);
+   }
+   if (counts.notice > 0) {
+      parts.push(`${SEVERITY_ICONS.notice} ${pluralize(counts.notice, "notice")}`);
+   }
+   return parts.join(" · ");
+}
+
+function fileBlock(path, annotations) {
+   const breakdown = reportedSeverityBreakdown(severityCounts(annotations));
+   const summary = `${pluralize(annotations.length, "issue")}: ${breakdown}.`;
+   const lines = [
+      DETAILS_OPEN,
+      `<summary><code>${escapeHtml(path)}</code> — ${summary}</summary>`,
+      "",
+      ...annotations.map(issueLine),
+      "",
+      DETAILS_CLOSE
+   ];
+   return lines.join("\n");
+}
+
+function buildDocument({ header, total, fileBlocks, shown, omitted }) {
+   const lines = [...header, DETAILS_OPEN, detailsSummary(total, fileBlocks.length), ""];
+   let body = `${lines.join("\n")}\n`;
+   if (shown.length > 0) {
+      body += `${shown.join("\n\n")}\n\n`;
+   }
+   if (omitted > 0) {
+      body += `_Showing the first ${total - omitted} of ${total} issues; ${omitted} more are available as annotations on the SonarQube Code Analysis check._\n\n`;
+   }
+   return `${body}${DETAILS_CLOSE}\n`;
+}
+
+function fitFileBlocks({ header, total, fileBlocks, maxLength }) {
+   const kept = [...fileBlocks];
+   let shownCount = fileBlocks.reduce((count, block) => count + block.annotations.length, 0);
+   let body = buildDocument({ header, total, fileBlocks, shown: kept.map(block => block.text), omitted: 0 });
+   while (kept.length > 0 && body.length > maxLength) {
+      const removed = kept.pop();
+      shownCount -= removed.annotations.length;
+      body = buildDocument({
+         header,
+         total,
+         fileBlocks,
+         shown: kept.map(block => block.text),
+         omitted: total - shownCount
+      });
+   }
+   return body;
 }
 
 /**
@@ -177,22 +247,22 @@ export function renderComment({ annotations, conclusion = "failure", maxLength =
       return `${header.join("\n")}\n`;
    }
 
-   const issueLines = issueSectionLines(sorted);
-   const full = [...header, ...issueLines].join("\n") + "\n";
+   const groups = groupByPath(sorted);
+   const fileBlocks = [...groups.entries()].map(([path, items]) => {
+      const text = fileBlock(path, items);
+      return { annotations: items, text };
+   });
+   const full = buildDocument({
+      header,
+      fileBlocks,
+      total: sorted.length,
+      shown: fileBlocks.map(block => block.text),
+      omitted: 0
+   });
    if (full.length <= maxLength) {
       return full;
    }
-
-   const prefix = [...header].join("\n") + "\n";
-   const kept = truncateIssueLines(issueLines, maxLength, prefix.length);
-   const shown = kept.filter(line => line.startsWith(ISSUE_LINE_PREFIX)).length;
-   const omitted = sorted.length - shown;
-   const footer = [
-      "",
-      `_Showing the first ${shown} of ${sorted.length} issues; ${omitted} more are available as annotations on the SonarQube Code Analysis check._`
-   ];
-
-   return `${[prefix.trimEnd(), ...kept, ...footer].join("\n")}\n`;
+   return fitFileBlocks({ header, fileBlocks, maxLength, total: sorted.length });
 }
 
 function githubHeaders(token) {
