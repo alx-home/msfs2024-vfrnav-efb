@@ -218,6 +218,57 @@ BuildOwnerJson(fs::path const& packageDir, Ownership const& owner) noexcept(fals
    };
    return owner_json;
 }
+bool
+IsValidOwnershipIdentity(fs::path const& directory, Ownership const& owner) noexcept(false) {
+   static const std::regex PACKAGE_PATTERN{"alexhome-efb-(tablet-core|[0-9a-f]{20})"};
+   return owner.owner_ == Package::OWNER && (owner.schema_ == 2 || owner.schema_ == 3)
+          && owner.package_ == directory.filename().string()
+          && std::regex_match(owner.package_, PACKAGE_PATTERN);
+}
+
+std::map<std::string, std::string>
+CollectExpectedHashes(Ownership const& owner) noexcept(false) {
+   std::map<std::string, std::string> expected{};
+   for (auto const& file : owner.files_) {
+      auto path{FileSystem::VirtualPath(file.path_)};
+      if (
+        path.empty()
+        || !expected.emplace(FileSystem::Lower(path.generic_string()), file.hash_).second
+      ) {
+         throw FleetError(FleetError::Code::INVALID_OWNERSHIP_FILE_LIST);
+      }
+   }
+
+   if (expected.empty()) {
+      throw FleetError(FleetError::Code::EMPTY_OWNERSHIP_FILE_LIST);
+   }
+
+   return expected;
+}
+
+void
+VerifyPackageFiles(fs::path const& directory, std::map<std::string, std::string> expected) noexcept(
+  false
+) {
+   for (auto const& file : FileSystem::Files(directory)) {
+      if (file.filename() == Package::MARKER) {
+         continue;
+      }
+
+      auto key{FileSystem::Lower(fs::relative(file, directory).generic_string())};
+      auto it{expected.find(key)};
+
+      if (it == expected.end() || FileSystem::Hash(FileSystem::ReadBytes(file)) != it->second) {
+         throw FleetError(FleetError::Code::PACKAGE_MODIFIED, file);
+      }
+
+      expected.erase(it);
+   }
+
+   if (!expected.empty()) {
+      throw FleetError(FleetError::Code::PACKAGE_INCOMPLETE);
+   }
+}
 }  // namespace
 
 Ownership
@@ -258,46 +309,11 @@ Package::ReadOwner(fs::path const& directory) noexcept(false) {
 
 void
 Package::VerifyOwned(fs::path const& directory, Ownership const& owner) noexcept(false) {
-   static const std::regex PACKAGE_PATTERN{"alexhome-efb-(tablet-core|[0-9a-f]{20})"};
-   if (
-     owner.owner_ != Package::OWNER || (owner.schema_ != 2 && owner.schema_ != 3)
-     || owner.package_ != directory.filename().string()
-     || !std::regex_match(owner.package_, PACKAGE_PATTERN)
-   ) {
+   if (!IsValidOwnershipIdentity(directory, owner)) {
       throw FleetError(FleetError::Code::INVALID_OWNERSHIP_METADATA);
    }
 
-   std::map<std::string, std::string> expected{};
-   for (auto const& file : owner.files_) {
-      auto path{FileSystem::VirtualPath(file.path_)};
-      if (
-        path.empty()
-        || !expected.emplace(FileSystem::Lower(path.generic_string()), file.hash_).second
-      ) {
-         throw FleetError(FleetError::Code::INVALID_OWNERSHIP_FILE_LIST);
-      }
-   }
-
-   if (expected.empty()) {
-      throw FleetError(FleetError::Code::EMPTY_OWNERSHIP_FILE_LIST);
-   }
-
-   for (auto const& file : FileSystem::Files(directory)) {
-      if (file.filename() == Package::MARKER) {
-         continue;
-      }
-
-      auto key{FileSystem::Lower(fs::relative(file, directory).generic_string())};
-      auto it{expected.find(key)};
-      if (it == expected.end() || FileSystem::Hash(FileSystem::ReadBytes(file)) != it->second) {
-         throw FleetError(FleetError::Code::PACKAGE_MODIFIED, file);
-      }
-      expected.erase(it);
-   }
-
-   if (!expected.empty()) {
-      throw FleetError(FleetError::Code::PACKAGE_INCOMPLETE);
-   }
+   VerifyPackageFiles(directory, CollectExpectedHashes(owner));
 }
 
 void

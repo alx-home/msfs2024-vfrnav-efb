@@ -58,8 +58,33 @@ WasmHandler::Simulator::JoystickLabel() const {
           + std::to_string(joystick_->button_ + 1);
 }
 
+bool
+WasmHandler::Simulator::ReadJoystickBinding(
+  std::ifstream&   input,
+  JoystickBinding& binding
+) noexcept(false) {
+   std::string name{};
+   if (!(input >> binding.controller_.ProductId >> binding.controller_.CompositeID
+         >> binding.button_)) {
+      return false;
+   }
+
+   if (
+     !input.ignore() || !std::getline(input, name) || name.empty()
+     || name.size() >= sizeof(binding.controller_.DeviceName)
+     || binding.button_ >= JOYSTICK_BUTTON_COUNT
+   ) {
+      return false;
+   }
+
+   std::copy( // NOLINT(modernize-use-ranges)
+     name.begin(), name.end(), DeviceNameSpan(binding.controller_).begin()
+   );
+   return true;
+}
+
 void
-WasmHandler::Simulator::LoadJoystick() {
+WasmHandler::Simulator::LoadJoystick() noexcept(false) {
    std::ifstream input{JOYSTICK_FILE};
    if (!input.is_open()) {
       input.clear();
@@ -75,22 +100,13 @@ WasmHandler::Simulator::LoadJoystick() {
    }
 
    JoystickBinding binding{};
-   std::string     name{};
-
-   if (
-     input >> binding.controller_.ProductId >> binding.controller_.CompositeID >> binding.button_
-     && input.ignore() && std::getline(input, name) && !name.empty()
-     && name.size() < sizeof(binding.controller_.DeviceName)
-     && binding.button_ < JOYSTICK_BUTTON_COUNT
-   ) {
-      std::copy( // NOLINT(modernize-use-ranges)
-        name.begin(), name.end(), DeviceNameSpan(binding.controller_).begin()
-      );
-      joystick_ = binding;
-   } else {
+   if (!ReadJoystickBinding(input, binding)) {
       std::cerr << "WASM: Invalid saved tablet joystick binding; capture a button again"
                 << std::endl;
+      return;
    }
+
+   joystick_ = binding;
 }
 
 bool
@@ -202,70 +218,146 @@ WasmHandler::Simulator::EnumerateJoysticks() {
    return true;
 }
 
+bool
+WasmHandler::Simulator::CanStartJoystickOperation() const noexcept {
+   return !joystick_capture_ && !joystick_change_ && !enumerating_joysticks_;
+}
+
 std::optional<std::string>
-WasmHandler::Simulator::JoystickRequest(std::string_view request_id, std::string_view action) {
+WasmHandler::Simulator::EnsureJoystickConnection() noexcept(false) {
+   if (connection_) {
+      return std::nullopt;
+   }
+
+   TryOpen();
+   if (!connection_) {
+      return "error:SimConnect is not connected";
+   }
+
+   if (enumerating_joysticks_) {
+      return "error:Controllers are initializing; try again";
+   }
+
+   return std::nullopt;
+}
+
+std::string
+WasmHandler::Simulator::CancelJoystickOperation() noexcept(false) {
+   if (joystick_capture_ || joystick_change_) {
+      auto const was_enumerating{enumerating_joysticks_};
+      FailJoystick("Joystick capture cancelled");
+      enumerating_joysticks_ = was_enumerating;
+   }
+
+   return "data:" + JoystickLabel();
+}
+
+std::optional<std::string>
+WasmHandler::Simulator::ClearJoystick(std::string_view request_id) noexcept(false) {
+   if (!joystick_) {
+      return "data:";
+   }
+
+   joystick_change_ = JoystickChange{
+     .request_id_ = std::string{request_id},
+     .deadline_   = std::chrono::steady_clock::now() + SHORTCUT_ACK_TIMEOUT,
+   };
+
+   if (!MapJoystick(std::nullopt, joystick_change_->send_ids_)) {
+      FailJoystick("Unable to clear the joystick binding");
+   }
+
+   return std::nullopt;
+}
+
+std::optional<std::string>
+WasmHandler::Simulator::CaptureJoystick(std::string_view request_id) noexcept(false) {
+   joystick_capture_ = JoystickCapture{
+     .request_id_ = std::string{request_id},
+     .deadline_ =
+       std::chrono::steady_clock::now() + std::chrono::seconds{JOYSTICK_CAPTURE_TIMEOUT_SECONDS},
+   };
+
+   if (!EnumerateJoysticks()) {
+      FailJoystick("Unable to enumerate joystick controllers");
+   }
+
+   return std::nullopt;
+}
+
+std::optional<std::string>
+WasmHandler::Simulator::JoystickRequest(
+  std::string_view request_id,
+  std::string_view action
+) noexcept(false) {
    if (action == "get") {
       return "data:" + JoystickLabel();
    }
 
    if (action == "cancel") {
-      if (joystick_capture_ || joystick_change_) {
-         auto const was_enumerating{enumerating_joysticks_};
-         FailJoystick("Joystick capture cancelled");
-         enumerating_joysticks_ = was_enumerating;
-      }
-
-      return "data:" + JoystickLabel();
+      return CancelJoystickOperation();
    }
 
    if (action != "capture" && action != "clear") {
       return "error:Unknown tablet joystick action";
    }
 
-   if (joystick_capture_ || joystick_change_ || enumerating_joysticks_) {
+   if (!CanStartJoystickOperation()) {
       return "error:Another joystick operation is still pending; try again";
    }
 
-   if (!connection_) {
-      TryOpen();
-      if (!connection_) {
-         return "error:SimConnect is not connected";
-      }
-      if (enumerating_joysticks_) {
-         return "error:Controllers are initializing; try again";
-      }
+   if (auto error{EnsureJoystickConnection()}) {
+      return error;
    }
 
    if (action == "clear") {
-      if (!joystick_) {
-         return "data:";
-      }
-
-      joystick_change_ = JoystickChange{
-        .request_id_ = std::string{request_id},
-        .deadline_   = std::chrono::steady_clock::now() + SHORTCUT_ACK_TIMEOUT,
-      };
-
-      if (!MapJoystick(std::nullopt, joystick_change_->send_ids_)) {
-         FailJoystick("Unable to clear the joystick binding");
-      }
-   } else {
-      joystick_capture_ = JoystickCapture{
-        .request_id_ = std::string{request_id},
-        .deadline_ =
-          std::chrono::steady_clock::now() + std::chrono::seconds{JOYSTICK_CAPTURE_TIMEOUT_SECONDS},
-      };
-
-      if (!EnumerateJoysticks()) {
-         FailJoystick("Unable to enumerate joystick controllers");
-      }
+      return ClearJoystick(request_id);
    }
 
-   return std::nullopt;
+   return CaptureJoystick(request_id);
 }
 
 void
-WasmHandler::Simulator::OnControllers(SIMCONNECT_RECV_CONTROLLERS_LIST const& list) {
+WasmHandler::Simulator::ResolveSavedJoystick() noexcept(false) {
+   if (!joystick_) {
+      return;
+   }
+
+   auto matches{0u};
+   for (auto const& controller : controllers_) {
+      if (SameController(controller, joystick_->controller_)) {
+         joystick_->controller_ = controller;
+         ++matches;
+      }
+   }
+
+   joystick_resolved_ = matches == 1;
+
+   if (matches == 1) {
+      if (!joystick_capture_) {
+         RestoreJoystick();
+      }
+      return;
+   }
+
+   std::cerr << "WASM: Saved tablet joystick is disconnected or ambiguous; "
+                "connect the device and capture a button again"
+             << std::endl;
+}
+
+void
+WasmHandler::Simulator::BeginJoystickCapture() noexcept(false) {
+   if (controllers_.empty()) {
+      FailJoystick("No joystick controllers are connected");
+   } else if (!StartJoystickScan()) {
+      FailJoystick("Unable to start joystick button capture");
+   }
+}
+
+void
+WasmHandler::Simulator::OnControllers(SIMCONNECT_RECV_CONTROLLERS_LIST const& list) noexcept(
+  false
+) {
    if (!enumerating_joysticks_) {
       return;
    }
@@ -287,33 +379,11 @@ WasmHandler::Simulator::OnControllers(SIMCONNECT_RECV_CONTROLLERS_LIST const& li
    enumerating_joysticks_ = false;
 
    if (joystick_) {
-      auto matches{0u};
-      for (auto const& controller : controllers_) {
-         if (SameController(controller, joystick_->controller_)) {
-            joystick_->controller_ = controller;
-            ++matches;
-         }
-      }
-
-      joystick_resolved_ = matches == 1;
-
-      if (matches == 1) {
-         if (!joystick_capture_) {
-            RestoreJoystick();
-         }
-      } else {
-         std::cerr << "WASM: Saved tablet joystick is disconnected or ambiguous; "
-                      "connect the device and capture a button again"
-                   << std::endl;
-      }
+      ResolveSavedJoystick();
    }
 
    if (joystick_capture_) {
-      if (controllers_.empty()) {
-         FailJoystick("No joystick controllers are connected");
-      } else if (!StartJoystickScan()) {
-         FailJoystick("Unable to start joystick button capture");
-      }
+      BeginJoystickCapture();
    }
 }
 
@@ -542,7 +612,42 @@ WasmHandler::Simulator::FailJoystick(std::string const& error) {
 }
 
 void
-WasmHandler::Simulator::UpdateJoystick() {
+WasmHandler::Simulator::ArmJoystickIfReady(std::chrono::steady_clock::time_point now) noexcept(
+  false
+) {
+   if (
+     joystick_capture_ && !enumerating_joysticks_ && !joystick_capture_->armed_
+     && now >= joystick_capture_->arm_at_
+   ) {
+      ArmJoystickScan();
+   }
+}
+
+void
+WasmHandler::Simulator::CommitJoystickChange(std::chrono::steady_clock::time_point now) noexcept(
+  false
+) {
+   if (!joystick_change_ || now < joystick_change_->deadline_) {
+      return;
+   }
+
+   auto&       change{*joystick_change_};
+   std::string error{};
+   if (!SaveJoystick(change.requested_, error)) {
+      FailJoystick(error);
+      return;
+   }
+
+   joystick_          = change.requested_;
+   joystick_resolved_ = joystick_.has_value();
+   auto request_id{std::move(change.request_id_)};
+   joystick_change_.reset();
+   joystick_initial_send_ids_.clear();
+   handler_->SendResponse(request_id, "data:" + JoystickLabel());
+}
+
+void
+WasmHandler::Simulator::UpdateJoystick() noexcept(false) {
    auto const now{std::chrono::steady_clock::now()};
    if (enumerating_joysticks_ && now >= joystick_enumeration_deadline_) {
       FailJoystick("Timed out enumerating joystick controllers");
@@ -554,68 +659,71 @@ WasmHandler::Simulator::UpdateJoystick() {
       );
    }
 
-   if (
-     joystick_capture_ && !enumerating_joysticks_ && !joystick_capture_->armed_
-     && now >= joystick_capture_->arm_at_
-   ) {
-      ArmJoystickScan();
-   }
-
-   if (joystick_change_ && now >= joystick_change_->deadline_) {
-      auto&       change{*joystick_change_};
-      std::string error{};
-      if (!SaveJoystick(change.requested_, error)) {
-         FailJoystick(error);
-         return;
-      }
-
-      joystick_          = change.requested_;
-      joystick_resolved_ = joystick_.has_value();
-      auto request_id{std::move(change.request_id_)};
-      joystick_change_.reset();
-      joystick_initial_send_ids_.clear();
-      handler_->SendResponse(request_id, "data:" + JoystickLabel());
-   }
+   ArmJoystickIfReady(now);
+   CommitJoystickChange(now);
 }
 
 bool
-WasmHandler::Simulator::OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exception) {
-   auto const contains{[&](std::vector<DWORD> const& ids) {
+WasmHandler::Simulator::RejectJoystickMappingException(
+  SIMCONNECT_RECV_EXCEPTION const& exception
+) noexcept {
+   if (
+     !joystick_capture_ || exception.dwException != SIMCONNECT_EXCEPTION_ERROR
+     || exception.dwIndex != (std::numeric_limits<DWORD>::max)()
+   ) {
+      return false;
+   }
+
+   auto& buttons{joystick_capture_->buttons_};
+   auto const button{std::find_if( // NOLINT(modernize-use-ranges)
+     buttons.begin(), buttons.end(), [&](auto const& candidate) {
+        return candidate.packet_ == exception.dwSendID;
+     }
+   )};
+   if (button == buttons.end()) {
+      return false;
+   }
+
+   // Enumeration includes keyboard/mouse and provides no per-device button count.
+   button->rejected_ = true;
+   return true;
+}
+
+bool
+WasmHandler::Simulator::HasActiveJoystickPacket(DWORD send_id) const noexcept {
+   auto const contains{[send_id](std::vector<DWORD> const& ids) {
       return std::find( // NOLINT(modernize-use-ranges)
-               ids.begin(), ids.end(), exception.dwSendID
+               ids.begin(), ids.end(), send_id
              ) != ids.end();
    }};
 
+   return (joystick_capture_ && contains(joystick_capture_->send_ids_))
+          || (joystick_change_ && contains(joystick_change_->send_ids_))
+          || contains(joystick_cleanup_send_ids_) || contains(joystick_initial_send_ids_);
+}
+
+bool
+WasmHandler::Simulator::OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exception) noexcept(
+  false
+) {
    auto const error{
      SimConnectExceptionMessage(exception) + " (joystick packet "
      + std::to_string(exception.dwSendID) + ", parameter " + std::to_string(exception.dwIndex) + ")"
    };
 
-   if (
-     joystick_capture_ && exception.dwException == SIMCONNECT_EXCEPTION_ERROR
-     && exception.dwIndex == (std::numeric_limits<DWORD>::max)()
-   ) {
-      auto& buttons{joystick_capture_->buttons_};
-      auto const button{std::find_if( // NOLINT(modernize-use-ranges)
-        buttons.begin(), buttons.end(), [&](auto const& candidate) {
-           return candidate.packet_ == exception.dwSendID;
-        }
-      )};
-
-      if (button != buttons.end()) {
-         // Enumeration includes keyboard/mouse and provides no per-device button count.
-         button->rejected_ = true;
-         return true;
-      }
-   }
-
-   if (
-     (joystick_capture_ && contains(joystick_capture_->send_ids_))
-     || (joystick_change_ && contains(joystick_change_->send_ids_))
-   ) {
-      FailJoystick(error);
+   if (RejectJoystickMappingException(exception)) {
       return true;
    }
+
+   if (!HasActiveJoystickPacket(exception.dwSendID)) {
+      return false;
+   }
+
+   auto const contains{[&](std::vector<DWORD> const& ids) {
+      return std::find( // NOLINT(modernize-use-ranges)
+               ids.begin(), ids.end(), exception.dwSendID
+             ) != ids.end();
+   }};
 
    if (contains(joystick_cleanup_send_ids_)) {
       FailJoystick("Unable to clean up joystick capture: " + error);
@@ -625,9 +733,10 @@ WasmHandler::Simulator::OnJoystickException(SIMCONNECT_RECV_EXCEPTION const& exc
    if (contains(joystick_initial_send_ids_)) {
       enumerating_joysticks_ = false;
       joystick_initial_send_ids_.clear();
-
       std::cerr << "WASM: " << error << std::endl;
       return true;
    }
-   return false;
+
+   FailJoystick(error);
+   return true;
 }

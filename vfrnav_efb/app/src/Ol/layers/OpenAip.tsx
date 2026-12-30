@@ -593,8 +593,8 @@ export const OpenAip = ({
     source: new VectorTileSource({
       format: new MVT(),
       tileGrid: createXYZ({ maxZoom: 19 }),
-      url,
-      tileLoadFunction: createOpenAipTileLoadFunction()
+      tileLoadFunction: createOpenAipTileLoadFunction(),
+      url
     })
   }), [map, textSettings, url]);
 

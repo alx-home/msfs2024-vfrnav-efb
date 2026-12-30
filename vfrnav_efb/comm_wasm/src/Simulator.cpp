@@ -147,14 +147,7 @@ WasmHandler::Simulator::Dispatch(SIMCONNECT_RECV* data, DWORD, void* context) {
 
    switch (data->dwID) {
       case SIMCONNECT_RECV_ID_EVENT_FRAME:
-         if (
-           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
-             SIMCONNECT_RECV_EVENT_FRAME const&>(*data)
-             .uEventID
-           == FRAME_EVENT
-         ) {
-            self.Update();
-         }
+         self.HandleFrameEvent(*data);
          break;
 
       case SIMCONNECT_RECV_ID_CONTROLLERS_LIST:
@@ -172,84 +165,126 @@ WasmHandler::Simulator::Dispatch(SIMCONNECT_RECV* data, DWORD, void* context) {
          break;
 
       case SIMCONNECT_RECV_ID_EVENT_FILENAME:
-         if (
-           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
-             SIMCONNECT_RECV_EVENT_FILENAME const&>(*data)
-             .uEventID
-           == AIRCRAFT_LOADED_EVENT
-         ) {
-            self.ChangeAircraft();
-         }
+         self.HandleFilenameEvent(*data);
          break;
 
-      case SIMCONNECT_RECV_ID_EVENT: {
-         auto const& event{static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
-           SIMCONNECT_RECV_EVENT const&>(*data)};
-         switch (event.uEventID) {
-            case static_cast<DWORD>(TABLET_TOGGLE_EVENT):
-               self.WriteVariable(self.toggle_request_variable_, 1.0);
-               break;
+      case SIMCONNECT_RECV_ID_EVENT:
+         self.HandleClientEvent(
+           static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+             SIMCONNECT_RECV_EVENT const&>(*data)
+         );
+         break;
 
-            case static_cast<DWORD>(JOYSTICK_TOGGLE_EVENT):
-               if (!self.joystick_capture_ && !self.joystick_change_) {
-                  self.WriteVariable(self.toggle_request_variable_, 1.0);
-               }
-               break;
-
-            case static_cast<DWORD>(JOYSTICK_SCAN_EVENT):
-               self.OnJoystickButton(event.dwData);
-               break;
-
-            case static_cast<DWORD>(LEFT_SHIFT_DOWN_EVENT):
-               self.left_shift_held_ = true;
-               self.UpdateShift();
-               break;
-
-            case static_cast<DWORD>(LEFT_SHIFT_UP_EVENT):
-               self.left_shift_held_ = false;
-               self.UpdateShift();
-               break;
-
-            case static_cast<DWORD>(RIGHT_SHIFT_DOWN_EVENT):
-               self.right_shift_held_ = true;
-               self.UpdateShift();
-               break;
-
-            case static_cast<DWORD>(RIGHT_SHIFT_UP_EVENT):
-               self.right_shift_held_ = false;
-               self.UpdateShift();
-               break;
-
-            default:
-               break;
-         }
-      } break;
-
-      case SIMCONNECT_RECV_ID_EXCEPTION: {
-         auto const& exception{
+      case SIMCONNECT_RECV_ID_EXCEPTION:
+         self.OnException(
            static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
              SIMCONNECT_RECV_EXCEPTION const&>(*data)
-         };
-         self.OnException(exception);
-      } break;
+         );
+         break;
 
       case SIMCONNECT_RECV_ID_QUIT:
-         self.SavePose();
-         self.FailJoystick("SimConnect disconnected");
-
-         if (self.pending_) {
-            auto pending = std::move(*self.pending_);
-            self.pending_.reset();
-            self.handler_->SendResponse(pending.request_id_, "error:SimConnect disconnected");
-         }
-
-         SimConnect_Close(self.connection_);
-         self.connection_ = 0;
+         self.HandleQuit();
          break;
 
       default:
          break;
    }
+}
+
+void
+WasmHandler::Simulator::HandleFrameEvent(SIMCONNECT_RECV const& data) noexcept(false) {
+   auto const& frame{static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+     SIMCONNECT_RECV_EVENT_FRAME const&>(data)};
+   if (frame.uEventID == FRAME_EVENT) {
+      Update();
+   }
+}
+
+void
+WasmHandler::Simulator::HandleFilenameEvent(SIMCONNECT_RECV const& data) noexcept(false) {
+   auto const& filename{static_cast<  // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
+     SIMCONNECT_RECV_EVENT_FILENAME const&>(data)};
+   if (filename.uEventID == AIRCRAFT_LOADED_EVENT) {
+      ChangeAircraft();
+   }
+}
+
+bool
+WasmHandler::Simulator::HandleJoystickEvent(SIMCONNECT_RECV_EVENT const& event) noexcept(false) {
+   switch (event.uEventID) {
+      case static_cast<DWORD>(JOYSTICK_TOGGLE_EVENT):
+         if (!joystick_capture_ && !joystick_change_) {
+            WriteVariable(toggle_request_variable_, 1.0);
+         }
+         return true;
+
+      case static_cast<DWORD>(JOYSTICK_SCAN_EVENT):
+         OnJoystickButton(event.dwData);
+         return true;
+
+      default:
+         return false;
+   }
+}
+
+bool
+WasmHandler::Simulator::HandleShiftToggleEvent(DWORD event_id) noexcept {
+   if (
+     event_id != static_cast<DWORD>(LEFT_SHIFT_DOWN_EVENT)
+     && event_id != static_cast<DWORD>(LEFT_SHIFT_UP_EVENT)
+     && event_id != static_cast<DWORD>(RIGHT_SHIFT_DOWN_EVENT)
+     && event_id != static_cast<DWORD>(RIGHT_SHIFT_UP_EVENT)
+   ) {
+      return false;
+   }
+
+   HandleShiftEvent(event_id);
+   return true;
+}
+
+bool
+WasmHandler::Simulator::HandleToggleEvent(SIMCONNECT_RECV_EVENT const& event) noexcept(false) {
+   if (event.uEventID == static_cast<DWORD>(TABLET_TOGGLE_EVENT)) {
+      WriteVariable(toggle_request_variable_, 1.0);
+      return true;
+   }
+
+   return HandleJoystickEvent(event) || HandleShiftToggleEvent(event.uEventID);
+}
+
+void
+WasmHandler::Simulator::HandleShiftEvent(DWORD event_id) noexcept {
+   if (event_id == static_cast<DWORD>(LEFT_SHIFT_DOWN_EVENT)) {
+      left_shift_held_ = true;
+   } else if (event_id == static_cast<DWORD>(LEFT_SHIFT_UP_EVENT)) {
+      left_shift_held_ = false;
+   } else if (event_id == static_cast<DWORD>(RIGHT_SHIFT_DOWN_EVENT)) {
+      right_shift_held_ = true;
+   } else {
+      right_shift_held_ = false;
+   }
+
+   UpdateShift();
+}
+
+void
+WasmHandler::Simulator::HandleClientEvent(SIMCONNECT_RECV_EVENT const& event) noexcept(false) {
+   (void)HandleToggleEvent(event);
+}
+
+void
+WasmHandler::Simulator::HandleQuit() noexcept(false) {
+   SavePose();
+   FailJoystick("SimConnect disconnected");
+
+   if (pending_) {
+      auto pending{std::move(*pending_)};
+      pending_.reset();
+      handler_->SendResponse(pending.request_id_, "error:SimConnect disconnected");
+   }
+
+   SimConnect_Close(connection_);
+   connection_ = 0;
 }
 
 void
@@ -264,7 +299,7 @@ WasmHandler::Simulator::WriteVariable(FsLVarId id, double value) {
 }
 
 void
-WasmHandler::Simulator::UpdateShift() {
+WasmHandler::Simulator::UpdateShift() noexcept {
    auto const held{left_shift_held_ || right_shift_held_};
 
    if (held != shift_held_) {
@@ -273,77 +308,88 @@ WasmHandler::Simulator::UpdateShift() {
    }
 }
 
-void
-WasmHandler::Simulator::TryOpen() {
-   if (SUCCEEDED(SimConnect_Open(&connection_, "VFRNav EFB WASM", nullptr, 0, 0, 0))) {
+bool
+WasmHandler::Simulator::RegisterSimConnectCallbacks() noexcept(false) {
+   return SUCCEEDED(SimConnect_SubscribeToSystemEvent(connection_, FRAME_EVENT, "Frame"))
+          && SUCCEEDED(
+            SimConnect_SubscribeToSystemEvent(connection_, AIRCRAFT_LOADED_EVENT, "AircraftLoaded")
+          )
+          && SUCCEEDED(
+            SimConnect_MapClientEventToSimEvent(connection_, GET_PORT_EVENT, "VFRNAV.GET_PORT")
+          )
+          && SUCCEEDED(SimConnect_CallDispatch(connection_, Dispatch, this));
+}
+
+bool
+WasmHandler::Simulator::RegisterClientEvents() noexcept(false) {
+   for (auto event :
+        {TABLET_TOGGLE_EVENT,
+         LEFT_SHIFT_DOWN_EVENT,
+         LEFT_SHIFT_UP_EVENT,
+         RIGHT_SHIFT_DOWN_EVENT,
+         RIGHT_SHIFT_UP_EVENT,
+         JOYSTICK_SCAN_EVENT,
+         JOYSTICK_TOGGLE_EVENT}) {
       if (
-        FAILED(SimConnect_SubscribeToSystemEvent(connection_, FRAME_EVENT, "Frame"))
-        || FAILED(
-          SimConnect_SubscribeToSystemEvent(connection_, AIRCRAFT_LOADED_EVENT, "AircraftLoaded")
-        )
-        || FAILED(
-          SimConnect_MapClientEventToSimEvent(connection_, GET_PORT_EVENT, "VFRNAV.GET_PORT")
-        )
-        || FAILED(SimConnect_CallDispatch(connection_, Dispatch, this))
-      ) {
-         std::cerr << "WASM: Unable to register SimConnect frame dispatch" << std::endl;
-         SimConnect_Close(connection_);
-         connection_ = 0;
-         return;
-      }
-
-      left_shift_held_        = false;
-      right_shift_held_       = false;
-      shift_held_             = false;
-      joystick_resolved_      = false;
-      joystick_group_created_ = false;
-
-      WriteVariable(shift_variable_, 0.0);
-
-      for (auto event :
-           {TABLET_TOGGLE_EVENT,
-            LEFT_SHIFT_DOWN_EVENT,
-            LEFT_SHIFT_UP_EVENT,
-            RIGHT_SHIFT_DOWN_EVENT,
-            RIGHT_SHIFT_UP_EVENT,
-            JOYSTICK_SCAN_EVENT,
-            JOYSTICK_TOGGLE_EVENT}) {
-         if (
-           FAILED(SimConnect_MapClientEventToSimEvent(connection_, event))
-           || FAILED(SimConnect_AddClientEventToNotificationGroup(
-             connection_, INPUT_NOTIFICATION_GROUP, event, FALSE
-           ))
-         ) {
-            std::cerr << "WASM: Unable to register tablet input client event "
-                      << static_cast<DWORD>(event) << std::endl;
-            SimConnect_Close(connection_);
-            connection_ = 0;
-            return;
-         }
-      }
-
-      if (
-        FAILED(SimConnect_SetNotificationGroupPriority(
-          connection_, INPUT_NOTIFICATION_GROUP, SIMCONNECT_GROUP_PRIORITY_LOWEST
+        FAILED(SimConnect_MapClientEventToSimEvent(connection_, event))
+        || FAILED(SimConnect_AddClientEventToNotificationGroup(
+          connection_, INPUT_NOTIFICATION_GROUP, event, FALSE
         ))
       ) {
-         std::cerr << "WASM: Unable to set tablet input notification priority" << std::endl;
-         SimConnect_Close(connection_);
-         connection_ = 0;
-         return;
+         std::cerr << "WASM: Unable to register tablet input client event "
+                   << static_cast<DWORD>(event) << std::endl;
+         return false;
       }
+   }
 
-      ConfigureShiftGroup();
-      ChangeAircraft();
-      ConfigureInitialShortcut();
+   return true;
+}
 
-      if (joystick_ && !EnumerateJoysticks()) {
-         std::cerr << "WASM: Unable to enumerate controllers for the saved tablet binding"
-                   << std::endl;
-      }
-   } else {
+bool
+WasmHandler::Simulator::ConfigureInputNotificationGroup() noexcept(false) {
+   if (
+     FAILED(SimConnect_SetNotificationGroupPriority(
+       connection_, INPUT_NOTIFICATION_GROUP, SIMCONNECT_GROUP_PRIORITY_LOWEST
+     ))
+   ) {
+      std::cerr << "WASM: Unable to set tablet input notification priority" << std::endl;
+      return false;
+   }
+
+   return true;
+}
+
+void
+WasmHandler::Simulator::TryOpen() noexcept(false) {
+   if (!SUCCEEDED(SimConnect_Open(&connection_, "VFRNav EFB WASM", nullptr, 0, 0, 0))) {
       connection_ = 0;
       std::cerr << "WASM: Unable to open SimConnect; retrying" << std::endl;
+      return;
+   }
+
+   if (
+     !RegisterSimConnectCallbacks() || !RegisterClientEvents() || !ConfigureInputNotificationGroup()
+   ) {
+      SimConnect_Close(connection_);
+      connection_ = 0;
+      return;
+   }
+
+   left_shift_held_        = false;
+   right_shift_held_       = false;
+   shift_held_             = false;
+   joystick_resolved_      = false;
+   joystick_group_created_ = false;
+
+   WriteVariable(shift_variable_, 0.0);
+
+   ConfigureShiftGroup();
+   ChangeAircraft();
+   ConfigureInitialShortcut();
+
+   if (joystick_ && !EnumerateJoysticks()) {
+      std::cerr << "WASM: Unable to enumerate controllers for the saved tablet binding"
+                << std::endl;
    }
 }
 
@@ -513,7 +559,7 @@ WasmHandler::Simulator::SaveShortcut(std::string const& label) {
 }
 
 bool
-WasmHandler::Simulator::MissingSettingsFile(std::string_view path, int error) {
+WasmHandler::Simulator::MissingSettingsFile(std::string_view path, int error) noexcept {
    if (error == ENOENT) {
       return true;
    }
@@ -530,70 +576,99 @@ WasmHandler::Simulator::MissingSettingsFile(std::string_view path, int error) {
 }
 
 bool
-WasmHandler::Simulator::SaveSettings(
-  char const*      path,
-  std::string_view contents,
-  std::string&     error
-) {
-   auto const temporary{std::string{path} + ".tmp"};
-   auto const backup{std::string{path} + ".bak"};
-   auto const fail{[&](char const* operation) {
-      error = "Unable to save tablet settings: " + std::string{operation} + " (errno "
-              + std::to_string(errno) + ")";
-      std::cerr << "WASM: " << path << ": " << error << std::endl;
-      return false;
-   }};
-   auto const removeTemporary{[&] {
-      if (std::remove(temporary.c_str()) != 0 && !MissingSettingsFile(temporary, errno)) {
-         std::cerr << "WASM: Unable to remove temporary tablet settings: " << temporary
-                   << " (errno " << errno << ")" << std::endl;
-      }
-   }};
+WasmHandler::Simulator::SaveFailure(
+  std::string&     error,
+  std::string_view path,
+  char const*      operation
+) noexcept(false) {
+   error = "Unable to save tablet settings: " + std::string{operation} + " (errno "
+           + std::to_string(errno) + ")";
+   std::cerr << "WASM: " << path << ": " << error << std::endl;
+   return false;
+}
 
+void
+WasmHandler::Simulator::RemoveTemporarySettings(std::string const& temporary) noexcept(false) {
+   if (std::remove(temporary.c_str()) != 0 && !MissingSettingsFile(temporary, errno)) {
+      std::cerr << "WASM: Unable to remove temporary tablet settings: " << temporary << " (errno "
+                << errno << ")" << std::endl;
+   }
+}
+
+bool
+WasmHandler::Simulator::WriteTemporarySettings(
+  std::string const& path,
+  std::string const& temporary,
+  std::string_view   contents,
+  std::string&       error
+) noexcept(false) {
    std::ofstream output{temporary, std::ios::trunc};
    if (!output.is_open()) {
-      return fail("open temporary settings");
+      return SaveFailure(error, path, "open temporary settings");
    }
 
    output << contents;
    output.close();
    if (!output.good()) {
-      fail("write temporary settings");
-      removeTemporary();
+      SaveFailure(error, path, "write temporary settings");
+      RemoveTemporarySettings(temporary);
       return false;
    }
 
-   bool had_previous{false};
+   return true;
+}
+
+bool
+WasmHandler::Simulator::BackupSettings(
+  std::string const& path,
+  std::string const& temporary,
+  std::string const& backup,
+  bool&              had_previous,
+  std::string&       error
+) noexcept(false) {
    {
       std::ifstream previous{path};
       had_previous = previous.is_open();
    }
 
-   // Windows-backed WASI filesystems do not replace an existing rename destination.
-   if (had_previous) {
-      if (std::remove(backup.c_str()) != 0 && !MissingSettingsFile(backup, errno)) {
-         fail("remove stale backup");
-         removeTemporary();
-         return false;
-      }
-
-      if (std::rename(path, backup.c_str()) != 0) {
-         fail("back up previous settings");
-         removeTemporary();
-         return false;
-      }
+   if (!had_previous) {
+      return true;
    }
 
-   if (std::rename(temporary.c_str(), path) != 0) {
-      fail("commit new settings");
+   // Windows-backed WASI filesystems do not replace an existing rename destination.
+   if (std::remove(backup.c_str()) != 0 && !MissingSettingsFile(backup, errno)) {
+      SaveFailure(error, path, "remove stale backup");
+      RemoveTemporarySettings(temporary);
+      return false;
+   }
 
-      if (had_previous && std::rename(backup.c_str(), path) != 0) {
+   if (std::rename(path.c_str(), backup.c_str()) != 0) {
+      SaveFailure(error, path, "back up previous settings");
+      RemoveTemporarySettings(temporary);
+      return false;
+   }
+
+   return true;
+}
+
+bool
+WasmHandler::Simulator::CommitSettings(
+  std::string const& path,
+  std::string const& temporary,
+  std::string const& backup,
+  bool               had_previous,
+  std::string&       error
+) noexcept(false) {
+   if (std::rename(temporary.c_str(), path.c_str()) != 0) {
+      SaveFailure(error, path, "commit new settings");
+
+      if (had_previous && std::rename(backup.c_str(), path.c_str()) != 0) {
          error += "; unable to restore previous settings (errno " + std::to_string(errno) + ")";
          std::cerr << "WASM: " << path << ": " << error
                    << "; the backup is retained for startup recovery" << std::endl;
       }
 
-      removeTemporary();
+      RemoveTemporarySettings(temporary);
       return false;
    }
 
@@ -605,47 +680,84 @@ WasmHandler::Simulator::SaveSettings(
    return true;
 }
 
-void
-WasmHandler::Simulator::OnException(SIMCONNECT_RECV_EXCEPTION const& exception) {
-   if (OnJoystickException(exception)) {
-      return;
+bool
+WasmHandler::Simulator::SaveSettings(
+  char const*      path,
+  std::string_view contents,
+  std::string&     error
+) noexcept(false) {
+   std::string const temporary{std::string{path} + ".tmp"};
+   std::string const backup{std::string{path} + ".bak"};
+
+   if (!WriteTemporarySettings(path, temporary, contents, error)) {
+      return false;
    }
+
+   bool had_previous{false};
+   if (!BackupSettings(path, temporary, backup, had_previous, error)) {
+      return false;
+   }
+
+   return CommitSettings(path, temporary, backup, had_previous, error);
+}
+
+bool
+WasmHandler::Simulator::HandlePendingShortcutException(
+  SIMCONNECT_RECV_EXCEPTION const& exception
+) noexcept(false) {
    if (
-     pending_
-     && std::find(pending_->send_ids_.begin(), pending_->send_ids_.end(), exception.dwSendID)
-          != pending_->send_ids_.end()
+     !pending_
+     || std::find(pending_->send_ids_.begin(), pending_->send_ids_.end(), exception.dwSendID)
+          == pending_->send_ids_.end()
    ) {
-      auto pending{std::move(*pending_)};
-      pending_.reset();
-
-      RestoreShortcut(pending.previous_);
-
-      handler_->SendResponse(
-        pending.request_id_,
-        "error:" + SimConnectExceptionMessage(exception) + " (packet "
-          + std::to_string(exception.dwSendID) + ", parameter " + std::to_string(exception.dwIndex)
-          + ")"
-      );
-
-      return;
+      return false;
    }
 
+   auto pending{std::move(*pending_)};
+   pending_.reset();
+
+   RestoreShortcut(pending.previous_);
+
+   handler_->SendResponse(
+     pending.request_id_,
+     "error:" + SimConnectExceptionMessage(exception) + " (packet "
+       + std::to_string(exception.dwSendID) + ", parameter " + std::to_string(exception.dwIndex)
+       + ")"
+   );
+   return true;
+}
+
+void
+WasmHandler::Simulator::HandleInitialMappingException(
+  SIMCONNECT_RECV_EXCEPTION const& exception
+) noexcept(false) {
    // The MSFS WASM SDK's standard library does not implement ranges algorithms.
    if (std::find( // NOLINT(modernize-use-ranges)
-            initial_mapping_send_ids_.begin(), initial_mapping_send_ids_.end(), exception.dwSendID
-          ) != initial_mapping_send_ids_.end()) {
-      initial_mapping_send_ids_.clear();
-
-      if (handler_->shortcut_ != DEFAULT_TABLET_SHORTCUT) {
-         handler_->shortcut_ = DEFAULT_TABLET_SHORTCUT;
-
-         if (RestoreShortcut(DEFAULT_TABLET_SHORTCUT) && !SaveShortcut(handler_->shortcut_)) {
-            std::cerr << "WASM: Unable to persist the default tablet shortcut" << std::endl;
-         }
-      }
-
-      std::cerr << "WASM: " << SimConnectExceptionMessage(exception) << std::endl;
+           initial_mapping_send_ids_.begin(), initial_mapping_send_ids_.end(), exception.dwSendID
+         ) == initial_mapping_send_ids_.end()) {
+      return;
    }
+
+   initial_mapping_send_ids_.clear();
+
+   if (handler_->shortcut_ != DEFAULT_TABLET_SHORTCUT) {
+      handler_->shortcut_ = DEFAULT_TABLET_SHORTCUT;
+
+      if (RestoreShortcut(DEFAULT_TABLET_SHORTCUT) && !SaveShortcut(handler_->shortcut_)) {
+         std::cerr << "WASM: Unable to persist the default tablet shortcut" << std::endl;
+      }
+   }
+
+   std::cerr << "WASM: " << SimConnectExceptionMessage(exception) << std::endl;
+}
+
+void
+WasmHandler::Simulator::OnException(SIMCONNECT_RECV_EXCEPTION const& exception) noexcept(false) {
+   if (OnJoystickException(exception) || HandlePendingShortcutException(exception)) {
+      return;
+   }
+
+   HandleInitialMappingException(exception);
 }
 
 std::string_view
@@ -660,58 +772,186 @@ WasmHandler::Simulator::Trim(std::string_view value) {
    return value;
 }
 
+std::optional<std::string>
+WasmHandler::Simulator::ParseShortcutToken(std::string_view part) noexcept(false) {
+   if (part.empty()) {
+      return std::nullopt;
+   }
+
+   std::string token{};
+   token.reserve(part.size());
+   for (auto c : part) {
+      token.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
+   }
+
+   return token;
+}
+
+bool
+WasmHandler::Simulator::AddShortcutModifier(
+  std::string const& token,
+  bool&              control,
+  bool&              shift,
+  bool&              alt
+) noexcept {
+   if (token == "CTRL" || token == "CONTROL") {
+      if (control) {
+         return false;
+      }
+
+      control = true;
+
+      return true;
+   }
+
+   if (token == "SHIFT") {
+      if (shift) {
+         return false;
+      }
+
+      shift = true;
+
+      return true;
+   }
+
+   if (token == "ALT") {
+      if (alt) {
+         return false;
+      }
+
+      alt = true;
+
+      return true;
+   }
+
+   return false;
+}
+
+bool
+WasmHandler::Simulator::AddShortcutKey(std::string const& token, std::string& key) noexcept {
+   if (!key.empty() || token.size() != 1) {
+      return false;
+   }
+
+   char const key_char = token.front();
+   if (!((key_char >= 'A' && key_char <= 'Z') || (key_char >= '0' && key_char <= '9'))) {
+      return false;
+   }
+
+   key = token;
+   return true;
+}
+
+bool
+WasmHandler::Simulator::ParseShortcutPart(
+  std::string const& part,
+  bool&              control,
+  bool&              shift,
+  bool&              alt,
+  std::string&       key
+) noexcept(false) {
+   auto const token{ParseShortcutToken(part)};
+   if (!token) {
+      return false;
+   }
+
+   if (AddShortcutModifier(*token, control, shift, alt)) {
+      return true;
+   }
+
+   if (*token == "CTRL" || *token == "CONTROL" || *token == "SHIFT" || *token == "ALT") {
+      return false;
+   }
+
+   return AddShortcutKey(*token, key);
+}
+
+std::string
+WasmHandler::Simulator::BuildShortcutLabel(
+  bool               control,
+  bool               shift,
+  bool               alt,
+  std::string const& key
+) noexcept(false) {
+   std::string label{};
+   if (control) {
+      label = "Ctrl";
+   }
+
+   if (shift) {
+      label += (label.empty() ? "" : "+") + std::string{"Shift"};
+   }
+
+   if (alt) {
+      label += (label.empty() ? "" : "+") + std::string{"Alt"};
+   }
+
+   label += (label.empty() ? "" : "+") + key;
+   return label;
+}
+
+std::vector<std::string>
+WasmHandler::Simulator::ExpandShortcutDefinitions(
+  std::vector<std::vector<std::string>> const& modifier_options,
+  std::string const&                           key
+) noexcept(false) {
+   std::vector<std::string> definitions{""};
+   for (auto const& options : modifier_options) {
+      std::vector<std::string> expanded;
+      for (auto const& prefix : definitions) {
+         for (auto const& modifier : options) {
+            expanded.push_back(prefix.empty() ? modifier : prefix + "+" + modifier);
+         }
+      }
+
+      definitions = std::move(expanded);
+   }
+
+   for (auto& definition : definitions) {
+      definition += (definition.empty() ? "" : "+") + key;
+   }
+
+   return definitions;
+}
+
+std::vector<std::string>
+WasmHandler::Simulator::BuildShortcutDefinitions(
+  bool               control,
+  bool               shift,
+  bool               alt,
+  std::string const& key
+) noexcept(false) {
+   std::vector<std::vector<std::string>> modifier_options{};
+   if (control) {
+      modifier_options.push_back({"VK_LCONTROL", "VK_RCONTROL"});
+   }
+
+   if (shift) {
+      modifier_options.push_back({"VK_LSHIFT", "VK_RSHIFT"});
+   }
+
+   if (alt) {
+      modifier_options.push_back({"VK_LMENU", "VK_RMENU"});
+   }
+
+   return ExpandShortcutDefinitions(modifier_options, key);
+}
+
 std::optional<WasmHandler::Simulator::ParsedShortcut>
-WasmHandler::Simulator::ParseShortcut(std::string_view value) {
-   bool control{false};
-   bool shift{false};
-   bool alt{false};
+WasmHandler::Simulator::ParseShortcut(std::string_view value) noexcept(false) {
+   bool        control{false};
+   bool        shift{false};
+   bool        alt{false};
+   std::string key{};
 
-   std::string key;
    std::size_t start = 0;
-
    while (start <= value.size()) {
       auto const end = value.find('+', start);
       auto const part =
         Trim(value.substr(start, end == std::string_view::npos ? end : end - start));
-      if (part.empty()) {
+
+      if (!ParseShortcutPart(std::string{part}, control, shift, alt, key)) {
          return std::nullopt;
-      }
-
-      std::string token{};
-      token.reserve(part.size());
-      for (auto c : part) {
-         token.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
-      }
-
-      if (token == "CTRL" || token == "CONTROL") {
-         if (control) {
-            return std::nullopt;
-         }
-
-         control = true;
-      } else if (token == "SHIFT") {
-         if (shift) {
-            return std::nullopt;
-         }
-
-         shift = true;
-      } else if (token == "ALT") {
-         if (alt) {
-            return std::nullopt;
-         }
-
-         alt = true;
-      } else {
-         if (!key.empty() || token.size() != 1) {
-            return std::nullopt;
-         }
-
-         char const key_char = token.front();
-         if (!((key_char >= 'A' && key_char <= 'Z') || (key_char >= '0' && key_char <= '9'))) {
-            return std::nullopt;
-         }
-
-         key = token;
       }
 
       if (end == std::string_view::npos) {
@@ -728,49 +968,8 @@ WasmHandler::Simulator::ParseShortcut(std::string_view value) {
    }
 
    ParsedShortcut parsed{};
-   if (control) {
-      parsed.label_ = "Ctrl";
-   }
-
-   if (shift) {
-      parsed.label_ += (parsed.label_.empty() ? "" : "+") + std::string{"Shift"};
-   }
-
-   if (alt) {
-      parsed.label_ += (parsed.label_.empty() ? "" : "+") + std::string{"Alt"};
-   }
-
-   parsed.label_ += (parsed.label_.empty() ? "" : "+") + key;
-
-   std::vector<std::vector<std::string>> modifier_options{};
-   if (control) {
-      modifier_options.push_back({"VK_LCONTROL", "VK_RCONTROL"});
-   }
-
-   if (shift) {
-      modifier_options.push_back({"VK_LSHIFT", "VK_RSHIFT"});
-   }
-
-   if (alt) {
-      modifier_options.push_back({"VK_LMENU", "VK_RMENU"});
-   }
-
-   parsed.definitions_.emplace_back();
-   for (auto const& options : modifier_options) {
-      std::vector<std::string> expanded;
-      for (auto const& prefix : parsed.definitions_) {
-         for (auto const& modifier : options) {
-            expanded.push_back(prefix.empty() ? modifier : prefix + "+" + modifier);
-         }
-      }
-
-      parsed.definitions_ = std::move(expanded);
-   }
-
-   for (auto& definition : parsed.definitions_) {
-      definition += (definition.empty() ? "" : "+") + key;
-   }
-
+   parsed.label_       = BuildShortcutLabel(control, shift, alt, key);
+   parsed.definitions_ = BuildShortcutDefinitions(control, shift, alt, key);
    return parsed;
 }
 

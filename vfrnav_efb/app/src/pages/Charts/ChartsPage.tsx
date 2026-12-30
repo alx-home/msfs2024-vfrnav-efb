@@ -174,7 +174,7 @@ export const ChartsPage = () => {
       });
 
       for (const blob of blobs) {
-        window.sendPdfBlob(blob.document, blob.id, blob.data);
+        void window.sendPdfBlob(blob.document, blob.id, blob.data).catch(() => undefined);
       };
     }
   });
@@ -246,7 +246,7 @@ export const ChartsPage = () => {
 
           pendingBlobs.length = 0;
           pendingPdf.current = -1;
-          window.pdfProcessed(message.id!);
+          void window.pdfProcessed(message.id!).catch(() => undefined);
         });
       }
 

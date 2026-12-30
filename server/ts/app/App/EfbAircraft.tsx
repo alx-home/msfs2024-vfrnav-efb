@@ -164,26 +164,35 @@ const ReportsList = ({ reports, t }: { readonly reports: readonly ReactNode[]; r
 /** @brief Coordinate aircraft scanning, patch confirmation, and operation feedback.
  *
  * @returns The aircraft management view. */
-export const EfbAircraft = () => {
-   const { t } = useTranslation();
-   const { mode, operation, busy, loadingInstalled, error, installed, report, selected, setSelected, confirmation, setConfirmation, hasScanned,
-      vfs, deepBlocked, run, changeMode } = useAircraftManager();
-   const blocked = busy || deepBlocked;
-   const pending = pendingAircraftChanges(report?.aircraft ?? [], selected);
-   const careerRisk = selectedCareerRisks(report?.aircraft ?? [], selected);
-   const hasPendingChanges = pending.toPatch.length > 0 || pending.toRemove.length > 0;
+const isConfirmationBlocked = (
+   busy: boolean,
+   deepBlocked: boolean,
+   hasScanned: boolean,
+   confirmation: Confirmation | undefined,
+   hasPendingChanges: boolean
+) => {
    const removeConfirmationBlocked = deepBlocked && hasScanned && confirmation !== "remove";
    const applyConfirmationBlocked = confirmation === "apply" && !hasPendingChanges;
-   const confirmationBlocked = busy || removeConfirmationBlocked || applyConfirmationBlocked;
+   return busy || removeConfirmationBlocked || applyConfirmationBlocked;
+};
+
+const useAircraftNoticeState = (report: Report | undefined) => {
    // A new report may require a fresh acknowledgement after later package changes.
    const [dismissedRestartReport, setDismissedRestartReport] = useState<Report>();
    // Acknowledged notices persist in the registry; start hidden until the stored state loads.
    const [careerNoticeDismissed, setCareerNoticeDismissed] = useState(true);
    const [restartNoticeDismissed, setRestartNoticeDismissed] = useState(true);
 
-   const applyBlocked = busy || (hasScanned && deepBlocked) || !hasPendingChanges;
    const restartRequired = (report?.restartRequired ?? false) && report !== dismissedRestartReport
       && !restartNoticeDismissed;
+
+   useEffect(() => {
+      void (async () => {
+         setCareerNoticeDismissed(await globalThis.window.careerNoticeDismissed());
+         setRestartNoticeDismissed(await globalThis.window.restartNoticeDismissed());
+      })();
+   }, []);
+
    const dismissRestart = useEvent(() => {
       setDismissedRestartReport(report);
       setRestartNoticeDismissed(true);
@@ -193,14 +202,11 @@ export const EfbAircraft = () => {
       setCareerNoticeDismissed(true);
       void globalThis.window.careerNoticeDismissed(true);
    });
-   const scan = useEvent(() => { void run("scan"); });
-   const requestApply = useEvent(() => setConfirmation("apply"));
-   const cancel = useEvent(() => setConfirmation(undefined));
-   const confirm = useEvent(() => {
-      if (confirmation && !confirmationBlocked) {
-         void run(confirmation);
-      }
-   });
+
+   return { careerNoticeDismissed, restartRequired, dismissRestart, dismissCareerNotice };
+};
+
+const useAircraftReportSummary = (report: Report | undefined) => {
    const reports = useMemo(() =>
       report?.entries
          .filter(value => value.state !== "ok")
@@ -212,12 +218,49 @@ export const EfbAircraft = () => {
    const installedCount = useMemo(() => report?.aircraft.filter(item => item.status === "patched" || item.status === "outdated").length ?? 0, [report]);
    const outdatedCount = useMemo(() => report?.aircraft.filter(item => item.status === "outdated").length ?? 0, [report]);
 
-   useEffect(() => {
-      void (async () => {
-         setCareerNoticeDismissed(await globalThis.window.careerNoticeDismissed());
-         setRestartNoticeDismissed(await globalThis.window.restartNoticeDismissed());
-      })();
-   }, []);
+   return { reports, installedCount, outdatedCount };
+};
+
+const useAircraftViewState = () => {
+   const { t } = useTranslation();
+   const { mode, operation, busy, loadingInstalled, error, installed, report, selected, setSelected, confirmation, setConfirmation, hasScanned,
+      vfs, deepBlocked, run, changeMode } = useAircraftManager();
+   const blocked = busy || deepBlocked;
+   const pending = pendingAircraftChanges(report?.aircraft ?? [], selected);
+   const careerRisk = selectedCareerRisks(report?.aircraft ?? [], selected);
+   const hasPendingChanges = pending.toPatch.length > 0 || pending.toRemove.length > 0;
+   const confirmationBlocked = isConfirmationBlocked(busy, deepBlocked, hasScanned, confirmation, hasPendingChanges);
+   const { careerNoticeDismissed, restartRequired, dismissRestart, dismissCareerNotice } = useAircraftNoticeState(report);
+   const { reports, installedCount, outdatedCount } = useAircraftReportSummary(report);
+
+   const applyBlocked = busy || (hasScanned && deepBlocked) || !hasPendingChanges;
+
+   const confirm = useEvent(() => {
+      if (confirmation && !confirmationBlocked) {
+         void run(confirmation);
+      }
+   });
+
+   return {
+      t, mode, operation, busy, loadingInstalled, error, installed, report, selected, setSelected,
+      confirmation, setConfirmation, vfs, deepBlocked, run, changeMode,
+      blocked, careerRisk, confirmationBlocked, applyBlocked, restartRequired,
+      careerNoticeDismissed, dismissRestart, dismissCareerNotice, confirm, reports,
+      installedCount, outdatedCount
+   };
+};
+
+export const EfbAircraft = () => {
+   const {
+      t, mode, operation, busy, loadingInstalled, error, installed, report, selected, setSelected,
+      confirmation, setConfirmation, vfs, deepBlocked, run, changeMode,
+      blocked, careerRisk, confirmationBlocked, applyBlocked, restartRequired,
+      careerNoticeDismissed, dismissRestart, dismissCareerNotice, confirm, reports,
+      installedCount, outdatedCount
+   } = useAircraftViewState();
+   const scan = useEvent(() => { void run("scan"); });
+   const requestApply = useEvent(() => setConfirmation("apply"));
+   const cancel = useEvent(() => setConfirmation(undefined));
 
    return <Scroll className='flex-col grow'>
       <div className='flex flex-col grow w-full min-w-0 box-border justify-center p-5 gap-3 py-6'>

@@ -14,7 +14,7 @@
  */
 
 import { Collection, Map as olMap, MapBrowserEvent, getUid, MapEvent } from 'ol';
-import { Dispatch, PropsWithChildren, RefObject, SetStateAction, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
+import { Dispatch, JSXElementConstructor, PropsWithChildren, ReactElement, RefObject, SetStateAction, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { NavData } from './MapMenu/Menus/Nav';
 import BaseLayer from "ol/layer/Base";
 import { defaults } from "ol/interaction/defaults";
@@ -29,6 +29,7 @@ import { Cluster } from "ol/source";
 import { PlanePosContent, PlaneRecord, PlaneRecords } from '@shared/PlanPos';
 import { useSettings } from '@Settings/SettingsStore';
 import { Deviation, ExportNavRecord, FuelUnit, getFuelConsumption, FuelPoint, Properties } from '@shared/NavData';
+import type { SharedSettings } from '@shared/Settings';
 import { DeviationCurve, DeviationPreset, FuelCurve, FuelPreset, usableSpeed } from '@shared/Settings';
 import { getLength } from 'ol/sphere';
 import { PresetPopup } from '@pages/NavLog/Settings/Fuel/PresetPopup';
@@ -193,6 +194,11 @@ export const useMapSettings = <T,>(selector: (_settings: MapSettings) => T): T =
 
 export const useMapSubSettings = <T,>(selector: (_settings: MapSettings) => T): T => useMapSettings(useShallow(selector));
 
+const containsCoordinate = (feature: FeatureLike, coords: Coordinate): boolean => {
+  const geometry = feature instanceof Feature ? feature.getGeometry() : undefined;
+  return geometry instanceof SimpleGeometry && geometry.containsXY(coords[0], coords[1]);
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event: MapBrowserEvent<any>): FeatureLike[] => {
   if (!layer.isVisible?.()) {
@@ -210,16 +216,7 @@ const getFeaturesAtPixel = (map: olMap, layer: Layer, coords: Coordinate, event:
   } else if (layer instanceof VectorLayer) {
     const source = layer.getSource();
     if (source instanceof VectorSource || source instanceof Cluster) {
-      return source.getFeatures().filter(feature => {
-        if (feature instanceof Feature) {
-          const geom = feature.getGeometry();
-
-          if (geom instanceof SimpleGeometry) {
-            return geom.containsXY(coords[0], coords[1]);
-          }
-        }
-        return false;
-      })
+      return source.getFeatures().filter(feature => containsCoordinate(feature, coords));
     }
   }
 
@@ -456,7 +453,7 @@ const handleMapClick = (
 };
 
 const getDraggableLayer = (layer: BaseLayer): { layer: VectorLayer; source: VectorSource | Cluster } | undefined => {
-  if (!layer.isVisible?.() || !(layer instanceof VectorLayer)) {
+  if (!(layer instanceof VectorLayer) || !layer.isVisible()) {
     return undefined;
   }
 
@@ -483,323 +480,129 @@ const handleMapDrag = (mapInstance: olMap, event: MapEventType | MapEvent) => {
   }
 };
 
-const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
-  const setPopup = useSettings(settings => settings.setPopup);
-  const mouseEndCallbacks = useRef<((_coords: Coordinate) => void)[]>([])
-  const dragging = useRef(false);
-  const [followMode, setFollowMode] = useState<FollowMode>({ position: false, heading: false, pending: false });
-
-  const disableFollow = useEvent(() => {
-    setFollowMode({
-      position: false,
-      heading: false,
-      pending: false
-    });
-  });
-  const map = useMemo<olMap>(() => {
-    const layers = new Collection<BaseLayer>();
-    const focused: {
-      feature: Interactive | null,
-      args: FeatureLike[]
-    } = {
-      feature: null,
-      args: []
-    };
-
-    const mapInstance = new olMap({
-      layers,
-      interactions: defaults({ doubleClickZoom: false })
-    });
-
-    mapInstance.on('pointerdrag', disableFollow);
-
-    mapInstance.on('movestart', () => {
-      dragging.current = true;
-    })
-
-    mapInstance.on('moveend', event => {
-      dragging.current = true;
-
-      handleMapDrag(mapInstance, event)
-      dragging.current = false;
-
-      const coord = event.map.getView().getCenter()!;
-      for (const callback of mouseEndCallbacks.current) {
-        callback(coord);
-      }
-    });
-
-    mapInstance.on('pointermove', event => handleMapPointerMove(mapInstance, event, focused));
-    mapInstance.on('click', event => handleMapClick(mapInstance, event));
-
-    return mapInstance;
-  }, [disableFollow]);
-  const [records, setRecords] = useState<PlaneRecord[]>([]);
-  const [activeRecords, setActiveRecords] = useState(new Map<number, boolean>());
-  const [addNav, setAddNav] = useState<() => void>();
-  const [cancel, setCancel] = useState<() => void>();
-  const [navData, setNavData] = useState<NavData[]>([]);
-  const counterRef = useRef(0);
-  const [flash, setFlash] = useState(false);
-  const [flashKey, setFlashKey] = useState(0);
-
-  const [cancelRequest, setCancelRequest] = useState(false);
-  const [addNavRequest, setAddNavRequest] = useState(false);
-
-  const [currentRecord, setCurrentRecord] = useState<PlanePosContent[][]>(records.map(() => []));
-
-  const [profileScale, setProfileScale] = useState(1);
-  const [profileOffset, setProfileOffset] = useState(0);
-  const [profileRule1, setProfileRule1] = useState(DEFAULT_PROFILE_RULE_1);
-  const [profileRule2, setProfileRule2] = useState(DEFAULT_PROFILE_RULE_2);
-  const [profileRange, setProfileRange] = useState({ min: 0, max: 1 });
-  const [profileSlope1, setProfileSlope1] = useState(0);
-  const [profileSlope2, setProfileSlope2] = useState(0);
-  const [profileSlopeOffset1, setProfileSlopeOffset1] = useState(0);
-  const [profileSlopeOffset2, setProfileSlopeOffset2] = useState(0);
-  const [recordsCenter, setRecordsCenter] = useState({ x: 0.65, y: 0.65 });
-  const [touchdown, setTouchdown] = useState(false);
-  const [ground, setGround] = useState(true);
-
-  const resetProfileOffset = useEvent(() => {
-    const minGround = currentRecord.reduce((outerMin, record) => {
-      return record.reduce((innerMin, point) => {
-        if (point.ground < innerMin) {
-          return point.ground;
-        }
-        return innerMin;
-      }, outerMin);
-    }, Infinity);
-    setProfileOffset(minGround);
-  });
-
-  const [fuelUnit, setFuelUnit] = useState<FuelUnit>(ExportNavRecord.defaultValues.fuelUnit)
-
-  // The charts are settings: the presets, the chart in use and the preset selected all follow
-  // the other clients, so the graph of one window is the graph of every window.
-  const savedFuelCurves = useSettings(settings => settings.fuelPresets);
-  const fuelPreset = useSettings(settings => settings.fuelPreset);
-  const fuelCurve = useSettings(settings => settings.fuelCurve);
-  const savedDeviationCurves = useSettings(settings => settings.deviationPresets);
-  const deviationPreset = useSettings(settings => settings.deviationPreset);
-  const deviationCurve = useSettings(settings => settings.deviationCurve);
-  const setSharedSettings = useSettings(settings => settings.setSharedSettings);
-
-  // Cruise speed of a new leg. Every leg that was never given a speed of its own is flown at
-  // it, so changing the setting re-flies the route instead of leaving the nav log behind.
-  const cruiseSpeed = usableSpeed(useSettings(settings => settings.defaultSpeed));
-  const previousSpeed = useRef(cruiseSpeed);
-
-  const setSavedFuelCurves = useEvent((value: SetStateAction<FuelPreset[]>) => {
-    setSharedSettings(settings => ({
-      ...settings,
-      fuelPresets: (typeof value === 'function') ? value(settings.fuelPresets) : value
-    }));
-  });
-
-  const setSavedDeviationCurves = useEvent((value: SetStateAction<DeviationPreset[]>) => {
-    setSharedSettings(settings => ({
-      ...settings,
-      deviationPresets: (typeof value === 'function') ? value(settings.deviationPresets) : value
-    }));
-  });
-
-  const setFuelCurve = useEvent((value: SetStateAction<FuelCurve>) => {
-    setSharedSettings(settings => ({
-      ...settings,
-      fuelCurve: (typeof value === 'function') ? value(settings.fuelCurve) : value
-    }));
-  });
-
-  const setDeviationCurve = useEvent((value: SetStateAction<DeviationCurve>) => {
-    setSharedSettings(settings => ({
-      ...settings,
-      deviationCurve: (typeof value === 'function') ? value(settings.deviationCurve) : value
-    }));
-  });
-
-  const setFuelPreset = useEvent((value: string) => {
-    setSharedSettings(settings => ({ ...settings, fuelPreset: value }));
-  });
-
-  const setDeviationPreset = useEvent((value: string) => {
-    setSharedSettings(settings => ({ ...settings, deviationPreset: value }));
-  });
-
-  // A selection is queued and applied by the effects below, which wait for the preset list
-  // when it has not arrived yet.
-  const [nextFuelPreset, setNextFuelPreset] = useState<string | undefined>(undefined)
-  const updateFuelPreset = useEvent((value: string) => {
-    setNextFuelPreset(value)
-  })
-
-  const [fuelSettingsOat, setFuelSettingsOat] = useState(FUEL_SETTINGS_DEFAULT_OAT)
-
-  const [nextDeviationPreset, setNextDeviationPreset] = useState<string | undefined>(undefined)
-  const updateDeviationPreset = useEvent((value: string) => {
-    setNextDeviationPreset(value);
-  })
-
-
-  const importNavRef = useRef<(_data: {
-    id: number,
-    name: string;
-    shortName: string;
-    active?: boolean
-    order: number;
-    coords: number[][];
-    properties: Properties[];
-    waypoints: string[];
-    loadedFuel: number;
-    departureTime: number;
-    taxiTime: number;
-    taxiConso: number;
-    link: string;
-  }[]) => void>(undefined);
-
-  const importNav = useEvent((data: {
-    id: number,
-    name: string;
-    shortName: string;
-    active?: boolean
-    order: number;
-    coords: number[][];
-    properties: Properties[];
-    waypoints: string[];
-    loadedFuel: number;
-    departureTime: number;
-    taxiTime: number;
-    taxiConso: number;
-    link: string;
-  }[]) => {
-    importNavRef.current?.(data)
-  })
-
-
-  const updateNavPropsCB = useEvent((props: Properties, prevCoords: Coordinate, coords: Coordinate) =>
-    updateNavProps(deviationCurve, props, prevCoords, coords, fuelCurve)
-  )
-
-  /**
-   * @brief Re-fly the legs that were never given a speed of their own.
-   *
-   * A leg carries the speed it is flown at, so that one leg can fly faster than the rest. Until
-   * it is changed by hand it holds the cruise speed it was created with, and it follows that
-   * setting: the nav log, the map labels and the fuel of the route are recomputed instead of
-   * keeping the speed the route was created at.
-   */
+const useDeviationPresetSync = ({
+  nextDeviationPreset,
+  savedDeviationCurves,
+  setNextDeviationPreset,
+  setDeviationCurve,
+  setDeviationPreset
+}: {
+  nextDeviationPreset: string | undefined,
+  savedDeviationCurves: DeviationPreset[],
+  setNextDeviationPreset: Dispatch<SetStateAction<string | undefined>>,
+  setDeviationCurve: (_value: SetStateAction<DeviationCurve>) => void,
+  setDeviationPreset: (_value: string) => void
+}) => {
   useEffect(() => {
-    const previous = previousSpeed.current;
-    previousSpeed.current = cruiseSpeed;
-
-    if (previous === cruiseSpeed) {
+    if (!nextDeviationPreset) {
       return;
     }
 
-    setNavData(currentNavData => currentNavData.map(elem => ({
-      ...elem,
-      properties: elem.properties.map((props, index) => updateNavPropsCB(
-        // A hand-set speed is left alone, only the default is replaced.
-        (props.ias === previous) ? { ...props, ias: cruiseSpeed } : props,
-        elem.coords[index], elem.coords[index + 1]
-      ))
-    })));
-  }, [cruiseSpeed, setNavData, updateNavPropsCB]);
+    const value = nextDeviationPreset;
 
-  useEffect(() => {
-    if (nextDeviationPreset) {
-      const value = nextDeviationPreset;
-
-      if (value === CUSTOM_PRESET) {
-        // An unsaved chart keeps the points being edited: only the name changes.
-        setNextDeviationPreset(undefined);
-        setDeviationPreset(CUSTOM_PRESET)
-      } else if (value === NONE_PRESET) {
-        setNextDeviationPreset(undefined);
-        setDeviationCurve(flatDeviationCurve())
-        setDeviationPreset(NONE_PRESET)
-      } else {
-        const curve = savedDeviationCurves.find(e => e.name === value);
-
-        // See the fuel preset: the list may arrive after the selected preset.
-        if (!curve) {
-          return;
-        }
-
-        setNextDeviationPreset(undefined);
-
-        if (curve.curve.length) {
-          setDeviationCurve(curve.curve)
-          setDeviationPreset(value)
-        }
-      }
+    if (value === CUSTOM_PRESET) {
+      // An unsaved chart keeps the points being edited: only the name changes.
+      setNextDeviationPreset(undefined);
+      setDeviationPreset(CUSTOM_PRESET);
+      return;
     }
-  }, [nextDeviationPreset, savedDeviationCurves, setDeviationCurve, setDeviationPreset])
 
-  // Stable handler for the "simple" fuel preset popup.
-  const createFuelPreset = useEvent((fuel: number) => {
-    setFuelCurve([
-      [100, [
-        [FUEL_PRESET_MIN_ALTITUDE, [[FUEL_SETTINGS_DEFAULT_OAT, fuel]]],
-        [FUEL_PRESET_MAX_ALTITUDE, [[FUEL_SETTINGS_DEFAULT_OAT, fuel]]]
-      ]],
-    ])
-    setFuelSettingsOat(FUEL_SETTINGS_DEFAULT_OAT)
-    setFuelPreset('custom')
-  });
-
-  useEffect(() => {
-    if (nextFuelPreset) {
-      const value = nextFuelPreset
-
-      if (value === CUSTOM_PRESET) {
-        // An unsaved chart keeps the points being edited: only the name changes.
-        setNextFuelPreset(undefined);
-        setFuelPreset(CUSTOM_PRESET)
-      } else if (value === 'simple') {
-        setNextFuelPreset(undefined);
-        setPopup(<PresetPopup validate={createFuelPreset} />)
-      } else {
-        const curve = savedFuelCurves.find(e => e.name === value);
-
-        // The preset list may arrive after the selected preset: wait for it instead of
-        // dropping the selection, the effect re-runs when the list changes.
-        if (!curve) {
-          return;
-        }
-
-        setNextFuelPreset(undefined);
-
-        if (curve.curve.length) {
-          setFuelCurve(curve.curve)
-          setFuelPreset(value)
-        }
-      }
+    if (value === NONE_PRESET) {
+      setNextDeviationPreset(undefined);
+      setDeviationCurve(flatDeviationCurve());
+      setDeviationPreset(NONE_PRESET);
+      return;
     }
-  }, [createFuelPreset, nextFuelPreset, savedFuelCurves, setFuelCurve, setFuelPreset, setPopup])
 
+    const curve = savedDeviationCurves.find(e => e.name === value);
+
+    // See the fuel preset: the list may arrive after the selected preset.
+    if (!curve) {
+      return;
+    }
+
+    setNextDeviationPreset(undefined);
+
+    if (curve.curve.length) {
+      setDeviationCurve(curve.curve);
+      setDeviationPreset(value);
+    }
+  }, [nextDeviationPreset, savedDeviationCurves, setNextDeviationPreset, setDeviationCurve, setDeviationPreset]);
+};
+
+const useFuelPresetSync = ({
+  nextFuelPreset,
+  savedFuelCurves,
+  setNextFuelPreset,
+  setFuelCurve,
+  setFuelPreset,
+  setPopup,
+  createFuelPreset
+}: {
+  nextFuelPreset: string | undefined,
+  savedFuelCurves: FuelPreset[],
+  setNextFuelPreset: Dispatch<SetStateAction<string | undefined>>,
+  setFuelCurve: (_value: SetStateAction<FuelCurve>) => void,
+  setFuelPreset: (_value: string) => void,
+  setPopup: Dispatch<SetStateAction<ReactElement<unknown, string | JSXElementConstructor<unknown>>>>,
+  createFuelPreset: (_fuel: number) => void
+}) => {
+  useEffect(() => {
+    if (!nextFuelPreset) {
+      return;
+    }
+
+    const value = nextFuelPreset;
+
+    if (value === CUSTOM_PRESET) {
+      // An unsaved chart keeps the points being edited: only the name changes.
+      setNextFuelPreset(undefined);
+      setFuelPreset(CUSTOM_PRESET);
+      return;
+    }
+
+    if (value === 'simple') {
+      setNextFuelPreset(undefined);
+      setPopup(<PresetPopup validate={createFuelPreset} />);
+      return;
+    }
+
+    const curve = savedFuelCurves.find(e => e.name === value);
+
+    // The preset list may arrive after the selected preset: wait for it instead of
+    // dropping the selection, the effect re-runs when the list changes.
+    if (!curve) {
+      return;
+    }
+
+    setNextFuelPreset(undefined);
+
+    if (curve.curve.length) {
+      setFuelCurve(curve.curve);
+      setFuelPreset(value);
+    }
+  }, [createFuelPreset, nextFuelPreset, savedFuelCurves, setNextFuelPreset, setFuelCurve, setFuelPreset, setPopup]);
+};
+
+const useNavDataRecalculation = (
+  deviationCurve: DeviationCurve,
+  fuelCurve: FuelCurve,
+  setNavData: Dispatch<SetStateAction<NavData[]>>
+) => {
   useEffect(() => {
     setNavData(currentNavData => currentNavData.map(elem => ({
       ...elem,
       properties: elem.properties.map((props, index) =>
         updateNavProps(deviationCurve, props, elem.coords[index], elem.coords[index + 1], fuelCurve))
-    })))
-  }, [deviationCurve, fuelCurve])
+    })));
+  }, [deviationCurve, fuelCurve, setNavData]);
+};
 
-  useEffect(() => {
-    if (cancelRequest) {
-      setCancelRequest(false);
-      cancel?.();
-    }
-  }, [cancelRequest, cancel]);
-
-  useEffect(() => {
-    if (addNavRequest) {
-      setAddNavRequest(false);
-      addNav?.();
-    }
-  }, [addNavRequest, addNav]);
-
+const usePlaneRecordsSubscription = (
+  activeRecords: Map<number, boolean>,
+  setActiveRecords: Dispatch<SetStateAction<Map<number, boolean>>>,
+  setRecords: Dispatch<SetStateAction<PlaneRecord[]>>
+) => {
   useEffect(() => {
     const onPlaneRecords = (recordsPayload: PlaneRecords) => {
       const newActiveRecords = new Map<number, boolean>();
@@ -813,81 +616,126 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
       setRecords(newRecords);
     };
 
-    messageHandler.subscribe("__RECORDS__", onPlaneRecords)
+    messageHandler.subscribe("__RECORDS__", onPlaneRecords);
     return () => messageHandler.unsubscribe("__RECORDS__", onPlaneRecords);
-  }, [activeRecords])
+  }, [activeRecords, setActiveRecords, setRecords]);
+};
 
-  useEffect(() => {
-    setNavData(oldNavData => {
-      let change = false;
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type MapSettingsProviderContext = {
+  map: any,
+  setAddNav: any,
+  setCancel: any,
+  navData: any,
+  setNavData: any,
+  records: any,
+  counterRef: any,
+  flash: any,
+  setFlash: any,
+  flashKey: any,
+  profileOffset: any,
+  profileScale: any,
+  recordsCenter: any,
+  profileRange: any,
+  profileRule1: any,
+  profileRule2: any,
+  followMode: any,
+  profileSlope1: any,
+  profileSlope2: any,
+  profileSlopeOffset1: any,
+  profileSlopeOffset2: any,
+  withTouchdown: any,
+  withGround: any,
+  fuelUnit: any,
+  savedFuelCurves: any,
+  fuelPreset: any,
+  fuelSettingsOat: any,
+  fuelCurve: any,
+  savedDeviationCurves: any,
+  deviationCurve: any,
+  deviationPreset: any,
+  importNavRef: any,
+  addNav: any,
+  cancel: any,
+  registerMouseEnd: any,
+  unregisterMouseEnd: any,
+  triggerFlash: any,
+  removeNav: any,
+  activeNav: any,
+  editNav: any,
+  setLoadedFuel: any,
+  setDepartureTime: any,
+  setTaxiTime: any,
+  setTaxiConso: any,
+  setLink: any,
+  editNavProperties: any,
+  updateWaypoints: any,
+  reorderNav: any,
+  removeRecord: any,
+  activeRecord: any,
+  editRecord: any,
+  currentRecord: any,
+  setCurrentRecord: any,
+  resetProfileOffset: any,
+  setProfileOffset: any,
+  setProfileScale: any,
+  setRecordsCenter: any,
+  setProfileRange: any,
+  setProfileRule1: any,
+  setProfileRule2: any,
+  setFollowMode: any,
+  setProfileSlope1: any,
+  setProfileSlope2: any,
+  setProfileSlopeOffset1: any,
+  setProfileSlopeOffset2: any,
+  enableTouchdown: any,
+  enableGround: any,
+  updateNavProps: any,
+  setFuelUnit: any,
+  setSavedFuelCurves: any,
+  updateFuelPreset: any,
+  setFuelSettingsOat: any,
+  setFuelCurve: any,
+  setSavedDeviationCurves: any,
+  setDeviationCurve: any,
+  updateDeviationPreset: any,
+  importNav: any,
+};
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
-      const computedData = oldNavData.map(elem => ({
-        conso: elem.taxiConso + elem.properties.reduce((total, leg) => total + leg.conso, 0),
-        dur: elem.taxiTime * MILLISECONDS_PER_MINUTE + elem.properties.reduce((total, leg) => total + leg.dur.full, 0)
-      }));
+const useMapSettingsProvider = (context: MapSettingsProviderContext): MapSettings => {
+  const dependencies = Object.values(context);
+  // Every context entry is a selector input; depend on each value rather than the fresh object.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const provider = useMemo((): MapSettings => context, dependencies);
 
-      const updatedNavData = oldNavData.map(elem => {
-        if (elem.link === 'None') {
-          return elem;
-        }
+  mapSettingsStore ??= createStore(() => provider);
+  const store = mapSettingsStore;
 
-        if (oldNavData.some(elem1 => elem1.id === +elem.link)) {
-          return elem;
-        }
+  useLayoutEffect(() => {
+    store.setState(provider, true);
+  }, [provider, store]);
 
-        change = true;
-        return { ...elem, link: 'None' };
-      })
+  return provider;
+};
 
-      const getData = (id: number): {
-        fuel: number,
-        dur: number
-      } => {
-        const index = updatedNavData.findIndex(candidate => candidate.id === id);
-
-        console.assert(index !== -1)
-        const elem = updatedNavData[index];
-
-        if (elem.link === 'None') {
-          return {
-            fuel: elem.loadedFuel - computedData[index].conso,
-            dur: elem.departureTime * MILLISECONDS_PER_MINUTE + computedData[index].dur
-          }
-        } else {
-          const parent = getData(+elem.link);
-          return {
-            fuel: parent.fuel - computedData[index].conso,
-            dur: parent.dur + computedData[index].dur
-          }
-        }
-      }
-
-      const newNavData = navData.map(elem => {
-        if (elem.link !== 'None') {
-          const linkedData = getData(+elem.link)
-
-          return {
-            ...elem,
-            departureTime: linkedData.dur / MILLISECONDS_PER_MINUTE,
-            loadedFuel: linkedData.fuel
-          }
-        }
-
-        return elem;
-      })
-
-      if (change || newNavData.some((elem, index) => (elem.departureTime !== navData[index].departureTime) || (elem.loadedFuel !== navData[index].loadedFuel))) {
-        return newNavData;
-      } else {
-        return oldNavData;
-      }
-    })
-  }, [navData])
-
-  useEffect(() => {
-    window.getRecords();
-  }, []);
-
+const useNavActionHandlers = ({
+  setNavData,
+  activeRecords,
+  setActiveRecords,
+  setRecords,
+  setFlash,
+  setFlashKey,
+  updateNavPropsCB
+}: {
+  setNavData: Dispatch<SetStateAction<NavData[]>>,
+  activeRecords: Map<number, boolean>,
+  setActiveRecords: Dispatch<SetStateAction<Map<number, boolean>>>,
+  setRecords: Dispatch<SetStateAction<PlaneRecord[]>>,
+  setFlash: Dispatch<SetStateAction<boolean>>,
+  setFlashKey: Dispatch<SetStateAction<number>>,
+  updateNavPropsCB: (_props: Properties, _prevCoords: Coordinate, _coords: Coordinate) => Properties
+}) => {
   const triggerFlash = useEvent((value = true) => {
     if (value) {
       setFlashKey(key => key + 1);
@@ -1031,8 +879,360 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     setRecords(currentRecords => currentRecords.map(value => ({ ...value, active: newActiveRecords.get(value.id) ?? false })));
   });
 
+  return {
+    triggerFlash, removeNav, activeNav, editNav, setLoadedFuel, setDepartureTime,
+    setTaxiTime, setTaxiConso, setLink, editNavProperties, updateWaypoints,
+    reorderNav, removeRecord, activeRecord
+  };
+};
+
+/* eslint-disable react-hooks/refs */
+const useMapInstance = () => {
+  const dragging = useRef(false);
+  const mouseEndCallbacks = useRef<((_coords: Coordinate) => void)[]>([]);
+  const [followMode, setFollowMode] = useState<FollowMode>({ position: false, heading: false, pending: false });
+
+  const disableFollow = useEvent(() => {
+    setFollowMode({
+      position: false,
+      heading: false,
+      pending: false
+    });
+  });
+  const map = useMemo<olMap>(() => {
+    const layers = new Collection<BaseLayer>();
+    const focused: {
+      feature: Interactive | null,
+      args: FeatureLike[]
+    } = {
+      feature: null,
+      args: []
+    };
+
+    const mapInstance = new olMap({
+      layers,
+      interactions: defaults({ doubleClickZoom: false })
+    });
+
+    mapInstance.on('pointerdrag', disableFollow);
+
+    mapInstance.on('movestart', () => {
+      dragging.current = true;
+    })
+
+    mapInstance.on('moveend', event => {
+      dragging.current = true;
+
+      handleMapDrag(mapInstance, event)
+      dragging.current = false;
+
+      const coord = event.map.getView().getCenter()!;
+      for (const callback of mouseEndCallbacks.current) {
+        callback(coord);
+      }
+    });
+
+    mapInstance.on('pointermove', event => handleMapPointerMove(mapInstance, event, focused));
+    mapInstance.on('click', event => handleMapClick(mapInstance, event));
+
+    return mapInstance;
+  }, [disableFollow]);
+  return { map, followMode, setFollowMode, mouseEndCallbacks };
+};
+/* eslint-enable react-hooks/refs */
+
+const useLinkedNavData = (
+  navData: NavData[],
+  setNavData: Dispatch<SetStateAction<NavData[]>>
+) => {
+  useEffect(() => {
+    setNavData(oldNavData => {
+      let change = false;
+
+      const computedData = oldNavData.map(elem => ({
+        conso: elem.taxiConso + elem.properties.reduce((total, leg) => total + leg.conso, 0),
+        dur: elem.taxiTime * MILLISECONDS_PER_MINUTE + elem.properties.reduce((total, leg) => total + leg.dur.full, 0)
+      }));
+
+      const updatedNavData = oldNavData.map(elem => {
+        if (elem.link === 'None') {
+          return elem;
+        }
+
+        if (oldNavData.some(elem1 => elem1.id === +elem.link)) {
+          return elem;
+        }
+
+        change = true;
+        return { ...elem, link: 'None' };
+      })
+
+      const getData = (id: number): {
+        fuel: number,
+        dur: number
+      } => {
+        const index = updatedNavData.findIndex(candidate => candidate.id === id);
+
+        console.assert(index !== -1)
+        const elem = updatedNavData[index];
+
+        if (elem.link === 'None') {
+          return {
+            fuel: elem.loadedFuel - computedData[index].conso,
+            dur: elem.departureTime * MILLISECONDS_PER_MINUTE + computedData[index].dur
+          }
+        } else {
+          const parent = getData(+elem.link);
+          return {
+            fuel: parent.fuel - computedData[index].conso,
+            dur: parent.dur + computedData[index].dur
+          }
+        }
+      }
+
+      const newNavData = navData.map(elem => {
+        if (elem.link !== 'None') {
+          const linkedData = getData(+elem.link)
+
+          return {
+            ...elem,
+            departureTime: linkedData.dur / MILLISECONDS_PER_MINUTE,
+            loadedFuel: linkedData.fuel
+          }
+        }
+
+        return elem;
+      })
+
+      if (change || newNavData.some((elem, index) => (elem.departureTime !== navData[index].departureTime) || (elem.loadedFuel !== navData[index].loadedFuel))) {
+        return newNavData;
+      } else {
+        return oldNavData;
+      }
+    })
+  }, [navData, setNavData])
+};
+
+const useMapSettingsActions = (
+  setSharedSettings: Dispatch<SetStateAction<SharedSettings>>
+) => {
+  const setSavedFuelCurves = useEvent((value: SetStateAction<FuelPreset[]>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      fuelPresets: (typeof value === 'function') ? value(settings.fuelPresets) : value
+    }));
+  });
+
+  const setSavedDeviationCurves = useEvent((value: SetStateAction<DeviationPreset[]>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      deviationPresets: (typeof value === 'function') ? value(settings.deviationPresets) : value
+    }));
+  });
+
+  const setFuelCurve = useEvent((value: SetStateAction<FuelCurve>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      fuelCurve: (typeof value === 'function') ? value(settings.fuelCurve) : value
+    }));
+  });
+
+  const setDeviationCurve = useEvent((value: SetStateAction<DeviationCurve>) => {
+    setSharedSettings(settings => ({
+      ...settings,
+      deviationCurve: (typeof value === 'function') ? value(settings.deviationCurve) : value
+    }));
+  });
+
+  const setFuelPreset = useEvent((value: string) => {
+    setSharedSettings(settings => ({ ...settings, fuelPreset: value }));
+  });
+
+  const setDeviationPreset = useEvent((value: string) => {
+    setSharedSettings(settings => ({ ...settings, deviationPreset: value }));
+  });
+
+  // A selection is queued and applied by the effects below, which wait for the preset list
+  // when it has not arrived yet.
+  const [nextFuelPreset, setNextFuelPreset] = useState<string | undefined>(undefined)
+  const updateFuelPreset = useEvent((value: string) => {
+    setNextFuelPreset(value)
+  })
+
+  const [fuelSettingsOat, setFuelSettingsOat] = useState(FUEL_SETTINGS_DEFAULT_OAT)
+
+  const [nextDeviationPreset, setNextDeviationPreset] = useState<string | undefined>(undefined)
+  const updateDeviationPreset = useEvent((value: string) => {
+    setNextDeviationPreset(value);
+  })
+
+
+  const importNavRef = useRef<(_data: {
+    id: number,
+    name: string;
+    shortName: string;
+    active?: boolean
+    order: number;
+    coords: number[][];
+    properties: Properties[];
+    waypoints: string[];
+    loadedFuel: number;
+    departureTime: number;
+    taxiTime: number;
+    taxiConso: number;
+    link: string;
+  }[]) => void>(undefined);
+
+  const importNav = useEvent((data: {
+    id: number,
+    name: string;
+    shortName: string;
+    active?: boolean
+    order: number;
+    coords: number[][];
+    properties: Properties[];
+    waypoints: string[];
+    loadedFuel: number;
+    departureTime: number;
+    taxiTime: number;
+    taxiConso: number;
+    link: string;
+  }[]) => {
+    importNavRef.current?.(data)
+  })
+
+
+  const createFuelPreset = useEvent((fuel: number) => {
+    setFuelCurve([
+      [100, [
+        [FUEL_PRESET_MIN_ALTITUDE, [[FUEL_SETTINGS_DEFAULT_OAT, fuel]]],
+        [FUEL_PRESET_MAX_ALTITUDE, [[FUEL_SETTINGS_DEFAULT_OAT, fuel]]]
+      ]],
+    ]);
+    setFuelSettingsOat(FUEL_SETTINGS_DEFAULT_OAT);
+    setFuelPreset('custom');
+  });
+
+  return {
+    setSavedFuelCurves, setSavedDeviationCurves, setFuelCurve, setDeviationCurve,
+    setFuelPreset, setDeviationPreset, nextFuelPreset, setNextFuelPreset,
+    updateFuelPreset, fuelSettingsOat, setFuelSettingsOat,
+    nextDeviationPreset, setNextDeviationPreset, updateDeviationPreset,
+    importNavRef, importNav, createFuelPreset
+  };
+};
+
+const useCruiseSpeedRefresh = (
+  cruiseSpeed: number,
+  setNavData: Dispatch<SetStateAction<NavData[]>>,
+  updateNavPropsCB: (_props: Properties, _prevCoords: Coordinate, _coords: Coordinate) => Properties
+) => {
+  const previousSpeed = useRef(cruiseSpeed);
+  useEffect(() => {
+    const previous = previousSpeed.current;
+    previousSpeed.current = cruiseSpeed;
+
+    if (previous === cruiseSpeed) {
+      return;
+    }
+
+    setNavData(currentNavData => currentNavData.map(elem => ({
+      ...elem,
+      properties: elem.properties.map((props, index) => updateNavPropsCB(
+        // A hand-set speed is left alone, only the default is replaced.
+        (props.ias === previous) ? { ...props, ias: cruiseSpeed } : props,
+        elem.coords[index], elem.coords[index + 1]
+      ))
+    })));
+  }, [cruiseSpeed, setNavData, updateNavPropsCB]);
+};
+
+const useProfilePanelState = (records: PlaneRecord[]) => {
+  const [currentRecord, setCurrentRecord] = useState<PlanePosContent[][]>(records.map(() => []));
+
+  const [profileScale, setProfileScale] = useState(1);
+  const [profileOffset, setProfileOffset] = useState(0);
+  const [profileRule1, setProfileRule1] = useState(DEFAULT_PROFILE_RULE_1);
+  const [profileRule2, setProfileRule2] = useState(DEFAULT_PROFILE_RULE_2);
+  const [profileRange, setProfileRange] = useState({ min: 0, max: 1 });
+  const [profileSlope1, setProfileSlope1] = useState(0);
+  const [profileSlope2, setProfileSlope2] = useState(0);
+  const [profileSlopeOffset1, setProfileSlopeOffset1] = useState(0);
+  const [profileSlopeOffset2, setProfileSlopeOffset2] = useState(0);
+  const [recordsCenter, setRecordsCenter] = useState({ x: 0.65, y: 0.65 });
+  const [touchdown, setTouchdown] = useState(false);
+  const [ground, setGround] = useState(true);
+
+  const resetProfileOffset = useEvent(() => {
+    const minGround = currentRecord.reduce((outerMin, record) => {
+      return record.reduce((innerMin, point) => {
+        if (point.ground < innerMin) {
+          return point.ground;
+        }
+        return innerMin;
+      }, outerMin);
+    }, Infinity);
+    setProfileOffset(minGround);
+  });
+
+  return {
+    currentRecord, setCurrentRecord, profileScale, setProfileScale, profileOffset,
+    setProfileOffset, profileRule1, setProfileRule1, profileRule2, setProfileRule2,
+    profileRange, setProfileRange, profileSlope1, setProfileSlope1, profileSlope2,
+    setProfileSlope2, profileSlopeOffset1, setProfileSlopeOffset1, profileSlopeOffset2,
+    setProfileSlopeOffset2, recordsCenter, setRecordsCenter, touchdown, setTouchdown,
+    ground, setGround, resetProfileOffset
+  };
+};
+
+const useAddCancelRequests = ({
+  cancelRequest,
+  setCancelRequest,
+  cancel,
+  addNavRequest,
+  setAddNavRequest,
+  addNav
+}: {
+  cancelRequest: boolean,
+  setCancelRequest: Dispatch<SetStateAction<boolean>>,
+  cancel: (() => void) | undefined,
+  addNavRequest: boolean,
+  setAddNavRequest: Dispatch<SetStateAction<boolean>>,
+  addNav: (() => void) | undefined
+}) => {
+  useEffect(() => {
+    if (cancelRequest) {
+      setCancelRequest(false);
+      cancel?.();
+    }
+  }, [cancelRequest, cancel, setCancelRequest]);
+
+  useEffect(() => {
+    if (addNavRequest) {
+      setAddNavRequest(false);
+      addNav?.();
+    }
+  }, [addNavRequest, addNav, setAddNavRequest]);
+
+};
+
+const usePanelCallbacks = (
+  mouseEndCallbacks: RefObject<((_coords: Coordinate) => void)[]>,
+  setCancelRequest: Dispatch<SetStateAction<boolean>>,
+  setAddNavRequest: Dispatch<SetStateAction<boolean>>,
+  navContext: {
+    setNavData: Dispatch<SetStateAction<NavData[]>>,
+    activeRecords: Map<number, boolean>,
+    setActiveRecords: Dispatch<SetStateAction<Map<number, boolean>>>,
+    setRecords: Dispatch<SetStateAction<PlaneRecord[]>>,
+    setFlash: Dispatch<SetStateAction<boolean>>,
+    setFlashKey: Dispatch<SetStateAction<number>>,
+    updateNavPropsCB: (_props: Properties, _prevCoords: Coordinate, _coords: Coordinate) => Properties
+  }
+) => {
+  const { setNavData, activeRecords, setActiveRecords, setRecords, setFlash, setFlashKey, updateNavPropsCB } = navContext;
   const editRecord = useEvent((id: number, newName: string) => {
-    window.editRecord(id, newName)
+    void window.editRecord(id, newName).catch(() => undefined);
   });
   const registerMouseEnd = useEvent((callback: (_coords: Coordinate) => void) => {
     mouseEndCallbacks.current.push(callback)
@@ -1051,7 +1251,117 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
   });
 
 
-  const provider = useMemo((): MapSettings => ({
+  const {
+    triggerFlash, removeNav, activeNav, editNav, setLoadedFuel, setDepartureTime,
+    setTaxiTime, setTaxiConso, setLink, editNavProperties, updateWaypoints,
+    reorderNav, removeRecord, activeRecord
+  } = useNavActionHandlers({
+    setNavData, activeRecords, setActiveRecords, setRecords, setFlash, setFlashKey, updateNavPropsCB
+  });
+
+  return {
+    editRecord, registerMouseEnd, unregisterMouseEnd, cancelCB, addNavCB,
+    triggerFlash, removeNav, activeNav, editNav, setLoadedFuel, setDepartureTime,
+    setTaxiTime, setTaxiConso, setLink, editNavProperties, updateWaypoints,
+    reorderNav, removeRecord, activeRecord
+  };
+};
+
+const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
+  const setPopup = useSettings(settings => settings.setPopup);
+  const { map, followMode, setFollowMode, mouseEndCallbacks } = useMapInstance();
+  const [records, setRecords] = useState<PlaneRecord[]>([]);
+  const [activeRecords, setActiveRecords] = useState(new Map<number, boolean>());
+  const [addNav, setAddNav] = useState<() => void>();
+  const [cancel, setCancel] = useState<() => void>();
+  const [navData, setNavData] = useState<NavData[]>([]);
+  const counterRef = useRef(0);
+  const [flash, setFlash] = useState(false);
+  const [flashKey, setFlashKey] = useState(0);
+
+  const [cancelRequest, setCancelRequest] = useState(false);
+  const [addNavRequest, setAddNavRequest] = useState(false);
+
+  const {
+    currentRecord, setCurrentRecord, profileScale, setProfileScale, profileOffset,
+    setProfileOffset, profileRule1, setProfileRule1, profileRule2, setProfileRule2,
+    profileRange, setProfileRange, profileSlope1, setProfileSlope1, profileSlope2,
+    setProfileSlope2, profileSlopeOffset1, setProfileSlopeOffset1, profileSlopeOffset2,
+    setProfileSlopeOffset2, recordsCenter, setRecordsCenter, touchdown, setTouchdown,
+    ground, setGround, resetProfileOffset
+  } = useProfilePanelState(records);
+
+  const [fuelUnit, setFuelUnit] = useState<FuelUnit>(ExportNavRecord.defaultValues.fuelUnit)
+
+  // The charts are settings: the presets, the chart in use and the preset selected all follow
+  // the other clients, so the graph of one window is the graph of every window.
+  const savedFuelCurves = useSettings(settings => settings.fuelPresets);
+  const fuelPreset = useSettings(settings => settings.fuelPreset);
+  const fuelCurve = useSettings(settings => settings.fuelCurve);
+  const savedDeviationCurves = useSettings(settings => settings.deviationPresets);
+  const deviationPreset = useSettings(settings => settings.deviationPreset);
+  const deviationCurve = useSettings(settings => settings.deviationCurve);
+  const setSharedSettings = useSettings(settings => settings.setSharedSettings);
+  const {
+    setSavedFuelCurves, setSavedDeviationCurves, setFuelCurve, setDeviationCurve,
+    setFuelPreset, setDeviationPreset, nextFuelPreset, setNextFuelPreset,
+    updateFuelPreset, fuelSettingsOat, setFuelSettingsOat,
+    nextDeviationPreset, setNextDeviationPreset, updateDeviationPreset,
+    importNavRef, importNav, createFuelPreset
+  } = useMapSettingsActions(setSharedSettings);
+
+  // Cruise speed of a new leg. Every leg that was never given a speed of its own is flown at
+  // it, so changing the setting re-flies the route instead of leaving the nav log behind.
+  const cruiseSpeed = usableSpeed(useSettings(settings => settings.defaultSpeed));
+  const updateNavPropsCB = useEvent((props: Properties, prevCoords: Coordinate, coords: Coordinate) =>
+    updateNavProps(deviationCurve, props, prevCoords, coords, fuelCurve)
+  );
+
+  useCruiseSpeedRefresh(cruiseSpeed, setNavData, updateNavPropsCB);
+
+  useDeviationPresetSync({
+    nextDeviationPreset,
+    savedDeviationCurves,
+    setNextDeviationPreset,
+    setDeviationCurve,
+    setDeviationPreset
+  });
+
+  useFuelPresetSync({
+    nextFuelPreset,
+    savedFuelCurves,
+    setNextFuelPreset,
+    setFuelCurve,
+    setFuelPreset,
+    setPopup,
+    createFuelPreset
+  });
+
+  useNavDataRecalculation(deviationCurve, fuelCurve, setNavData);
+
+  useAddCancelRequests({
+    cancelRequest, setCancelRequest, cancel,
+    addNavRequest, setAddNavRequest, addNav
+  });
+
+  usePlaneRecordsSubscription(activeRecords, setActiveRecords, setRecords);
+
+  useLinkedNavData(navData, setNavData);
+
+  useEffect(() => {
+    void window.getRecords().catch(() => undefined);
+  }, []);
+
+  const {
+    editRecord, registerMouseEnd, unregisterMouseEnd, cancelCB, addNavCB,
+    triggerFlash, removeNav, activeNav, editNav, setLoadedFuel, setDepartureTime,
+    setTaxiTime, setTaxiConso, setLink, editNavProperties, updateWaypoints,
+    reorderNav, removeRecord, activeRecord
+  } = usePanelCallbacks(mouseEndCallbacks, setCancelRequest, setAddNavRequest, {
+    setNavData, activeRecords, setActiveRecords, setRecords, setFlash, setFlashKey, updateNavPropsCB
+  });
+
+  useMapSettingsProvider({
     map,
     setAddNav,
     setCancel,
@@ -1122,22 +1432,15 @@ const MapSettingsInitializer = ({ children }: PropsWithChildren) => {
     setDeviationCurve,
     updateDeviationPreset,
     importNav,
-
-    enableTouchdown: setTouchdown,
-    enableGround: setGround,
-    updateNavProps: updateNavPropsCB,
     withTouchdown: touchdown,
     withGround: ground,
     addNav: addNavCB,
     cancel: cancelCB,
-  }), [map, setAddNav, setCancel, navData, setNavData, records, counterRef, flash, setFlash, flashKey, profileOffset, profileScale, recordsCenter, profileRange, profileRule1, profileRule2, followMode, profileSlope1, profileSlope2, profileSlopeOffset1, profileSlopeOffset2, touchdown, ground, fuelUnit, savedFuelCurves, fuelPreset, fuelSettingsOat, fuelCurve, savedDeviationCurves, deviationCurve, deviationPreset, importNavRef, addNavCB, cancelCB, registerMouseEnd, unregisterMouseEnd, triggerFlash, removeNav, activeNav, editNav, setLoadedFuel, setDepartureTime, setTaxiTime, setTaxiConso, setLink, editNavProperties, updateWaypoints, reorderNav, removeRecord, activeRecord, editRecord, currentRecord, setCurrentRecord, resetProfileOffset, setProfileOffset, setProfileScale, setRecordsCenter, setProfileRange, setProfileRule1, setProfileRule2, setFollowMode, setProfileSlope1, setProfileSlope2, setProfileSlopeOffset1, setProfileSlopeOffset2, setTouchdown, setGround, updateNavPropsCB, setFuelUnit, setSavedFuelCurves, updateFuelPreset, setFuelSettingsOat, setFuelCurve, setSavedDeviationCurves, setDeviationCurve, updateDeviationPreset, importNav]);
+    enableTouchdown: setTouchdown,
+    enableGround: setGround,
+    updateNavProps: updateNavPropsCB,
+  });
 
-  mapSettingsStore ??= createStore(() => provider);
-  const store = mapSettingsStore;
-
-  useLayoutEffect(() => {
-    store.setState(provider, true);
-  }, [provider, store]);
 
   useEffect(() => {
     if (profileOffset === 0 && currentRecord.length) {

@@ -129,7 +129,7 @@ export const AZBALayer = memo(function AZBALayerComponent({
         }
       };
 
-      const isActiveSlot = (slot: { startTime: string, endTime: Date }): boolean => {
+      const isActiveSlot = (slot: { startTime: Date, endTime: Date }): boolean => {
         const start = new Date(slot.startTime);
         const end = slot.endTime;
         start.setTime(start.getTime() - azba.range * MILLISECONDS_PER_MINUTE);
