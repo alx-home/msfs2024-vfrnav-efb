@@ -20,12 +20,14 @@ untrusted**. The rules below are what makes that assumption hold; please keep th
 workflow.
 
 1. **No `pull_request_target`, no `workflow_run`.** Both run in the context of the base repository,
-   where secrets exist, while the code being run can come from the pull request. A check that needs
-   secrets belongs in a `push`/`tag`/`workflow_dispatch` workflow, never in a pull-request one.
-2. **Pull-request workflows get no secrets.** `pr-tests.yml` builds and tests untrusted code with
-   the default fork-scoped, read-only `GITHUB_TOKEN`. Every step that needs credentials is gated on
-   `github.event.pull_request.head.repo.fork == false`, i.e. it can only run for branches that
-   already require write access to this repository.
+   where secrets exist, while the code being run can come from the pull request. Checks that need
+   secrets run from `pull_request` with the fork guard below, or from
+   `push`/`tag`/`workflow_dispatch`, never from `pull_request_target`/`workflow_run`.
+2. **Pull-request workflows get no secrets for fork code.** `pr-tests.yml` builds and tests
+   untrusted code with the default fork-scoped, read-only `GITHUB_TOKEN`. Every step that needs
+   credentials is gated on `github.event.pull_request.head.repo.fork == false`, i.e. it can only
+   run for branches that already require write access to this repository. The same guard protects
+   the SonarQube pull-request scan in `build.yml`; fork PRs do not receive `SONAR_*` secrets.
 3. **Least privilege.** Every workflow declares `permissions:` (read-only at the top level) and
    each job only elevates what it needs. `persist-credentials: false` keeps the token out of
    `.git/config`.

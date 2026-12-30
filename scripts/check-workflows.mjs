@@ -24,6 +24,8 @@
  *  4. In a workflow triggered by `pull_request`, every `secrets.*` reference must sit in a job (or
  *     step) guarded by `head.repo.fork == false` or a `github.repository` equality check.
  *  5. A checkout must set `persist-credentials: false` unless the job intentionally pushes.
+ *  6. A `pull_request` workflow must send SonarQube PR parameters and wait for the quality gate;
+ *     scans without them would publish branch results and update the project metrics.
  *
  * Workflows are parsed by hand rather than with regular expressions: every check looks for a known
  * prefix at a known position, which cannot backtrack, so a crafted workflow line cannot turn this
@@ -69,6 +71,9 @@ const PULL_REQUEST_KEY = 'pull_request:';
 const PULL_REQUEST_TARGET = 'pull_request_target';
 const WORKFLOW_RUN = 'workflow_run';
 const SECRET_PREFIX = 'secrets.';
+const SONAR_SCAN_ACTION = 'SonarSource/sonarqube-scan-action@';
+const SONAR_PULL_REQUEST_PREFIX = '-Dsonar.pullrequest.';
+const SONAR_QUALITY_GATE_WAIT = '-Dsonar.qualitygate.wait=true';
 const CHECKOUT_ACTION = 'actions/checkout@';
 const PERSIST_CREDENTIALS_KEY = 'persist-credentials:';
 const ALLOW_PERSIST_MARKER = 'ci:allow-persist-credentials';
@@ -678,6 +683,99 @@ function checkSecretGuards(text, report) {
 }
 
 /**
+ * @param {string} text Step source.
+ * @returns {boolean} True when the step owns its SonarQube pull request parameters.
+ */
+function hasPullRequestArguments(text) {
+   return contains(text, `${SONAR_PULL_REQUEST_PREFIX}key=`)
+      && contains(text, `${SONAR_PULL_REQUEST_PREFIX}branch=`)
+      && contains(text, `${SONAR_PULL_REQUEST_PREFIX}base=`);
+}
+
+/**
+ * @param {string[]} lines Workflow lines.
+ * @param {number} index Index of a `uses:` line inside a step.
+ * @returns {{start: number, end: number}} Step line range, end exclusive.
+ */
+function stepRange(lines, index) {
+   let start = index;
+
+   while (start > 0 && !startsWith(trimmedStart(lines[start]), STEP_MARKER)) {
+      start -= 1;
+   }
+
+   if (!startsWith(trimmedStart(lines[start]), STEP_MARKER)) {
+      start = index;
+   }
+
+   const indent = indentation(lines[start]);
+   let end = index + 1;
+
+   while (end < lines.length) {
+      const raw = lines[end];
+
+      if (!isBlank(raw) && indentation(raw) <= indent) {
+         break;
+      }
+
+      end += 1;
+   }
+
+   return { start, end };
+}
+
+/**
+ * Finds the workflow step that invokes the SonarQube scan action.
+ *
+ * @param {string[]} lines Workflow lines.
+ * @returns {{number: number, step: string}[]} Job line number and step source.
+ */
+function sonarScanSteps(lines) {
+   const steps = [];
+
+   for (const [index, raw] of lines.entries()) {
+      const reference = usesValue(raw);
+
+      if ((reference !== null) && startsWith(reference, SONAR_SCAN_ACTION)) {
+         const { start, end } = stepRange(lines, index);
+         let job = start;
+
+         while (job > 0 && !isJobHeader(lines[job])) {
+            job -= 1;
+         }
+
+         steps.push({ job: lines[job].trim(), step: lines.slice(start, end).join(BLOCK_JOIN) });
+
+      }
+   }
+
+   return steps;
+}
+
+/**
+ * Pull-request scans must analyze the PR as a preview (no main-branch metrics update) and wait
+ * for the quality gate, otherwise new issues would not fail the check.
+ *
+ * @param {string} text Workflow source.
+ * @param {Report} report Failure sink.
+ */
+function checkPullRequestScan(text, report) {
+   if (!triggersOnPullRequest(text)) {
+      return;
+   }
+
+   for (const { job, step } of sonarScanSteps(text.split(NEWLINE))) {
+      if (!hasPullRequestArguments(step)) {
+         report(`job "${job}" must pass the SonarQube pull request parameters`);
+      }
+
+      if (!contains(step, SONAR_QUALITY_GATE_WAIT)) {
+         report(`job "${job}" must wait for the SonarQube quality gate`);
+      }
+   }
+}
+
+/**
  * @param {string[]} lines Workflow lines.
  * @returns {boolean} True when a top-level `permissions:` key is present.
  */
@@ -722,6 +820,7 @@ function checkWorkflowFile(file, relative, failures) {
    }
 
    checkSecretGuards(text, report);
+   checkPullRequestScan(text, report);
 }
 
 /**
