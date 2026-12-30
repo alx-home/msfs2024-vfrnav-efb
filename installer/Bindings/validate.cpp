@@ -45,26 +45,72 @@ struct CleanupCandidate {
    std::string prefix_{};
 };
 
+/**
+ * @brief Tell whether two path spellings designate the same existing directory or file.
+ *
+ * @param left First path.
+ * @param right Second path.
+ *
+ * @return True when both paths designate the same filesystem entry.
+ * @throws std::bad_alloc If normalizing the paths allocates memory.
+ */
+bool
+SamePath(std::string const& left, std::string const& right) noexcept(false) {
+   if (left == right) {
+      return true;
+   }
+
+   std::error_code ec{};
+   if (std::filesystem::equivalent(left, right, ec)) {
+      return true;
+   }
+
+   return std::filesystem::path{left}.lexically_normal()
+          == std::filesystem::path{right}.lexically_normal();
+}
+
+/**
+ * @brief Build the ordered, de-duplicated list of previous installation paths to remove.
+ *
+ * The previous addon path and the newly selected addon path are often the same directory when
+ * reinstalling in place. Keeping only one candidate per filesystem entry ensures the user is
+ * prompted once for each directory that will actually be removed.
+ *
+ * @param previousAddon Addon path stored by a previous installation.
+ * @param addonPath Newly selected addon path.
+ * @param installPath Newly selected server installation path.
+ * @param oldInstall Server installation path stored by a previous installation.
+ *
+ * @return Existing cleanup candidates in removal order.
+ * @throws std::bad_alloc If candidate paths or path strings cannot be allocated.
+ */
 std::vector<CleanupCandidate>
 CollectCleanupCandidates(
   std::string const& previousAddon,
   std::string const& addonPath,
   std::string const& installPath,
   std::string const& oldInstall
-) {
+) noexcept(false) {
    std::vector<CleanupCandidate> candidates{};
-   if (!previousAddon.empty() && std::filesystem::exists(previousAddon)) {
-      candidates.push_back(
-        {.path_ = previousAddon, .prefix_ = "Couldn't cleanup previous version : "}
-      );
-   }
+   auto const                    addCandidate =
+     [&candidates](std::string const& path, std::string const& prefix) noexcept(false) {
+        if (path.empty() || !std::filesystem::exists(path)) {
+           return;
+        }
 
-   if (std::filesystem::exists(addonPath)) {
-      candidates.push_back({.path_ = addonPath, .prefix_ = "Couldn't cleanup : "});
-   }
+        for (auto const& candidate : candidates) {
+           if (SamePath(candidate.path_, path)) {
+              return;
+           }
+        }
 
-   if (!oldInstall.empty() && installPath != oldInstall && std::filesystem::exists(oldInstall)) {
-      candidates.push_back({.path_ = oldInstall, .prefix_ = "Couldn't cleanup : "});
+        candidates.push_back({.path_ = path, .prefix_ = prefix});
+     };
+
+   addCandidate(previousAddon, "Couldn't cleanup previous version : ");
+   addCandidate(addonPath, "Couldn't cleanup : ");
+   if (oldInstall != installPath) {
+      addCandidate(oldInstall, "Couldn't cleanup : ");
    }
 
    return candidates;
