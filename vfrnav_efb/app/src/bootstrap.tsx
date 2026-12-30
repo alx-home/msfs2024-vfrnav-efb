@@ -209,7 +209,7 @@ const loadPolyfills = async () => {
 }
 
 /** Mount the panel, once everything it reads at start-up is in place. */
-const bootstrap = async () => {
+const startApplication = async () => {
   if (__MSFS_EMBEDED__) {
     document.documentElement.style.setProperty('--default-font-size', '100%');
   } else {
@@ -239,8 +239,16 @@ const bootstrap = async () => {
   )
 }
 
-void bootstrap().catch((error: unknown) => {
+const reportStartupError = (error: unknown) => {
   // `console.info`: the only reporting function the logging rule allows, and a start-up failure
   // that went unlogged would leave an empty panel with no trace of the reason.
   console.info('VFRNav failed to start', error);
-});
+};
+
+const launch = () => {
+  startApplication().catch(reportStartupError);
+};
+
+// Defer the async start out of the module's top-level evaluation: the simulator engine's
+// legacy target cannot parse top-level await.
+setTimeout(launch, 0);

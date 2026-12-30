@@ -108,7 +108,6 @@ const GridElem = ({ children, className, col: colProp, row: rowProp, size, activ
    className?: string,
    active: boolean
    edit: boolean,
-   mode?: Modes,
    currentMode: Modes
 }>) => {
    const row = rowProp ?? 0;
@@ -259,7 +258,7 @@ const buildLeadLegCells = (ctx: LegCellContext): JSX.Element[] => {
    const { altitude, dist, vor } = navProps;
    const { ident: vorIndent, freq: vorFreq, obs: vorObs } = vor;
    const cells: JSX.Element[] = [
-      <GridElem key={"Altitude"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+      <GridElem key={"Altitude"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row grow h-full">
             <div className="flex grow [&_.invalid]:text-red-500">
                {
@@ -274,14 +273,14 @@ const buildLeadLegCells = (ctx: LegCellContext): JSX.Element[] => {
 
    if (!edit) {
       cells.push(
-         <GridElem key={"Dist"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+         <GridElem key={"Dist"} active={active} edit={edit} currentMode={mode}>
             <div className="w-10 m-auto text-center">{Math.round(dist).toString()}</div>
          </GridElem>
       );
    }
 
    cells.push(
-      <GridElem key={"VOR"} active={active} edit={edit} mode="Vor" currentMode={mode}>
+      <GridElem key={"VOR"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row grow">
             {
                edit ?
@@ -297,7 +296,7 @@ const buildLeadLegCells = (ctx: LegCellContext): JSX.Element[] => {
             }
          </div>
       </GridElem>,
-      <GridElem key={"OBS"} active={active} edit={edit} mode="Vor" currentMode={mode}>
+      <GridElem key={"OBS"} active={active} edit={edit} currentMode={mode}>
          <div className="[&_.invalid]:text-red-500">
             {
                edit ?
@@ -318,28 +317,28 @@ const buildEditLegCells = (ctx: LegCellContext): JSX.Element[] => {
    const ataStr = formatAta(ata);
 
    return [
-      <GridElem key={"Wind"} active={active} edit={edit} mode="Weather" currentMode={mode}>
+      <GridElem key={"Wind"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row [&_.invalid]:text-red-500">
             <PropertyInput active={true} className="w-12" value={windDir.toString()} navProps={navProps} apply={onChange.windDirectionChanged} validate={validators.validateInteger} inputMode='decimal' />
             <PropertyInput active={true} className="w-12" value={windVel.toString()} navProps={navProps} apply={onChange.windSpeedChanged} validate={validators.validateInteger} inputMode='decimal' />
          </div>
       </GridElem>,
-      <GridElem key={"OAT"} active={active} edit={edit} mode="Weather" currentMode={mode}>
+      <GridElem key={"OAT"} active={active} edit={edit} currentMode={mode}>
          <div className="[&_.invalid]:text-red-500">
             <PropertyInput active={true} className="w-10" navProps={navProps} apply={onChange.oatChanged} value={oat.toString()} validate={validators.validateSignedDecimal} inputMode='decimal' />
          </div>
       </GridElem>,
-      <GridElem key={"VAR"} active={active} edit={edit} mode="Weather" currentMode={mode}>
+      <GridElem key={"VAR"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row [&_.invalid]:text-red-500">
             <PropertyInput active={true} className="w-12" value={magVar.toString()} navProps={navProps} apply={onChange.magVarChanged} validate={validators.validateSignedDecimal} inputMode='decimal' />
          </div>
       </GridElem>,
-      <GridElem key={"IAS"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+      <GridElem key={"IAS"} active={active} edit={edit} currentMode={mode}>
          <div className="[&_.invalid]:text-red-500">
             <PropertyInput active={true} className="w-12" navProps={navProps} apply={onChange.iasChanged} value={ias.toString()} validate={validators.validatePositiveInteger} inputMode='decimal' />
          </div>
       </GridElem>,
-      <GridElem key={"ATA"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+      <GridElem key={"ATA"} active={active} edit={edit} currentMode={mode}>
          <div className="[&_.invalid]:text-red-500">
             <PropertyReset className="flex-row justify-end" navProps={navProps} apply={onChange.ataReset}>
                <PropertyInput active={true} className="w-16" navProps={navProps} apply={onChange.ataChanged} value={ataStr}
@@ -356,15 +355,15 @@ const buildWeatherLegCells = (ctx: LegCellContext): JSX.Element[] => {
    const { direction: windDir, speed: windVel } = wind;
 
    return [
-      <GridElem key={"Wind"} active={active} edit={edit} mode="Weather" currentMode={mode}>
+      <GridElem key={"Wind"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row grow h-full">
             <div className="flex flex-row grow justify-center m-auto">{windDir} / {windVel}</div>
          </div>
       </GridElem>,
-      <GridElem key={"VAR"} active={active} edit={edit} mode="Weather" currentMode={mode}>
+      <GridElem key={"VAR"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row">{magVar}</div>
       </GridElem>,
-      <GridElem key={"OAT"} active={active} edit={edit} mode="Weather" currentMode={mode}>
+      <GridElem key={"OAT"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-row">{oat + '\u00b0'}</div>
       </GridElem>
    ];
@@ -378,25 +377,25 @@ const buildFullLegCells = (ctx: LegCellContext): JSX.Element[] => {
    const eta2 = deltaEta === 0 ? '' : formatEta(time - deltaEta);
 
    return [
-      <GridElem key={"CH"} active={active} edit={edit} mode="Full" currentMode={mode}>
+      <GridElem key={"CH"} active={active} edit={edit} currentMode={mode}>
          <div className="w-10 m-auto text-center">{Math.round(CH).toString() + "\u00b0 "}</div>
       </GridElem>,
-      <GridElem key={"MH"} active={active} edit={edit} mode="Vor" currentMode={mode}>
+      <GridElem key={"MH"} active={active} edit={edit} currentMode={mode}>
          <div className="w-10 m-auto text-center">{Math.round(MH).toString() + "\u00b0 "}</div>
       </GridElem>,
-      <GridElem key={"IAS"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+      <GridElem key={"IAS"} active={active} edit={edit} currentMode={mode}>
          <div className="w-10 m-auto text-center">{Math.round(ias)}</div>
       </GridElem>,
-      <GridElem key={"TAS"} active={active} edit={edit} mode="Full" currentMode={mode}>
+      <GridElem key={"TAS"} active={active} edit={edit} currentMode={mode}>
          <div className="w-10 m-auto text-center">{Math.round(tas)}</div>
       </GridElem>,
-      <GridElem key={"GS"} active={active} edit={edit} mode="Full" currentMode={mode}>
+      <GridElem key={"GS"} active={active} edit={edit} currentMode={mode}>
          <div className="w-10 m-auto text-center">{Math.round(GS).toString()}</div>
       </GridElem>,
-      <GridElem key={"ETE"} active={active} edit={edit} mode="Full" currentMode={mode}>
+      <GridElem key={"ETE"} active={active} edit={edit} currentMode={mode}>
          <div className="m-auto text-center">{dur}</div>
       </GridElem>,
-      <GridElem key={"ETA"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+      <GridElem key={"ETA"} active={active} edit={edit} currentMode={mode}>
          <div className="flex flex-col shrink m-auto justify-center">
             <div className="flex grow justify-center">{eta}</div>
             {
@@ -429,7 +428,7 @@ const buildFuelLegCell = (ctx: LegCellContext): JSX.Element => {
    const { active, edit, mode, navProps, estFuel, estFuel2, deltaFuel, toUnit, onChange, validators } = ctx;
    const { curFuel } = navProps;
 
-   return <GridElem key={"Fuel"} active={active} edit={edit} mode="Enroute" currentMode={mode}>
+   return <GridElem key={"Fuel"} active={active} edit={edit} currentMode={mode}>
       {
          edit ?
             <div className="[&_.invalid]:text-red-500">
@@ -457,7 +456,7 @@ const buildRemarksLegCell = (ctx: LegCellContext): JSX.Element => {
    const { active, edit, mode, navProps, onChange } = ctx;
    const { remark } = navProps;
 
-   return <GridElem key={"Remarks"} active={active} edit={edit} mode="Remarks" currentMode={mode}>
+   return <GridElem key={"Remarks"} active={active} edit={edit} currentMode={mode}>
       <div className="flex flex-row grow h-full">
          {
             edit ?
@@ -494,47 +493,47 @@ const buildHeaderCells = ({ collapseWaypoints, edit, fuelUnit, mode, t }: {
 }): JSX.Element[] => {
    const cells: JSX.Element[] = [
       <GridElem key="Waypoint" active={true} edit={edit} currentMode={mode}>{collapseWaypoints ? "" : t('navlog.table.waypoint')}</GridElem>,
-      <GridElem key="Altitude" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.altitude')}</GridElem>
+      <GridElem key="Altitude" active={true} edit={edit} currentMode={mode}>{t('navlog.table.altitude')}</GridElem>
    ];
 
    if (!edit) {
-      cells.push(<GridElem key="Dist" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.dist')}</GridElem>);
+      cells.push(<GridElem key="Dist" active={true} edit={edit} currentMode={mode}>{t('navlog.table.dist')}</GridElem>);
    }
 
    cells.push(
-      <GridElem key="VOR Ind/Freq" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.vorIndFreq')}</GridElem>,
-      <GridElem key="OBS" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.obs')}</GridElem>
+      <GridElem key="VOR Ind/Freq" active={true} edit={edit} currentMode={mode}>{t('navlog.table.vorIndFreq')}</GridElem>,
+      <GridElem key="OBS" active={true} edit={edit} currentMode={mode}>{t('navlog.table.obs')}</GridElem>
    );
 
    if (edit) {
       cells.push(
-         <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
-         <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
-         <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>,
-         <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
-         <GridElem key="ATA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ata')}</GridElem>
+         <GridElem key="Wind Dir/Vel" active={true} edit={edit} currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
+         <GridElem key="OAT" active={true} edit={edit} currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
+         <GridElem key="VAR" active={true} edit={edit} currentMode={mode}>{t('navlog.table.var')}</GridElem>,
+         <GridElem key="IAS" active={true} edit={edit} currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
+         <GridElem key="ATA" active={true} edit={edit} currentMode={mode}>{t('navlog.table.ata')}</GridElem>
       );
    } else if (mode === 'Weather') {
       cells.push(
-         <GridElem key="Wind Dir/Vel" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
-         <GridElem key="OAT" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
-         <GridElem key="VAR" active={true} edit={edit} mode="Weather" currentMode={mode}>{t('navlog.table.var')}</GridElem>
+         <GridElem key="Wind Dir/Vel" active={true} edit={edit} currentMode={mode}>{t('navlog.table.windDirVel')}</GridElem>,
+         <GridElem key="OAT" active={true} edit={edit} currentMode={mode}>{t('navlog.table.oat')}</GridElem>,
+         <GridElem key="VAR" active={true} edit={edit} currentMode={mode}>{t('navlog.table.var')}</GridElem>
       );
    } else {
       cells.push(
-         <GridElem key="CH" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ch')}</GridElem>,
-         <GridElem key="MH" active={true} edit={edit} mode="Vor" currentMode={mode}>{t('navlog.table.mh')}</GridElem>,
-         <GridElem key="IAS" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
-         <GridElem key="TAS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.tas')}</GridElem>,
-         <GridElem key="GS" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.gs')}</GridElem>,
-         <GridElem key="ETE" active={true} edit={edit} mode="Full" currentMode={mode}>{t('navlog.table.ete')}</GridElem>,
-         <GridElem key="ETA" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.eta')}</GridElem>
+         <GridElem key="CH" active={true} edit={edit} currentMode={mode}>{t('navlog.table.ch')}</GridElem>,
+         <GridElem key="MH" active={true} edit={edit} currentMode={mode}>{t('navlog.table.mh')}</GridElem>,
+         <GridElem key="IAS" active={true} edit={edit} currentMode={mode}>{t('navlog.table.ias')}</GridElem>,
+         <GridElem key="TAS" active={true} edit={edit} currentMode={mode}>{t('navlog.table.tas')}</GridElem>,
+         <GridElem key="GS" active={true} edit={edit} currentMode={mode}>{t('navlog.table.gs')}</GridElem>,
+         <GridElem key="ETE" active={true} edit={edit} currentMode={mode}>{t('navlog.table.ete')}</GridElem>,
+         <GridElem key="ETA" active={true} edit={edit} currentMode={mode}>{t('navlog.table.eta')}</GridElem>
       );
    }
 
    cells.push(
-      <GridElem key="Fuel" active={true} edit={edit} mode="Enroute" currentMode={mode}>{t('navlog.table.fuel', { unit: fuelUnit === 'gal' ? 'gal' : 'l' })}</GridElem>,
-      <GridElem key="Remarks" active={true} edit={edit} mode="Remarks" currentMode={mode}>{t('navlog.table.remarks')}</GridElem>
+      <GridElem key="Fuel" active={true} edit={edit} currentMode={mode}>{t('navlog.table.fuel', { unit: fuelUnit === 'gal' ? 'gal' : 'l' })}</GridElem>,
+      <GridElem key="Remarks" active={true} edit={edit} currentMode={mode}>{t('navlog.table.remarks')}</GridElem>
    );
 
    return cells;
@@ -790,24 +789,27 @@ const NavlogSettingRow = ({ label, reset, value, onChange, validate, inputMode, 
       <div className={className}>{trailing}</div>
    </div>;
 
-export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navData }: {
-   currentTab: string,
-   tab: string,
-   coords: Coordinate[],
+const useNavlogState = ({
+   navData,
+   edit,
+   coords
+}: {
+   navData: NavData,
    edit: boolean,
-   navData: NavData
-}) {
+   coords: Coordinate[]
+}) => {
    const { t } = useTranslation();
-   const [fuelUnit, setLoadedFuel,
-      setDepartureTime, setTaxiTime, setTaxiConso, setLinks, navDatas] = useMapSubSettings(settings => ([
-         settings.fuelUnit,
-         settings.setLoadedFuel,
-         settings.setDepartureTime,
-         settings.setTaxiTime,
-         settings.setTaxiConso,
-         settings.setLink,
-         settings.navData
-      ]));
+   const [
+      fuelUnit, setLoadedFuel, setDepartureTime, setTaxiTime, setTaxiConso, setLinks, navDatas
+   ] = useMapSubSettings(settings => ([
+      settings.fuelUnit,
+      settings.setLoadedFuel,
+      settings.setDepartureTime,
+      settings.setTaxiTime,
+      settings.setTaxiConso,
+      settings.setLink,
+      settings.navData
+   ]));
    const { properties, waypoints, departureTime, link, taxiTime, taxiConso, loadedFuel, id } = navData;
    const getSimDate = useSimDate();
    const actives = useMemo(() => properties.map(value => edit ? true : value.active), [edit, properties]);
@@ -884,6 +886,16 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
       delayedRef, fromUnit, toUnit, requestDelayedFlush
    });
 
+   useEffect(() => {
+      if (delayedFlush) {
+         for (const callback of delayedRef.current) {
+            callback();
+         }
+
+         delayedRef.current = [];
+      }
+   }, [delayedFlush, delayedRef]);
+
    const tabs = useMemo(() => Array.from(modes), []);
 
    const toggleCollapse = useEvent((event: React.MouseEvent<HTMLButtonElement>) => {
@@ -928,15 +940,33 @@ export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navD
    });
    const validateDecimal = useEvent((value: string) => Promise.resolve(/^\d*(\.\d*)?$/.test(value)));
 
-   useEffect(() => {
-      if (delayedFlush) {
-         for (const callback of delayedRef.current) {
-            callback();
-         }
+   return {
+      properties, waypoints, departureTime, link, taxiTime, taxiConso, loadedFuel, id,
+      actives, toUnit, fromUnit, fuelUnitStr, departureTimeStr, taxiTimeStr, loadedFuelStr,
+      taxiFuelStr, getFuel, getSimDate, modeNames, mode, setMode, collapseWaypoints,
+      setCollapseWaypoints, delayedRef, requestDelayedFlush, linkOptions, header, legs,
+      tabs, toggleCollapse, linkChanged, loadFuel, loadedFuelChanged, resetDepartureTime,
+      departureTimeChanged, resetTaxiTime, resetTaxiTime15, resetTaxiTime0, taxiTimeChanged,
+      taxiConsoChanged, resetTaxiConso, validateDuration, validateDecimal, t
+   };
+};
 
-         delayedRef.current = []
-      }
-   }, [delayedFlush])
+export const Navlog = memo(function NavLog({ tab, currentTab, coords, edit, navData }: {
+   currentTab: string,
+   tab: string,
+   coords: Coordinate[],
+   edit: boolean,
+   navData: NavData
+}) {
+   const {
+      link, fuelUnitStr, departureTimeStr, taxiTimeStr, loadedFuelStr, taxiFuelStr,
+      modeNames, mode, setMode, collapseWaypoints, linkOptions, header, legs,
+      tabs, toggleCollapse, linkChanged, loadFuel, loadedFuelChanged, resetDepartureTime,
+      departureTimeChanged, resetTaxiTime15, resetTaxiTime0, taxiTimeChanged,
+      taxiConsoChanged, resetTaxiConso, validateDuration, validateDecimal, t
+   } = useNavlogState({ navData, edit, coords });
+
+
 
    return (tab === currentTab)
       ? <div className={'flex flex-col text-sm h-full overflow-hidden [&>:last-child]:h-full'

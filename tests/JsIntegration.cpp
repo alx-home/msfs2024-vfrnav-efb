@@ -453,7 +453,7 @@ checkEvidence(const std::string& group, const std::string& scenario) {
    }
 }
 
-#   include "JsScenarios.inc"
+#   include "JsScenarios.inl"
 
 namespace {
 void

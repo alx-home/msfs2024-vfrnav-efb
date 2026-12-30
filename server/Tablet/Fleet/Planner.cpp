@@ -35,6 +35,21 @@ constexpr double                EYE_OFFSET_Y           = 0.64;
 constexpr double                EYE_OFFSET_Z           = 0.87;
 constexpr std::array<double, 3> DEFAULT_EYE            = {0, 0.8, 0};
 constexpr std::size_t           PACKAGE_ID_HASH_LENGTH = 20;
+
+bool
+NamedAsTablet(Section const& sec) noexcept(false) {
+   auto reference{FileSystem::Lower(
+     sec.Get("attachment") + " " + sec.Get("attachment_root") + " " + sec.Get("attachment_file")
+   )};
+   return reference.find("tablet") != std::string::npos
+          || reference.find("efb") != std::string::npos;
+}
+
+bool
+HasMfdMarkers(std::string const& text) noexcept {
+   return text.find("vcockpit") != std::string::npos || text.find("[window0") != std::string::npos;
+}
+
 }  // namespace
 
 void
@@ -239,13 +254,8 @@ Planner::IsTablet(Section const& sec, std::vector<fs::path> const& roots, Plan& 
       return false;
    }
 
-   auto reference{FileSystem::Lower(
-     sec.Get("attachment") + " " + sec.Get("attachment_root") + " " + sec.Get("attachment_file")
-   )};
-   bool named{
-     reference.find("tablet") != std::string::npos || reference.find("efb") != std::string::npos
-   };
-   auto model{Planner::AttachmentRoot(sec, roots)};
+   auto const named{NamedAsTablet(sec)};
+   auto       model{Planner::AttachmentRoot(sec, roots)};
    if (model.empty()) {
       if (named) {
          throw FleetError(FleetError::Code::UNREADABLE_TABLET_ATTACHMENT);
@@ -254,17 +264,14 @@ Planner::IsTablet(Section const& sec, std::vector<fs::path> const& roots, Plan& 
       return false;
    }
 
-   auto panel{model / "panel" / "panel.cfg"};
+   auto const panel{model / "panel" / "panel.cfg"};
    if (!fs::is_regular_file(panel)) {
       return named;
    }
 
-   auto text{FileSystem::Lower(Planner::Track(plan, panel, roots))};
-   bool efb{text.find("[efb]") != std::string::npos};
-   if (
-     (named || efb)
-     && (text.find("vcockpit") != std::string::npos || text.find("[window0") != std::string::npos)
-   ) {
+   auto const text{FileSystem::Lower(Planner::Track(plan, panel, roots))};
+   auto const efb{text.find("[efb]") != std::string::npos};
+   if ((named || efb) && HasMfdMarkers(text)) {
       throw FleetError(FleetError::Code::MULTIFUNCTION_COCKPIT_EFB);
    }
 

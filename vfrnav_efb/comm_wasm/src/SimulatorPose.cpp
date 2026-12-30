@@ -61,7 +61,7 @@ WasmHandler::Simulator::InitializePose() {
 }
 
 bool
-WasmHandler::Simulator::ValidPose(TabletPose const& pose) {
+WasmHandler::Simulator::ValidPose(TabletPose const& pose) noexcept {
    std::size_t index{0};
    for (double const value : pose) {
       auto const minimum{
@@ -85,45 +85,57 @@ WasmHandler::Simulator::ValidPose(TabletPose const& pose) {
    return std::get<WIDTH_INDEX>(pose) == std::get<HEIGHT_INDEX>(pose);
 }
 
+WasmHandler::Simulator::PoseLoadResult
+WasmHandler::Simulator::ReadPoseFile(
+  std::string const&                 path,
+  std::map<std::string, TabletPose>& loaded
+) noexcept(false) {
+   errno = 0;
+
+   std::ifstream input{path};
+   if (!input.is_open()) {
+      auto const error{errno};
+      return MissingSettingsFile(path, error) ? PoseLoadResult::MISSING : PoseLoadResult::INVALID;
+   }
+
+   std::string header{};
+   std::getline(input, header);
+   bool valid{header == "VFRNAV_TABLET_POSES 1"};
+
+   for (std::string line{}; valid && std::getline(input, line);) {
+      valid = ParsePoseLine(line, loaded);
+   }
+
+   return valid && input.eof() ? PoseLoadResult::LOADED : PoseLoadResult::INVALID;
+}
+
+bool
+WasmHandler::Simulator::ParsePoseLine(
+  std::string const&                 line,
+  std::map<std::string, TabletPose>& loaded
+) noexcept(false) {
+   std::istringstream row{line};
+   std::string        aircraft{};
+   TabletPose         pose{};
+
+   row >> std::quoted(aircraft);
+   for (auto& value : pose) {
+      row >> value;
+   }
+
+   bool valid{!row.fail() && !aircraft.empty() && aircraft.size() < MAX_PATH && ValidPose(pose)};
+   row >> std::ws;
+   return valid && row.eof() && loaded.emplace(aircraft, pose).second;
+}
+
 void
-WasmHandler::Simulator::LoadPoses() {
+WasmHandler::Simulator::LoadPoses() noexcept(false) {
    bool invalid{false};
 
    for (auto const& path : {std::string{POSES_FILE}, std::string{POSES_FILE} + ".bak"}) {
-      errno = 0;
-
-      std::ifstream input{path};
-      if (!input.is_open()) {
-         auto const error{errno};
-         if (!MissingSettingsFile(path, error)) {
-            invalid = true;
-            std::cerr << "WASM: Unable to read tablet poses: " << path << " (errno " << error << ")"
-                      << std::endl;
-         }
-         continue;
-      }
-
-      std::string header{};
-      std::getline(input, header);
       std::map<std::string, TabletPose> loaded{};
-      bool                              valid{header == "VFRNAV_TABLET_POSES 1"};
-
-      for (std::string line{}; valid && std::getline(input, line);) {
-         std::istringstream row{line};
-         std::string        aircraft{};
-         TabletPose         pose{};
-
-         row >> std::quoted(aircraft);
-         for (auto& value : pose) {
-            row >> value;
-         }
-
-         valid = !row.fail() && !aircraft.empty() && aircraft.size() < MAX_PATH && ValidPose(pose);
-         row >> std::ws;
-         valid = valid && row.eof() && loaded.emplace(aircraft, pose).second;
-      }
-
-      if (valid && input.eof()) {
+      auto const                        result{ReadPoseFile(path, loaded)};
+      if (result == PoseLoadResult::LOADED) {
          poses_ = std::move(loaded);
 
          if (path.ends_with(".bak")) {
@@ -133,8 +145,17 @@ WasmHandler::Simulator::LoadPoses() {
          return;
       }
 
+      if (result == PoseLoadResult::MISSING) {
+         continue;
+      }
+
       invalid = true;
-      std::cerr << "WASM: Invalid saved tablet poses: " << path << std::endl;
+      errno   = 0;
+      if (path.ends_with(".bak")) {
+         std::cerr << "WASM: Invalid saved tablet poses: " << path << std::endl;
+      } else {
+         std::cerr << "WASM: Unable to read tablet poses: " << path << std::endl;
+      }
    }
 
    pose_storage_writable_ = !invalid;
@@ -145,7 +166,7 @@ WasmHandler::Simulator::LoadPoses() {
 }
 
 bool
-WasmHandler::Simulator::ReadPoseVariable(FsLVarId id, double& value) {
+WasmHandler::Simulator::ReadPoseVariable(FsLVarId id, double& value) noexcept {
    if (
      id == FS_VAR_INVALID_ID || number_unit_ == FS_INVALID_UNIT
      || fsVarsLVarGet(id, number_unit_, &value) != FS_VAR_ERROR_NONE || !std::isfinite(value)
@@ -206,89 +227,80 @@ WasmHandler::Simulator::OnAircraftState(SIMCONNECT_RECV_SYSTEM_STATE const& stat
 }
 
 void
-WasmHandler::Simulator::UpdatePose() {
-   double instance{}, ready{};
-   if (
-     !ReadPoseVariable(pose_instance_variable_, instance)
-     || !ReadPoseVariable(pose_ready_variable_, ready)
-   ) {
+WasmHandler::Simulator::RefreshAircraftIdentity(std::chrono::steady_clock::time_point now) noexcept(
+  false
+) {
+   if (!pose_aircraft_.empty()) {
       return;
    }
 
-   if (instance != pose_instance_) {
-      // Discard pending identity responses from the previous aircraft instance.
-      ChangeAircraft();
-      pose_instance_ = instance;
-   }
+   if (!pose_request_pending_ && now >= pose_request_deadline_) {
+      ++pose_request_id_;
+      pose_request_deadline_ = now + std::chrono::seconds{3};
 
-   if (instance <= 0 || ready != 1) {
-      return;
-   }
-
-   auto const now{std::chrono::steady_clock::now()};
-   if (pose_request_pending_ && now >= pose_request_deadline_) {
-      std::cerr << "WASM: Timed out reading the aircraft identity for tablet placement; retrying"
-                << std::endl;
-      pose_request_pending_ = false;
-   }
-
-   if (pose_aircraft_.empty()) {
-      if (!pose_request_pending_ && now >= pose_request_deadline_) {
-         ++pose_request_id_;
-         pose_request_deadline_ = now + std::chrono::seconds{3};
-
-         if (
-           SimConnect_RequestSystemState(connection_, pose_request_id_, "AircraftLoaded") == S_OK
-         ) {
-            pose_request_pending_ = true;
-         } else {
-            std::cerr << "WASM: Unable to request aircraft identity for tablet placement; retrying"
-                      << std::endl;
-         }
+      if (SimConnect_RequestSystemState(connection_, pose_request_id_, "AircraftLoaded") == S_OK) {
+         pose_request_pending_ = true;
+      } else {
+         std::cerr << "WASM: Unable to request aircraft identity for tablet placement; retrying"
+                   << std::endl;
       }
-
-      return;
    }
+}
 
-   if (!pose_restored_) {
-      auto saved{poses_.find(pose_aircraft_)};
-      pose_current_ = saved == poses_.end() ? DEFAULT_POSE : saved->second;
-
-      std::span<FsLVarId> variables{pose_variables_};
-      std::span<double>   values{pose_current_};
-      while (!variables.empty()) {
-         if (fsVarsLVarSet(variables.front(), number_unit_, values.front()) != FS_VAR_ERROR_NONE) {
-            std::cerr << "WASM: Unable to restore the saved tablet pose; retrying" << std::endl;
-            return;
-         }
-
-         variables = variables.subspan(1);
-         values    = values.subspan(1);
-      }
-
-      WriteVariable(pose_mode_variable_, 0);
-
-      double cancel{};
-      if (!ReadPoseVariable(pose_cancel_variable_, cancel)) {
-         return;
-      }
-
-      WriteVariable(pose_cancel_variable_, cancel + 1);
-      pose_restored_ = true;
-   }
-
-   TabletPose          current{};
+bool
+WasmHandler::Simulator::ReadCurrentPose(TabletPose& pose) noexcept {
    std::span<FsLVarId> variables{pose_variables_};
-   std::span<double>   current_span{current};
+   std::span<double>   values{pose};
    while (!variables.empty()) {
-      if (!ReadPoseVariable(variables.front(), current_span.front())) {
-         return;
+      if (!ReadPoseVariable(variables.front(), values.front())) {
+         return false;
       }
 
-      variables    = variables.subspan(1);
-      current_span = current_span.subspan(1);
+      variables = variables.subspan(1);
+      values    = values.subspan(1);
    }
 
+   return true;
+}
+
+bool
+WasmHandler::Simulator::RestorePose() noexcept(false) {
+   if (pose_restored_) {
+      return true;
+   }
+
+   auto const saved{poses_.find(pose_aircraft_)};
+   pose_current_ = saved == poses_.end() ? DEFAULT_POSE : saved->second;
+
+   std::span<FsLVarId> variables{pose_variables_};
+   std::span<double>   values{pose_current_};
+   while (!variables.empty()) {
+      if (fsVarsLVarSet(variables.front(), number_unit_, values.front()) != FS_VAR_ERROR_NONE) {
+         std::cerr << "WASM: Unable to restore the saved tablet pose; retrying" << std::endl;
+         return false;
+      }
+
+      variables = variables.subspan(1);
+      values    = values.subspan(1);
+   }
+
+   WriteVariable(pose_mode_variable_, 0);
+
+   double cancel{};
+   if (!ReadPoseVariable(pose_cancel_variable_, cancel)) {
+      return false;
+   }
+
+   WriteVariable(pose_cancel_variable_, cancel + 1);
+   pose_restored_ = true;
+   return true;
+}
+
+void
+WasmHandler::Simulator::TrackPose(
+  std::chrono::steady_clock::time_point now,
+  TabletPose const&                     current
+) noexcept(false) {
    if (!ValidPose(current)) {
       if (!pose_read_error_) {
          std::cerr << "WASM: Invalid tablet pose; not saving placement" << std::endl;
@@ -309,6 +321,60 @@ WasmHandler::Simulator::UpdatePose() {
    if (pose_dirty_ && now >= pose_save_at_) {
       SavePose();
       pose_save_at_ = now + POSE_SAVE_INTERVAL;
+   }
+}
+
+void
+WasmHandler::Simulator::TimeoutAircraftIdentity(std::chrono::steady_clock::time_point now) noexcept(
+  false
+) {
+   if (pose_request_pending_ && now >= pose_request_deadline_) {
+      std::cerr << "WASM: Timed out reading the aircraft identity for tablet placement; retrying"
+                << std::endl;
+      pose_request_pending_ = false;
+   }
+}
+
+bool
+WasmHandler::Simulator::SynchronizePoseAircraft() noexcept(false) {
+   double instance{}, ready{};
+   if (
+     !ReadPoseVariable(pose_instance_variable_, instance)
+     || !ReadPoseVariable(pose_ready_variable_, ready)
+   ) {
+      return false;
+   }
+
+   if (instance != pose_instance_) {
+      // Discard pending identity responses from the previous aircraft instance.
+      ChangeAircraft();
+      pose_instance_ = instance;
+   }
+
+   return instance > 0 && ready == 1;
+}
+
+void
+WasmHandler::Simulator::UpdatePose() noexcept(false) {
+   if (!SynchronizePoseAircraft()) {
+      return;
+   }
+
+   auto const now{std::chrono::steady_clock::now()};
+   TimeoutAircraftIdentity(now);
+
+   if (pose_aircraft_.empty()) {
+      RefreshAircraftIdentity(now);
+      return;
+   }
+
+   if (!RestorePose()) {
+      return;
+   }
+
+   TabletPose current{};
+   if (ReadCurrentPose(current)) {
+      TrackPose(now, current);
    }
 }
 

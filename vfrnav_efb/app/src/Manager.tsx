@@ -37,7 +37,7 @@ export class Manager {
 
    private sendMessage(id: number, message: MessageType) {
       if (id === this.id) {
-         this.messageHandler?.(message);
+         void this.messageHandler?.(message).catch(() => undefined);
       } else {
          this.serverMessageHandler?.(id, message);
       }
@@ -46,11 +46,11 @@ export class Manager {
    async postMessage(message: MessageType, oneShot = true) {
       return new Promise<void>((resolve, reject) => {
          if (isMessage('__GET_SERVER_STATE__', message)) {
-            this.messageHandler({
+            void this.messageHandler({
                __SERVER_STATE__: true,
 
                state: !!this.serverMessageHandler
-            })
+            }).catch(() => undefined);
 
             resolve();
          } else if (this.serverMessageHandler) {
@@ -90,16 +90,16 @@ export class Manager {
             window.dispatchEvent(new Event('serverDisconnected'));
             this.serverMessageHandler = null;
 
-            this.messageHandler({
+            void this.messageHandler({
                __SERVER_STATE__: true,
 
                state: false
-            })
-            this.messageHandler({
+            }).catch(() => undefined);
+            void this.messageHandler({
                __EFB_STATE__: true,
 
                state: false
-            })
+            }).catch(() => undefined);
 
             this.socket = null;
             if (this.socketTimeout) {

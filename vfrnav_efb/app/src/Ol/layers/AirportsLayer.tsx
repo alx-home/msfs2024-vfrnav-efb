@@ -244,7 +244,8 @@ export const AirportsLayer = memo(function AirportsLayerComponent({
 
     window
       .getFacilities(pos.lat, pos.lon)
-      .then(onGetFacilities);
+      .then(onGetFacilities)
+      .catch(() => undefined);
   }, [pos, onGetFacilities]);
 
   return <>

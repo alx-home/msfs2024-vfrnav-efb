@@ -658,15 +658,15 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
 
     this.setPanelSize({
       __SET_PANEL_SIZE__: true,
-      width,
-      height,
       captionBar: this.captionBar,
       x: Math.max(0, Math.min(1.0, x)),
       y: Math.max(0, Math.min(1.0, y)),
       enabled: this.resizeEnabled,
       borderScale: this.borderScale,
       dpiScale: this.dpiScale,
-      menuDpiScale: this.menuDpiScale
+      menuDpiScale: this.menuDpiScale,
+      width,
+      height
     });
   };
 

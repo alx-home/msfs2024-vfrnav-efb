@@ -90,7 +90,7 @@ export const CleanupRecordsPopup = ({ resolve }: {
    });
 
    const cleanRecords = useEvent(() => {
-      window.cleanPlaneRecords();
+      void window.cleanPlaneRecords().catch(() => undefined);
    });
 
    return <div className='flex flex-col grow'>
