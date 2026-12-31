@@ -6,10 +6,11 @@ name: PR tests
 # MSFS 2024 SDK and private @alx-home npm packages.
 #
 # Pushes to master (merged PRs) run the same job to verify the merged code and to refresh the
-# ccache cache. GitHub only lets a pull request restore caches saved by its base branch or by its
-# own earlier runs, so master is the single writer that makes compiled objects (Catch2, JSProNet,
-# unchanged project sources) reusable across pull requests. Pull-request runs restore the cache
-# read-only.
+# ccache cache. GitHub scopes a cache saved by a pull request to that pull request's merge ref and
+# removes it when the pull request closes. Pull-request runs therefore restore from their own
+# earlier commits first and fall back to the master cache, and save a cache for their commit so
+# repeated pushes to the same pull request reuse compilation (Catch2, JSProNet, unchanged project
+# sources). Master remains the only cache shared across pull requests.
 #
 # `Compile and test` is a required status check on master, so the workflow must report it on
 # every pull request. The lightweight `changes` job therefore has no paths filter on the trigger
@@ -269,7 +270,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\ccache
-          # A new key per commit, restored from the most recent master cache through the prefix.
+          # A new key per commit, restored from the pull request's most recent cache or, for its
+          # first run, the most recent master cache through the prefix.
           key: ccache-windows-x64-release-${{ github.sha }}
           restore-keys: ccache-windows-x64-release-
 
@@ -334,9 +336,10 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Save ccache
-        # Pull-request runs restore only: GitHub scopes caches saved by a PR to that PR, so writing
-        # them would just consume the repository cache quota. master seeds the cache for PRs.
-        if: always() && github.event_name == 'push' && steps.ccache_restore.outputs.cache-hit != 'true'
+        # Pull-request caches are scoped to that pull request and removed when it closes, so saving
+        # them cannot leak to other pull requests; they let later pushes to the same pull request
+        # restore its earlier compilation. Master runs seed the cache shared across pull requests.
+        if: always() && steps.ccache_restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\ccache
