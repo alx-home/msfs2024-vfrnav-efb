@@ -1,12 +1,13 @@
 name: Build
 
-# Pull requests and pushes to master. On pull requests, SonarQube analyzes the PR as a pull
-# request preview: findings are scoped to the new code in the PR and the project's main-branch
-# metrics are not updated. The scan step fails when the quality gate reports a new issue. A
-# follow-up step reads the check-run annotations produced by the Community Branch Plugin and keeps
-# one PR comment listing every finding (file, line, severity, message) without exposing or linking
-# the SonarQube server. On pushes to master (PR merge), the scan runs as a main-branch analysis so
-# the project metrics reflect the merged code; there is no PR to comment on.
+# Pull requests and pushes to master. Pull requests are compiled and tested on Windows by
+# pr-tests.yml (same-repository PRs only). This workflow runs the SonarQube analysis: on pull
+# requests it analyzes the PR as a pull request preview, so findings are scoped to new code and
+# main-branch metrics are not updated. The scan step fails when the quality gate reports a new
+# issue. A follow-up step reads the check-run annotations produced by the Community Branch Plugin
+# and keeps one PR comment listing every finding (file, line, severity, message) without exposing
+# or linking the SonarQube server. On pushes to master (PR merge), the scan runs as a main-branch
+# analysis so the project metrics reflect the merged code; there is no PR to comment on.
 #
 # Security: this job consumes SONAR_* secrets, so it must never be reachable from a fork PR.
 # GitHub does not expose repository secrets to fork pull requests, and the job additionally
