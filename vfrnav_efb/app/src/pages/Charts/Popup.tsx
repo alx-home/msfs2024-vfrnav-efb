@@ -218,8 +218,9 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
 
   const fileBrowser = useMemo(() => {
     return sourceType === "Local" ? <EndSlot>
-      <div className='[&>*]:border-0 [&>*]:hover:border-l-2 [&>*]:bg-slate-600 [&>*]:hover:bg-slate-700 [&>*]:h-full'>
+      <div>
         <Button active={true} className='px-4'
+          buttonClass='!h-full !border-0 !bg-slate-600 hover:!border-l-2 hover:!bg-slate-700'
           onClick={openFile}>...</Button>
       </div>
     </EndSlot> : <></>

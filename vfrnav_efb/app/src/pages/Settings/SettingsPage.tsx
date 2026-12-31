@@ -103,8 +103,9 @@ export const CleanupRecordsPopup = ({ resolve }: {
       </div>
       <div className='flex flex-row grow'>
          <Button active={true} onClick={cleanRecords}>{t('settings.warnings.confirm')}</Button>
-         <div className='ml-1 flex flex-row grow [&>*]:bg-red-800 [&>*]:hover:bg-red-500 [&>*]:hover:border-white'>
-            <Button className='px-4' active={true} onClick={close}>{t('settings.warnings.cancel')}</Button>
+         <div className='ml-1 flex flex-row grow'>
+            <Button className='px-4' active={true} onClick={close}
+               buttonClass='!bg-red-800 hover:!bg-red-500 hover:!border-white'>{t('settings.warnings.cancel')}</Button>
          </div>
       </div>
    </div >
@@ -150,8 +151,9 @@ export const ResetSettingsPopup = ({ resolve }: {
       </div>
       <div className='flex flex-row grow'>
          <Button active={true} onClick={reset}>{t('settings.warnings.confirm')}</Button>
-         <div className='ml-1 flex flex-row grow [&>*]:bg-red-800 [&>*]:hover:bg-red-500 [&>*]:hover:border-white'>
-            <Button className='px-4' active={true} onClick={close}>{t('settings.warnings.cancel')}</Button>
+         <div className='ml-1 flex flex-row grow'>
+            <Button className='px-4' active={true} onClick={close}
+               buttonClass='!bg-red-800 hover:!bg-red-500 hover:!border-white'>{t('settings.warnings.cancel')}</Button>
          </div>
       </div>
    </div >;
