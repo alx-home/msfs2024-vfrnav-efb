@@ -24,7 +24,6 @@ import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const RESOURCE_LABELS = resourceUrls;
 const LIMITATION_BODY_INDEX = 3;
 const SPAN_PREFIX_LENGTH = 6;
 const SPAN_OFFSET_FROM_END = -7;
@@ -300,7 +299,7 @@ if (scenario === "16") {
       evidence.equal([...html.matchAll(/<article\b/g)].length, 2, language);
       evidence.match(html, /popovertarget="important-messages"/i);
       evidence.match(html, /popover="auto"/);
-      evidence.ok(html.includes(RESOURCE_LABELS[RENDERED_RESOURCE_INDEX]), language);
+      evidence.ok(html.includes(resourceUrls[RENDERED_RESOURCE_INDEX]), language);
       evidence.match(html, /href="#release-1\.5\.0"/);
       evidence.match(html, /<h3[^>]*id="notification-version"[^>]*>[^<]*1\.5\.0/);
       evidence.ok(!html.includes("<details"), language);
