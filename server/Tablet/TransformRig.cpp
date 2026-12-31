@@ -18,7 +18,9 @@
 #include "Rig/RigAssets.h"
 #include "Rig/RigModel.h"
 #include "Rig/RigText.h"
-#include <json/json.inl>
+#include <json/json.h>
+#include <filesystem>
+#include <string>
 
 namespace tablet {
 

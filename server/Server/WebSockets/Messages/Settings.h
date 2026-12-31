@@ -214,6 +214,7 @@ struct SettingsResult {
            js::_{"borderColor", &Text::border_color_},
          };
       };
+
       /** @brief text declaration. */
       Text text_{};
 
@@ -239,6 +240,7 @@ struct SettingsResult {
            js::_{"range", &Azba::range_},
          };
       };
+
       /** @brief azba declaration. */
       Azba azba_{};
 
@@ -358,6 +360,7 @@ struct GetSettings {
      js::_{"id", &GetSettings::id_},
    };
 };
+
 }  // namespace ws::msg
 
 namespace ws::msg::settings {
@@ -446,3 +449,37 @@ struct SyncedSettings {
 };
 
 }  // namespace ws::msg::settings
+
+extern template void js::JsonImpl<ws::msg::AirportsSetting>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::FuelPreset>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SettingsResult::Map::Text>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SettingsResult::Map>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Settings>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetSettings>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::settings::SyncSettings>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Color>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::LayerSetting>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SyncChoice>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::DeviationPreset>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SettingsResult::Map::Azba>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SettingsResult>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SetSettings>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::settings::Entry>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::settings::SyncedSettings>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<std::vector<ws::msg::settings::Entry>>(); ///< @brief Explicit central JSON instantiation declaration.

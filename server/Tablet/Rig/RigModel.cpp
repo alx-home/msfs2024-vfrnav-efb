@@ -15,16 +15,17 @@
 
 #include "RigModel.h"
 #include "../TransformRig.h"
-#include <json/json.inl>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <numbers>
+#include <optional>
 #include <stdexcept>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tablet {

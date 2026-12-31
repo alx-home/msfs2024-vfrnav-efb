@@ -285,3 +285,21 @@ public:
    static constexpr auto RIG_ROOT{"SimAttachments\\Alexhome\\EFB_Tablet"};
 };
 }  // namespace tablet
+
+extern template void js::JsonImpl<tablet::PackageOwnerJson>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageLayoutJson>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageManifestJson::NeutralReleaseNotes>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageFileJson>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageSourceJson>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageLayoutItemJson>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageManifestJson>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::PackageManifestJson::ReleaseNotes>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<std::string>(); ///< @brief Explicit central JSON instantiation declaration.

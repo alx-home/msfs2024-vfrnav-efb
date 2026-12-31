@@ -14,14 +14,25 @@
  */
 
 #include "Package.h"
+#include "Fleet/State.h"
 #include "FileSystem.h"
 #include "FleetError.h"
 #include "../Templates.h"
-#include <json/json.inl>
-#include <windows.h>
+#include <json/json.h>
+#include <fileapi.h>
+#include <libloaderapi.h>
+#include <minwinbase.h>
+#include <winnt.h>
+#include <winuser.h>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
 #include <map>
 #include <regex>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace tablet {
 namespace fs = std::filesystem;

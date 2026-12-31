@@ -70,3 +70,9 @@ struct Fuel {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::Fuel>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetFuel>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Tank>(); ///< @brief Explicit central JSON instantiation declaration.

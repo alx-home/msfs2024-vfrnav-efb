@@ -14,12 +14,17 @@
  */
 
 #include "Inventory.h"
+#include "Fleet.h"
+#include "Fleet/State.h"
 #include "FileSystem.h"
 #include "FleetError.h"
 #include "Package.h"
 #include "Planner.h"
-#include <json/json.inl>
+#include <json/json.h>
 #include <algorithm>
+#include <exception>
+#include <filesystem>
+#include <utility>
 
 namespace tablet {
 namespace fs = std::filesystem;

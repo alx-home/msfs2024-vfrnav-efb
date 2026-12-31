@@ -20,16 +20,29 @@
 #include "../Server.h"
 #include "Messages/Records.h"
 #include "Server/WebSockets/Messages/Facilities.h"
+#include "Server/WebSockets/Messages/Files.h"
+#include "Server/WebSockets/Messages/Pdfs.h"
+#include "Server/WebSockets/Messages/Settings.h"
 
 #include <window/FileDialog.h>
+#include <jspronet/websocket/WebSocketStream.h>
 #include <json/json.h>
+#include <promise/CVPromise.h>
+#include <promise/core.h>
+#include <utils/Pool.h>
 
-#include <processthreadsapi.h>
+#include <algorithm>
+#include <bit>
+#include <cassert>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <ranges>
+#include <span>
+#include <string>
+#include <utility>
 #include <variant>
 
 Server::EFBWebSocket::EFBWebSocket(

@@ -92,3 +92,9 @@ struct Metar {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::Metar>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetMetar>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::MetarResult>(); ///< @brief Explicit central JSON instantiation declaration.

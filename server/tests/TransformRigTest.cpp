@@ -15,8 +15,13 @@
 
 #include "TransformRigTestSupport.h"
 
+#include "../Tablet/TransformRig.h"
 #include <catch2/catch_session.hpp>
-#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdio>
+#include <exception>
 #include <iostream>
 #include <span>
 

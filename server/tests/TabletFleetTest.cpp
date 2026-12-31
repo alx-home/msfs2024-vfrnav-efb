@@ -14,6 +14,8 @@
  */
 
 #include "../Tablet/Fleet.h"
+#include "../Tablet/Fleet/FileSystem.h"
+#include <json/json.h>
 #include "../Tablet/Fleet/Ini.h"
 #include "../Tablet/Fleet/Package.h"
 
@@ -21,13 +23,20 @@
 #include <catch2/catch_test_macros.hpp>
 #include "TestRegistration.h"
 #include <catch2/matchers/catch_matchers.hpp>
-#include <json/json.inl>
 #include <promise/Pool.h>
-#include <windows.h>
+#include <promise/core.h>
+
+#include <fileapi.h>
+#include <handleapi.h>
+#include <minwinbase.h>
+#include <minwindef.h>
+#include <winnt.h>
+
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -35,10 +44,19 @@
 #include <fstream>
 #include <future>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <memory>
+#include <processthreadsapi.h>
 #include <span>
 #include <sstream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
+#include <stdlib.h>
 #ifdef _MSC_VER
 #   include <crtdbg.h>
 #endif
