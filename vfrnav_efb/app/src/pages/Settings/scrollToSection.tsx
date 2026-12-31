@@ -47,6 +47,31 @@ const offsetOf = (container: HTMLElement, section: HTMLElement) => section.getBo
    - container.getBoundingClientRect().top + container.scrollTop;
 
 /**
+ * @brief Distance between the top of the list and the bar of a row, when that bar is pinned.
+ *
+ * Only a sticky bar overlaps the list: on a static bar `getComputedStyle(bar).top` reports the
+ * bar's static position instead of a pinning offset. The simulator engine drops the `sticky`
+ * declaration entirely, so its bars are static and report their position as `top`; subtracting
+ * that from the row offset would scroll to the top of the list. The position is therefore read
+ * to tell the two cases apart.
+ *
+ * @param bar Title bar of a row, if any.
+ *
+ * @returns The distance the bar sticks at, zero when it does not pin.
+ */
+const stickyInsetOf = (bar: HTMLElement | null) => {
+   if (!bar) {
+      return 0;
+   }
+
+   const position = getComputedStyle(bar).position;
+
+   return (position === 'sticky' || position === '-webkit-sticky')
+      ? Number.parseFloat(getComputedStyle(bar).top) || 0
+      : 0;
+};
+
+/**
  * @brief Scroll the list so a section starts right under the bar it is titled with.
  *
  * A section partly scrolled out of view has its pinned bar resting somewhere in the middle of
@@ -54,7 +79,7 @@ const offsetOf = (container: HTMLElement, section: HTMLElement) => section.getBo
  * top of the list for a group) makes that whole section reachable at once.
  *
  * @param section Row or group to bring back, its bar being inside it.
- * @param bar Pinned bar of that row, giving the offset it rests at.
+ * @param bar Title bar of that row, giving the offset it rests at when pinned.
  */
 export const scrollToSection = (section: HTMLElement | null, bar: HTMLElement | null) => {
    const container = scrollContainerOf(section);
@@ -63,18 +88,15 @@ export const scrollToSection = (section: HTMLElement | null, bar: HTMLElement | 
       return;
    }
 
-   // The bar rests under the pinned bar above it, at the distance it sticks to.
-   const inset = bar ? (Number.parseFloat(getComputedStyle(bar).top) || 0) : 0;
+   const top = offsetOf(container, section) - stickyInsetOf(bar);
 
    if (__MSFS_EMBEDED__) {
-      // Only what every engine has: `scrollTo` given an options object, and the rectangles of
-      // the elements, are not read the same way by the engine the simulator runs, which sends
-      // the list back to its top instead of the row asked for. `scrollIntoView` aligns the row
-      // on the top of the list by itself, the inset then moving it back under its bar.
-      section.scrollIntoView(true);
-      container.scrollTop -= inset;
+      // The simulator's engine ignores `scrollTo` given an options object (the list goes back to
+      // its top), and its `scrollIntoView` behaves unreliably on this page. Writing `scrollTop`
+      // directly is the one scroll primitive it honours, as the custom scrollbar already relies on.
+      container.scrollTop = top;
       return;
    }
 
-   container.scrollTo({ top: offsetOf(container, section) - inset, behavior: 'smooth' });
+   container.scrollTo({ top, behavior: 'smooth' });
 };
