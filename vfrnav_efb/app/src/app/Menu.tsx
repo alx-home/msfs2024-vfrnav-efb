@@ -33,7 +33,7 @@ const MenuButton = memo(function MenuButtonComponent({ page, active, onSelect }:
     className={`shadow-md mx-auto border-r-transparent transition-colors group flex min-w-0 cursor-pointer`
       + ` w-[var(--button-width)] h-[var(--button-height)]`
       + ` items-center rounded-[2px] text-left text-sm border-l-[0.12em]${active ? ' bg-active-item border-l-white' : ' bg-item border-l-msfs'
-      }${page.disabled ? ' opacity-30' : (' hocus:bg-item-hocus hocus:text-gray-600 [&_*]:hocus:invert-0')}`}
+      }${page.disabled ? ' opacity-30' : (' hocus:bg-item-hocus hocus:text-gray-600')}`}
     onClick={select}
     ref={ref}
     onMouseUp={blur}>
@@ -41,7 +41,7 @@ const MenuButton = memo(function MenuButtonComponent({ page, active, onSelect }:
       {{
         ...page.icon, props: {
           ...page.icon.props,
-          className: (`h-[0.95em] w-[0.95em] shrink-0 m-auto ${active ? '' : 'invert '}${page.icon.props.className ?? ''}`)
+          className: (`h-[0.95em] w-[0.95em] shrink-0 m-auto ${page.disabled ? '' : 'group-hocus:invert-0 '}${active ? '' : 'invert '}${page.icon.props.className ?? ''}`)
         }
       }}
     </div>
