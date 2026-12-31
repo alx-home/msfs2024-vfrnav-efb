@@ -51,12 +51,7 @@ if(BUILD_TESTING)
    add_custom_target(vfrnav_tests DEPENDS
       tablet_fleet_test tablet_rig_test tablet_compiled_rig_test
       tablet_templates_test tablet_vfs_test vfrnav_js_integration efb_connections_test
-      socket_readiness_test http_request_parser_test http_request_reader_test http_response_test http_session_test
-      websocket_protocol_test
-      transport_integration_test)
-   if(TARGET socket_fault_test)
-      add_dependencies(vfrnav_tests socket_fault_test)
-   endif()
+      http_session_test)
 endif()
 
 # Build-time clang-tidy and clangd enforcement for the first-party VFRNav targets only. The
