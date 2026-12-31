@@ -1,0 +1,60 @@
+# Copilot instructions for msfs2024-vfrnav-efb
+
+## Pull requests: create with VS Code tooling, always link to the chat
+
+Pull requests are first-class artifacts of the chat session that produced them. An unlinked PR is
+an incomplete result: the user has to hunt for it instead of seeing it attach to the conversation.
+
+### Creation
+
+- Create pull requests only through an approval-gated tool of the VS Code chat (for example the
+  GitHub MCP server's `create_pull_request`), which shows a form the user must review and submit.
+  Stop there, let the user submit, and do not claim the PR exists until the submission result
+  comes back.
+- Never create pull requests through shell or API shortcuts (`gh pr create`, `git request-pull`,
+  raw REST calls with curl or fetch, ...): they bypass the user's approval and leave no trace in
+  the chat. Only fall back to one of them when the user explicitly asks you to for that PR; even
+  then, link the PR as below.
+- The GitHub Pull Requests extension only advertises read-only helpers (get issue or PR, fetch
+  labels, notifications, search, open webview); none of them can open a PR. If the session has no
+  creation tool, ask the user how to proceed (open it from the Pull Requests view, or authorize a
+  fallback) and link the PR once it exists.
+- This applies to every repository touched by the session, including submodules
+  (`alx-home/ts-utils`, `JSProCpp`, `JSProNet`, ...) and helper repositories
+  (`alx-home/msfs2024-vfrnav-efb-github-pages`).
+
+### Linking (never skip)
+
+- As soon as a pull request is created (including one the user opened for you), or as soon as
+  you learn about one you are working on, register it on the chat with
+  `add_artifact_or_reference`:
+
+  ```json
+  {
+    "items": [
+      {
+        "type": "pullRequest",
+        "label": "PR #<number> — <title>",
+        "isArtifact": true,
+        "link": "https://github.com/<owner>/<repo>/pull/<number>"
+      }
+    ]
+  }
+  ```
+
+- Use `isArtifact: true` for PRs created or modified in this session; use `isArtifact: false`
+  only for PRs merely referenced. Batch several PRs (app + submodule) in one call.
+- Link every PR, not just the main one. A merged submodule PR is still linked.
+- Do not wait for the end of the task to link. Link immediately, and re-link any PR that was
+  created outside the current turn but belongs to the work (for example after a restart).
+- Before finishing a turn that created or updated a PR, verify it is in the chat artifacts
+  (`list_artifacts_and_references` if unsure). If it is missing, add it before replying.
+- In the final reply, include the PR URL as a Markdown link and state that it was linked to the
+  chat.
+
+### After creation
+
+- Rebases, force-pushes and follow-up commits on the PR branch keep the existing link; mention
+  the new head commit in the reply.
+- If the PR tooling is unavailable or the user declines the approval, stop and report the
+  exact blocker (branch and commit already pushed) instead of falling back to another tool.
