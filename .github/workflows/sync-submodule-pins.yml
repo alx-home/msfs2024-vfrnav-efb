@@ -2,9 +2,15 @@ name: Sync submodule pins
 
 # Keeps cmake/dependencies.cmake GIT_TAG pins aligned with the submodule checkouts.
 #
+# `Check submodule pins` is a required status check on master, so the pull_request trigger has
+# no paths filter: the job reports a status on every pull request and skips its work when no
+# pin-related path changed. Do not add a paths filter back; scripts/check-workflows.mjs rejects
+# it.
+#
 # Trust model:
 #   - check: runs on pull_request. Fork PRs get a read-only token and no secrets, and the job only
-#     reads git metadata, so untrusted code cannot escalate. It never pushes.
+#     reads the pull request file list and git metadata, so untrusted code cannot escalate. It
+#     never pushes.
 #   - fix: runs only on pushes to master / manual dispatch (write access required) and is the only
 #     job with contents: write. It never runs in the context of an unmerged PR, so an external
 #     contributor cannot make CI write to the repository.
@@ -19,13 +25,12 @@ on:
       - 'cmake/dependencies.cmake'
       - 'scripts/sync-submodule-pins.mjs'
       - '.github/workflows/sync-submodule-pins.yml'
+  # No `paths:` filter here: `Check submodule pins` is a required status check, so it must
+  # report on every pull request. The check job skips its verification when no relevant path
+  # changed.
   pull_request:
     branches:
       - master
-    paths:
-      - 'submodules/**'
-      - 'cmake/dependencies.cmake'
-      - 'scripts/sync-submodule-pins.mjs'
   workflow_dispatch:
     inputs:
       fix:
@@ -48,9 +53,31 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read # read-only on purpose: this job runs untrusted PR code
+      pull-requests: read # lists the pull request files to skip when no pin path changed
 
     steps:
+      - name: Detect relevant changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" != 'pull_request' ]; then
+            echo "relevant=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          files="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
+          if grep -Eq '^(submodules/|cmake/dependencies.cmake$|scripts/sync-submodule-pins.mjs$|\.github/workflows/sync-submodule-pins\.yml$)' <<< "${files}"; then
+            echo "relevant=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "relevant=false" >> "${GITHUB_OUTPUT}"
+            echo "No submodule pin inputs changed; skipping pin verification."
+          fi
+
       - name: Checkout
+        if: steps.changes.outputs.relevant == 'true'
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           submodules: recursive
@@ -58,9 +85,11 @@ jobs:
           persist-credentials: false
 
       - name: Fetch submodule tags
+        if: steps.changes.outputs.relevant == 'true'
         run: git submodule foreach --recursive 'git fetch --tags --force --quiet || true'
 
       - name: Verify pins
+        if: steps.changes.outputs.relevant == 'true'
         run: node scripts/sync-submodule-pins.mjs --check
 
   fix:

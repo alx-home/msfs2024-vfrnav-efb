@@ -204,10 +204,11 @@ npm run check-submodule-pins
 npm run sync-submodule-pins   # rewrites the pins
 ```
 
-The `Sync submodule pins` workflow checks this on pull requests that touch `submodules/**`
-or `cmake/dependencies.cmake`. Submodule repositories are owned by the project owner; open
-the corresponding pull request there first, then update this repository to the merged
-commit.
+The `Sync submodule pins` workflow reports `Check submodule pins` on every pull request so
+it can be a required check; the job skips pin verification when no `submodules/**`,
+`cmake/dependencies.cmake`, `scripts/sync-submodule-pins.mjs` or workflow file changed.
+Submodule repositories are owned by the project owner; open the corresponding pull request
+there first, then update this repository to the merged commit.
 
 ### GitHub Actions workflows
 
@@ -223,18 +224,22 @@ Pull requests target `master` and require review from the code owner
 ([`.github/CODEOWNERS`](./.github/CODEOWNERS)) plus passing checks.
 
 - **`PR tests`** (`pr-tests.yml`) compiles every first-party target on Windows and runs
-  the first-party test selection above. It only runs for pull requests whose head is a
-  branch in this repository: compiling requires the private MSFS 2024 SDK and the
-  private `@alx-home` npm packages, which are not available to fork pull requests. Fork
-  pull requests are skipped by this workflow; a maintainer will pull a fork branch into
-  this repository to validate it before merging.
+  the first-party test selection above. The job is skipped (the required check still
+  reports as skipped) when a pull request only touches documentation, installer release
+  readmes, editor configs or unrelated workflow files; touching `pr-tests.yml` itself
+  always runs it. It only runs for pull requests whose head is a branch in this
+  repository: compiling requires the private MSFS 2024 SDK and the private `@alx-home`
+  npm packages, which are not available to fork pull requests. Fork pull requests are
+  skipped by this workflow; a maintainer will pull a fork branch into this repository to
+  validate it before merging.
 - **`CI guard`** (`ci-guard.yml`) runs the workflow tests and `scripts/check-workflows.mjs`
   on every pull request, including from forks.
 - **`Build`** (`build.yml`) runs the SonarQube analysis on same-repository pull requests
   and fails when the quality gate reports a new issue. Please address findings in the
   SonarQube comment on your pull request; another build of your branch refreshes it.
-- **`Sync submodule pins`** checks pins on pull requests that touch the submodules or
-  their pins.
+- **`Sync submodule pins`** reports `Check submodule pins` on every pull request; it
+  checks pins when the pull request touches the submodules, their pins or the workflow,
+  and skips otherwise.
 
 You can run the parts you have locally before pushing: the CMake build, the CTest
 selection, `npm run check-workflows` and the Node tests above. If a check needs the
