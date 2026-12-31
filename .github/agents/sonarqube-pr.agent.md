@@ -14,6 +14,7 @@ tools:
       sonarsource.sonarlint-vscode/sonarqube_getPotentialSecurityIssues,
       sonarsource.sonarlint-vscode/sonarqube_setUpConnectedMode,
       github.vscode-pull-request-github/create_pull_request,
+      io.github.github/github-mcp-server/create_pull_request,
       github.vscode-pull-request-github/activePullRequest,
       github.vscode-pull-request-github/doSearch,
       github.vscode-pull-request-github/issue_fetch,

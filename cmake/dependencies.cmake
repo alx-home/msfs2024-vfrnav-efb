@@ -104,11 +104,21 @@ FetchContent_MakeAvailable(zlib)
 set(UPX_CONFIG_CMAKE_DISABLE_TEST ON)
 # UPX prefers its persisted option cache, even on subsequent reconfigurations.
 set(UPX_CACHE_VALUE_UPX_CONFIG_CMAKE_DISABLE_TEST ON)
-# JSProNet only declares its transport test option when it is the top-level project. As a
-# FetchContent dependency, enable its tests explicitly so vfrnav_tests can depend on them.
-set(JSPRONET_BUILD_TESTS ${BUILD_TESTING})
+# JSProNet only declares its transport test option when it is the top-level project, and JSProCpp
+# defaults its tests off as a dependency. Force both off so the vfrnav build and vfrnav_tests only
+# ever cover first-party tests, never the dependency suites.
+set(JSPRONET_BUILD_TESTS OFF CACHE BOOL "Disable JSProNet tests in the vfrnav build" FORCE)
+set(JSPROCPP_BUILD_TESTS OFF CACHE BOOL "Disable JSProCpp tests in the vfrnav build" FORCE)
 # The root compilation database is the only one clangd reads (see `.clangd`), so the JSProNet
 # examples must be configured here too; otherwise clangd infers a library command for
 # `submodules/JSProNet/examples/*.cpp` and cannot find the alx-home/json headers.
 FetchContent_MakeAvailable(upx build_tools cpp_utils windows promise jspronet json webview ts_utils)
+
+# JSProNet defines these test harnesses unconditionally, even with JSPRONET_BUILD_TESTS=OFF.
+# Keep them out of the vfrnav ALL build so no JSProNet test executable is built by default.
+foreach(VFRNAV_JSPRONET_HARNESS security_server security_server_secure)
+    if(TARGET ${VFRNAV_JSPRONET_HARNESS})
+        set_target_properties(${VFRNAV_JSPRONET_HARNESS} PROPERTIES EXCLUDE_FROM_ALL TRUE)
+    endif()
+endforeach()
 

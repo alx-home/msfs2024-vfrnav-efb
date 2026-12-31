@@ -7,18 +7,21 @@ an incomplete result: the user has to hunt for it instead of seeing it attach to
 
 ### Creation
 
-- Create pull requests only through an approval-gated tool of the VS Code chat (for example the
-  GitHub MCP server's `create_pull_request`), which shows a form the user must review and submit.
-  Stop there, let the user submit, and do not claim the PR exists until the submission result
-  comes back.
-- Never create pull requests through shell or API shortcuts (`gh pr create`, `git request-pull`,
-  raw REST calls with curl or fetch, ...): they bypass the user's approval and leave no trace in
-  the chat. Only fall back to one of them when the user explicitly asks you to for that PR; even
-  then, link the PR as below.
-- The GitHub Pull Requests extension only advertises read-only helpers (get issue or PR, fetch
-  labels, notifications, search, open webview); none of them can open a PR. If the session has no
-  creation tool, ask the user how to proceed (open it from the Pull Requests view, or authorize a
-  fallback) and link the PR once it exists.
+- Create pull requests only through an approval-gated tool of the VS Code chat that shows a
+  creation form for the user to review and submit. Stop after the form is shown, let the user
+  submit, and do not claim the PR exists until the submission result comes back.
+- In Agent sessions, use the user-configured GitHub MCP server
+  `io.github.github/github-mcp-server` and its approval-gated `create_pull_request` tool
+  (qualified name `io-github-github-github-mcp-server-create_pull_request`). The built-in
+  `github-mcp-server` is read-only and does not expose `create_pull_request`. The GitHub Pull
+  Requests extension's `create_pull_request` is only exposed in a standard VS Code editor
+  window, not in the Agents window.
+- Never create pull requests through direct tools or shell/API shortcuts (GitKraken's
+  `pull_request_create`, `gh pr create`, `git request-pull`, raw REST calls with curl or fetch,
+  ...): they bypass the user's approval and leave no trace in the chat. Only fall back to one of
+  them when the user explicitly asks you to for that PR; even then, link the PR as below.
+- If the session has no approval-gated creation tool, ask the user how to proceed (open it from
+  the Pull Requests view, or authorize a fallback) and link the PR once it exists.
 - This applies to every repository touched by the session, including submodules
   (`alx-home/ts-utils`, `JSProCpp`, `JSProNet`, ...) and helper repositories
   (`alx-home/msfs2024-vfrnav-efb-github-pages`).

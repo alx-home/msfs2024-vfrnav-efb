@@ -183,7 +183,7 @@ First-party tests use Catch2, with individual cases registered in CTest.
 Configure with `cmake -S . -B build -DBUILD_TESTING=ON`, build the test targets,
 then run `ctest --test-dir build --output-on-failure -R "^(tablet_.*_test|vfrnav_js_integration)::"`
 The filter excludes dependency tests.
-UPX dependency tests are disabled by the project's CMake configuration.
+UPX, JSProNet and JSProCpp dependency tests are disabled by the project's CMake configuration.
 The `vfrnav_tests` target builds all first-party tests and their prerequisites.
 Use `-DBUILD_TESTING=OFF` to omit first-party tests and the Catch2 dependency.
 
