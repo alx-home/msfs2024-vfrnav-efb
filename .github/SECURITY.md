@@ -23,11 +23,13 @@ workflow.
    where secrets exist, while the code being run can come from the pull request. Checks that need
    secrets run from `pull_request` with the fork guard below, or from
    `push`/`tag`/`workflow_dispatch`, never from `pull_request_target`/`workflow_run`.
-2. **Pull-request workflows get no secrets for fork code.** `pr-tests.yml` builds and tests
-   untrusted code with the default fork-scoped, read-only `GITHUB_TOKEN`. Every step that needs
-   credentials is gated on `github.event.pull_request.head.repo.fork == false`, i.e. it can only
-   run for branches that already require write access to this repository. The same guard protects
-   the SonarQube pull-request scan in `build.yml`; fork PRs do not receive `SONAR_*` secrets.
+2. **Pull-request workflows get no secrets for fork code.** `pr-tests.yml` runs only for pull
+   requests whose head is in this repository (`github.event.pull_request.head.repo.fork == false`).
+   Its single `compile` job needs repository secrets (`SDK_REPO_TOKEN`, `NPM_TOKEN` or
+   `GITHUB_TOKEN`) to download the private MSFS 2024 SDK and install private `@alx-home` npm
+   packages, so fork PRs are skipped entirely and never reach those steps. The SonarQube
+   pull-request scan in `build.yml` uses the same same-repository guard; fork PRs do not receive
+   `SONAR_*` secrets.
    `build.yml` also runs on pushes to `master` (PR merge) to update the main-branch SonarQube
    metrics; pushes to `master` run the already-merged repository code, and the job still requires
    the canonical repository.
