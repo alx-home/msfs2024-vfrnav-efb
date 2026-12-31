@@ -52,6 +52,21 @@ an incomplete result: the user has to hunt for it instead of seeing it attach to
 - In the final reply, include the PR URL as a Markdown link and state that it was linked to the
   chat.
 
+### Never merge a pull request yourself
+
+- Merging a pull request is the user's decision alone. The assistant must **never** merge a PR
+  it opened or any other PR, nor enable auto-merge, no matter how green the checks are, how
+  obvious the fix is, or how the user phrased the request.
+- This bans every route to a merge: `gh pr merge`, `gh api`/GraphQL `mergePullRequest`,
+  `enablePullRequestAutoMerge`, the GitHub MCP `merge_pull_request` tool, the GitHub Pull
+  Requests view "Merge" button, and pushing straight to the base branch to bypass review.
+- Do not enable auto-merge or arm a merge queue entry either: that is still deciding to merge.
+- After the PR is created (or updated) and linked, stop and report its status: checks, review
+  state, mergeability and URL. Wait for the user to merge it and say so. Only then can
+  post-merge work (cleanup, follow-ups, deleting the branch) start.
+- If asked to "get it merged" or "finish it", the most you may do is make the PR ready: fix
+  checks, resolve conflicts, request review. The merge click stays with the user.
+
 ### After creation
 
 - Rebases, force-pushes and follow-up commits on the PR branch keep the existing link; mention
