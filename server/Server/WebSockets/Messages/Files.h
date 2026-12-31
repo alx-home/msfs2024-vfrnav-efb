@@ -181,3 +181,17 @@ struct FileBlob {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::OpenFile>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetFile>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::FileBlob>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::FileExists>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::FileExistsResponse>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::OpenFileResponse>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetFileResponse>(); ///< @brief Explicit central JSON instantiation declaration.

@@ -113,3 +113,11 @@ struct PdfBlob {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::PdfProcessed>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Pdf>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::ExportPdfs>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::PdfBlob>(); ///< @brief Explicit central JSON instantiation declaration.

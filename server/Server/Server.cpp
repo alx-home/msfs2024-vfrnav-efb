@@ -13,51 +13,58 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <jspronet/core/AsyncSocket.h>
+#include <jspronet/http/HttpResponse.h>
 #include <jspronet/server/Security.h>
 #include <jspronet/server/Server.h>
+#include <jspronet/websocket/WebSocketStream.h>
+
 #include "HttpSession.h"
 
 #include "main.h"
 #include "Registry/Registry.h"
+#include "Server/Server.h"
+#include "Server/WebSockets/Messages/Facilities.h"
 #include "Server/WebSockets/Messages/Messages.h"
+#include "Server/WebSockets/Messages/Records.h"
+#include "Server/WebSockets/Messages/Settings.h"
 #include "WebSockets/Messages/Lang.h"
 #include "Window/template/Window.h"
 
+#include <utils/MessageQueue.h>
+#include <utils/Pool.h>
 #include <utils/Scoped.h>
-#include <windows/Lock.h>
 #include <json/json.h>
-#include <libloaderapi.h>
-#include <promise/promise.h>
-#include <shellapi.h>
-#include <synchapi.h>
-#include <webview/webview.h>
+#include <promise/CVPromise.h>
+#include <promise/core.h>
 
-#include <ShObjIdl_core.h>
-#include <WinUser.h>
-#include <dwmapi.h>
-#include <errhandlingapi.h>
-#include <intsafe.h>
-#include <minwindef.h>
-#include <windef.h>
-#include <winnt.h>
-#include <winreg.h>
-#include <winuser.h>
+#include <processthreadsapi.h>
 
+#include <bit>
+#include <cassert>
+#include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
+#include <stdexcept>
+#include <stop_token>
+#include <string>
 #include <string_view>
 #include <thread>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace {
 

@@ -247,3 +247,25 @@ struct Icaos {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::GetLatLon>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::LatLon>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Runway>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Facility>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Icaos>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetFacilities>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetIcaos>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::LatLonResult>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Frequency>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetFacility>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Facilities>(); ///< @brief Explicit central JSON instantiation declaration.

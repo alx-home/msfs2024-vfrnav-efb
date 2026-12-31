@@ -67,3 +67,9 @@ struct Date {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::Date::Result>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetDate>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Date>(); ///< @brief Explicit central JSON instantiation declaration.

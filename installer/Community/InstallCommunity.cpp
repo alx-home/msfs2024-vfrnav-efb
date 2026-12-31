@@ -17,15 +17,20 @@
 
 #include "Resources.h"
 
-#include <json/json.inl>
-#include <Windows.h>
+#include <fileapi.h>
+#include <minwinbase.h>
+#include <winnt.h>
 
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <ios>
+#include <iterator>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -59,116 +64,30 @@ FileSize(std::filesystem::path const& path) {
 }  // namespace
 namespace detail {
 
-struct ResourcesReleaseNote {
-   std::string              version_{};
-   std::string              date_{};
-   std::vector<std::string> notes_{};
+void
+Layout::Add(std::filesystem::path const& root, std::filesystem::path const& path) {
+   if (std::filesystem::is_directory(path)) {
+      for (auto const& sub_path : std::filesystem::directory_iterator{path}) {
+         Add(root, sub_path);
+      }
+   } else {
+      auto rel_path{std::filesystem::relative(path, root).string()};
+      std::ranges::transform(rel_path, rel_path.begin(), [](unsigned char c) {
+         return c == '\\' ? '/' : std::tolower(c);
+      });
 
-   static constexpr js::Proto PROTOTYPE{js::Proto{
-     js::_{"version", &ResourcesReleaseNote::version_},
-     js::_{"date", &ResourcesReleaseNote::date_},
-     js::_{"notes", &ResourcesReleaseNote::notes_}
-   }};
-};
+      if (rel_path != "manifest.json") {
+         content_.emplace_back(
+           rel_path,
+           FileSize(path),
 
-struct ManifestReleaseNotes {
-   struct Neutral {
-      std::string last_update_{};
-      std::string older_history_{};
-
-      static constexpr js::Proto PROTOTYPE{js::Proto{
-        js::_{"LastUpdate", &Neutral::last_update_},
-        js::_{"OlderHistory", &Neutral::older_history_}
-      }};
-   };
-   Neutral neutral_{};
-
-   static constexpr js::Proto PROTOTYPE{
-     js::Proto{js::_{"neutral", &ManifestReleaseNotes::neutral_}}
-   };
-};
-
-struct Manifest {
-   std::vector<std::string>   dependencies_{};
-   std::string                content_type_{};
-   std::string                title_{};
-   std::string                manufacturer_{};
-   std::string                creator_{};
-   std::optional<std::string> package_version_{};
-   std::string                minimum_game_version_{};
-   std::string                minimum_compatibility_version_{};
-   std::string                builder_{};
-   std::string                package_order_hint_{};
-   std::variant<std::vector<detail::ResourcesReleaseNote>, detail::ManifestReleaseNotes>
-     release_notes_{};
-
-   static constexpr js::Proto PROTOTYPE{js::Proto{
-     js::_{"dependencies", &Manifest::dependencies_},
-     js::_{"content_type", &Manifest::content_type_},
-     js::_{"title", &Manifest::title_},
-     js::_{"manufacturer", &Manifest::manufacturer_},
-     js::_{"creator", &Manifest::creator_},
-     js::_{"package_version", &Manifest::package_version_},
-     js::_{"minimum_game_version", &Manifest::minimum_game_version_},
-     js::_{"minimum_compatibility_version", &Manifest::minimum_compatibility_version_},
-     js::_{"builder", &Manifest::builder_},
-     js::_{"package_order_hint", &Manifest::package_order_hint_},
-     js::_{"release_notes", &Manifest::release_notes_},
-   }};
-};
-
-struct Layout {
-   struct Entry {
-      Entry() = default;
-      Entry(std::string path, std::size_t size, std::size_t date)
-         : path_{std::move(path)}
-         , size_{size}
-         , date_{date} {}
-
-      std::string path_{};
-      std::size_t size_{};
-      std::size_t date_{};
-
-      static constexpr js::Proto PROTOTYPE{js::Proto{
-        js::_{"path", &Entry::path_},
-        js::_{"size", &Entry::size_},
-        js::_{"date", &Entry::date_},
-      }};
-   };
-
-   Layout() = default;
-   Layout(std::filesystem::path const& root) { Add(root, root); }
-
-   void Add(std::filesystem::path const& root, std::filesystem::path const& path) {
-      if (std::filesystem::is_directory(path)) {
-         for (auto const& sub_path : std::filesystem::directory_iterator{path}) {
-            Add(root, sub_path);
-         }
-      } else {
-         auto rel_path{std::filesystem::relative(path, root).string()};
-         std::ranges::transform(rel_path, rel_path.begin(), [](unsigned char c) {
-            return c == '\\' ? '/' : std::tolower(c);
-         });
-
-         if (rel_path != "manifest.json") {
-            content_.emplace_back(
-              rel_path,
-              FileSize(path),
-
-              static_cast<std::size_t>(
-                TIMESTAMP.time_since_epoch().count() / FILETIME_TICKS_PER_SECOND
-              ) * FILETIME_TICKS_PER_SECOND
-            );
-         }
+           static_cast<std::size_t>(
+             TIMESTAMP.time_since_epoch().count() / FILETIME_TICKS_PER_SECOND
+           ) * FILETIME_TICKS_PER_SECOND
+         );
       }
    }
-
-   std::vector<Entry> content_{};
-
-   static constexpr js::Proto PROTOTYPE{js::Proto{
-     js::_{"content", &Layout::content_},
-   }};
-};
+}
 
 }  // namespace detail
 

@@ -6,13 +6,13 @@
 #pragma once
 
 #include "../Tablet/FleetError.h"
+#include <json/json.h>
 #include "../Tablet/Rig/RigModel.h"
 #include "../Tablet/TransformRig.h"
 
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_exception.hpp>
-#include <json/json.inl>
 
 #include <algorithm>
 #include <array>

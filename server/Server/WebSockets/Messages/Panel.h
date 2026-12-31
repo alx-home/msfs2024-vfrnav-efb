@@ -71,3 +71,7 @@ struct GetPanelSize {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::SetPanelSize>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetPanelSize>(); ///< @brief Explicit central JSON instantiation declaration.

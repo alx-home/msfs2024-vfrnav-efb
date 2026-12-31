@@ -293,3 +293,13 @@ private:
    static promise::Mutex& ManagementMutex() noexcept;
 };
 }  // namespace tablet
+
+extern template void js::JsonImpl<tablet::Report>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::Entry>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::Aircraft>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<std::string>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<std::vector<std::string>>(); ///< @brief Explicit central JSON instantiation declaration.

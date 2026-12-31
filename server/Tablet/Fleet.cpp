@@ -14,6 +14,12 @@
  */
 
 #include "Fleet.h"
+#include "Fleet/State.h"
+#include <json/json.h>
+#include <json/exceptions.h>
+#include <promise/Mutex.h>
+#include <promise/core.h>
+#include <promise/details/helpers.inl>
 #include "FleetError.h"
 #include "VfsWatcher.h"
 #include "Fleet/FileSystem.h"
@@ -22,13 +28,16 @@
 #include "Fleet/Inventory.h"
 #include "Fleet/Transaction.h"
 #include <Utils/FindMSFS.h>
-#include <json/json.inl>
 #include <algorithm>
+#include <cstddef>
 #include <exception>
+#include <filesystem>
 #include <map>
 #include <regex>
 #include <set>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace tablet {
 namespace fs = std::filesystem;

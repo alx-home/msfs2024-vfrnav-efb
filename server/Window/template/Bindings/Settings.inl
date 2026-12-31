@@ -24,7 +24,6 @@
 #include "Tablet/Fleet.h"
 #include "Tablet/FleetError.h"
 
-#include <json/json.inl>
 
 /** @brief Long-poll VFS availability from the companion settings window.
  *

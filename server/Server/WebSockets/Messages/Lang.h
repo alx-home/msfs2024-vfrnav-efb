@@ -92,3 +92,11 @@ struct GetLangResponse {
 };
 
 }  // namespace ws::msg::lang
+
+extern template void js::JsonImpl<ws::msg::lang::SetLang>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::lang::GetLang>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::lang::WatchLang>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::lang::GetLangResponse>(); ///< @brief Explicit central JSON instantiation declaration.

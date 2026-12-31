@@ -4,9 +4,19 @@
  */
 
 #include "../Server/WebSockets/EFBConnections.h"
+#include "../Server/WebSockets/Messages/Fuel.h"
+#include "../Server/WebSockets/Messages/Messages.h"
+#include "../Server/WebSockets/Messages/NavData.h"
+#include "../Server/WebSockets/Messages/Pdfs.h"
+#include <json/json.h>
 #include <catch2/catch_test_macros.hpp>
 #include "TestRegistration.h"
-#include <json/json.inl>
+
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 constexpr std::size_t FIRST_CONNECTION_ID{10};

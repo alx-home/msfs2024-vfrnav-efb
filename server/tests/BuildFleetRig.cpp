@@ -15,94 +15,31 @@
 
 #include "../Tablet/TransformRig.h"
 #include "../Tablet/Rig/RigText.h"
+#include "BuildFleetRig.h"
 
-#include <json/json.inl>
+#include <json/json.h>
+#include <bcrypt.h>
+#include <minwindef.h>
+
 #include <algorithm>
-#include <filesystem>
 #include <array>
+#include <climits>
+#include <cstdio>
+#include <exception>
+#include <filesystem>
+#include <fstream>
 #include <iomanip>
+#include <ios>
+#include <iterator>
 #include <span>
 #include <sstream>
+#include <stdexcept>
+#include <string>
 #include <vector>
-#include <windows.h>
-#include <bcrypt.h>
-#include <fstream>
-#include <cstdio>
-#include <map>
-#include <memory>
 
 namespace fs = std::filesystem;
 
 constexpr std::size_t HASH_SIZE{32};
-
-/**
- * Map-like container satisfying the json serializer's `is_map` concept while keeping moves
- * non-allocating. On MSVC, std::map's move constructor allocates a sentinel and can throw, which
- * makes a struct containing a std::map fail the clang-tidy exception checks for implicitly
- * generated move operations. Holding the map behind a uniquely owned allocation makes moves
- * noexcept and non-throwing; copying deep-copies the entries.
- */
-class FleetRigMap {
-public:
-   using key_type       = std::string;
-   using mapped_type    = std::string;
-   using Map            = std::map<key_type, mapped_type>;
-   using const_iterator = Map::const_iterator;
-
-   FleetRigMap() = default;
-   FleetRigMap(FleetRigMap const& other)
-      : entries_{std::make_unique<Map>(*other.entries_)} {}
-   FleetRigMap(FleetRigMap&&) noexcept = default;
-   FleetRigMap& operator=(FleetRigMap const& other) {
-      if (this != &other) {
-         *entries_ = *other.entries_;
-      }
-      return *this;
-   }
-   FleetRigMap& operator=(FleetRigMap&&) noexcept = default;
-   ~FleetRigMap()                                 = default;
-
-   mapped_type& operator[](key_type const& key) { return (*entries_)[key]; }
-
-   // The json serializer's `js::is_map` concept requires these standard container member names.
-   [[nodiscard]] const_iterator find(  // NOLINT(readability-identifier-naming)
-     key_type const& key
-   ) const {
-      return entries_->find(key);
-   }
-   [[nodiscard]] std::size_t size() const {  // NOLINT(readability-identifier-naming)
-      return entries_->size();
-   }
-   void emplace(  // NOLINT(readability-identifier-naming)
-     key_type key,
-     mapped_type value
-   ) {
-      entries_->emplace(std::move(key), std::move(value));
-   }
-   [[nodiscard]] const_iterator begin() const {  // NOLINT(readability-identifier-naming)
-      return entries_->begin();
-   }
-   [[nodiscard]] const_iterator end() const {  // NOLINT(readability-identifier-naming)
-      return entries_->end();
-   }
-
-private:
-   std::unique_ptr<Map> entries_{std::make_unique<Map>()};
-};
-
-struct FleetRigHashes {
-   std::string sdk_{};
-   std::string provenance_{};
-   FleetRigMap sources_{};
-   FleetRigMap compiled_{};
-
-   static constexpr js::Proto PROTOTYPE{
-     js::_{"sdk", &FleetRigHashes::sdk_},
-     js::_{"provenance", &FleetRigHashes::provenance_},
-     js::_{"sources", &FleetRigHashes::sources_},
-     js::_{"compiled", &FleetRigHashes::compiled_}
-   };
-};
 
 /** Holds a BCrypt algorithm provider for the lifetime of a hash computation. */
 class AlgorithmHandle {
