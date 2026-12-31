@@ -31,6 +31,12 @@ const FRAME_PIXEL_WIDTH = 800;
 const FIRST_TAP_TIME = 1080;
 const DRAG_TIME = 1100;
 const SECOND_TAP_TIME = 1300;
+const SETTINGS_LIST_TOP = 191;
+const SETTINGS_SECTION_OFFSET = 1410;
+const SETTINGS_SCROLL_HEIGHT = 7051;
+const SETTINGS_VIEWPORT_HEIGHT = 335;
+const SETTINGS_STATIC_TITLE_TOP = 1415;
+const SETTINGS_PINNED_TITLE_TOP = 32;
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -304,6 +310,57 @@ switch (process.argv[2]) {
         compact: !html.includes("px-2")
       });
     }
+    break;
+  }
+  case "settings-scroll": {
+    const fixture = simulator => {
+      const scroller = { scrollHeight: SETTINGS_SCROLL_HEIGHT, clientHeight: SETTINGS_VIEWPORT_HEIGHT, scrollTop: 0 };
+      const containerStyle = { overflowY: "scroll" };
+      const container = {
+        parentElement: null,
+        get scrollHeight() { return scroller.scrollHeight; },
+        get clientHeight() { return scroller.clientHeight; },
+        get scrollTop() { return scroller.scrollTop; },
+        set scrollTop(value) {
+          scroller.scrollTop = Math.max(0, Math.min(value, scroller.scrollHeight - scroller.clientHeight));
+        },
+        getBoundingClientRect: () => ({ top: SETTINGS_LIST_TOP })
+      };
+      const bar = { style: {} };
+      const sectionRect = () => ({
+        top: SETTINGS_LIST_TOP + SETTINGS_SECTION_OFFSET - scroller.scrollTop
+      });
+      const section = { parentElement: container, getBoundingClientRect: sectionRect };
+      const scrollCalls = [];
+      container.scrollTo = options => { scrollCalls.push(options); scroller.scrollTop = options.top; };
+      let barStyle;
+      if (simulator) {
+        barStyle = { position: "static", top: `${SETTINGS_STATIC_TITLE_TOP}px` };
+      } else {
+        barStyle = { position: "sticky", top: `${SETTINGS_PINNED_TITLE_TOP}px` };
+      }
+      const computedStyle = element => {
+        if (element === container) {
+          return containerStyle;
+        }
+        return barStyle;
+      };
+      const globals = { __MSFS_EMBEDED__: simulator, getComputedStyle: computedStyle };
+      for (const name of ["scrollContainerOf", "offsetOf", "stickyInsetOf"]) {
+        globals[name] = loadCallback(name, globals);
+      }
+      return {
+        scrollToSection: loadCallback("scrollToSection", globals), section, bar, scroller, scrollCalls
+      };
+    };
+    const embedded = fixture(true);
+    embedded.scrollToSection(embedded.section, embedded.bar);
+    observe(embedded.scroller.scrollTop);
+    observe(embedded.scrollCalls.length);
+    const browser = fixture(false);
+    browser.scrollToSection(browser.section, browser.bar);
+    observe(browser.scroller.scrollTop);
+    observe(browser.scrollCalls);
     break;
   }
   case "menu-resize": {
