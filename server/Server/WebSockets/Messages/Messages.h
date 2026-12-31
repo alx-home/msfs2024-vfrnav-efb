@@ -17,6 +17,9 @@
 
 #include <json/json.h>
 
+#include <cstddef>
+#include <vector>
+
 namespace ws::msg {
 /** @brief HelloWorld declaration. */
 struct HelloWorld {
@@ -190,4 +193,23 @@ struct Proxy {
      js::_{"content", &Proxy::content_},
    };
 };
+
 }  // namespace ws
+
+extern template void js::JsonImpl<ws::msg::SetId>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetServerState>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetEFBState>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::HelloWorld>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::ByeBye>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::ServerState>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::EFBState>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::Proxy>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::Message>(); ///< @brief Explicit central JSON instantiation declaration.

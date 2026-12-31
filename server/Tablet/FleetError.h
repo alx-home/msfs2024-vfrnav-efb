@@ -21,7 +21,7 @@
 #   define NOMINMAX
 #endif
 
-#include <json/json.inl>
+#include <json/json.h>
 
 #include <algorithm>
 #include <array>
@@ -438,3 +438,7 @@ private:
 };
 
 }  // namespace tablet
+
+extern template void js::JsonImpl<tablet::FleetDiagnostic>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::VfsStatusJson>(); ///< @brief Explicit central JSON instantiation declaration.

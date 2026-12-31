@@ -56,3 +56,7 @@ struct ATCId {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::GetATCId>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::ATCId>(); ///< @brief Explicit central JSON instantiation declaration.

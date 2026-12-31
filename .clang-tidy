@@ -23,6 +23,8 @@ Checks: >
   misc-non-copyable-objects
 
 WarningsAsErrors: "*"
+IgnoreNonDeducedTemplateTypes: true
+AllowImplicitMove: true
 
 CheckOptions:
   # clang-tidy only honours IgnoreMacros as a per-check option.

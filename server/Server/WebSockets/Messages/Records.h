@@ -128,3 +128,15 @@ struct GetRecords {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::EditRecord>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetPlaneBlob>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Record>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::Records>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::RemoveRecord>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::GetRecords>(); ///< @brief Explicit central JSON instantiation declaration.

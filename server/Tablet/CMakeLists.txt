@@ -78,6 +78,8 @@ win32_library(TARGET_NAME tablet_rig
 target_link_libraries(tablet_rig PUBLIC alx-home::json PRIVATE tablet_templates)
 target_compile_definitions(tablet_rig PRIVATE WIN32_LEAN_AND_MEAN)
 
+alx_home_json_instantiate(tablet_rig)
+
 win32_library(TARGET_NAME tablet_fleet
     STATIC
     CXX_STANDARD 26
@@ -94,3 +96,5 @@ target_link_libraries(tablet_fleet
     PRIVATE Bcrypt tablet_templates tablet_vfs vfrnav::common
 )
 target_compile_definitions(tablet_fleet PRIVATE WIN32_LEAN_AND_MEAN)
+
+alx_home_json_instantiate(tablet_fleet)

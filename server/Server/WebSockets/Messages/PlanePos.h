@@ -128,3 +128,13 @@ struct PlaneBlob {
 };
 
 }  // namespace ws::msg
+
+extern template void js::JsonImpl<ws::msg::PlanePos2>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::PlaneBlob>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::PlanePosContent>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::PlanePos>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::PlaneBlobResult>(); ///< @brief Explicit central JSON instantiation declaration.

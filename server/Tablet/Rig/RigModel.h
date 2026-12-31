@@ -118,6 +118,7 @@ struct UniqueId {
    /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::_{"id", &UniqueId::id_}};
 };
+
 /** @brief NodeExtensions declaration. */
 struct NodeExtensions {
    /** @brief unique_id declaration. */
@@ -126,6 +127,7 @@ struct NodeExtensions {
    /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::_{"ASOBO_unique_id", &NodeExtensions::unique_id_}};
 };
+
 /** @brief Node declaration. */
 struct Node {
    /** @brief Member declaration. */
@@ -168,6 +170,7 @@ struct AnimationSampler {
      js::_{"interpolation", &AnimationSampler::interpolation_}
    };
 };
+
 /** @brief AnimationTarget declaration. */
 struct AnimationTarget {
    /** @brief Member declaration. */
@@ -181,6 +184,7 @@ struct AnimationTarget {
      js::_{"path", &AnimationTarget::path_}
    };
 };
+
 /** @brief AnimationChannel declaration. */
 struct AnimationChannel {
    /** @brief Member declaration. */
@@ -194,6 +198,7 @@ struct AnimationChannel {
      js::_{"target", &AnimationChannel::target_}
    };
 };
+
 /** @brief Animation declaration. */
 struct Animation {
    /** @brief Member declaration. */
@@ -224,6 +229,7 @@ struct MeshAttributes {
      js::_{"NORMAL", &MeshAttributes::normal_}
    };
 };
+
 /** @brief MeshPrimitive declaration. */
 struct MeshPrimitive {
    /** @brief attributes declaration. */
@@ -240,6 +246,7 @@ struct MeshPrimitive {
      js::_{"mode", &MeshPrimitive::mode_}
    };
 };
+
 /** @brief Mesh declaration. */
 struct Mesh {
    /** @brief Member declaration. */
@@ -270,6 +277,7 @@ struct MetallicRoughness {
      js::_{"roughnessFactor", &MetallicRoughness::roughness_factor_}
    };
 };
+
 /** @brief InvisibleMaterial declaration. */
 struct InvisibleMaterial {
    /** @brief enabled declaration. */
@@ -278,6 +286,7 @@ struct InvisibleMaterial {
    /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{js::_{"enabled", &InvisibleMaterial::enabled_}};
 };
+
 /** @brief MaterialExtensions declaration. */
 struct MaterialExtensions {
    /** @brief invisible declaration. */
@@ -288,6 +297,7 @@ struct MaterialExtensions {
      js::_{"ASOBO_material_invisible", &MaterialExtensions::invisible_}
    };
 };
+
 /** @brief Material declaration. */
 struct Material {
    /** @brief Member declaration. */
@@ -415,3 +425,45 @@ public:
 };
 
 }  // namespace tablet
+
+extern template void js::JsonImpl<tablet::rig_schema::BufferView>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Buffer>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::NodeExtensions>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::AnimationSampler>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::AnimationChannel>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::MeshAttributes>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Mesh>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::InvisibleMaterial>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Material>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Asset>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Scene>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Accessor>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::UniqueId>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Node>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::AnimationTarget>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Animation>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::MeshPrimitive>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::MetallicRoughness>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::MaterialExtensions>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<tablet::rig_schema::Document>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<std::string>(); ///< @brief Explicit central JSON instantiation declaration.
