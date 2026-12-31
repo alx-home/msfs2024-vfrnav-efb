@@ -52,7 +52,7 @@ message(STATUS "Fetching alx-home::json")
 FetchContent_Declare(
     json
     GIT_REPOSITORY https://github.com/alx-home/json
-    GIT_TAG 9aad0d4f6b0841d331055cf621a32498645f46e6
+    GIT_TAG 5e1ac7b08203098b665bd9c3b755087bf12f0f19
     GIT_PROGRESS TRUE
 )
 
