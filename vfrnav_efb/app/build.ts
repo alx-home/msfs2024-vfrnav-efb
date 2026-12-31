@@ -213,8 +213,89 @@ const msfsPostprocess = (): VitePlugin => ({
   }
 });
 
+/**
+ * Tailwind emits the shadow utilities through the `--tw-shadow` / `--tw-shadow-colored` custom
+ * properties, whose value references `var(--tw-shadow-color)`. Coherent GT, the simulator's
+ * embedded browser, re-resolves such nested custom properties for every shadowed element during a
+ * broad style recalc (~16 ms per recalc on NavLog), so the embedded build writes the shadow value
+ * straight into `box-shadow` with an inline colour fallback and drops the `--tw-shadow` custom
+ * properties from those rules. Browsers keep the stock Tailwind output.
+ * `--tw-shadow-color` is reset to `initial` so a colour inherited from an ancestor (e.g. the
+ * `shadow-slate-950` popup container) does not tint the nested shadow; the fallback supplies the
+ * default colour instead, and a `shadow-<color>` utility on the same element still wins.
+ */
+type PostcssDeclaration = {
+  prop: string;
+  value: string;
+  remove: () => void;
+};
+
+type PostcssRule = {
+  walkDecls: (_callback: (_decl: PostcssDeclaration) => void) => void;
+  prepend: (_decl: { prop: string; value: string }) => void;
+};
+
+type PostcssPlugin = {
+  postcssPlugin: string;
+  Rule: (_rule: PostcssRule) => void;
+};
+
+const SHADOW_VAR = 'var(--tw-shadow)';
+const SHADOW_COLOR_VAR = 'var(--tw-shadow-color)';
+/** The default shadow colour, used as the inline fallback once `--tw-shadow-color` is reset. */
+const SHADOW_COLOR_FALLBACK = 'var(--tw-shadow-color, rgba(2,6,23,var(--tw-shadow-opacity,.2)))';
+
+const msfsDirectShadows = (): PostcssPlugin => ({
+  postcssPlugin: 'msfsDirectShadows',
+  Rule(rule: PostcssRule): void {
+    let shadow: PostcssDeclaration | undefined;
+    let colored: PostcssDeclaration | undefined;
+    let boxShadow: PostcssDeclaration | undefined;
+    let color: PostcssDeclaration | undefined;
+
+    rule.walkDecls(decl => {
+      if (decl.prop === '--tw-shadow') {
+        shadow = decl;
+      } else if (decl.prop === '--tw-shadow-colored') {
+        colored = decl;
+      } else if (decl.prop === '--tw-shadow-color') {
+        color = decl;
+      } else if (decl.prop === 'box-shadow' && decl.value.includes(SHADOW_VAR)) {
+        boxShadow = decl;
+      }
+    });
+
+    if (!shadow || !boxShadow || shadow.value.includes(SHADOW_VAR)) {
+      return;
+    }
+
+    boxShadow.value = boxShadow.value
+      .replaceAll(SHADOW_VAR, shadow.value)
+      .replaceAll(SHADOW_COLOR_VAR, SHADOW_COLOR_FALLBACK);
+    shadow.remove();
+    colored?.remove();
+
+    if (color) {
+      // A var()-valued custom property is what costs the engine; keep the rule free of it.
+      color.value = 'initial';
+    } else {
+      rule.prepend({ prop: '--tw-shadow-color', value: 'initial' });
+    }
+  }
+});
+
+const withEmbeddedPostcss = (viteConfig: UserConfig): UserConfig => {
+  if (msfsEmbedded) {
+    const css = viteConfig.css as { postcss?: { plugins?: unknown[] } } | undefined;
+
+    css?.postcss?.plugins?.push(msfsDirectShadows());
+  }
+
+  return viteConfig;
+};
+
 const GetConfig = (): UserConfig => ({
-  ...AppConfig({
+  ...withEmbeddedPostcss(AppConfig({
     empty_out: true,
     define: {
       __WATCH_MODE__: watch,
@@ -244,7 +325,7 @@ const GetConfig = (): UserConfig => ({
       ),
     ] as VitePlugin[],
     output_dir: outputDir,
-  }),
+  })),
   root: ".",
 } as UserConfig);
 
