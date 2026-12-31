@@ -151,14 +151,14 @@ const NavItem = ({ name, shortName, active, id, reduced, setDraggable }: {
   const onEdit = useEvent(() => setEditMode(true));
   const onRemove = useEvent(() => removeNav(id));
 
-  return <div className={'group flex flex-row max-w-full grow [&>*:not(:first-child)]:hover:ml-[5px]' + (active ? ' border-l-2 border-msfs' : '')}>
+  return <div className={'group group/navitem flex flex-row max-w-full grow' + (active ? ' border-l-2 border-msfs' : '')}>
     <Button className={'flex flex-row grow max-w-full mx-[5px] @container/label'}
       active={!editMode}
       onClick={onClick}>
       <MenuItemLabel name={name} shortName={shortName} editMode={editMode} reduced={reduced} />
       {!reduced && <Input editMode={editMode} setEditMode={setEditMode} id={id} name={name} />}
     </Button>
-    {!reduced && (<div className={'transition duration-std flex flex-row [&>*:not(:first-child)]:ml-[5px] overflow-hidden max-w-[4.4rem] h-8 mt-auto mb-auto w-0 group-hocus:w-full'}
+    {!reduced && (<div className={'transition duration-std flex flex-row [&>*:not(:first-child)]:ml-[5px] overflow-hidden max-w-[4.4rem] h-8 mt-auto mb-auto w-0 group-hocus:w-full group-hover/navitem:ml-[5px]'}
       style={{ display: (editMode ? 'none' : ''), transitionProperty: 'width' }}
     >
       <MenuItemEdit onClick={onEdit} image={editImg} alt={t('map.nav.item.edit')} background='bg-msfs' />
