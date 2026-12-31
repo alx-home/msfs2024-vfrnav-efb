@@ -59,6 +59,7 @@ if(VFRNAV_JS_FULL)
     VFRNAV_MAP_MENU_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/Map/MapMenu/MapMenu.tsx"
     VFRNAV_GRAPH_POINT_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/NavLog/Settings/Graph/Point.tsx"
     VFRNAV_GRAPH_CONTENT_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/NavLog/Settings/Graph/Content.tsx"
+    VFRNAV_SETTINGS_SCROLL_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/Settings/scrollToSection.tsx"
     VFRNAV_HELP_ADAPTER="${CMAKE_CURRENT_LIST_DIR}/../github_app/app/scripts/help.adapter.mjs"
     VFRNAV_JOYSTICK_ADAPTER="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/comm_wasm/Joystick.adapter.mjs"
     VFRNAV_JOYSTICK_WASM="${VFRNAV_PANEL_BUILD_ROOT}/vfrnav_efb/wasm/vfrnav_comm_wasm.wasm")

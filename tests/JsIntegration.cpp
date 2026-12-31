@@ -989,4 +989,27 @@ test_support::Registrar<&JsIntegrationTest30> const JS_INTEGRATION_TEST30_REGIST
   "[js][aircraft]"
 };
 
+namespace {
+void
+JsIntegrationTest31() {
+   const auto values = Observations("settings-scroll", VFRNAV_UI_ADAPTER, VFRNAV_SETTINGS_SCROLL_TS);
+   REQUIRE(
+     (values
+      == std::vector<std::string>{
+        "1410",
+        "0",
+        "1378",
+        R"([{"top":1378,"behavior":"smooth"}])"
+      })
+   );
+}
+}  // namespace
+
+test_support::Registrar<&JsIntegrationTest31> const JS_INTEGRATION_TEST31_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  983,
+  "MSFS settings scroll ignores static title positions",
+  "[js][touch]"
+};
+
 #endif
