@@ -1,0 +1,225 @@
+name: PR tests
+
+# Pull requests from branches of this repository are compiled and tested on Windows before they
+# can merge: native C++ targets, MSFS WASM module, Vite/TypeScript apps and the tablet panel.
+# Fork PRs are intentionally skipped because compiling the native projects needs the private
+# MSFS 2024 SDK and private @alx-home npm packages.
+#
+# Security: every step consumes the same-repository head and most need repository secrets
+# (SDK_REPO_TOKEN, NPM_TOKEN). The job therefore requires a non-fork pull request head, and the
+# workflow never triggers on pull_request_target or workflow_run.
+
+on:
+  pull_request:
+    branches:
+      - master
+
+# Least privilege: the job only reads the repository and private packages; no write scope is
+# needed.
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: pr-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile and test
+    # Only compile pull requests whose head lives in this repository. Fork PRs do not receive
+    # repository secrets and are skipped entirely.
+    if: >-
+      github.repository == 'alx-home/msfs2024-vfrnav-efb'
+      && github.event.pull_request.head.repo.fork == false
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          lfs: true
+          persist-credentials: false
+
+      - name: Check out submodules over HTTPS
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # CI has no SSH key and .gitmodules uses git@github.com: URLs.
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+
+      - name: Configure npm authentication
+        shell: pwsh
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not $env:NODE_AUTH_TOKEN) {
+             throw "No npm token available for the private @alx-home packages."
+          }
+          npm config set "//npm.pkg.github.com/:_authToken=$env:NODE_AUTH_TOKEN"
+          npm config set "@alx-home:registry=https://npm.pkg.github.com"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Ensure NASM is installed
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $nasm = Get-Command nasm -ErrorAction SilentlyContinue
+          if (-not $nasm) {
+             Write-Host "NASM is not on PATH; installing it."
+             choco install nasm --no-progress -y
+             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+             "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+             $env:Path = "C:\Program Files\NASM;$env:Path"
+             $nasm = Get-Command nasm -ErrorAction SilentlyContinue
+          }
+          if (-not $nasm) { throw "NASM is required to package embedded resources." }
+          nasm -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
+
+      - name: Download MSFS 2024 SDK
+        shell: pwsh
+        env:
+          SDK_REPO_TOKEN: ${{ secrets.SDK_REPO_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
+
+          if (-not $env:SDK_REPO_TOKEN) {
+             throw "Set the SDK_REPO_TOKEN secret to a token with read access to the private MSFS SDK repository."
+          }
+
+          $headers = @{
+             Authorization          = "Bearer $env:SDK_REPO_TOKEN"
+             Accept                 = "application/vnd.github+json"
+             "X-GitHub-Api-Version" = "2022-11-28"
+          }
+
+          $api = "https://api.github.com/repos/alx-home/msfs2024-sdk"
+          $release = Invoke-RestMethod "$api/releases/latest" -Headers $headers
+          $asset = $release.assets |
+             Where-Object { $_.name -like "msfs2024-sdk-*.zip" } |
+             Select-Object -First 1
+          if (-not $asset) {
+             throw "No msfs2024-sdk-*.zip asset found in release $($release.tag_name)."
+          }
+
+          $archive = Join-Path $env:RUNNER_TEMP "msfs2024-sdk.zip"
+          Invoke-WebRequest -Uri $asset.url -OutFile $archive -Headers @{
+             Authorization = "Bearer $env:SDK_REPO_TOKEN"
+             Accept        = "application/octet-stream"
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP "msfs-sdk"
+          Expand-Archive -LiteralPath $archive -DestinationPath $root -Force
+          $sdk = Join-Path $root "MSFS SDK"
+
+          foreach ($required in @(
+             "SimConnect SDK\include\SimConnect.h",
+             "SimConnect SDK\lib\static\SimConnect.lib",
+             "Tools\bin\fspackagetool.exe",
+             "WASM\llvm\bin\clang-cl.exe",
+             "WASM\llvm\bin\wasm-ld.exe",
+             "WASM\lib\SimUtils.a",
+             "WASM\WasmVersions\MSFS_WasmVersions.a"
+          )) {
+             if (-not (Test-Path (Join-Path $sdk $required))) {
+                throw "The MSFS SDK archive is missing '$required'."
+             }
+          }
+
+          "MSFS_SDK_LOCATION=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install npm dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # No lockfiles are committed, so every package installs from scratch. The Vite apps use
+          # --legacy-peer-deps because @vitejs/plugin-react 6 pulls @babel/core 8 while
+          # @rollup/plugin-babel 7 needs @babel/core 7. vfrnav_efb/EFB resolves its peer
+          # dependencies cleanly and must install without the flag.
+          $legacyPackages = @(
+             ".",
+             "submodules/ts-utils",
+             "vfrnav_efb",
+             "vfrnav_efb/app",
+             "server/ts",
+             "github_app/app"
+          )
+          foreach ($app in $legacyPackages) {
+             Write-Host "::group::npm install $app"
+             npm install --no-audit --no-fund --legacy-peer-deps --prefix $app
+             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+             Write-Host "::endgroup::"
+          }
+
+          Write-Host "::group::npm install vfrnav_efb/EFB"
+          npm install --no-audit --no-fund --prefix vfrnav_efb/EFB
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host "::endgroup::"
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # CI is about compilation and tests: keep optional local lint/IDE checks out of the
+          # critical path so a runner LLVM version cannot block a build. JSProNet exposes the
+          # same checks for its dependency targets.
+          cmake -S . -B build -G Ninja `
+             -DCMAKE_BUILD_TYPE=Release `
+             -DBUILD_TESTING=ON `
+             -DWATCH_MODE=OFF `
+             -DVFRNAV_CLANG_TIDY=OFF `
+             -DVFRNAV_CLANGD=OFF `
+             -DJSPRONET_CLANG_TIDY=OFF `
+             -DJSPRONET_CLANGD=OFF `
+             "-DMSFS_SDK_LOCATION=$env:MSFS_SDK_LOCATION"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Build shared TypeScript library
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cmake --build build --target alx-home_ts_utils
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Install installer npm dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # installer/ts depends on the built @alx-home/ts-utils package in
+          # build/_deps/ts_utils-build/dist, so install it after alx-home_ts_utils.
+          npm install --no-audit --no-fund --legacy-peer-deps --prefix installer/ts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Build all targets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # Explicitly build every first-party target so a target that is accidentally left out
+          # of ALL cannot silently skip compilation in PR checks.
+          cmake --build build --parallel --target `
+             server installer vfrnav_efb vfrnav_efb_msfs vfrnav_comm_wasm github_app `
+             efb_tablet_panel efb_tablet_panel_spb vfrnav_tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Run first-party tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $testRegex = "^(tablet_fleet_test|tablet_rig_test|tablet_compiled_rig_test|tablet_templates_test|tablet_vfs_test|efb_connections_test|http_session_test|vfrnav_js_integration)::"
+          ctest --test-dir build --output-on-failure -R $testRegex --no-tests=error
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
