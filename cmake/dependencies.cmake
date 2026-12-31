@@ -20,7 +20,7 @@ message(STATUS "Fetching alx-home::ts-utils")
 FetchContent_Declare(
     ts_utils
     GIT_REPOSITORY https://github.com/alx-home/ts-utils
-    GIT_TAG eab2f43a8b0409d8443c592abd3b4d94cc6b4edd
+    GIT_TAG 831bf7517755a5194f3e1f8253fedd4e5d01e0fd
     GIT_PROGRESS TRUE
 )
 
@@ -28,7 +28,7 @@ message(STATUS "Fetching alx-home::build_tools")
 FetchContent_Declare(
     build_tools
     GIT_REPOSITORY https://github.com/alx-home/build_tools
-    GIT_TAG 66776d314aad402d4971d1e2087ef7760424d179
+    GIT_TAG 532417d71fdafad1c6194a320a68db284487278c
     GIT_PROGRESS TRUE
 )
 
@@ -36,7 +36,7 @@ message(STATUS "Fetching alx-home::cpp_utils")
 FetchContent_Declare(
     cpp_utils
     GIT_REPOSITORY https://github.com/alx-home/cpp_utils
-    GIT_TAG 0de0a0f87cd1bba0061093de4dd8ca87433dece9
+    GIT_TAG e58c80fb5c95cd800716497be61d48814cbed3d9
     GIT_PROGRESS TRUE
 )
 
@@ -44,7 +44,7 @@ message(STATUS "Fetching alx-home::webview")
 FetchContent_Declare(
     webview
     GIT_REPOSITORY https://github.com/alx-home/webview
-    GIT_TAG c3c81caeb6c351b27189674dad6520d504cb47ba
+    GIT_TAG ade14329fe51fef4775909ff1b53e269a03bd5d5
     GIT_PROGRESS TRUE
 )
 
@@ -52,7 +52,7 @@ message(STATUS "Fetching alx-home::json")
 FetchContent_Declare(
     json
     GIT_REPOSITORY https://github.com/alx-home/json
-    GIT_TAG 32d50762a0cb471ba56ac28d5165f73cd60239f9
+    GIT_TAG 6c772057306257bbd682d325dc9d12bc0a0308a7
     GIT_PROGRESS TRUE
 )
 
@@ -60,7 +60,7 @@ message(STATUS "Fetching alx-home::jsprocpp")
 FetchContent_Declare(
     promise
     GIT_REPOSITORY https://github.com/alx-home/JSProCpp
-    GIT_TAG 321c7056b57582c25fe6139998724dea49e68733
+    GIT_TAG 7cd33229cd6d92da2cf66af49be2ab82be0b7ebb
     GIT_PROGRESS TRUE
 )
 
@@ -68,7 +68,7 @@ message(STATUS "Fetching alx-home::jspronet")
 FetchContent_Declare(
     jspronet
     GIT_REPOSITORY https://github.com/alx-home/JSProNet.git
-    GIT_TAG 69394905243863ba7b8aa7bdd5d8444517d49a3f
+    GIT_TAG 067d0b276f4b2daf9ab6993cfde4f6ef56b11204
     GIT_PROGRESS TRUE
 )
 
@@ -76,7 +76,7 @@ message(STATUS "Fetching alx-home::windows")
 FetchContent_Declare(
     windows
     GIT_REPOSITORY https://github.com/alx-home/windows
-    GIT_TAG 027e49b62d62a2b9b0dfa29fab0858b87f21792b
+    GIT_TAG 5c23264b5cacb79490ca6aab759a2f7dcaeff5a6
     GIT_PROGRESS TRUE
 )
 
@@ -104,6 +104,9 @@ FetchContent_MakeAvailable(zlib)
 set(UPX_CONFIG_CMAKE_DISABLE_TEST ON)
 # UPX prefers its persisted option cache, even on subsequent reconfigurations.
 set(UPX_CACHE_VALUE_UPX_CONFIG_CMAKE_DISABLE_TEST ON)
+# JSProNet only declares its transport test option when it is the top-level project. As a
+# FetchContent dependency, enable its tests explicitly so vfrnav_tests can depend on them.
+set(JSPRONET_BUILD_TESTS ${BUILD_TESTING})
 # The root compilation database is the only one clangd reads (see `.clangd`), so the JSProNet
 # examples must be configured here too; otherwise clangd infers a library command for
 # `submodules/JSProNet/examples/*.cpp` and cannot find the alx-home/json headers.
