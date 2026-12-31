@@ -87,6 +87,15 @@ const FOLDED_MODIFIERS = '-+';
 const BLANKS = ' \t';
 const STEP_MARKER = '- ';
 const STATEMENT_END = ':';
+const REQUIRED_PIN_CHECK_WORKFLOW = 'sync-submodule-pins.yml';
+const REQUIRED_PIN_CHECK_CONTEXT = 'Check submodule pins';
+// `Compile and test` is a required check on master; it must always be reported. The workflow
+// skips its build inside the job when nothing build-relevant changed instead of using a trigger
+// paths filter.
+const REQUIRED_PR_TESTS_WORKFLOW = 'pr-tests.yml';
+const REQUIRED_PR_TESTS_CONTEXT = 'Compile and test';
+const REQUIRED_PR_TESTS_JOBS = ['changes', 'compile'];
+const PATH_FILTER_KEYS = ['paths', 'paths-ignore'];
 const GENERATED_BRANCH_NAMES = ['github-pages', 'sonar-dashboard'];
 const GENERATED_BRANCH_PATTERN = new RegExp(`(?<![a-z0-9_.-])(?:${GENERATED_BRANCH_NAMES.join('|')})(?![a-z0-9_.-])`, 'gi');
 const BRANCH_REF_PREFIXES = ['refs/heads/', 'refs/tags/'];
@@ -363,6 +372,33 @@ function hasPullRequestTrigger(lines) {
    }
 
    return false;
+}
+
+/**
+ * Lines of the `pull_request` trigger block, indented deeper than its `pull_request:` key.
+ *
+ * @param {string[]} lines Workflow lines.
+ * @returns {string[]} Trigger block lines, or an empty array when there is no `pull_request:` key.
+ */
+function pullRequestTriggerBlock(lines) {
+   const start = lines.findIndex(raw => startsWith(trimmedStart(raw), PULL_REQUEST_KEY));
+
+   if (start === -1) {
+      return [];
+   }
+
+   const blockIndent = indentation(lines[start]);
+   const block = [];
+
+   for (const raw of lines.slice(start + 1)) {
+      if (!isBlank(raw) && indentation(raw) <= blockIndent) {
+         break;
+      }
+
+      block.push(raw);
+   }
+
+   return block;
 }
 
 /**
@@ -810,6 +846,126 @@ function checkPullRequestScan(text, report) {
 }
 
 /**
+ * Checks whether `line` uses `key` as a mapping key starting at `start`, accepting an optional
+ * closing quote and optional blanks before the colon.
+ *
+ * @param {string} line Workflow line without leading indentation.
+ * @param {number} start Position right after an optional opening quote.
+ * @param {string} key Candidate key name.
+ * @returns {boolean} True when the line starts with `key` followed by a colon.
+ */
+function matchesPathFilterKey(line, start, key) {
+   if (!startsWith(line.slice(start), key)) {
+      return false;
+   }
+
+   let rest = start + key.length;
+
+   if (rest < line.length && isQuote(line[rest])) {
+      rest += 1;
+   }
+
+   while (rest < line.length && BLANKS.includes(line[rest])) {
+      rest += 1;
+   }
+
+   return line[rest] === STATEMENT_END;
+}
+
+/**
+ * Detects a `paths:` or `paths-ignore:` trigger filter line, scanning linearly (no regular
+ * expression, so a crafted line cannot cause super-linear backtracking).
+ *
+ * @param {string} line Workflow line without leading indentation.
+ * @returns {boolean} True when the line declares a path filter key.
+ */
+function isPathFilterKey(line) {
+   let start = 0;
+
+   if (start < line.length && isQuote(line[start])) {
+      start += 1;
+   }
+
+   return PATH_FILTER_KEYS.some(key => matchesPathFilterKey(line, start, key));
+}
+
+/**
+ * The `Check submodule pins` job is a required status check on `master`. A `paths:` or
+ * `paths-ignore:` filter on its `pull_request` trigger would leave the check unreported on most
+ * pull requests, permanently blocking them, so the trigger must be unfiltered and the job must
+ * skip its work itself.
+ *
+ * @param {string} relative File path relative to the root.
+ * @param {string[]} lines Workflow lines.
+ * @param {Report} report Failure sink.
+ */
+function checkRequiredPinCheckTrigger(relative, lines, report) {
+   if (!relative.endsWith(REQUIRED_PIN_CHECK_WORKFLOW)) {
+      return;
+   }
+
+   if (!contains(lines.join(BLOCK_JOIN), REQUIRED_PIN_CHECK_CONTEXT)) {
+      report(`workflow must keep the "${REQUIRED_PIN_CHECK_CONTEXT}" job name (required status check)`);
+   }
+
+   const block = pullRequestTriggerBlock(lines);
+
+   if (block.length === 0) {
+      report('pull_request trigger is required (the pin check is a required status check)');
+      return;
+   }
+
+   for (const raw of block) {
+      if (!startsWith(trimmedStart(raw), COMMENT_MARKER) && isPathFilterKey(trimmedStart(raw).trim())) {
+         report(`pull_request trigger must not filter paths: ${REQUIRED_PIN_CHECK_CONTEXT} must be reported on every pull request`);
+      }
+   }
+}
+
+/**
+ * The `Compile and test` job is a required status check on `master`, so `pr-tests.yml` must
+ * report it on every pull request: no `paths:`/`paths-ignore:` filter on the trigger, and the
+ * `changes` gate feeding the build job with a `relevant` output.
+ *
+ * @param {string} relative File path relative to the root.
+ * @param {string[]} lines Workflow lines.
+ * @param {Report} report Failure sink.
+ */
+function checkRequiredPrTestsTrigger(relative, lines, report) {
+   if (!relative.endsWith(REQUIRED_PR_TESTS_WORKFLOW)) {
+      return;
+   }
+
+   const text = lines.join(BLOCK_JOIN);
+
+   if (!contains(text, REQUIRED_PR_TESTS_CONTEXT)) {
+      report(`workflow must keep the "${REQUIRED_PR_TESTS_CONTEXT}" job name (required status check)`);
+   }
+
+   const block = pullRequestTriggerBlock(lines);
+
+   if (block.length === 0) {
+      report('pull_request trigger is required (the test job is a required status check)');
+      return;
+   }
+
+   for (const raw of block) {
+      if (!startsWith(trimmedStart(raw), COMMENT_MARKER) && isPathFilterKey(trimmedStart(raw).trim())) {
+         report(`pull_request trigger must not filter paths: ${REQUIRED_PR_TESTS_CONTEXT} must be reported on every pull request`);
+      }
+   }
+
+   for (const job of REQUIRED_PR_TESTS_JOBS) {
+      const found = splitBlocks(text, isJobHeader, JOB_BLOCK_END_INDENT)
+         .some(candidate => jobName(candidate) === job);
+
+      if (!found) {
+         report(`workflow must keep the "${job}" job (relevance gate for ${REQUIRED_PR_TESTS_CONTEXT})`);
+      }
+   }
+}
+
+/**
  * @param {string[]} lines Workflow lines.
  * @returns {boolean} True when a top-level `permissions:` key is present.
  */
@@ -966,6 +1122,8 @@ function checkWorkflowFile(file, relative, failures) {
 
    checkSecretGuards(text, report);
    checkPullRequestScan(text, report);
+   checkRequiredPinCheckTrigger(relative, lines, report);
+   checkRequiredPrTestsTrigger(relative, lines, report);
 }
 
 /**

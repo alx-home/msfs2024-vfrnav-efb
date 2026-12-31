@@ -23,10 +23,10 @@ import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./check-workflows.mjs', import.meta.url));
 
-function runCheck(workflow) {
+function runCheck(workflow, fileName = 'sample.yml') {
    const root = mkdtempSync(join(tmpdir(), 'vfrnav-workflows-'));
    try {
-      const file = join(root, '.github', 'workflows', 'sample.yml');
+      const file = join(root, '.github', 'workflows', fileName);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, workflow);
       return spawnSync(process.execPath, [script, '--root', root], { encoding: 'utf8' });
@@ -139,4 +139,93 @@ jobs:
 `);
    assert.equal(tags.status, 1);
    assert.match(tags.stderr, /generated branch must not be targeted as a branch: sonar-dashboard/);
+});
+
+test('requires the submodule pin check to report on every pull request', () => {
+   const pinWorkflow = (trigger, jobName = 'Check submodule pins') => `name: Sync submodule pins
+on:
+${trigger}
+permissions:
+  contents: read
+jobs:
+  check:
+    name: ${jobName}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+`;
+   const unfiltered = '  pull_request:\n    branches:\n      - master';
+
+   for (const trigger of [
+      `${unfiltered}\n    paths:\n      - 'submodules/**'`,
+      `${unfiltered}\n    paths-ignore:\n      - 'docs/**'`,
+      `${unfiltered}\n    'paths': ['submodules/**']`
+   ]) {
+      const filtered = runCheck(pinWorkflow(trigger), 'sync-submodule-pins.yml');
+      assert.equal(filtered.status, 1, trigger);
+      assert.match(filtered.stderr, /pull_request trigger must not filter paths/, trigger);
+   }
+
+   const renamed = runCheck(pinWorkflow(unfiltered, 'Check pins'), 'sync-submodule-pins.yml');
+   assert.equal(renamed.status, 1);
+   assert.match(renamed.stderr, /must keep the "Check submodule pins" job name/);
+
+   const missing = runCheck(pinWorkflow('  workflow_dispatch:', 'Check submodule pins'), 'sync-submodule-pins.yml');
+   assert.equal(missing.status, 1);
+   assert.match(missing.stderr, /pull_request trigger is required/);
+
+   const valid = runCheck(pinWorkflow(unfiltered), 'sync-submodule-pins.yml');
+   assert.equal(valid.status, 0, valid.stderr);
+});
+
+test('requires the PR tests job to report on every pull request', () => {
+   const prTestsWorkflow = (trigger, jobs = `  changes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  compile:
+    name: Compile and test
+    runs-on: windows-latest
+    steps:
+      - run: echo ok`) => `name: PR tests
+on:
+${trigger}
+permissions:
+  contents: read
+jobs:
+${jobs}
+`;
+   const unfiltered = '  pull_request:\n    branches:\n      - master';
+
+   for (const trigger of [
+      `${unfiltered}\n    paths:\n      - 'server/**'`,
+      `${unfiltered}\n    paths-ignore:\n      - 'docs/**'`
+   ]) {
+      const filtered = runCheck(prTestsWorkflow(trigger), 'pr-tests.yml');
+      assert.equal(filtered.status, 1, trigger);
+      assert.match(filtered.stderr, /pull_request trigger must not filter paths/, trigger);
+   }
+
+   const missingGate = runCheck(prTestsWorkflow(unfiltered, `  compile:
+    name: Compile and test
+    runs-on: windows-latest
+    steps:
+      - run: echo ok`), 'pr-tests.yml');
+   assert.equal(missingGate.status, 1);
+   assert.match(missingGate.stderr, /must keep the "changes" job/);
+
+   const renamed = runCheck(prTestsWorkflow(unfiltered, `  changes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  compile:
+    name: Compile
+    runs-on: windows-latest
+    steps:
+      - run: echo ok`), 'pr-tests.yml');
+   assert.equal(renamed.status, 1);
+   assert.match(renamed.stderr, /must keep the "Compile and test" job name/);
+
+   const valid = runCheck(prTestsWorkflow(unfiltered), 'pr-tests.yml');
+   assert.equal(valid.status, 0, valid.stderr);
 });

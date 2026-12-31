@@ -5,12 +5,26 @@ name: PR tests
 # Fork PRs are intentionally skipped because compiling the native projects needs the private
 # MSFS 2024 SDK and private @alx-home npm packages.
 #
+# Pushes to master (merged PRs) run the same job to verify the merged code and to refresh the
+# ccache cache. GitHub only lets a pull request restore caches saved by its base branch or by its
+# own earlier runs, so master is the single writer that makes compiled objects (Catch2, JSProNet,
+# unchanged project sources) reusable across pull requests. Pull-request runs restore the cache
+# read-only.
+#
+# `Compile and test` is a required status check on master, so the workflow must report it on
+# every pull request. The lightweight `changes` job therefore has no paths filter on the trigger
+# and decides relevance itself; pull requests that only touch documentation, release readmes,
+# editor configs or unrelated workflow files skip the Windows build entirely.
+#
 # Security: every step consumes the same-repository head and most need repository secrets
 # (SDK_REPO_TOKEN, NPM_TOKEN). The job therefore requires a non-fork pull request head, and the
 # workflow never triggers on pull_request_target or workflow_run.
 
 on:
   pull_request:
+    branches:
+      - master
+  push:
     branches:
       - master
 
@@ -22,18 +36,74 @@ permissions:
 
 concurrency:
   group: pr-tests-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull-request runs supersede each other; master runs are kept so they complete and seed ccache.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # lists the pull request files to skip irrelevant builds
+    outputs:
+      relevant: ${{ steps.detect.outputs.relevant }}
+    steps:
+      - name: Detect relevant changes
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          relevant=true
+          if [ "${EVENT_NAME}" = 'pull_request' ]; then
+            if files="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')" && [ -n "${files}" ]; then
+              relevant=false
+              while IFS= read -r file; do
+                [ -n "${file}" ] || continue
+                case "${file}" in
+                  # Editing this workflow must exercise the workflow itself.
+                  .github/workflows/pr-tests.yml) relevant=true; break ;;
+                  # Documentation, release readmes, editor configs and unrelated workflows do not
+                  # feed the CMake build or the first-party tests.
+                  *.md|LICENSE|installer/readme/*|.github/*|.vscode/*|.gitea/*|sonar-project.properties) ;;
+                  *) relevant=true; break ;;
+                esac
+              done <<< "${files}"
+            else
+              echo "::warning::Could not list the pull request files; running the build."
+            fi
+          fi
+          echo "relevant=${relevant}" >> "${GITHUB_OUTPUT}"
+          if [ "${relevant}" = 'true' ]; then
+            echo "Build and tests are relevant for this change."
+          else
+            echo "No build-relevant path changed; skipping Compile and test."
+          fi
+
   compile:
     name: Compile and test
-    # Only compile pull requests whose head lives in this repository. Fork PRs do not receive
-    # repository secrets and are skipped entirely.
+    needs: changes
+    # Only compile the canonical repository: pull requests whose head lives in this repository and
+    # pushes to master. Fork PRs do not receive repository secrets and are skipped entirely.
+    # Pull requests that do not touch any build-relevant path are skipped as well; the check is
+    # still reported (skipped) so it stays satisfied as a required status check.
     if: >-
       github.repository == 'alx-home/msfs2024-vfrnav-efb'
-      && github.event.pull_request.head.repo.fork == false
+      && needs.changes.outputs.relevant == 'true'
+      && (github.event_name == 'push'
+      || github.event.pull_request.head.repo.fork == false)
     runs-on: windows-latest
     timeout-minutes: 120
+
+    env:
+      # Bounded below the repository's 10 GB Actions cache quota: every push to master adds a new
+      # immutable entry and GitHub evicts the least recently used ones.
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPRESS: "true"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -84,6 +154,29 @@ jobs:
           }
           if (-not $nasm) { throw "NASM is required to package embedded resources." }
           nasm -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Ensure ccache is installed
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # windows-latest does not ship ccache; install it through Chocolatey like NASM above.
+          $ccache = Get-Command ccache -ErrorAction SilentlyContinue
+          if (-not $ccache) {
+             Write-Host "ccache is not on PATH; installing it."
+             choco install ccache --no-progress -y
+             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+             "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+             $env:Path = "C:\ProgramData\chocolatey\bin;$env:Path"
+             $ccache = Get-Command ccache -ErrorAction SilentlyContinue
+          }
+          if (-not $ccache) { throw "ccache is required to cache compilation." }
+          # The runner context is not available in job-level env, so publish CCACHE_DIR for the
+          # remaining steps. Outside the workspace so the checkout clean keeps it between restore
+          # and save.
+          "CCACHE_DIR=$env:RUNNER_TEMP\ccache" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $env:CCACHE_DIR = Join-Path $env:RUNNER_TEMP "ccache"
+          ccache --version
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
@@ -171,6 +264,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Write-Host "::endgroup::"
 
+      - name: Restore ccache
+        id: ccache_restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\ccache
+          # A new key per commit, restored from the most recent master cache through the prefix.
+          key: ccache-windows-x64-release-${{ github.sha }}
+          restore-keys: ccache-windows-x64-release-
+
       - name: Configure CMake
         shell: pwsh
         run: |
@@ -180,6 +282,8 @@ jobs:
           # same checks for its dependency targets.
           cmake -S . -B build -G Ninja `
              -DCMAKE_BUILD_TYPE=Release `
+             -DCMAKE_C_COMPILER_LAUNCHER=ccache `
+             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
              -DBUILD_TESTING=ON `
              -DWATCH_MODE=OFF `
              -DVFRNAV_CLANG_TIDY=OFF `
@@ -216,6 +320,11 @@ jobs:
              efb_tablet_panel efb_tablet_panel_spb vfrnav_tests
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+      - name: Show ccache statistics
+        if: always()
+        shell: pwsh
+        run: ccache --show-stats
+
       - name: Run first-party tests
         shell: pwsh
         run: |
@@ -223,3 +332,12 @@ jobs:
           $testRegex = "^(tablet_fleet_test|tablet_rig_test|tablet_compiled_rig_test|tablet_templates_test|tablet_vfs_test|efb_connections_test|http_session_test|vfrnav_js_integration)::"
           ctest --test-dir build --output-on-failure -R $testRegex --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Save ccache
+        # Pull-request runs restore only: GitHub scopes caches saved by a PR to that PR, so writing
+        # them would just consume the repository cache quota. master seeds the cache for PRs.
+        if: always() && github.event_name == 'push' && steps.ccache_restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\ccache
+          key: ccache-windows-x64-release-${{ github.sha }}
