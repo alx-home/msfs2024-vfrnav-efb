@@ -70,6 +70,19 @@ https://github.com/alx-home/msfs2024-vfrnav-efb/wiki
 <br>
 <br>
 
+## Contributing / Contribuer
+
+Contributions are welcome: bug reports, feature requests, translations, documentation and
+code. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for prerequisites, build and test commands,
+guidelines and CI details, and [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) for the
+community standards. Security issues go through [`SECURITY.md`](./.github/SECURITY.md).
+
+Les contributions sont bienvenues : rapports de bugs, demandes de fonctionnalités,
+traductions, documentation et code. Consultez [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+(prérequis, compilation, tests, règles et intégration continue) et
+[`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) (code de conduite). Les problèmes de sécurité
+passent par [`SECURITY.md`](./.github/SECURITY.md).
+
 ## For building this project / Pour compiler ce projet
 
 The native server links [JSProNet](https://github.com/alx-home/JSProNet), a Git
