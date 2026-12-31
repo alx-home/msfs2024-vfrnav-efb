@@ -24,7 +24,9 @@ workflow.
    secrets run from `pull_request` with the fork guard below, or from
    `push`/`tag`/`workflow_dispatch`, never from `pull_request_target`/`workflow_run`.
 2. **Pull-request workflows get no secrets for fork code.** `pr-tests.yml` runs only for pull
-   requests whose head is in this repository (`github.event.pull_request.head.repo.fork == false`).
+   requests whose head is in this repository (`github.event.pull_request.head.repo.fork == false`),
+   plus pushes to `master` (already-merged code from this repository), which populate the ccache
+   cache that pull requests restore read-only.
    Its single `compile` job needs repository secrets (`SDK_REPO_TOKEN`, `NPM_TOKEN` or
    `GITHUB_TOKEN`) to download the private MSFS 2024 SDK and install private `@alx-home` npm
    packages, so fork PRs are skipped entirely and never reach those steps. The SonarQube
@@ -63,7 +65,14 @@ These settings are not in the repository and must be verified in GitHub:
   - Allow only the actions actually used (or require full-length commit SHAs for anything else).
 - **Settings → Branches → `master`**
   - Require a pull request before merging, with review from Code Owners (see `.github/CODEOWNERS`).
-  - Require status checks to pass and disallow force pushes/deletions.
+  - Require status checks to pass and disallow force pushes/deletions. The required contexts are
+    `Build and analyze`, `SonarQube Code Analysis`, `Workflow safety`, `Compile and test` and
+    `Check submodule pins`. Because a required check must report on every pull request,
+    `sync-submodule-pins.yml` and `pr-tests.yml` have no `paths:` filter and decide relevance
+    inside the workflow instead: `sync-submodule-pins.yml` skips its verification steps and
+    `pr-tests.yml` skips the `compile` job via a `changes` gate
+    (`scripts/check-workflows.mjs` enforces both); the other required workflows must stay
+    unfiltered as well.
 - **Settings → Pages → Build and deployment**
   - Set **Source** to **GitHub Actions**. The `Publish help site` workflow deploys an uploaded
     artifact with `actions/deploy-pages`; it never commits the built site to a branch.
