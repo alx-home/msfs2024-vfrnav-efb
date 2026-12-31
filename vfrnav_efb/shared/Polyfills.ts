@@ -76,8 +76,8 @@ const relativeIndex = (length: number, index: number) => {
  *
  * @returns Whether the object owns the member, inherited ones excluded.
  */
-const hasOwn = (target: object, key: PropertyKey) =>
-   Object.hasOwn(target, key);
+const hasOwn = (target: object, key: PropertyKey): boolean =>
+   Object.getOwnPropertyDescriptor(target, key) !== undefined;
 
 /**
  * @brief `structuredClone`, added to the browsers and never to the simulator engine.
