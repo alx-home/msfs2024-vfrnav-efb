@@ -61,6 +61,43 @@ function loadCallback(name, globals) {
   }).outputText;
   return runInNewContext(compiled, globals);
 }
+const constants = new Map();
+function isNumericExpression(node) {
+  if (ts.isNumericLiteral(node)) {
+    return true;
+  }
+  return ts.isPrefixUnaryExpression(node)
+    && (node.operator === ts.SyntaxKind.MinusToken || node.operator === ts.SyntaxKind.PlusToken)
+    && ts.isNumericLiteral(node.operand);
+}
+function collectConstants(node) {
+  if (ts.isVariableStatement(node)) {
+    for (const declaration of node.declarationList.declarations) {
+      if (declaration.initializer && isNumericExpression(declaration.initializer)) {
+        constants.set(declaration.name.getText(ast), declaration.initializer.getText(ast));
+      }
+    }
+  }
+  ts.forEachChild(node, collectConstants);
+}
+collectConstants(ast);
+function loadHelper(name, globals) {
+  if (globals[name] !== undefined) {
+    return;
+  }
+  if (constants.has(name)) {
+    globals[name] = Number(constants.get(name));
+    return;
+  }
+  if (callbacks.has(name)) {
+    globals[name] = loadCallback(name, globals);
+  }
+}
+function loadHelpers(names, globals) {
+  for (const name of names) {
+    loadHelper(name, globals);
+  }
+}
 const require = createRequire(pathToFileURL(process.argv[PROCESS_ARGV_SOURCE_INDEX]));
 const observe = value => process.stdout.write(`${Buffer.from(JSON.stringify(value), "utf8").toString("hex")}\n`);
 const rounded = values => values.map(value => Math.round(value * 1e6) / 1e6);
@@ -107,7 +144,7 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
     dur: { days: 0, hours: 0, minutes: 10, seconds: 0 }, remark: ""
   };
   const geometry = new MultiLineString([world]);
-  const render = loadCallback("navRenderer", {
+  const globals = {
     console, rotate,
     navData: [{ id: 1, properties: [properties], waypoints: ["FROM", "TO"] }],
     map: {
@@ -127,7 +164,19 @@ async function renderFrame(pixelRatio, center = [0, 0], resolution = 1, rotation
     updateNavProps: () => properties,
     PropertiesRecord: { defaultValues: properties },
     greenMarkerImg: { current: {} }, redMarkerImg: { current: {} }, blueMarkerImg: { current: {} }
-  });
+  };
+  const render = loadCallback("navRenderer", globals);
+  const helpers = [
+    "DEGREES_PER_HALF_TURN", "DEGREES_PER_QUARTER_TURN", "DEGREES_PER_FULL_TURN",
+    "NEGATIVE_QUARTER_TURN", "NEGATIVE_HALF_TURN", "MARKER_OFFSET_RATIO",
+    "LABEL_OFFSET_RATIO", "LABEL_VERTICAL_PADDING",
+    "getIntersection", "clipRouteSegment", "drawSingleRouteText", "drawSplitRouteText",
+    "drawRouteText", "formatRouteDuration", "getRouteLabelAngle", "getRouteLabelOffset",
+    "getRouteLabelPlacement", "getRouteLabelGeometry", "formatRouteDelta",
+    "formatRouteAltitude", "buildRouteLabelTexts", "drawRouteLabel", "drawRouteLines",
+    "drawRouteMarkers"
+  ];
+  loadHelpers(helpers, globals);
   render(nativePixels, { context, pixelRatio, rotation, geometry, feature: { getId: () => 1 } }, geometry);
   observe(strokes[0]);
   observe(nativePixels[0].map(rounded));
