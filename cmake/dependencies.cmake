@@ -20,7 +20,7 @@ message(STATUS "Fetching alx-home::ts-utils")
 FetchContent_Declare(
     ts_utils
     GIT_REPOSITORY https://github.com/alx-home/ts-utils
-    GIT_TAG 77f122183a065e1d91dd2b609ea1440d464fb6b3
+    GIT_TAG 80a6b61d1ea5f4677b9c09cc6b905c98d99f3acf
     GIT_PROGRESS TRUE
 )
 
