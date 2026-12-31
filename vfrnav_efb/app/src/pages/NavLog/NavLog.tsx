@@ -67,12 +67,24 @@ const getGridSeparator = (currentMode: Modes, edit: boolean, col: number): boole
    return false;
 };
 
+/**
+ * @brief Vertical alignment correction for the grid cells.
+ *
+ * The simulator's HTML engine paints transformed elements on their own compositing layer and
+ * that layer escapes the table scroll container's clipping when the table is scrolled. Keep
+ * the half-cell offset with relative positioning instead of a CSS transform.
+ *
+ * @param row Grid row, zero for the header.
+ * @param col Grid column.
+ *
+ * @returns Utility classes shifting the cell.
+ */
 const getGridVerticalShift = (row: number, col: number): string => {
    if (col <= 0) {
       return '';
    }
 
-   return row > 0 ? ' -translate-y-1/2' : ' translate-y-1/2';
+   return row > 0 ? ' relative -top-7' : ' relative top-7';
 };
 
 const hasGridRightBorder = (row: number, col: number, size: number | undefined, edit: boolean): boolean => {
