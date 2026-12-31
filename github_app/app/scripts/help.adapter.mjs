@@ -163,9 +163,9 @@ if (scenario === "5") {
       const limitations = translations[language].notes[2];
       const [careerTitle, careerBody] = limitations[LIMITATION_BODY_INDEX];
       const [patchTitle, patchBody] = limitations[4];
-      evidence.ok(careerBody.includes(CAREER_AIRCRAFT_NAMES[0]) && careerBody.includes(CAREER_AIRCRAFT_NAMES[1]), language);
+      evidence.ok(CAREER_AIRCRAFT_LIST.every(aircraft => careerBody.includes(aircraft)), language);
       evidence.ok(patchBody.includes("3D"), language);
-      evidence.ok(!patchBody.includes(CAREER_AIRCRAFT_NAMES[0]) && !patchBody.includes(CAREER_AIRCRAFT_NAMES[1]), language);
+      evidence.ok(CAREER_AIRCRAFT_LIST.every(aircraft => !patchBody.includes(aircraft)), language);
       const documents = createSearchDocuments(language);
       evidence.ok(searchHelp(documents, careerTitle).some(result => result.id === "notes"), language);
       evidence.ok(searchHelp(documents, patchTitle).some(result => result.id === "notes"), language);
