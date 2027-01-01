@@ -25,8 +25,8 @@ if(BUILD_TESTING)
     target_compile_features(efb_connections_test PRIVATE cxx_std_23)
     target_compile_definitions(efb_connections_test PRIVATE CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
     target_link_libraries(efb_connections_test PRIVATE
-        Catch2::Catch2WithMain alx-home::json alx-home::jsprocpp vfrnav::window)
-    alx_home_json_instantiate(efb_connections_test)
+        Catch2::Catch2WithMain alx-home::json alx-home::jsprocpp vfrnav::window
+        vfrnav_json_instantiations)
     include(Catch)
     catch_discover_tests(efb_connections_test TEST_PREFIX "efb_connections_test::")
 endif()
@@ -68,8 +68,6 @@ add_subdirectory(Tablet/CompiledRig)
 target_sources(server PRIVATE "${TABLET_RIG_RC}")
 add_dependencies(server tablet_compiled_rig)
 
-alx_home_json_instantiate(server)
-
 target_link_libraries(server
     PRIVATE
         alx-home::webview
@@ -84,6 +82,7 @@ target_link_libraries(server
         tablet_fleet
         tablet_rig
         tablet_vfs
+        vfrnav_json_instantiations
 )
 
 if(NOT WATCH_MODE)

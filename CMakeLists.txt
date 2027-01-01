@@ -37,6 +37,27 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/submodules/build_tools)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/dependencies.cmake)
 
 add_subdirectory(window)
+
+# Compile all explicit JSON instantiations once for the project, rather than duplicating them
+# in every executable and test target that happens to include one of the declaring headers.
+add_library(vfrnav_json_instantiations STATIC
+   server/Server/WebSockets/Messages/Messages.h
+   server/Tablet/Fleet.h
+   server/Tablet/Fleet/Package.h
+   server/Tablet/FleetError.h
+   server/Tablet/Rig/RigModel.h
+   installer/Community/InstallCommunity.h
+   server/tests/BuildFleetRig.h
+)
+target_compile_features(vfrnav_json_instantiations PRIVATE cxx_std_23)
+target_compile_definitions(vfrnav_json_instantiations PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(vfrnav_json_instantiations PRIVATE
+   alx-home::json
+   alx-home::jsprocpp
+   vfrnav::window
+)
+alx_home_json_instantiate(vfrnav_json_instantiations)
+
 add_subdirectory(common)
 add_subdirectory(packager)
 add_subdirectory(vfrnav_efb)
@@ -58,6 +79,7 @@ endif()
 # dependencies fetched by `cmake/dependencies.cmake` keep their own lint integration.
 set(VFRNAV_CLANG_CHECK_TARGETS
    vfrnav_common
+   vfrnav_json_instantiations
    vfrnav_window
    packager
    installer
