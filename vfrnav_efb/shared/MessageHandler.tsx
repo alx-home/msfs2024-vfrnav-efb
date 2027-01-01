@@ -132,31 +132,31 @@ export class MessageHandler {
       });
    }
 
-   private static isTrustedOrigin(origin: string): boolean {
-      return (origin === window.location.origin)
-         || (origin === 'null')
-         || origin.startsWith('coui://')
-         || origin.startsWith('app://');
-   }
-
-   private isTrustedSender(event: MessageEvent): boolean {
+   private isTrustedSender(source: MessageEventSource | null): boolean {
       const peer = this.iframe ? this.iframe.contentWindow : window.parent;
-      return (event.source !== null)
-         && ((event.source === peer) || (event.source === window))
-         && MessageHandler.isTrustedOrigin(event.origin);
+      return (source !== null) && ((source === peer) || (source === window));
    }
 
    constructor(private readonly iframe?: HTMLIFrameElement) {
       const onmessage = window.onmessage;
 
       if (__MSFS_EMBEDED__) {
-         window.onmessage = e => {
-            if (this.isTrustedSender(e) && e.data?.source === 'vfrNav') {
-               const obj = JSON.parse(e.data.value);
-               this.dispatch(obj);
-            } else {
-               onmessage?.call(window, e);
+         window.onmessage = event => {
+            if (!(event.origin === window.location.origin
+               || event.origin === 'null'
+               || event.origin.startsWith('coui://')
+               || event.origin.startsWith('app://'))) {
+               onmessage?.call(window, event);
+               return;
             }
+
+            if (!this.isTrustedSender(event.source) || event.data?.source !== 'vfrNav') {
+               onmessage?.call(window, event);
+               return;
+            }
+
+            const obj = JSON.parse(event.data.value);
+            this.dispatch(obj);
          };
       } else {
          window.vfrnav_onmessage = (obj: MessageType) => {
