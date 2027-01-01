@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "File not found",
+         "fileNotSaved": "File not saved",
          "fileRetrievalTimedOut": "File retrieval timed out",
          "serverNotConnected": "Server not connected"
       }

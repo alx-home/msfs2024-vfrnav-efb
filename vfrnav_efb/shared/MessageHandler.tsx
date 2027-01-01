@@ -19,7 +19,7 @@ import { SetPanelSizeRecord, SetEfbModeRecord, CleanPlaneRecordsRecord, GetPanel
 import { SyncSettingsRecord, SyncedSettingsMessageRecord } from './SyncedSettings';
 import { EditRecordRecord, GetPlaneBlobRecord, GetRecordsRecord, PlaneBlobRecord, PlanePosRecord, PlaneRecordsRecord, RemoveRecordRecord } from './PlanPos';
 import { ByeByeRecord, HelloWorldRecord, SetIdRecord } from './HelloWorld';
-import { FileBlobRecord, FileExistRecord, FileExistResponseRecord, GetFileRecord, GetFileResponseRecord, OpenFileRecord, OpenFileResponseRecord } from './Files';
+import { FileBlobRecord, FileExistRecord, FileExistResponseRecord, GetFileRecord, GetFileResponseRecord, OpenFileRecord, OpenFileResponseRecord, SaveFileRecord, SaveFileResponseRecord } from './Files';
 import { EfbStateRecord, GetEFBStateRecord, GetServerStateRecord, ServerStateRecord } from './Server';
 import { ExportNavRecord, ImportNavRecord } from './NavData'; import { ExportPdfsRecord, PdfBlobRecord, PdfProcessedRecord } from './Pdfs';
 import { FuelRecord, GetFuelRecord } from './Fuel';
@@ -67,6 +67,8 @@ export const Messages = {
    "__METAR__": MetarRecord,
    "__OPEN_FILE__": OpenFileRecord,
    "__OPEN_FILE_RESPONSE__": OpenFileResponseRecord,
+   "__SAVE_FILE__": SaveFileRecord,
+   "__SAVE_FILE_RESPONSE__": SaveFileResponseRecord,
    "__PDF_BLOB__": PdfBlobRecord,
    "__PDF_PROCESSED__": PdfProcessedRecord,
    "__PLANE_BLOB__": PlaneBlobRecord,

@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "ファイルが見つかりません",
+         "fileNotSaved": "ファイルが保存されていません",
          "fileRetrievalTimedOut": "ファイルの取得がタイムアウトしました",
          "serverNotConnected": "サーバーに接続されていません"
       }

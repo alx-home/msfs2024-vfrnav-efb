@@ -35,6 +35,11 @@
 #include <windows/Env.h>
 #include <winnt.h>
 
+#include <algorithm>
+#include <cassert>
+#include <memory>
+#include <vector>
+
 namespace dialog {
 struct Exception : std::exception {
    explicit Exception(std::string_view msg)
@@ -48,16 +53,17 @@ struct Exception : std::exception {
 
 namespace {
 
-enum class Type { FILE, FOLDER };
+enum class Type { FILE, FOLDER, SAVE };
+constexpr wchar_t FIRST_PRINTABLE_CHARACTER = L' ';
 
 class FileDialog {
 public:
-   using Fdialog = std::unique_ptr<IFileOpenDialog, void (*)(IFileOpenDialog*)>;
+   using Fdialog = std::unique_ptr<IFileDialog, void (*)(IFileDialog*)>;
 
-   FileDialog()
-      : fdialog_{[]() {
-         // CREATE FileOpenDialog OBJECT
-         IFileOpenDialog* fdialog_ptr = nullptr;
+   explicit FileDialog(bool save)
+      : fdialog_{[save]() {
+         // CREATE FileOpenDialog or FileSaveDialog OBJECT
+         IFileDialog* fdialog_ptr = nullptr;
 
 #ifdef __clang__
 #   pragma clang diagnostic push
@@ -65,7 +71,10 @@ public:
 #endif
          if (
            HRESULT result = CoCreateInstance(
-             CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&fdialog_ptr)
+             save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog,
+             nullptr,
+             CLSCTX_INPROC_SERVER,
+             IID_PPV_ARGS(&fdialog_ptr)
            );
            FAILED(result)
          ) {
@@ -74,10 +83,16 @@ public:
 #ifdef __clang__
 #   pragma clang diagnostic pop
 #endif
-         return Fdialog{fdialog_ptr, [](IFileOpenDialog* fdialog) {
+         return Fdialog{fdialog_ptr, [](IFileDialog* fdialog) {
                            fdialog->Release();
                         }};
       }()} {
+   }
+
+   void SetFileName(std::wstring name) {
+      if (HRESULT result = fdialog_->SetFileName(name.c_str()); FAILED(result)) {
+         throw Exception{"FileDialog::SetFileName error: " + std::to_string(result)};
+      }
    }
 
    void SetFileTypes(std::span<COMDLG_FILTERSPEC> types) {
@@ -214,16 +229,32 @@ SetInitialFolder(FileDialog& fdialog, std::filesystem::path const& value) {
 
 template <Type TYPE>
 std::string
-RunDialog(std::vector<Filter> const& filters, std::filesystem::path const& value) {
-   FileDialog fdialog{};
+RunDialog(
+  std::vector<Filter> const&   filters,
+  std::filesystem::path const& value,
+  std::wstring const&          name = {}
+) {
+   FileDialog fdialog{TYPE == Type::SAVE};
 
-   if constexpr (TYPE == Type::FILE) {
-      ConfigureFilters(fdialog, filters);
+   if constexpr (TYPE == Type::FILE || TYPE == Type::SAVE) {
+      if (!filters.empty()) {
+         ConfigureFilters(fdialog, filters);
+      }
    } else {
       fdialog.AddOptions(FOS_PICKFOLDERS);
    }
 
    SetInitialFolder(fdialog, value);
+
+   if constexpr (TYPE == Type::SAVE) {
+      if (!name.empty()) {
+         std::wstring suggested{name};
+         std::ranges::transform(suggested, suggested.begin(), [](wchar_t value) {
+            return (value < FIRST_PRINTABLE_CHARACTER) ? FIRST_PRINTABLE_CHARACTER : value;
+         });
+         fdialog.SetFileName(suggested);
+      }
+   }
 
    if (!fdialog.Show()) {
       throw Exception{"FileDialog closed"};
@@ -234,33 +265,37 @@ RunDialog(std::vector<Filter> const& filters, std::filesystem::path const& value
 
 template <Type TYPE>
 Promise<std::string>
-Open(std::string_view path, std::vector<Filter> filters) {
+Open(std::string_view path, std::vector<Filter> filters, std::string_view name = {}) {
    static std::mutex                                        s__thread_mutex{};
    static std::unordered_map<std::thread::id, std::jthread> s__threads{};
 
-   co_return co_await [path, filters = std::move(filters)](
-                        Resolve<std::string> const& resolve, Reject const& reject
+   co_return co_await [path, filters = std::move(filters), name = std::string{name}](
+                        Resolve<std::string> const& resolve,
+                        Reject const&               reject
                       ) -> Promise<std::string> {
       std::scoped_lock lock{s__thread_mutex};
-      std::jthread     thread{[resolve = resolve.shared_from_this(),
-                               reject  = reject.shared_from_this(),
-                               filters = std::move(filters),
-                               value   = std::filesystem::path{ReplaceEnv(std::string{path})}]() {
-         ScopeExit _{[]() constexpr {
-            std::scoped_lock lock{s__thread_mutex};
+      std::jthread     thread{
+        [resolve = resolve.shared_from_this(),
+         reject  = reject.shared_from_this(),
+         filters = std::move(filters),
+         name    = name.empty() ? std::wstring{} : utils::WidenString(name),
+         value   = std::filesystem::path{ReplaceEnv(std::string{path})}]() {
+           ScopeExit _{[]() constexpr {
+              std::scoped_lock lock{s__thread_mutex};
 
-            auto it = s__threads.find(std::this_thread::get_id());
-            assert(it != s__threads.end());
-            it->second.detach();
-            s__threads.erase(it);
-         }};
+              auto it = s__threads.find(std::this_thread::get_id());
+              assert(it != s__threads.end());
+              it->second.detach();
+              s__threads.erase(it);
+           }};
 
-         try {
-            return (*resolve)(RunDialog<TYPE>(filters, value));
-         } catch (...) {
-            return (*reject)(std::current_exception());
-         }
-      }};
+           try {
+              return (*resolve)(RunDialog<TYPE>(filters, value, name));
+           } catch (...) {
+              return (*reject)(std::current_exception());
+           }
+        }
+      };
       s__threads.emplace(thread.get_id(), std::move(thread));
 
       co_return;
@@ -270,11 +305,16 @@ Open(std::string_view path, std::vector<Filter> filters) {
 
 Promise<std::string>
 OpenFile(std::string_view path, std::vector<Filter> filters) {
-   return MakePromise(Open<Type::FILE>, path, std::move(filters));
+   return MakePromise(Open<Type::FILE>, path, std::move(filters), std::string_view{});
+}
+
+Promise<std::string>
+SaveFile(std::string_view name, std::vector<Filter> filters) {
+   return MakePromise(Open<Type::SAVE>, std::string_view{}, std::move(filters), name);
 }
 
 Promise<std::string>
 OpenFolder(std::string_view path) {
-   return MakePromise(Open<Type::FOLDER>, path, std::vector<dialog::Filter>{});
+   return MakePromise(Open<Type::FOLDER>, path, std::vector<dialog::Filter>{}, std::string_view{});
 }
 }  // namespace dialog

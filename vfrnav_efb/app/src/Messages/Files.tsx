@@ -38,6 +38,22 @@ export const createFilesMessages = () => {
       }
    });
 
+   window.saveFile = declareRequest("__SAVE_FILE__", "__SAVE_FILE_RESPONSE__", (
+      name: string, filters: { name: string, value: string[] }[], content: string
+   ) => ({
+      name,
+      filters,
+      content
+   }), async promise => {
+      const result = await promise;
+
+      if (result.length) {
+         return result;
+      } else {
+         throw new Error(translate('app.error.fileNotSaved'));
+      }
+   });
+
    window.getFile = (() => {
       const id = {
          next: 0

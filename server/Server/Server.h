@@ -411,6 +411,17 @@ private:
     * @param message Incoming message proxy.
     * @throws std::bad_alloc If routing metadata allocates data. */
    void HandleGetFile(ws::Proxy message) noexcept(false);
+   /** @brief Handle an inbound file save request.
+    *
+    * @param message Incoming message proxy.
+    * @throws std::bad_alloc If routing metadata allocates data. */
+   void HandleSaveFile(ws::Proxy message) noexcept(false);
+   /** @brief Dispatch one asynchronous file response.
+    *
+    * @param id Requester id.
+    * @param response Response to send.
+    * @throws std::bad_alloc If dispatch metadata allocates data. */
+   void SendFileResponse(std::size_t id, ws::Message&& response) noexcept(false);
    /** @brief Handle routed messages sent with a requester id.
     *
     * @param message Incoming message proxy.

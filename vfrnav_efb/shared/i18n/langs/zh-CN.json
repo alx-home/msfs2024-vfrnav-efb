@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "文件未找到",
+         "fileNotSaved": "文件未保存",
          "fileRetrievalTimedOut": "文件获取超时",
          "serverNotConnected": "服务器未连接"
       }

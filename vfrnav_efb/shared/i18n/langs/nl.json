@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "Bestand niet gevonden",
+         "fileNotSaved": "Bestand niet opgeslagen",
          "fileRetrievalTimedOut": "Time-out bij het ophalen van het bestand",
          "serverNotConnected": "Server niet verbonden"
       }

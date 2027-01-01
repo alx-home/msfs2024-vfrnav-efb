@@ -15,9 +15,9 @@
 
 import { EventBus, FacilityLoader, FacilityRepository, FacilitySearchType, FacilityType } from "@microsoft/msfs-sdk";
 import { AirportFacility, GetFacilities, GetFacility, GetICAOS, GetLatLon, GetMetar, MetarResult } from "@shared/Facilities";
-import { FileExist, FileResponseMessage, GetFile, OpenFile } from "@shared/Files";
+import { FileExist, FileResponseMessage, GetFile, OpenFile, SaveFile } from "@shared/Files";
 import { GetFuel, Tank } from "@shared/Fuel";
-import { isMessage, MessageType } from "@shared/MessageHandler";
+import { isMessage, MessageId, MessageType } from "@shared/MessageHandler";
 import { ExportNav, FuelPoint } from "@shared/NavData";
 import { ExportPdfs, PdfBlob, PdfProcessed } from "@shared/Pdfs";
 import { DeviationPreset, FuelPreset, Settings, SharedSettingsRecord, TabletJoystickAction } from "@shared/Settings";
@@ -37,6 +37,15 @@ import { FacilityManager } from "./FacilitiesManager";
 import { GetDate } from "@shared/Date";
 const RECONNECT_DELAY_MS = 5000;
 const SOCKET_CLOSE_DELAY_MS = 1000;
+const FILE_RESPONSE_IDS: MessageId[] = [
+   "__GET_FILE_RESPONSE__",
+   "__OPEN_FILE_RESPONSE__",
+   "__SAVE_FILE_RESPONSE__",
+   "__FILE_EXISTS_RESPONSE__",
+   "__FILE_BLOB__"
+];
+const isFileResponse = (content: MessageType): content is FileResponseMessage =>
+   FILE_RESPONSE_IDS.some(id => isMessage(id, content));
 const ICAO_OFFSET = 7;
 const ICAO_FIELD_WIDTH = 12;
 
@@ -347,10 +356,7 @@ export class Manager {
       if (this.handleFacilityMessage(data) || this.handleRecordMessage(data) || this.handleExportMessage(data)) {
          return;
       }
-      if (isMessage("__GET_FILE_RESPONSE__", content)
-         || isMessage("__OPEN_FILE_RESPONSE__", content)
-         || isMessage("__FILE_EXISTS_RESPONSE__", content)
-         || isMessage("__FILE_BLOB__", content)) {
+      if (isFileResponse(content)) {
          this.onFileResponse(content);
       }
    }
@@ -792,6 +798,10 @@ export class Manager {
    }
 
    onOpenFile(message: OpenFile) {
+      this.serverMessageHandler?.(1, message);
+   }
+
+   onSaveFile(message: SaveFile) {
       this.serverMessageHandler?.(1, message);
    }
 
