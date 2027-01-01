@@ -66,9 +66,8 @@ endif()
 
 target_link_libraries(installer PRIVATE
     alx-home::windows
+    vfrnav_json_instantiations
 )
-
-alx_home_json_instantiate(installer)
 
 # PACKAGER
 if(WATCH_MODE)

@@ -4,8 +4,7 @@ target_link_libraries(tablet_fleet_rig_sources PRIVATE tablet_rig Bcrypt)
 
 target_compile_features(tablet_fleet_rig_sources PRIVATE cxx_std_23)
 target_compile_definitions(tablet_fleet_rig_sources PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-
-alx_home_json_instantiate(tablet_fleet_rig_sources)
+target_link_libraries(tablet_fleet_rig_sources PRIVATE vfrnav_json_instantiations)
 
 set(RIG_BUILD_DIR "${CMAKE_BINARY_DIR}/tablet_fleet_rig")
 file(MAKE_DIRECTORY "${RIG_BUILD_DIR}")
@@ -82,10 +81,9 @@ if(BUILD_TESTING)
     # experimental static-analysis macro whose DummyUse registration is flagged as throwing.
     target_compile_definitions(tablet_compiled_rig_test PRIVATE NOMINMAX CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
 
-    target_link_libraries(tablet_compiled_rig_test PRIVATE tablet_fleet Catch2::Catch2WithMain)
+    target_link_libraries(tablet_compiled_rig_test PRIVATE tablet_fleet Catch2::Catch2WithMain vfrnav_json_instantiations)
 
     add_dependencies(tablet_compiled_rig_test tablet_compiled_rig)
-    alx_home_json_instantiate(tablet_compiled_rig_test)
 
     add_executable(tablet_rig_test
         ../../tests/TransformRigTest.cpp
@@ -95,28 +93,24 @@ if(BUILD_TESTING)
         ../../tests/TransformRigTestHandles.cpp)
     target_compile_features(tablet_rig_test PRIVATE cxx_std_23)
     target_compile_definitions(tablet_rig_test PRIVATE NOMINMAX CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
-    target_link_libraries(tablet_rig_test PRIVATE tablet_rig Catch2::Catch2)
-    alx_home_json_instantiate(tablet_rig_test)
+    target_link_libraries(tablet_rig_test PRIVATE tablet_rig Catch2::Catch2 vfrnav_json_instantiations)
 
     add_executable(tablet_fleet_test
         ../../tests/TabletFleetTest.cpp "${TABLET_RIG_RC}")
     target_compile_features(tablet_fleet_test PRIVATE cxx_std_23)
     target_compile_definitions(tablet_fleet_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
-    target_link_libraries(tablet_fleet_test PRIVATE tablet_fleet Catch2::Catch2)
+    target_link_libraries(tablet_fleet_test PRIVATE tablet_fleet Catch2::Catch2 vfrnav_json_instantiations)
     add_dependencies(tablet_fleet_test tablet_compiled_rig)
-    alx_home_json_instantiate(tablet_fleet_test)
 
     add_executable(tablet_templates_test ../../tests/TabletTemplatesTest.cpp)
     target_compile_features(tablet_templates_test PRIVATE cxx_std_23)
     target_compile_definitions(tablet_templates_test PRIVATE CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
-    target_link_libraries(tablet_templates_test PRIVATE tablet_templates Catch2::Catch2WithMain)
-    alx_home_json_instantiate(tablet_templates_test)
+    target_link_libraries(tablet_templates_test PRIVATE tablet_templates Catch2::Catch2WithMain vfrnav_json_instantiations)
 
     add_executable(tablet_vfs_test ../../tests/VfsWatcherTest.cpp)
     target_compile_features(tablet_vfs_test PRIVATE cxx_std_23)
     target_compile_definitions(tablet_vfs_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
-    target_link_libraries(tablet_vfs_test PRIVATE tablet_vfs Catch2::Catch2WithMain tablet_fleet)
-    alx_home_json_instantiate(tablet_vfs_test)
+    target_link_libraries(tablet_vfs_test PRIVATE tablet_vfs Catch2::Catch2WithMain tablet_fleet vfrnav_json_instantiations)
 
     foreach(TEST_TARGET IN ITEMS
         tablet_compiled_rig_test tablet_rig_test tablet_fleet_test
