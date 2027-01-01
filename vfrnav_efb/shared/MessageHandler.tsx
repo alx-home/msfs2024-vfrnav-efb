@@ -139,14 +139,19 @@ export class MessageHandler {
          || origin.startsWith('app://');
    }
 
+   private isTrustedSender(event: MessageEvent): boolean {
+      const peer = this.iframe ? this.iframe.contentWindow : window.parent;
+      return (event.source !== null)
+         && ((event.source === peer) || (event.source === window))
+         && MessageHandler.isTrustedOrigin(event.origin);
+   }
+
    constructor(private readonly iframe?: HTMLIFrameElement) {
       const onmessage = window.onmessage;
 
       if (__MSFS_EMBEDED__) {
          window.onmessage = e => {
-            if (MessageHandler.isTrustedOrigin(e.origin)
-               && (e.source === window.parent || e.source === window)
-               && e.data?.source === 'vfrNav') {
+            if (this.isTrustedSender(e) && e.data?.source === 'vfrNav') {
                const obj = JSON.parse(e.data.value);
                this.dispatch(obj);
             } else {
