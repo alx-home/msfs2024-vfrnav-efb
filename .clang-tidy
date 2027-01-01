@@ -23,10 +23,11 @@ Checks: >
   misc-non-copyable-objects
 
 WarningsAsErrors: "*"
-IgnoreNonDeducedTemplateTypes: true
-AllowImplicitMove: true
 
 CheckOptions:
+  - { key: cppcoreguidelines-rvalue-reference-param-not-moved.IgnoreNonDeducedTemplateTypes, value: true }
+  - { key: cppcoreguidelines-rvalue-reference-param-not-moved.AllowImplicitMove, value: true }
+
   # clang-tidy only honours IgnoreMacros as a per-check option.
   # The project naming convention uses the `s__` prefix for static variables, which is a reserved
   # identifier form under the C++ standard; allow it explicitly.
