@@ -24,6 +24,8 @@
       "startServer": "启动服务器",
       "close": "关闭",
       "warningTitle": "警告",
+      "serverRunningMessage": "MSFS2024 VFRNav' Server 当前正在运行。是否要在安装前将其关闭？",
+      "closeServer": "关闭服务器",
       "removingFolder": "正在移除文件夹：",
       "continue": "继续",
       "cancel": "取消"

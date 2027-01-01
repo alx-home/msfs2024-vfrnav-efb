@@ -18,12 +18,14 @@ const DEV_SERVER_PORT = 3999;
 import { build, createServer, searchForWorkspaceRoot, UserConfig } from "vite";
 
 import { AppConfig, lint } from '@alx-home/build';
+import { readAppVersion } from '../../common/ts/version';
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = path.dirname(currentFile);
+const appVersion = readAppVersion();
 
 let watch = false;
 for (const val of process.argv) {
@@ -33,6 +35,9 @@ for (const val of process.argv) {
 }
 
 const Config = AppConfig({
+   define: {
+      __VERSION__: JSON.stringify(appVersion),
+   },
    output_dir: "../../build/installer/ts/app/dist",
 }) as UserConfig;
 

@@ -28,6 +28,7 @@ set(BUILD_DEPENDS
 )
 
 ts_app(TARGET_NAME vfrnav_efb_msfs
+   BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" -- --version "${VFRNAV_VERSION}"
    OUTPUT_DIR
       ${CMAKE_CURRENT_BINARY_DIR}/../dist
    OUTPUT

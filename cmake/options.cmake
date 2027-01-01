@@ -23,3 +23,4 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
 endif()
 
 set(MSFS_SDK_LOCATION "C:/MSFS 2024 SDK" CACHE STRING "MSFS 2024 SDK Path")
+set(VFRNAV_VERSION "1.5.0" CACHE STRING "Application version (release tag or semantic version)")

@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { lint, AppConfig, VitePlugin } from '@alx-home/build';
+import { readAppVersion } from '../../common/ts/version';
 import { config } from "dotenv";
 
 import legacy from '@vitejs/plugin-legacy';
@@ -35,6 +36,7 @@ const currentDirectory = path.dirname(currentFile);
 const dev = process.argv.includes("--dev");
 const watch = process.argv.includes("--watch");
 const msfsEmbedded = process.argv.includes("--embedded");
+const appVersion = readAppVersion();
 
 config({
   path: dev ? "../.env.development" : "../.env.production"
@@ -298,6 +300,7 @@ const GetConfig = (): UserConfig => ({
   ...withEmbeddedPostcss(AppConfig({
     empty_out: true,
     define: {
+      __VERSION__: JSON.stringify(appVersion),
       __WATCH_MODE__: watch,
       __MSFS_EMBEDED__: msfsEmbedded,
       __SIA_AUTH__: JSON.stringify(__SIA_AUTH__),

@@ -10,6 +10,12 @@ an incomplete result: the user has to hunt for it instead of seeing it attach to
 - Create pull requests only through an approval-gated tool of the VS Code chat that shows a
   creation form for the user to review and submit. Stop after the form is shown, let the user
   submit, and do not claim the PR exists until the submission result comes back.
+- After the user submits the creation form, do not end the chat and wait for the user to ask you
+  to pin the PR. Wait with a `gh` polling loop until the pull request for the current branch is
+  available, then immediately register it on the chat with `add_artifact_or_reference` and report
+  its status. Poll with a command such as `gh pr list --head <branch> --state open --json
+  number,title,url` (or `gh pr view <branch> --json number,title,url`) with a short sleep between
+  attempts and a bounded timeout.
 - In Agent sessions, use the user-configured GitHub MCP server
   `io.github.github/github-mcp-server` and its approval-gated `create_pull_request` tool
   (qualified name `io-github-github-github-mcp-server-create_pull_request`). The built-in
@@ -29,8 +35,8 @@ an incomplete result: the user has to hunt for it instead of seeing it attach to
 ### Linking (never skip)
 
 - As soon as a pull request is created (including one the user opened for you), or as soon as
-  you learn about one you are working on, register it on the chat with
-  `add_artifact_or_reference`:
+  the `gh` poll after the creation form submission sees it, or as soon as you learn about one you
+  are working on, register it on the chat with `add_artifact_or_reference`:
 
   ```json
   {

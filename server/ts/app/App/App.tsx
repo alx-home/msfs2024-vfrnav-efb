@@ -26,7 +26,7 @@ const Header = () => {
 
   return <div className='flex flex-row shrink bg-msfs px-5 pb-5 shadow-color-default/80 shadow-md [&>*]:drop-shadow-xl'>
     <Logo height={"2.5rem"} width={"2.5rem"} />
-    <h1 className='text-2xl ml-2'>{t('app.title')}</h1>
+    <h1 className='text-2xl ml-2'>{t('app.title')} <span className='text-base font-normal opacity-80'>{__VERSION__}</span></h1>
   </div>
 }
 

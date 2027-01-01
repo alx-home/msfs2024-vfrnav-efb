@@ -324,6 +324,8 @@ Main::InstallBindings() noexcept(false) {
 
    Bind("validate", &Main::Validate);
 
+   Bind("closeRunningServer", &Main::CloseRunningServer);
+
    Bind("getLang", &Main::GetLang);
    Bind("setLang", &Main::SetLang);
 }

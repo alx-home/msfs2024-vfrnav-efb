@@ -1,6 +1,7 @@
 include_directories(app)
 
 ts_app(TARGET_NAME installer_app
+      BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" -- --version "${VFRNAV_VERSION}"
       APP_DIR app/
 
       DEPENDS

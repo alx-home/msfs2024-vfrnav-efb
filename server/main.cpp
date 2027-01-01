@@ -217,7 +217,7 @@ RunUninstallStep2() {
       ScheduleUninstallerCleanup();
    }};
 
-   auto lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
+   auto lock = win32::CreateLock(SERVER_MUTEX_NAME);
    while (!lock) {
       auto const result = MessageBox(
         nullptr,
@@ -230,7 +230,7 @@ RunUninstallStep2() {
          return EXIT_FAILURE;
       }
 
-      lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
+      lock = win32::CreateLock(SERVER_MUTEX_NAME);
    }
 
    auto& registry = registry::Get();
@@ -262,7 +262,7 @@ RunUninstallStep2() {
 
 bool
 ForwardToExistingInstance(bool configure, bool open_web, bool open_efb) {
-   auto window = FindWindow("system_tray", "MSFS2024 VFRNav' Server");
+   auto window = FindWindow(SERVER_WINDOW_CLASS, SERVER_WINDOW_TITLE);
    if (!window) {
       return false;
    }
@@ -384,7 +384,7 @@ main() {
       return RunUninstallStep2();
    }
 
-   auto const lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
+   auto const lock = win32::CreateLock(SERVER_MUTEX_NAME);
    if (!lock) {
       if (ForwardToExistingInstance(configure, open_web, open_efb)) {
          return EXIT_SUCCESS;

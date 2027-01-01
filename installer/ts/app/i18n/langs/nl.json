@@ -24,6 +24,8 @@
       "startServer": "Server starten",
       "close": "Sluiten",
       "warningTitle": "Waarschuwing",
+      "serverRunningMessage": "MSFS2024 VFRNav' Server wordt momenteel uitgevoerd. Wilt u het sluiten voordat u installeert?",
+      "closeServer": "Server sluiten",
       "removingFolder": "Map verwijderen:",
       "continue": "Doorgaan",
       "cancel": "Annuleren"

@@ -14,6 +14,7 @@
  */
 
 declare const BASE_URL: string;
+declare const __VERSION__: string;
 
 declare module "*.svg";
 declare module "*.sass";

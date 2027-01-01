@@ -30,7 +30,7 @@ set(BUILD_DEPENDS
 )
 
 ts_app(TARGET_NAME vfrnav_efb_embedded
-   BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" -- --embedded
+   BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" -- --embedded --version "${VFRNAV_VERSION}"
    OUTPUT_DIR
       ${CMAKE_CURRENT_BINARY_DIR}/../dist/efb
    OUTPUT
@@ -43,6 +43,7 @@ ts_app(TARGET_NAME vfrnav_efb_embedded
 )
 
 ts_app(TARGET_NAME vfrnav_efb
+   BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" -- --version "${VFRNAV_VERSION}"
    OUTPUT_DIR
       ${CMAKE_CURRENT_BINARY_DIR}/../efb
    OUTPUT

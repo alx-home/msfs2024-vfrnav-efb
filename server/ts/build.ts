@@ -18,9 +18,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AppConfig, lint } from '@alx-home/build';
+import { readAppVersion } from '../../common/ts/version';
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = path.dirname(currentFile);
+const appVersion = readAppVersion();
 
 // Watch-mode ports must match server/Window/template/Window.inl and server/Main/Main.cpp.
 const DEV_SERVER_PORTS = {
@@ -38,6 +40,9 @@ for (const val of process.argv) {
 
 const GetConfig = (name: string) => ({
    ...AppConfig({
+      define: {
+         __VERSION__: JSON.stringify(appVersion),
+      },
       output_dir: `../../../build/server/ts/${name}/dist`
    }),
    root: name,

@@ -15,9 +15,11 @@
 
 #include "Resources.h"
 #include "main.h"
+#include "AppVersion.h"
 #include "Registry/Install.h"
 #include "Registry/Registry.h"
 #include "Utils/LaunchMode.h"
+#include "Utils/ServerInstance.h"
 #include "windows/Env.h"
 #include "windows/Lock.h"
 #include "windows/Process.h"
@@ -177,7 +179,7 @@ Main::WriteInstallation(std::string const& addonPath, std::string const& install
 
    uninstall->icon_      = installPath + "\\msfs2024-vfrnav_server.exe";
    uninstall->name_      = "MSFS2024 VFRNav' Server";
-   uninstall->version_   = "1.0.0";
+   uninstall->version_   = std::string{vfrnav::APP_VERSION};
    uninstall->publisher_ = "alx-home";
    uninstall->uninstall_ = installPath + "\\msfs2024-vfrnav_server.exe --uninstall";
 
@@ -254,8 +256,7 @@ Main::Validate(
   std::string                           addonPath,
   std::string                           installPath
 ) noexcept(false) {
-   auto const lock = win32::CreateLock("MSFS_VFR_NAV_SERVER");
-   if (!lock) {
+   if (!co_await AcquireServerLock()) {
       co_return Error(
         "MSFS2024 VFRNav' Server is already running.",
         "Please close the program before retrying the installation process!"
@@ -295,6 +296,8 @@ Main::Validate(
    } catch (std::exception const& e) {
       co_return Fatal(e.what());
    }
+
+   server_lock_.reset();
 
    if (co_await webview_.Call<bool>("start_program")) {
       webview_.Dispatch([this, installPath]() {

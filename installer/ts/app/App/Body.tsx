@@ -219,10 +219,12 @@ const RunClosePopup = ({ resolve }: {
    </div>
 };
 
-const RunCleanPathPopup = ({ resolve, path, close }: {
+const WarningPopup = ({ resolve, close, messageKey, actionKey, path }: {
    resolve: (_: boolean | PromiseLike<boolean>) => void,
-   path: string,
-   close?: () => void
+   close?: () => void,
+   messageKey: 'popup.removingFolder' | 'popup.serverRunningMessage',
+   actionKey: 'popup.continue' | 'popup.closeServer',
+   path?: string
 }) => {
    const { t } = useTranslation();
    const abort = useCallback(() => {
@@ -239,17 +241,13 @@ const RunCleanPathPopup = ({ resolve, path, close }: {
       <div className='text-sm gap-y-2 overflow-hidden'>
          <Scroll>
             <div className="flex flex-col">
-               <div>
-                  {t('popup.removingFolder')}
-               </div>
-               <div>
-                  &ldquo;{path}&ldquo;
-               </div>
+               <div>{t(messageKey)}</div>
+               {path !== undefined && <div>&ldquo;{path}&ldquo;</div>}
             </div>
          </Scroll>
       </div>
       <div className='flex flex-row [&>*>*]:px-14'>
-         <Button active={true} className="grow" onClick={validate}>{t('popup.continue')}</Button>
+         <Button active={true} className="grow" onClick={validate}>{t(actionKey)}</Button>
          <div className='flex flex-row [&>*]:bg-red-800 [&>*]:hover:bg-red-500 [&>*]:hover:border-white'>
             <Button active={true} onClick={abort}>{t('popup.cancel')}</Button>
          </div>
@@ -274,7 +272,18 @@ window.clean_path = async (path: string): Promise<boolean> => {
       resolve = resolver;
    });
 
-   addPopup(<RunCleanPathPopup resolve={resolve!} path={path} />, 1)
+   addPopup(<WarningPopup resolve={resolve!} messageKey="popup.removingFolder" actionKey="popup.continue" path={path} />, 1)
+
+   return promise;
+}
+
+window.close_running_server_popup = async (): Promise<boolean> => {
+   let resolve: ((_: boolean | PromiseLike<boolean>) => void) | null = null;
+   const promise = new Promise<boolean>(resolver => {
+      resolve = resolver;
+   });
+
+   addPopup(<WarningPopup resolve={resolve!} messageKey="popup.serverRunningMessage" actionKey="popup.closeServer" />, 1)
 
    return promise;
 }

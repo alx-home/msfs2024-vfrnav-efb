@@ -24,6 +24,8 @@
       "startServer": "Starta server",
       "close": "Stäng",
       "warningTitle": "Varning",
+      "serverRunningMessage": "MSFS2024 VFRNav' Server körs för närvarande. Vill du stänga det innan installationen?",
+      "closeServer": "Stäng server",
       "removingFolder": "Tar bort mapp:",
       "continue": "Fortsätt",
       "cancel": "Avbryt"

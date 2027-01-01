@@ -20,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { lint, LibConfig, VitePlugin } from '@alx-home/build';
+import { readAppVersion } from '../../common/ts/version';
 
 import { transform, transformSync } from "esbuild";
 
@@ -67,6 +68,8 @@ for (const val of process.argv) {
 }
 
 const outputDir = "../../build/vfrnav_efb/dist/"
+
+const appVersion = readAppVersion();
 
 const validateGeneratedBundle = (key: string, code: string): void => {
   try {
@@ -137,6 +140,7 @@ const GetConfig = (): UserConfig => ({
     empty_out: false,
     define: {
       BASE_URL: JSON.stringify(`coui://html_ui/efb_ui/efb_apps/msfs2024-vfrnav`),
+      __VERSION__: JSON.stringify(appVersion),
       __MSFS_EMBEDED__: msfsEmbedded,
       __SIA_AUTH__: JSON.stringify(__SIA_AUTH__),
       __SIA_ADDR__: JSON.stringify(__SIA_ADDR__),

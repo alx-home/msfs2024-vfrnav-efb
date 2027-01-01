@@ -21,6 +21,7 @@ win32_executable(TARGET_NAME installer
         Bindings/OpenFile.cpp
         Bindings/OpenFolder.cpp
         Bindings/ParentExists.cpp
+        Bindings/CloseRunningServer.cpp
         Bindings/validate.cpp
         Bindings/Lang.cpp
         Community/InstallCommunity.cpp
