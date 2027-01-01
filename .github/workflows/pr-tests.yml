@@ -139,6 +139,24 @@ jobs:
           npm config set "//npm.pkg.github.com/:_authToken=$env:NODE_AUTH_TOKEN"
           npm config set "@alx-home:registry=https://npm.pkg.github.com"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Publish the download cache location for the install steps below so it can be restored
+          # and saved across runs. The runner context is not available in job-level env.
+          $cacheDir = Join-Path $env:RUNNER_TEMP "npm-cache"
+          "NPM_CONFIG_CACHE=$cacheDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+
+      - name: Restore npm cache
+        id: npm_cache_restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\npm-cache
+          # No lockfile is committed, so the key hashes every manifest instead: a push that changes
+          # one package.json misses the exact key and falls back through restore-keys to the last
+          # entry, reusing the tarballs of every package whose version did not move. Master seeds
+          # the entry shared across pull requests; a pull request cache is scoped to that pull
+          # request and removed when it closes.
+          key: npm-windows-${{ hashFiles('package.json', 'submodules/ts-utils/package.json', 'vfrnav_efb/package.json', 'vfrnav_efb/app/package.json', 'server/ts/package.json', 'github_app/app/package.json', 'vfrnav_efb/EFB/package.json', 'installer/ts/package.json') }}
+          restore-keys: npm-windows-
 
       - name: Ensure NASM is installed
         shell: pwsh
@@ -183,6 +201,20 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
         with:
           arch: x64
+
+      - name: Enable the Node compile cache
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # Every ts_app target and each of the ~90 vfrnav_js_integration cases starts a fresh node
+          # process, and each one recompiles the same TypeScript/ESM files from scratch. Node's
+          # on-disk compile cache persists the bytecode between those processes: measured locally,
+          # an adapter run drops from ~0.25 s to ~0.16 s and the embedded Vite build from ~52 s to
+          # ~46 s. It lives outside the workspace so checkout does not clean it.
+          $cacheDir = Join-Path $env:RUNNER_TEMP "node-compile-cache"
+          "NODE_COMPILE_CACHE=$cacheDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $env:NODE_COMPILE_CACHE = $cacheDir
+          New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
 
       - name: Download MSFS 2024 SDK
         shell: pwsh
@@ -373,3 +405,13 @@ jobs:
         with:
           path: ${{ runner.temp }}\ccache
           key: ccache-windows-x64-release-${{ github.sha }}
+
+      - name: Save npm cache
+        # Same trust model as the ccache entry: a pull request only ever restores its own scoped
+        # entry or the master one seeded by pushes to master, and its entry is removed when the
+        # pull request closes. Skipped on an exact hit, which already has this key stored.
+        if: always() && steps.npm_cache_restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\npm-cache
+          key: npm-windows-${{ hashFiles('package.json', 'submodules/ts-utils/package.json', 'vfrnav_efb/package.json', 'vfrnav_efb/app/package.json', 'server/ts/package.json', 'github_app/app/package.json', 'vfrnav_efb/EFB/package.json', 'installer/ts/package.json') }}
