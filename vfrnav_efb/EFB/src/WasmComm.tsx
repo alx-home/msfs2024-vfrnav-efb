@@ -16,7 +16,6 @@
 
 const ERROR_PREFIX_LENGTH = 6;
 const DATA_PREFIX_LENGTH = 5;
-const RESPONSE_PREFIX_LENGTH = 9;
 const WASM_TIMEOUT_MS = 10000;
 const WASM_INIT_TIMEOUT_MS = 30000;
 const WASM_INIT_RETRY_MS = 500;
@@ -114,8 +113,8 @@ export class WasmComm {
                      this.pendingResponses.delete(responseId);
                      if (responseData.startsWith("error:")) {
                         pending.reject(responseData.substring(ERROR_PREFIX_LENGTH));
-                     } else if (responseData.startsWith("response:")) {
-                        pending.resolve(responseData.substring(RESPONSE_PREFIX_LENGTH));
+                     } else if (responseData.startsWith("data:")) {
+                        pending.resolve(responseData.substring(DATA_PREFIX_LENGTH));
                      } else {
                         pending.reject(`Received response with unexpected format: ${responseData}`);
                      }

@@ -816,7 +816,7 @@ if (scenario === "26") {
       emit("VFRNAV_WASM_INIT", "data:3");
       await until(() => requests().length === 1, "the first request must be sent after initialization");
       evidence.equal(requests()[0].args[1], "4:");
-      emit("VFRNAV_WASM_RESPONSE", "4:response:");
+      emit("VFRNAV_WASM_RESPONSE", "4:data:");
       evidence.equal(await first, "");
 
       const settledInits = inits().length;
@@ -830,7 +830,7 @@ if (scenario === "26") {
       );
       const shortcut = calls.find(call => call.args[0] === "VFRNAV_GET_TABLET_SHORTCUT");
       evidence.equal(shortcut.args[1], "5:");
-      emit("VFRNAV_WASM_RESPONSE", "5:response:Ctrl+T");
+      emit("VFRNAV_WASM_RESPONSE", "5:data:Ctrl+T");
       evidence.equal(await second, "Ctrl+T");
       evidence.equal(inits().length, settledInits, "subsequent requests must not reinitialize");
    })();
