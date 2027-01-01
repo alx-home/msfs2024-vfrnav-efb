@@ -384,7 +384,7 @@ Server::EFBWebSocket::HandleOpenFile(ws::Proxy message) noexcept(false) {
              auto const path_ptr = std::make_shared<std::string const>(path);
              self->server_.Dispatch(
                [self = std::move(self), id, req_id, path = std::move(path_ptr)]() {
-                  self->VSendMessage(id, ws::msg::OpenFileResponse{.id_ = req_id, .path_ = *path});
+                  self->VSendMessage(id, ws::msg::OpenFileResponse{.id_ = req_id, .result_ = *path});
                }
              );
           } catch (QueueStopped const& error) {

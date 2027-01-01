@@ -100,14 +100,14 @@ struct OpenFileResponse {
    /** @brief Member declaration. */
    std::size_t id_{};
    /** @brief Member declaration. */
-   std::string path_{};
+   std::string result_{};
 
    /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__OPEN_FILE_RESPONSE__", &SELF::header_},
 
      js::_{"id", &SELF::id_},
-     js::_{"path", &SELF::path_},
+     js::_{"result", &SELF::result_},
    };
 };
 
