@@ -21,7 +21,7 @@ import { NavData } from "@pages/Map/MapMenu/Menus/Nav";
 import { Settings } from "./Settings";
 import { messageHandler } from "@shared/MessageHandler";
 import { useSettings } from "@Settings/SettingsStore";
-import { useEFBServer } from "@Utils/useServer";
+import { useEFBServer, useServer } from "@Utils/useServer";
 import { Navlog } from "./NavLog";
 import { useKeyUp } from "@alx-home/Events";
 import { FuelPoint, Properties } from "@shared/NavData";
@@ -31,10 +31,76 @@ import { useATCId } from "@Utils/ATCId";
 import { useSimDate } from "@Utils/SimDate";
 import { useEvent } from 'react-use-event-hook';
 import { useMapSubSettings } from "@pages/Map/MapSettings";
-import { useTranslation } from "@shared/i18n/I18nContext";
+import { translate, useTranslation } from "@shared/i18n/I18nContext";
 import { buildExportNavPayload } from "./NavExport";
 
-const saveExportFile = async (blob: Blob, exportName: string, description: string): Promise<void> => {
+const UTF8_LEAD_ONE_BYTE_MAX = 0x7F;
+const UTF8_TWO_BYTE_PREFIX = 0xC0;
+const UTF8_TWO_BYTE_MASK = 0x1F;
+const UTF8_THREE_BYTE_PREFIX = 0xE0;
+const UTF8_THREE_BYTE_MASK = 0x0F;
+const UTF8_FOUR_BYTE_PREFIX = 0xF0;
+const UTF8_FOUR_BYTE_MASK = 0x07;
+const UTF8_CONTINUATION_MASK = 0x3F;
+const UTF8_FOUR_BIT_MASK = 0xF0;
+const UTF8_THREE_BIT_MASK = 0xE0;
+const UTF8_FIVE_BIT_MASK = 0xF8;
+const UNICODE_REPLACEMENT = 0xFFFD;
+const TWO_BYTE_EXTRA_BYTES = 1;
+const THREE_BYTE_EXTRA_BYTES = 2;
+const FOUR_BYTE_EXTRA_BYTES = 3;
+
+const utf8Decode = (bytes: Uint8Array): string => {
+  let result = "";
+  for (let index = 0; index < bytes.length; ++index) {
+    const byte = bytes[index];
+    let codePoint = UNICODE_REPLACEMENT;
+
+    if (byte <= UTF8_LEAD_ONE_BYTE_MAX) {
+      codePoint = byte;
+    } else if ((byte & UTF8_FOUR_BIT_MASK) === UTF8_THREE_BYTE_PREFIX) {
+      const b1 = bytes[index + 1];
+      const b2 = bytes[index + 2];
+      index += THREE_BYTE_EXTRA_BYTES;
+      codePoint = ((byte & UTF8_THREE_BYTE_MASK) << 12)
+        | ((b1 & UTF8_CONTINUATION_MASK) << 6)
+        | (b2 & UTF8_CONTINUATION_MASK);
+    } else if ((byte & UTF8_THREE_BIT_MASK) === UTF8_TWO_BYTE_PREFIX) {
+      const b1 = bytes[index + 1];
+      index += TWO_BYTE_EXTRA_BYTES;
+      codePoint = ((byte & UTF8_TWO_BYTE_MASK) << 6)
+        | (b1 & UTF8_CONTINUATION_MASK);
+    } else if ((byte & UTF8_FIVE_BIT_MASK) === UTF8_FOUR_BYTE_PREFIX) {
+      const b1 = bytes[index + 1];
+      const b2 = bytes[index + 2];
+      const b3 = bytes[index + FOUR_BYTE_EXTRA_BYTES];
+      index += FOUR_BYTE_EXTRA_BYTES;
+      codePoint = ((byte & UTF8_FOUR_BYTE_MASK) << 18)
+        | ((b1 & UTF8_CONTINUATION_MASK) << 12)
+        | ((b2 & UTF8_CONTINUATION_MASK) << 6)
+        | (b3 & UTF8_CONTINUATION_MASK);
+    }
+
+    result += String.fromCodePoint(codePoint);
+  }
+
+  return result;
+};
+
+const decodeBase64Utf8 = (data: string): string =>
+  utf8Decode(Uint8Array.from(atob(data), char => char.codePointAt(0)!));
+
+const saveExportFile = async (content: string, exportName: string, description: string): Promise<void> => {
+  if (__MSFS_EMBEDED__) {
+    await window.saveFile(exportName, [{
+      name: description,
+      value: ["*.json"]
+    }], content);
+    return;
+  }
+
+  const blob = new Blob([content], { type: "application/json" });
+
   if (window.showSaveFilePicker) {
     const handle = await window.showSaveFilePicker({
       suggestedName: exportName,
@@ -60,6 +126,80 @@ const saveExportFile = async (blob: Blob, exportName: string, description: strin
     a.remove();
     window.URL.revokeObjectURL(url);
   }, 0);
+};
+
+const showImportError = (
+  t: ReturnType<typeof useTranslation>['t'],
+  setPopup: (_popup: ReactElement) => void,
+  closePopup: () => void
+) => () => setPopup(<div className='flex flex-col p-2 w-full max-h-full'>
+  <div className='text-2xl mt-4 mb-6 flex flex-row text-red-600'>
+    {t('navlog.import.error.title')}
+  </div>
+  <div className="flex ml-8 text-base">
+    {t('navlog.import.error.message')}
+  </div>
+  <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
+    <Button active={true} className='px-2'
+      onClick={closePopup}>{t('navlog.actions.ok')}</Button>
+  </div>
+</div>);
+
+const isImportCancel = (error: unknown, t: ReturnType<typeof useTranslation>['t']): boolean =>
+  error instanceof Error
+  && (error.message === translate('app.error.fileNotFound')
+    || error.message === t('app.error.fileNotFound'));
+
+const readServerFile = async (
+  t: ReturnType<typeof useTranslation>['t']
+): Promise<string> => {
+  const path = await window.openFile('', [{
+    name: t('navlog.export.fileType'),
+    value: ['*.json']
+  }]);
+  return window.getFile(path);
+};
+
+const importFromServer = async (
+  t: ReturnType<typeof useTranslation>['t'],
+  importText: (_text: string) => void,
+  displayError: () => void
+): Promise<void> => {
+  try {
+    const data = await readServerFile(t);
+    importText(decodeBase64Utf8(data));
+  } catch (error) {
+    if (!isImportCancel(error, t)) {
+      displayError();
+    }
+  }
+};
+
+const importFromInput = (
+  importText: (_text: string) => void,
+  displayError: () => void
+): void => {
+  const input = document.createElement('input');
+  input.accept = 'application/json'
+  input.multiple = false
+  input.type = 'file';
+
+  input.onchange = e => {
+    input.remove();
+    const target = e.target as HTMLInputElement | null;
+    if (target?.files?.length) {
+      void target.files[0].text().then(importText).catch(displayError);
+    } else {
+      displayError();
+    }
+  };
+
+  input.oncancel = () => {
+    input.remove();
+  }
+
+  document.body.appendChild(input);
+  input.click();
 };
 
 const upsertPreset = <T extends { name: string }>(saved: T[], preset: T): T[] => {
@@ -281,8 +421,8 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
     if (ok) {
       const { navs, exportPayload } = buildExport();
       const exportName = buildExportName(navs);
-      const blob = new Blob([JSON.stringify(exportPayload, undefined, "   ")], { type: "application/json" });
-      await saveExportFile(blob, exportName, t('navlog.export.fileType')).catch(() => undefined);
+      const content = JSON.stringify(exportPayload, undefined, "   ");
+      await saveExportFile(content, exportName, t('navlog.export.fileType')).catch(() => undefined);
 
       setPopup(emptyPopup);
     }
@@ -341,6 +481,53 @@ const ExportPopup = ({ navData, settingPage, deviationCurve, fuelCurve }: {
   </div >;
 }
 
+const NavLogActionBar = ({
+  empty, editMode, uploading, activeTab, exportNav, exportCb, importCb, switchEdit, t
+}: {
+  empty: boolean,
+  editMode: boolean,
+  uploading: boolean,
+  activeTab: string,
+  exportNav: () => void,
+  exportCb: () => void,
+  importCb: () => void,
+  switchEdit: () => void,
+  t: ReturnType<typeof useTranslation>['t']
+}) => {
+  const efbConnected = useEFBServer();
+  const serverConnected = useServer();
+  const showActions = !__MSFS_EMBEDED__ || serverConnected;
+
+  return <div className="flex flex-row shrink-0 min-h-0 px-4">
+    {
+      showActions &&
+      <div className="flex flex-row mr-2 grow [&>*:not(:first-child)]:ml-1">
+        {
+          !__MSFS_EMBEDED__ &&
+          <Button active={!empty} disabled={empty || !efbConnected || uploading} onClick={exportNav}>
+            {t('navlog.actions.upload')}
+          </Button>
+        }
+        <Button active={!empty} disabled={empty}
+          onClick={exportCb}>
+          {t('navlog.actions.export')}
+        </Button>
+        <Button active={true}
+          onClick={importCb}>
+          {t('navlog.actions.import')}
+        </Button>
+      </div>
+    }
+    {
+      activeTab !== 'Settings' &&
+      <Button active={!empty} disabled={empty}
+        onClick={switchEdit}>
+        {editMode ? t('navlog.actions.done') : t('navlog.actions.edit')}
+      </Button>
+    }
+  </div>;
+};
+
 export const NavLogPage = memo(function NavLogPageComponent() {
   const { t } = useTranslation();
   const {
@@ -384,45 +571,18 @@ export const NavLogPage = memo(function NavLogPageComponent() {
     setPopup(<ExportPopup navData={navData} deviationCurve={deviationCurve} fuelCurve={fuelCurve} settingPage={settingPage.current} />)
   })
   const importCb = useEvent(() => {
-    const input = document.createElement('input');
-    input.accept = 'application/json'
-    input.multiple = false
-    input.type = 'file';
+    const displayImportError = showImportError(t, setPopup, closePopup);
+    const importText = (text: string) => readImportedNavlog(
+      text, importNav, setSavedDeviationCurves, updateDeviationPreset,
+      setSavedFuelCurves, updateFuelPreset, displayImportError
+    );
 
-    input.onchange = e => {
-      input.remove();
-
-      const target = e.target as HTMLInputElement | null
-
-      const diplayError = () => setPopup(<div className='flex flex-col p-2 w-full max-h-full'>
-        <div className='text-2xl mt-4 mb-6 flex flex-row text-red-600'>
-          {t('navlog.import.error.title')}
-        </div>
-        <div className="flex ml-8 text-base">
-          {t('navlog.import.error.message')}
-        </div>
-        <div className='flex flex-row w-full min-h-0 shrink-0 pt-8 justify-end [&>*]:mx-1' >
-          <Button active={true} className='px-2'
-            onClick={closePopup}>{t('navlog.actions.ok')}</Button>
-        </div>
-      </div>)
-
-      if (target?.files?.length) {
-        target.files[0].text().then(text => {
-          readImportedNavlog(text, importNav, setSavedDeviationCurves, updateDeviationPreset,
-            setSavedFuelCurves, updateFuelPreset, diplayError);
-        }).catch(diplayError);
-      } else {
-        diplayError();
-      }
-    };
-
-    input.oncancel = () => {
-      input.remove();
+    if (__MSFS_EMBEDED__) {
+      void importFromServer(t, importText, displayImportError);
+      return;
     }
 
-    document.body.appendChild(input);
-    input.click();
+    importFromInput(importText, displayImportError);
   })
 
   // The tab list is computed first; the elements are then built for the effective tab,
@@ -487,7 +647,6 @@ export const NavLogPage = memo(function NavLogPageComponent() {
     setEdit(currentEdit => !currentEdit)
   })
 
-  const efbConnected = useEFBServer();
   const exportNav = useEvent(() => {
     setUploading(true);
     messageHandler.send(buildExportNavPayload({
@@ -544,32 +703,9 @@ export const NavLogPage = memo(function NavLogPageComponent() {
             </div>
           </div>
         </div>
-        <div className="flex flex-row shrink-0 min-h-0 px-4">
-          {
-            __MSFS_EMBEDED__ ? <></> :
-              <div className="flex flex-row mr-2 grow [&>*:not(:first-child)]:ml-1">
-                <Button active={!empty} disabled={empty || !efbConnected || __MSFS_EMBEDED__ || uploading} onClick={exportNav}>
-                  {t('navlog.actions.upload')}
-                </Button>
-                <Button active={!empty} disabled={empty}
-                  onClick={exportCb}>
-                  {t('navlog.actions.export')}
-                </Button>
-                <Button active={true}
-                  onClick={importCb}>
-                  {t('navlog.actions.import')}
-                </Button>
-              </div>
-          }
-          {
-            activeTab === 'Settings'
-              ? <></>
-              : <Button active={!empty} disabled={empty}
-                onClick={switchEdit}>
-                {editMode ? t('navlog.actions.done') : t('navlog.actions.edit')}
-              </Button>
-          }
-        </div>
+        <NavLogActionBar empty={empty} editMode={editMode} uploading={uploading}
+          activeTab={activeTab} exportNav={exportNav} exportCb={exportCb}
+          importCb={importCb} switchEdit={switchEdit} t={t} />
       </div>
     </div>
   </div >;

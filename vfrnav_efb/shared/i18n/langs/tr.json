@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "Dosya bulunamadı",
+         "fileNotSaved": "Dosya kaydedilmedi",
          "fileRetrievalTimedOut": "Dosya alma zaman aşımına uğradı",
          "serverNotConnected": "Sunucu bağlı değil"
       }

@@ -48,6 +48,26 @@ export type OpenFileResponse = {
    result: string
 };
 
+export type SaveFile = {
+   __SAVE_FILE__: true
+
+   id: number
+
+   name: string
+   filters: {
+      name: string,
+      value: string[]
+   }[]
+   content: string
+};
+
+export type SaveFileResponse = {
+   __SAVE_FILE_RESPONSE__: true
+
+   id: number,
+   result: string
+};
+
 export type GetFile = {
    __GET_FILE__: true
 
@@ -71,7 +91,7 @@ export type FileBlob = {
 };
 
 /** @brief Any asynchronous response carrying a file result. */
-export type FileResponseMessage = GetFileResponse | FileExistResponse | OpenFileResponse | FileBlob;
+export type FileResponseMessage = GetFileResponse | FileExistResponse | OpenFileResponse | FileBlob | SaveFileResponse;
 
 export const FileExistRecord = GenRecord<FileExist>({
    "__FILE_EXISTS__": true,
@@ -106,6 +126,31 @@ export const OpenFileRecord = GenRecord<OpenFile>({
 
 export const OpenFileResponseRecord = GenRecord<OpenFileResponse>({
    "__OPEN_FILE_RESPONSE__": true,
+
+   id: -1,
+   result: "undef",
+}, {});
+
+export const SaveFileRecord = GenRecord<SaveFile>({
+   "__SAVE_FILE__": true,
+
+   id: -1,
+
+   name: "undef",
+   filters: [],
+   content: ""
+}, {
+   filters: {
+      array: true,
+      record: {
+         name: "string",
+         value: { array: true, record: "string" }
+      }
+   }
+});
+
+export const SaveFileResponseRecord = GenRecord<SaveFileResponse>({
+   "__SAVE_FILE_RESPONSE__": true,
 
    id: -1,
    result: "undef",

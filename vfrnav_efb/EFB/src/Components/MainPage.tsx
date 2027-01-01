@@ -19,7 +19,7 @@ import { GetFacilities, GetFacility, GetICAOS as GetIcaos, GetLatLon, GetMetar }
 import { MessageHandler, MessageType } from "@shared/MessageHandler";
 import { EditRecord, GetPlaneBlob, RemoveRecord } from "@shared/PlanPos";
 import { Manager } from "../Manager";
-import { FileExist, GetFile, OpenFile } from "@shared/Files";
+import { FileExist, GetFile, OpenFile, SaveFile } from "@shared/Files";
 import { GetFuel } from "@shared/Fuel";
 import { GetPanelSize, SetPanelSize, TabletShortcutMessage, TabletJoystickMessage, GetSettings } from "@shared/Settings";
 import { SyncSettings } from "@shared/SyncedSettings";
@@ -297,6 +297,10 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.props.manager.onOpenFile(message);
   }
 
+  onSaveFile(message: SaveFile) {
+    this.props.manager.onSaveFile(message);
+  }
+
   onFileExists(message: FileExist) {
     this.props.manager.onFileExists(message);
   }
@@ -392,6 +396,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.unsubscribe("__TABLET_SHORTCUT__", this.onTabletShortcutMessage)
       messageHandler.unsubscribe("__TABLET_JOYSTICK__", this.onTabletJoystickMessage)
       messageHandler.unsubscribe("__OPEN_FILE__", this.onOpenFile)
+      messageHandler.unsubscribe("__SAVE_FILE__", this.onSaveFile)
       messageHandler.unsubscribe("__PDF_PROCESSED__", this.onPdfProcessed)
       messageHandler.unsubscribe("__REMOVE_RECORD__", this.onRemoveRecord)
       messageHandler.unsubscribe("__SET_PANEL_SIZE__", this.onSetPanelSize)
@@ -870,6 +875,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       messageHandler.subscribe("__TABLET_SHORTCUT__", this.onTabletShortcutMessage.bind(this))
       messageHandler.subscribe("__TABLET_JOYSTICK__", this.onTabletJoystickMessage.bind(this))
       messageHandler.subscribe("__OPEN_FILE__", this.onOpenFile.bind(this))
+      messageHandler.subscribe("__SAVE_FILE__", this.onSaveFile.bind(this))
       messageHandler.subscribe("__PDF_PROCESSED__", this.onPdfProcessed.bind(this))
       messageHandler.subscribe("__REMOVE_RECORD__", this.onRemoveRecord.bind(this))
       messageHandler.subscribe("__SET_PANEL_SIZE__", this.onSetPanelSize.bind(this))

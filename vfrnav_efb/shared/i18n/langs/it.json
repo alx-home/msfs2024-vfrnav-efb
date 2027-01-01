@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "File non trovato",
+         "fileNotSaved": "File non salvato",
          "fileRetrievalTimedOut": "Tempo scaduto durante il recupero del file",
          "serverNotConnected": "Server non connesso"
       }

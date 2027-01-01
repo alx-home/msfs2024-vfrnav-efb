@@ -59,6 +59,10 @@ declare global {
       name: string,
       value: string[]
     }[]) => Promise<string>;
+    saveFile: (_name: string, _filters: {
+      name: string,
+      value: string[]
+    }[], _content: string) => Promise<string>;
     getFile: (_: string) => Promise<string>;
     severStateChanged: (_currentState: boolean) => Promise<boolean>;
 

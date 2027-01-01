@@ -99,12 +99,62 @@ struct OpenFileResponse {
 
    /** @brief Member declaration. */
    std::size_t id_{};
-   /** @brief Member declaration. */
+   /** @brief result declaration. */
    std::string result_{};
 
    /** @brief JSON prototype metadata for this message type. */
    static constexpr js::Proto PROTOTYPE{
      js::_{"__OPEN_FILE_RESPONSE__", &SELF::header_},
+
+     js::_{"id", &SELF::id_},
+     js::_{"result", &SELF::result_},
+   };
+};
+
+/** @brief SaveFile declaration. */
+struct SaveFile {
+   /** @brief Type alias. */
+   using SELF = SaveFile;
+
+   /** @brief header declaration. */
+   bool header_{true};
+
+   /** @brief Member declaration. */
+   std::size_t id_{};
+   /** @brief Member declaration. */
+   std::string name_{};
+   /** @brief Member declaration. */
+   std::vector<dialog::Filter> filters_{};
+   /** @brief content declaration. */
+   std::string content_{};
+
+   /** @brief JSON prototype metadata for this message type. */
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"__SAVE_FILE__", &SELF::header_},
+
+     js::_{"id", &SELF::id_},
+     js::_{"name", &SELF::name_},
+     js::_{"filters", &SELF::filters_},
+     js::_{"content", &SELF::content_},
+   };
+};
+
+/** @brief SaveFileResponse declaration. */
+struct SaveFileResponse {
+   /** @brief Type alias. */
+   using SELF = SaveFileResponse;
+
+   /** @brief header declaration. */
+   bool header_{true};
+
+   /** @brief Member declaration. */
+   std::size_t id_{};
+   /** @brief result declaration. */
+   std::string result_{};
+
+   /** @brief JSON prototype metadata for this message type. */
+   static constexpr js::Proto PROTOTYPE{
+     js::_{"__SAVE_FILE_RESPONSE__", &SELF::header_},
 
      js::_{"id", &SELF::id_},
      js::_{"result", &SELF::result_},
@@ -195,3 +245,7 @@ extern template void js::JsonImpl<ws::msg::FileExistsResponse>(); ///< @brief Ex
 extern template void js::JsonImpl<ws::msg::OpenFileResponse>(); ///< @brief Explicit central JSON instantiation declaration.
 
 extern template void js::JsonImpl<ws::msg::GetFileResponse>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SaveFile>(); ///< @brief Explicit central JSON instantiation declaration.
+
+extern template void js::JsonImpl<ws::msg::SaveFileResponse>(); ///< @brief Explicit central JSON instantiation declaration.

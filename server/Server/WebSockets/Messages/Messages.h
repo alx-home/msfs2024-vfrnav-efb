@@ -167,6 +167,8 @@ using Message = std::variant<
   msg::OpenFileResponse,
   msg::PdfBlob,
   msg::PdfProcessed,
+  msg::SaveFile,
+  msg::SaveFileResponse,
   msg::PlaneBlob,
   msg::PlanePos,
   msg::Records,

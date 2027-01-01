@@ -201,6 +201,7 @@
       },
       "error": {
          "fileNotFound": "Filen hittades inte",
+         "fileNotSaved": "Filen sparades inte",
          "fileRetrievalTimedOut": "Tidsgränsen för filhämtning överskreds",
          "serverNotConnected": "Servern är inte ansluten"
       }
