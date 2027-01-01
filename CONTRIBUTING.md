@@ -110,8 +110,11 @@ Notes:
   `npm --prefix github_app/app run build` after the root and `submodules/ts-utils`
   dependencies are installed; the `Publish help site` workflow does this on Ubuntu.
 - More detail on the apps and on the in-simulator workflow is in
-  [`README.md`](./README.md), [`github_app/app/README.md`](./github_app/app/README.md)
-  and [`vfrnav_efb/comm_wasm/README.md`](./vfrnav_efb/comm_wasm/README.md).
+  [`github_app/app/README.md`](./github_app/app/README.md),
+  [`vfrnav_efb/comm_wasm/README.md`](./vfrnav_efb/comm_wasm/README.md) and the
+  [contributor wiki](https://github.com/alx-home/msfs2024-vfrnav-efb/wiki) (architecture,
+  build, tests and release process). The [README](./README.md) is the short user-facing
+  overview.
 
 To load the add-on in the simulator, open `msfs2024-vfrnavProject.xml` in Developer Mode
 and use **Build All In Project**, as described in the README.
@@ -129,8 +132,8 @@ ctest --test-dir build --output-on-failure --no-tests=error `
 The `vfrnav_tests` target builds all first-party tests and their prerequisites. The
 JavaScript integration suites execute the production TypeScript/JavaScript code under
 Node through Catch2; see [`tests/CMakeLists.txt`](./tests/CMakeLists.txt) and the
-[Tests section of the README](./README.md#tests) for the full list and the VS Code
-TestMate layout.
+[Testing page of the wiki](https://github.com/alx-home/msfs2024-vfrnav-efb/wiki/Testing)
+for the full list of suites and the VS Code TestMate layout.
 
 The repository tooling has plain Node tests too:
 

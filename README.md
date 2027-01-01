@@ -1,252 +1,143 @@
-[<img src="https://liberapay.com/assets/widgets/donate.svg">](https://liberapay.com/alex-home/donate) \
-[<img src="https://img.shields.io/liberapay/goal/alex-home.svg?logo=liberapay">](https://liberapay.com/alex-home/donate) \
-[<img src="https://github.com/user-attachments/assets/2e494c0c-6085-4e2f-a728-77a1d3bafc71">](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UFLZE3KQB78Z4) 
-
-<a href="https://discord.gg/BAJpKMEJk" title="Join the chat at Discord"><img src="https://assets-global.website-files.com/6257adef93867e50d84d30e2/636e0b5061df29d55a92d945_full_logo_blurple_RGB.svg" alt="Discord" height="20" /></a>
-
 <p align="center">
-    <a style="text-decoration: none; display: inline-block;" href="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml">
-        <img alt="Build" src="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml/badge.svg">
-    </a>
-    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
-        <img alt="Quality Gate Status" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=alert_status">
-    </a>
-</p>
-<p align="center">
-    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
-        <img alt="Duplicated Lines (%)" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=duplicated_lines_density">
-    </a>
-    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
-        <img alt="Security Hotspots" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=security_hotspots">
-    </a>
-    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
-        <img alt="Security Issues" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=software_quality_security_issues">
-    </a>
-    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83">
-        <img alt="Reliability Rating" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=software_quality_reliability_rating">
-    </a>
+  <img src=".github/assets/readme/banner.webp" alt="VFRNav EFB — VFR maps, charts, flight plans and navlogs inside the Microsoft Flight Simulator 2024 EFB" width="100%">
 </p>
 
-# <p align="center">VFR tools for Flight Simulator 2024 EFB / Outils de VFR pour Microsoft Flight Simulator 2024</p>
+<p align="center">
+  <a href="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml"><img alt="Build" src="https://github.com/alx-home/msfs2024-vfrnav-efb/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83"><img alt="Quality Gate Status" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_msfs2024-vfrnav-efb_33170064-2b0f-4c54-8aa2-683124a1bd83&metric=alert_status"></a>
+  <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license-GPL--3.0--only-blue.svg"></a>
+  <a href="https://liberapay.com/alex-home/donate"><img alt="Liberapay" src="https://img.shields.io/liberapay/goal/alex-home.svg?logo=liberapay"></a>
+  <a href="https://www.paypal.com/donate/?hosted_button_id=UFLZE3KQB78Z4"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/alex.home"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black"></a>
+  <a href="https://discord.gg/r6N7a8qsRJ"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?logo=discord&logoColor=white"></a>
+</p>
 
-<br>
-<br> 
-Pluggin pour l'EFB intégré de Fligth simulator 2024.
+<h1 align="center">VFRNav EFB for Microsoft Flight Simulator 2024</h1>
 
-- Lecteur de cartes de navigation (VAC/pdf/...)
-- Cartes VFR (OACI/Bing/Altitude/OpenStreetMap) (mais sans la position de l'avion !!)
-- Plan(s) de vol sur la carte
-- Navlog basé sur le(s) flight plan
+<p align="center"><strong>Plan the route. Fly the view.</strong><br>
+VFR maps, aerodrome charts, PDF documents, flight plans and navlogs — built right into the MSFS 2024 EFB.</p>
 
----
+<p align="center">
+  <a href="https://flightsim.to/addon/86883/efb-msfs2024-vfrnav"><strong>⬇️ Download on Flightsim.to</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://alx-home.github.io/msfs2024-vfrnav-efb/">📖 User guide</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/alx-home/msfs2024-vfrnav-efb/wiki">🛠️ Contributor wiki</a>
+</p>
 
-This is a pluggin for Microsoft simulator 2024 embeded EFB.
-
-- Enroute chart reader (VAC/pdf/...)
-- VFR Maps (OACI/Bing/Elevation/OpenStreetMap) (without aircraft position !!)
-- Flight Plan(s) over the map
-- Navlog based on map flight plan(s)
-  <br>
-  <br>
-
-![demo](https://github.com/user-attachments/assets/ac67060b-d26c-40d1-b385-e11fa8e43bbc)
-
-Pour me payer un petit caffé afin de me redonner de l'énergie : \
-For buying me a coffee in order to fullfill my energie gauge :
-
-[<img src="https://liberapay.com/assets/widgets/donate.svg">](https://liberapay.com/alex-home/donate) \
-[<img src="https://img.shields.io/liberapay/goal/alex-home.svg?logo=liberapay">](https://liberapay.com/alex-home/donate) \
-[<img src="https://github.com/user-attachments/assets/2e494c0c-6085-4e2f-a728-77a1d3bafc71">](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UFLZE3KQB78Z4)
-
-## Github Page
-
-https://alx-home.github.io/msfs2024-vfrnav-efb
-<br>
-<br>
-
-## Wiki
-
-https://github.com/alx-home/msfs2024-vfrnav-efb/wiki
-<br>
-<br>
-
-## Contributing / Contribuer
-
-Contributions are welcome: bug reports, feature requests, translations, documentation and
-code. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for prerequisites, build and test commands,
-guidelines and CI details, and [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) for the
-community standards. Security issues go through [`SECURITY.md`](./.github/SECURITY.md).
-
-Les contributions sont bienvenues : rapports de bugs, demandes de fonctionnalités,
-traductions, documentation et code. Consultez [`CONTRIBUTING.md`](./CONTRIBUTING.md)
-(prérequis, compilation, tests, règles et intégration continue) et
-[`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) (code de conduite). Les problèmes de sécurité
-passent par [`SECURITY.md`](./.github/SECURITY.md).
-
-## For building this project / Pour compiler ce projet
-
-The native server links [JSProNet](https://github.com/alx-home/JSProNet), a Git
-submodule like JSProCpp. Initialize submodules with
-`git submodule update --init --recursive` before configuring CMake. HTTP routes,
-embedded resource contents, and EFB messages stay in this repository; JSProNet
-owns the Promise transport, static file serving and its loopback tests.
-
-### GitHub Pages app
-
-The website and antivirus reports are maintained in
-[`github_app/app`](./github_app/app/README.md). The default CMake build includes
-them; `cmake --build build --target github_app` builds only the website to
-`build/github_app/dist/`. See the app README for npm setup, tests and the
-GitHub Actions deployment.
-
-- Commencer par suivre les instructions de https://github.com/coreybutler/nvm-windows pour installer npm sous windows
-- Installez les modules node `npm install --save`
-- Compillez le projet `npm run build`
-- Ouvrez FlightSimulator
-- Activez le mode développeur
-- Selectionnez `file/open project`
-- Selectionnez le projet `msfs2024-vfrnavProject.xml`
-- Clickez sur `Build All In Project`
+<p align="center"><sub>Free and community-built. Install either the Community package or the Installer — not both.</sub></p>
 
 ---
 
-- First install npm for windows as per https://github.com/coreybutler/nvm-windows
-- Install node modules `npm install --save`
-- Build the project `npm run build`
-- Open FlightSimulator
-- Enable dev mode
-- Go to `file/open project`
-- Select `msfs2024-vfrnavProject.xml` project
-- Click on `Build All In Project`
+## ✨ Why you'll love it
 
-The MSFS 2024 SDK is not redistributed with this repository. CI downloads it from
-the private `alx-home/msfs2024-sdk` repository using the `SDK_REPO_TOKEN` secret;
-locally, CMake expects it at `C:/MSFS 2024 SDK` (override with
-`-DMSFS_SDK_LOCATION=<path>`).
-
-The EFB tablet panel (`efb_tablet_panel/cockpit_tablet.xml`) is compiled with the
-SDK packager, which needs Microsoft Flight Simulator 2024 installed. When the
-packager cannot run, the build reuses
-`PackageSources/efb-tablet-panel-compiled/cockpit_tablet.spb`. After editing the
-panel definition, rebuild on a machine with the simulator installed and update
-both that `.spb` and its `cockpit_tablet.xml.sha256` signature — otherwise the
-build fails instead of shipping a stale panel.
-
-The EFB JavaScript runs on the simulator's own engine, not on the browser one: it
-is older, and the bundle is compiled to ES2017 without the browser polyfills. The
-language features it lacks (`Object.hasOwn`, `Array.prototype.at`/`toSpliced`/
-`toSorted`/`toReversed`/`findLast`/`findLastIndex`, `structuredClone`) are added by
-[`vfrnav_efb/shared/Polyfills.ts`](./vfrnav_efb/shared/Polyfills.ts). The tablet
-panel imports it statically, since that bundle never leaves the simulator; the app
-imports it dynamically, in its `__MSFS_EMBEDED__` branch, so the browser build does
-not carry it. Code that uses one of those features works in a browser and throws
-`is not a function` inside the simulator if the polyfill was not loaded first, so
-add the missing feature there rather than working around it.
-
-The installer can also write the community package without its UI, which is how
-release archives are produced:
-
-```powershell
-msfs2024-vfrnav_installer.exe --extract-community "<Community>\alexhome-msfs2024-vfrnav"
-```
-
-Pushing a tag builds and signs the release. The workflow passes the release tag
-to CMake through `-DVFRNAV_VERSION=<tag>`; CMake configures
-[`common/include/Version.h`](./common/include/Version.h) from
-[`Version.h.in`](./common/include/Version.h.in) at configure time, so the version
-stays a build parameter and is not edited in the source tree. The same value is
-passed to the TypeScript builds for the server, installer, and EFB UI. After a
-tagged release, the workflow updates the `VFRNAV_VERSION` cache default in
-`cmake/options.cmake` on a dedicated branch and opens or refreshes a pull request.
-The release description is generated from
-[`vfrnav_efb/EFB/release_notes.json`](./vfrnav_efb/EFB/release_notes.json) and the
-new [`vfrnav_efb/EFB/brief.md`](./vfrnav_efb/EFB/brief.md) by
-`node .github/scripts/release-notes.mjs`; update `brief.md` (title plus the
-English/French summary) for every release. Running the workflow manually builds
-the artifacts without creating a release.
-
-The Release workflow's `build` job also runs locally with
-[act](https://github.com/nektos/act) through the **`Run act release build`** VS Code
-task. It runs the job directly on the Windows host
-(`-P windows-latest=-self-hosted`), so it needs `act` (`winget install nektos.act`),
-PowerShell 7 (`winget install Microsoft.PowerShell`; every step uses `shell: pwsh`
-and act resolves it from `PATH`), NASM on `PATH`, the MSFS 2024 SDK and the MSVC
-build tools; no container is started, so Docker is not required. Signing and
-publishing are skipped: the task sets `SIGNPATH_ENABLED=false` and only starts the
-`build` job. Act skips the npm authentication, NASM installation, SDK download and
-artifact upload steps, so the run uses the credentials, NASM and SDK already
-installed on the machine, and it does not rewrite your global git configuration to
-fetch submodules over HTTPS. Act copies the repository to a temporary workspace
-(`%USERPROFILE%\.cache\act\<id>\hostexecutor`) and deletes it when the job
-succeeds, so your `build/` directory and sources are left untouched and the release
-assets are copied to `build/act-release` instead of being uploaded. Restart VS Code
-after installing `pwsh` so the task terminal picks up the new `PATH`.
-
-<br>
-<br>
-
-## Tests
-
-First-party tests use Catch2, with individual cases registered in CTest.
-Configure with `cmake -S . -B build -DBUILD_TESTING=ON -DVFRNAV_VERSION=1.5.1`, build the test targets,
-then run `ctest --test-dir build --output-on-failure -R "^(tablet_.*_test|vfrnav_js_integration)::"`
-The filter excludes dependency tests.
-UPX, JSProNet and JSProCpp dependency tests are disabled by the project's CMake configuration.
-The `vfrnav_tests` target builds all first-party tests and their prerequisites.
-Use `-DBUILD_TESTING=OFF` to omit first-party tests and the Catch2 dependency.
-
-VS Code uses TestMate C++ for all first-party tests. Workspace settings discover
-the six Catch2 executables from the active CMake build directory and group them
-by suite. Integration tests have separate top-level Website (help, VirusTotal)
-and App (aircraft, joystick, panel, touch) folders. CMake's duplicate CTest explorer tree is disabled,
-but CTest remains available for command-line and CI runs.
-
-The native targets are `tablet_fleet_test`, `tablet_rig_test`,
-`tablet_compiled_rig_test`, `tablet_templates_test`, and `tablet_vfs_test`.
-The JavaScript integration target is `vfrnav_js_integration`.
-The fleet executable retains `--ini-only`, `--scan-standard`, `--scan-deep`,
-and `--sample-generate` diagnostic modes. Rig source generation retains its
-two positional arguments. Normal test runs use isolated temporary fixtures
-and do not change the simulator installation.
-
-JavaScript, TypeScript and WASM integration tests execute their production
-code under Node, with assertions and reporting owned by Catch2 rather than
-Node's test runner. The MSFS SDK and built WASM module are needed for the
-WASM integration cases; actual simulator and hardware behavior still require
-in-simulator validation.
-
-<br>
-<br>
-
-## Privacy Policy / Politique de confidentialité
-
-This application does not collect, store, transmit, or sell any personal user data, telemetry, or analytics.
-
-To provide VFR navigation features inside Microsoft Flight Simulator 2024, the local plugin connects directly from your machine to third-party map and chart providers (such as OpenStreetMap, Bing Maps, OACI/IGN, and aviation chart repositories) solely to download requested map tiles and PDF charts. These requests are subject to the respective privacy policies of those external tile and chart providers.
+| 🗺️ **Plan** | ✈️ **Fly** | 🧾 **Review** |
+|---|---|---|
+| **VFR & IFR map layers** — OACI, Google, OpenStreetMap, elevation, open flight maps and more, with VFR layers enabled by default. | **Your position and route on the map** — follow the aircraft, draw flight-plan routes and watch chart details ahead. | **Automatic flight recording** — the EFB samples your track while airborne and keeps your last 15 flights for review. |
+| **Charts in the cockpit** — VAC and PDF charts from SIA, or your own documents through the VFRNav server. | **Airport & weather at a glance** — METAR, TAF, frequencies, runways, transitions, plus French AZBA activity areas. | **Navlog & performance** — waypoints, altitudes, times, fuel and compass deviation, editable and exportable. |
+| **Everything in one panel** — maps, navlog, charts and settings share the EFB's own navigation. | **Two EFB modes** — resize the 2D panel in VR, or add a movable 3D cockpit tablet to your aircraft. | **Take it further** — external desktop and browser EFB, import/export of navlogs and performance data, and flight-plan transfers with the server. |
 
 ---
 
-Cette application ne collecte, ne stocke, ne transmet ni ne vend aucune donnée personnelle, télémétrie ou statistique d'utilisation.
+## 📸 A look inside the cockpit
 
-Pour fournir les fonctionnalités de navigation VFR dans Microsoft Flight Simulator 2024, le plugin local se connecte directement depuis votre ordinateur à des fournisseurs de cartes et de documents aéronautiques tiers (tels que OpenStreetMap, Bing Maps, OACI/IGN et les serveurs de cartes VAC) uniquement afin de télécharger les tuiles cartographiques et fichiers PDF demandés. Ces requêtes sont soumises aux politiques de confidentialité respectives de ces fournisseurs externes.
+<p align="center">
+  <img src=".github/assets/readme/position.webp" alt="VFRNav map following the aircraft position and route" width="31%">
+  <img src=".github/assets/readme/weather.webp" alt="Airport information with METAR and TAF in VFRNav" width="31%">
+  <img src=".github/assets/readme/layers.webp" alt="Map layers and visibility settings in VFRNav" width="31%">
+</p>
+<p align="center">
+  <img src=".github/assets/readme/navlog.webp" alt="VFRNav navlog performance and compass deviation view" width="31%">
+  <img src=".github/assets/readme/route.webp" alt="VFRNav OACI chart with flight plan overlaid" width="31%">
+  <img src=".github/assets/readme/charts.webp" alt="VAC and PDF charts in the VFRNav viewer" width="31%">
+</p>
 
-<br>
-<br>
+<p align="center"><sub>More screenshots and a full walkthrough on the <a href="https://alx-home.github.io/msfs2024-vfrnav-efb/">user guide</a>.</sub></p>
 
-## Credits / Crédits
+---
 
-### OpenLayers
+## 🚀 Install in three steps
 
-- © <a href="https://github.com/openlayers/openlayers/blob/main/LICENSE.md" target="_blank">openlayers</a>.
+1. Pick **one** package on [Flightsim.to](https://flightsim.to/addon/86883/efb-msfs2024-vfrnav) — the **Legacy Community package** (in-simulator app only) or the **Installer** (adds the VFRNav server: external/desktop EFB, browser & device access, local PDFs, import/export and the movable 3D cockpit tablet).
+2. Start MSFS 2024, open the **EFB**, open the **app launcher** and select **VFRNav**.
+3. Set your route, layers, charts and navlog — then fly.
 
-### OpenLayers Layers
+> **One package, not both.** Installing the Community package and the Installer side by side is not supported.
 
-- © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors.
-- Microsoft <a className="ol-attribution-bing-tos" href="https://www.microsoft.com/maps/product/terms.html" target="_blank">Terms of Use</a>.
-- Microsoft Terms of Use.
-- Earthstar Geographics SIO.
-- © 2024 TomTom.
+---
 
-### MSFS2024 VFRNav'
+## 🌍 What the EFB can do
 
-- © <a href="https://github.com/alx-home/msfs2024-vfrnav-efb/blob/master/LICENSE" target="_blank">MSFS2024 VFRNav&apos;</a>.
+- **Maps** — OACI, Google, OpenStreetMap, elevation and open flight maps, with airports, AZBA zones and VFR overlays.
+- **Documents** — VAC charts and PDFs, with a viewer built for cockpit gestures.
+- **Flight plans** — draw routes on the map, keep several at once and overlay them on the charts.
+- **Navlog** — waypoints, altitudes, estimated time and fuel, compass-deviation and fuel-consumption models.
+- **Weather & airspace** — METAR, TAF and French AZBA activity areas.
+- **Flight review** — replay the recorded track with a rotatable map and viewpoint controls.
+- **Two EFB modes** — resize the 2D panel or place a fully movable 3D tablet in the cockpit.
+
+---
+
+## 🧭 Find what you need
+
+| | |
+|---|---|
+| **📖 User guide** | https://alx-home.github.io/msfs2024-vfrnav-efb/ — installation, usage, screenshots, release notes and antivirus reports |
+| **🛠️ Contributor wiki** | https://github.com/alx-home/msfs2024-vfrnav-efb/wiki — architecture, build, tests and release process |
+| **🐞 Issues** | https://github.com/alx-home/msfs2024-vfrnav-efb/issues — bug reports and feature requests |
+| **💬 Discord** | https://discord.gg/r6N7a8qsRJ — community and support |
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome: bug reports, feature requests, translations, documentation and code.
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for prerequisites, build and test commands and CI,
+and [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) for community standards. Security issues go
+through [`SECURITY.md`](./.github/SECURITY.md).
+
+Les contributions sont bienvenues : rapports de bugs, demandes de fonctionnalités, traductions,
+documentation et code. Consultez [`CONTRIBUTING.md`](./CONTRIBUTING.md) (prérequis, compilation,
+tests, règles et intégration continue) et [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) (code de conduite).
+Les problèmes de sécurité passent par [`SECURITY.md`](./.github/SECURITY.md).
+
+Detailed contributor documentation lives in the **[wiki](https://github.com/alx-home/msfs2024-vfrnav-efb/wiki)**.
+
+---
+
+## ❤️ Support the project
+
+VFRNav is a free community project. If it helps you fly, you can support its development:
+
+<p align="center">
+  <a href="https://liberapay.com/alex-home/donate"><img alt="Donate with Liberapay" height="40" src="https://liberapay.com/assets/widgets/donate.svg"></a>
+  &nbsp;
+  <a href="https://www.paypal.com/donate/?hosted_button_id=UFLZE3KQB78Z4"><img alt="Donate with PayPal" height="40" src="https://github.com/user-attachments/assets/2e494c0c-6085-4e2f-a728-77a1d3bafc71"></a>
+  &nbsp;
+  <a href="https://buymeacoffee.com/alex.home"><img alt="Buy me a coffee" height="40" src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"></a>
+</p>
+
+---
+
+## 🔒 Privacy
+
+This application does not collect, store, transmit or sell any personal data, telemetry or analytics.
+To display maps and charts, the local plugin connects directly from your machine to third-party map
+and chart providers (OpenStreetMap, Bing Maps, OACI/IGN, aviation chart repositories) solely to
+download the tiles and PDFs you request. These requests are subject to those providers' own privacy
+policies.
+
+Cette application ne collecte, ne stocke, ne transmet ni ne vend aucune donnée personnelle, télémétrie
+ou statistique d'utilisation. Pour afficher cartes et documents, le plugin local se connecte directement
+depuis votre ordinateur à des fournisseurs tiers uniquement afin de télécharger les tuiles et PDF
+demandés. Ces requêtes sont soumises aux politiques de confidentialité de ces fournisseurs.
+
+---
+
+## 🙏 Credits
+
+- **OpenLayers** — © [OpenLayers contributors](https://github.com/openlayers/openlayers/blob/main/LICENSE.md)
+- **Map data** — © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, Microsoft [Terms of Use](https://www.microsoft.com/maps/product/terms.html), Earthstar Geographics SIO, © 2024 TomTom
+- **VFRNav** — © [MSFS2024 VFRNav](https://github.com/alx-home/msfs2024-vfrnav-efb/blob/master/LICENSE), licensed under [GNU GPL v3](LICENSE)
+
+<sub>Microsoft Flight Simulator is a trademark of Microsoft. VFRNav is not affiliated with Microsoft or Asobo Studio.</sub>
