@@ -289,8 +289,29 @@ const getRequestRegistry = <T,>(responseId: ResponseMessageId): RequestRegistry<
    return registry;
 };
 
+const SERVER_NOT_CONNECTED_CAUSE = 'server not connected';
+
 const isServerNotConnected = (error: unknown): boolean =>
-   error instanceof Error && error.cause === 'server not connected';
+   error instanceof Error && error.cause === SERVER_NOT_CONNECTED_CAUSE;
+
+export const createServerNotConnectedError = (message: string): Error =>
+   new Error(message, {
+      cause: SERVER_NOT_CONNECTED_CAUSE
+   });
+
+export const cancelPendingRequests = (responseId: ResponseMessageId, error: Error) => {
+   const registry = requestRegistries.get(responseId);
+   if (!registry) {
+      return;
+   }
+
+   const pending = [...registry.resolvers.values()];
+   registry.resolvers.clear();
+
+   for (const resolver of pending) {
+      resolver.reject(error);
+   }
+};
 
 export const declareRequest = <U extends RequestMessageId, T extends ResponseMessageId, Args extends unknown[] = [], Type = ResultOf<T>>(
    requestId: U,
@@ -378,7 +399,7 @@ export const declareMessage = <U extends MessageId, Args extends unknown[] = []>
             ...create?.(...args),
          } as Message<U>, false);
       } catch (error) {
-         if (!(error instanceof Error && error.cause === 'server not connected')) {
+         if (!isServerNotConnected(error)) {
             throw error;
          }
       }

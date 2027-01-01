@@ -13,14 +13,28 @@
  * not, see <https://www.gnu.org/licenses/>.
  */
 
+import { beginFileDialog, endFileDialog } from "@Utils/FileDialogState";
 import { translate } from "@shared/i18n/I18nContext";
-import { declareRequest, messageHandler } from "@shared/MessageHandler";
+import { cancelPendingRequests, createServerNotConnectedError, declareRequest, messageHandler } from "@shared/MessageHandler";
 
 const FILE_REQUEST_TIMEOUT_MS = 15_000;
+
+const serverNotConnected = () => createServerNotConnectedError(translate('app.error.serverNotConnected'));
 
 export const createFilesMessages = () => {
    window.file_exists = declareRequest("__FILE_EXISTS__", "__FILE_EXISTS_RESPONSE__", (path: string) => ({ path }));
 
+   messageHandler.subscribe("__SERVER_STATE__", message => {
+      if (!message.state) {
+         cancelPendingRequests("__OPEN_FILE_RESPONSE__", serverNotConnected());
+         cancelPendingRequests("__SAVE_FILE_RESPONSE__", serverNotConnected());
+      }
+   });
+
+   window.addEventListener('serverDisconnected', () => {
+      cancelPendingRequests("__OPEN_FILE_RESPONSE__", serverNotConnected());
+      cancelPendingRequests("__SAVE_FILE_RESPONSE__", serverNotConnected());
+   });
 
    window.openFile = declareRequest("__OPEN_FILE__", "__OPEN_FILE_RESPONSE__", (path: string, filters: {
       name: string,
@@ -29,12 +43,17 @@ export const createFilesMessages = () => {
       path,
       filters
    }), async promise => {
-      const result = await promise;
+      beginFileDialog();
+      try {
+         const result = await promise;
 
-      if (result.length) {
-         return result;
-      } else {
-         throw new Error(translate('app.error.fileNotFound'));
+         if (result.length) {
+            return result;
+         } else {
+            throw new Error(translate('app.error.fileNotFound'));
+         }
+      } finally {
+         endFileDialog();
       }
    });
 
@@ -45,12 +64,17 @@ export const createFilesMessages = () => {
       filters,
       content
    }), async promise => {
-      const result = await promise;
+      beginFileDialog();
+      try {
+         const result = await promise;
 
-      if (result.length) {
-         return result;
-      } else {
-         throw new Error(translate('app.error.fileNotSaved'));
+         if (result.length) {
+            return result;
+         } else {
+            throw new Error(translate('app.error.fileNotSaved'));
+         }
+      } finally {
+         endFileDialog();
       }
    });
 

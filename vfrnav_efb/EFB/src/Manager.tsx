@@ -798,11 +798,19 @@ export class Manager {
    }
 
    onOpenFile(message: OpenFile) {
-      this.serverMessageHandler?.(1, message);
+      if (this.serverMessageHandler) {
+         this.serverMessageHandler(1, message);
+      } else {
+         this.messageHandler?.({ __OPEN_FILE_RESPONSE__: true, id: message.id, result: "" });
+      }
    }
 
    onSaveFile(message: SaveFile) {
-      this.serverMessageHandler?.(1, message);
+      if (this.serverMessageHandler) {
+         this.serverMessageHandler(1, message);
+      } else {
+         this.messageHandler?.({ __SAVE_FILE_RESPONSE__: true, id: message.id, result: "" });
+      }
    }
 
    onFileExists(message: FileExist) {

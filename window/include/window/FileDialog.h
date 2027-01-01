@@ -16,10 +16,38 @@
 
 #include "json/json.h"
 #include <promise/promise.h>
+#include <atomic>
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 
 namespace dialog {
+
+class DialogCancellationAccess;
+
+/** @brief Handle used to close a native file dialog still waiting for the user. */
+class Cancellation {
+public:
+   /** @brief Create a cancellation handle. */
+   Cancellation() = default;
+   /** @brief Release the handle. */
+   ~Cancellation() = default;
+
+   Cancellation(Cancellation const&)            = delete;
+   Cancellation& operator=(Cancellation const&) = delete;
+   Cancellation(Cancellation&&)                 = delete;
+   Cancellation& operator=(Cancellation&&)      = delete;
+
+   /** @brief Close the associated dialog, if any, and mark the request as cancelled. */
+   void Cancel() noexcept;
+
+private:
+   friend class DialogCancellationAccess;
+
+   std::atomic<std::uintptr_t> dialog_{0};
+   std::atomic<bool>           cancelled_{false};
+};
 
 /** @brief Filter declaration. */
 struct Filter {
@@ -36,10 +64,21 @@ struct Filter {
 };
 
 /** @brief Member declaration. */
-Promise<std::string> OpenFile(std::string_view path, std::vector<Filter>);
+Promise<std::string> OpenFile(
+  std::string_view                    path,
+  std::vector<Filter>                 filters,
+  std::shared_ptr<Cancellation> const& cancellation = {}
+);
 /** @brief Member declaration. */
-Promise<std::string> SaveFile(std::string_view name, std::vector<Filter>);
+Promise<std::string> SaveFile(
+  std::string_view                    name,
+  std::vector<Filter>                 filters,
+  std::shared_ptr<Cancellation> const& cancellation = {}
+);
 /** @brief Member declaration. */
-Promise<std::string> OpenFolder(std::string_view path);
+Promise<std::string> OpenFolder(
+  std::string_view                    path,
+  std::shared_ptr<Cancellation> const& cancellation = {}
+);
 
 }  // namespace dialog

@@ -48,6 +48,53 @@
 #include <utility>
 #include <variant>
 
+namespace {
+constexpr std::string_view FILE_DIALOG_CLOSED{"FileDialog closed"};
+
+std::string
+WriteSavedFile(std::string const& path, std::string const& content) {
+   try {
+      std::ofstream file{path, std::ios::binary | std::ios::trunc};
+      if (!file) {
+         throw std::runtime_error{"Unable to open file for writing: " + path};
+      }
+
+      file.write(
+        content.data(),
+        static_cast<std::streamsize>(content.size())  // NOLINT(*-narrowing-conversions)
+      );
+      file.close();
+      if (!file) {
+         throw std::runtime_error{"Unable to write file: " + path};
+      }
+
+      return path;
+   } catch (std::exception const& error) {
+      (void)std::fputs("WebSocket save-file error: ", stderr);
+      (void)std::fputs(error.what(), stderr);
+      (void)std::fputs("\n", stderr);
+   }
+
+   return {};
+}
+
+void
+LogDialogFailure(std::exception_ptr const& exception, char const* message) {
+   try {
+      std::rethrow_exception(exception);
+   } catch (std::exception const& error) {
+      if (std::string_view{error.what()} != FILE_DIALOG_CLOSED) {
+         (void)std::fputs(message, stderr);
+         (void)std::fputs(error.what(), stderr);
+         (void)std::fputs("\n", stderr);
+      }
+   } catch (...) {
+      (void)std::fputs(message, stderr);
+      (void)std::fputs("unknown failure\n", stderr);
+   }
+}
+}  // namespace
+
 Server::EFBWebSocket::EFBWebSocket(
   Server&                                     server,
   std::shared_ptr<transport::WebSocketStream> stream,
@@ -61,6 +108,8 @@ Server::EFBWebSocket::EFBWebSocket(
 
 Server::EFBWebSocket::~EFBWebSocket() noexcept {
    (void)std::fputs("Session closed\n", stdout);
+
+   CancelPendingDialogs();
 
    try {
       if (web_browser_) {
@@ -111,7 +160,20 @@ Server::EFBWebSocket::NotifyClosed() noexcept {
 
 void
 Server::EFBWebSocket::Stop() noexcept(false) {
+   CancelPendingDialogs();
    stream_->Stop();
+}
+
+void
+Server::EFBWebSocket::CancelPendingDialogs() noexcept {
+   pending_dialogs_.CancelAll();
+}
+
+void
+Server::EFBWebSocket::UnregisterPendingDialog(
+  std::shared_ptr<dialog::Cancellation> const& cancellation
+) noexcept {
+   pending_dialogs_.Remove(cancellation);
 }
 
 void
@@ -385,86 +447,65 @@ Server::EFBWebSocket::HandleDirectMessage(ws::Proxy message) noexcept(false) {
 
 void
 Server::EFBWebSocket::HandleOpenFile(ws::Proxy message) noexcept(false) {
-   auto const& msg = std::get<ws::msg::OpenFile>(message.content_);
-   dialog::OpenFile(msg.path_, msg.filters_)
-     .Then(
-       [self = shared_from_this(), id = message.id_, req_id = msg.id_](std::string const& path) {
-          self->SendFileResponse(id, ws::msg::OpenFileResponse{.id_ = req_id, .result_ = path});
-       }
-     )
-     .Catch([self = shared_from_this(), id = message.id_, req_id = msg.id_](
+   auto const& msg          = std::get<ws::msg::OpenFile>(message.content_);
+   auto        cancellation = std::make_shared<dialog::Cancellation>();
+   pending_dialogs_.Add(cancellation);
+
+   dialog::OpenFile(msg.path_, msg.filters_, cancellation)
+     .Then([self           = shared_from_this(),
+            id             = message.id_,
+            req_id         = msg.id_,
+            cancellation](std::string const& path) {
+        self->UnregisterPendingDialog(cancellation);
+
+        if (!self->stream_->Stopped()) {
+           self->SendFileResponse(id, ws::msg::OpenFileResponse{.id_ = req_id, .result_ = path});
+        }
+     })
+     .Catch([self = shared_from_this(), id = message.id_, req_id = msg.id_, cancellation](
               std::exception_ptr const& exception
             ) {
-        try {
-           std::rethrow_exception(exception);
-        } catch (std::exception const& error) {
-           if (std::string_view{error.what()} != "FileDialog closed") {
-              (void)std::fputs("WebSocket open-file dialog error: ", stderr);
-              (void)std::fputs(error.what(), stderr);
-              (void)std::fputs("\n", stderr);
-           }
-        } catch (...) {
-           (void)std::fputs("WebSocket open-file dialog error: unknown failure\n", stderr);
-        }
+        self->UnregisterPendingDialog(cancellation);
+        LogDialogFailure(exception, "WebSocket open-file dialog error: ");
 
-        self->SendFileResponse(id, ws::msg::OpenFileResponse{.id_ = req_id, .result_ = {}});
+        if (!self->stream_->Stopped()) {
+           self->SendFileResponse(id, ws::msg::OpenFileResponse{.id_ = req_id, .result_ = {}});
+        }
      })
      .Detach();
 }
 
 void
 Server::EFBWebSocket::HandleSaveFile(ws::Proxy message) noexcept(false) {
-   auto const& msg = std::get<ws::msg::SaveFile>(message.content_);
-   dialog::SaveFile(msg.name_, msg.filters_)
-     .Then(
-       [self = shared_from_this(),
-        id       = message.id_,
-        req_id   = msg.id_,
-        content  = msg.content_](std::string const& path) {
-          std::string saved_path{};
-          try {
-             std::ofstream file{path, std::ios::binary | std::ios::trunc};
-             if (!file) {
-                throw std::runtime_error{"Unable to open file for writing: " + path};
-             }
+   auto const& msg          = std::get<ws::msg::SaveFile>(message.content_);
+   auto        cancellation = std::make_shared<dialog::Cancellation>();
+   pending_dialogs_.Add(cancellation);
 
-             file.write(
-               content.data(),
-               static_cast<std::streamsize>(content.size())  // NOLINT(*-narrowing-conversions)
-             );
-             file.close();
-             if (!file) {
-                throw std::runtime_error{"Unable to write file: " + path};
-             }
+   dialog::SaveFile(msg.name_, msg.filters_, cancellation)
+     .Then([self           = shared_from_this(),
+            id             = message.id_,
+            req_id         = msg.id_,
+            content        = msg.content_,
+            cancellation](std::string const& path) {
+        self->UnregisterPendingDialog(cancellation);
 
-             saved_path = path;
-          } catch (std::exception const& error) {
-             (void)std::fputs("WebSocket save-file error: ", stderr);
-             (void)std::fputs(error.what(), stderr);
-             (void)std::fputs("\n", stderr);
-          }
-
-          self->SendFileResponse(
-            id, ws::msg::SaveFileResponse{.id_ = req_id, .result_ = std::move(saved_path)}
-          );
-       }
-     )
-     .Catch([self = shared_from_this(), id = message.id_, req_id = msg.id_](
-              std::exception_ptr const& exception
-            ) {
-        try {
-           std::rethrow_exception(exception);
-        } catch (std::exception const& error) {
-           if (std::string_view{error.what()} != "FileDialog closed") {
-              (void)std::fputs("WebSocket save-file dialog error: ", stderr);
-              (void)std::fputs(error.what(), stderr);
-              (void)std::fputs("\n", stderr);
-           }
-        } catch (...) {
-           (void)std::fputs("WebSocket save-file dialog error: unknown failure\n", stderr);
+        if (self->stream_->Stopped()) {
+           return;
         }
 
-        self->SendFileResponse(id, ws::msg::SaveFileResponse{.id_ = req_id, .result_ = {}});
+        self->SendFileResponse(
+          id, ws::msg::SaveFileResponse{.id_ = req_id, .result_ = WriteSavedFile(path, content)}
+        );
+     })
+     .Catch([self = shared_from_this(), id = message.id_, req_id = msg.id_, cancellation](
+              std::exception_ptr const& exception
+            ) {
+        self->UnregisterPendingDialog(cancellation);
+        LogDialogFailure(exception, "WebSocket save-file dialog error: ");
+
+        if (!self->stream_->Stopped()) {
+           self->SendFileResponse(id, ws::msg::SaveFileResponse{.id_ = req_id, .result_ = {}});
+        }
      })
      .Detach();
 }

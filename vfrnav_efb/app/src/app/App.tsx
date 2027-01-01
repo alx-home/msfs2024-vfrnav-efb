@@ -29,6 +29,7 @@ const SettingsPage = lazy(() => import('@pages/Settings/SettingsPage').then(m =>
 const NavLogPage = lazy(() => import('@pages/NavLog/NavLogPage').then(m => ({ default: m.NavLogPage })));
 
 import SettingsStoreInitializer from '@Settings/SettingsStore';
+import { useFileDialogBusy } from '@Utils/FileDialogState';
 
 import mapImg from '@efb-images/map.svg';
 import navlogImg from '@efb-images/navlog.svg';
@@ -87,6 +88,7 @@ export const App = () => {
 
   const empty = useMemo(() => <></>, []);
   const [popup, setPopup] = useState<ReactElement>(empty);
+  const fileDialogBusy = useFileDialogBusy();
 
   const pages: (Page | Space)[] = useMemo(() => [
     new Page({
@@ -124,9 +126,10 @@ export const App = () => {
     <MouseContextProvider>
       <SettingsStoreInitializer setPopup={setPopup} emptyPopup={empty} setPage={setPage}>
         <MapSettingsInitializer>
-          <div onClickCapture={onClickCapture} className={'fixed top-0 left-0 flex flex-col w-full h-full min-w-0 min-h-0 overflow-hidden bg-opacity-80 bg-slate-600 z-50 justify-center text-sm'
-            + (popup === empty ? ' hidden' : '')
-          }>
+          <div onClickCapture={onClickCapture} inert={popup === empty || fileDialogBusy}
+            className={['fixed top-0 left-0 flex flex-col w-full h-full min-w-0 min-h-0 overflow-hidden bg-opacity-80 bg-slate-600 z-50 justify-center text-sm',
+              popup === empty ? 'hidden' : ''
+            ].filter(Boolean).join(' ')}>
             <div className='flex flex-col box-border relative m-auto w-full min-w-0 min-h-0 max-w-4xl max-h-full'>
               <div className='flex flex-row grow min-w-0 min-h-0 overflow-hidden bg-menu border-2 hover:border-msfs px-3 py-3 sm:px-8 sm:py-5 [@media(max-height:600px)]:py-3 shadow-slate-950 shadow-md m-2 sm:m-8 [@media(max-height:600px)]:my-2 max-h-full'>
                 <div className='flex flex-row grow min-w-0 min-h-0 overflow-auto overscroll-contain'>
@@ -135,7 +138,8 @@ export const App = () => {
               </div>
             </div>
           </div>
-          <div key='home' className='flex flex-row w-full h-full min-w-0 min-h-0 overflow-hidden' inert={popup !== empty} onClickCapture={onClickCapture}>
+          <div key='home' className='flex flex-row w-full h-full min-w-0 min-h-0 overflow-hidden'
+            inert={popup !== empty || fileDialogBusy} onClickCapture={onClickCapture}>
             <Menu pages={pages} setPage={setPage} activePage={page} />
             {pages.map(elem =>
               <div className='flex grow max-w-full min-w-0 min-h-0 overflow-hidden' key={elem.name} style={{ display: elem.name === page ? '' : 'none' }}>
@@ -145,6 +149,10 @@ export const App = () => {
               </div>
             )}
           </div>
+          {
+            fileDialogBusy &&
+            <div className='fixed top-0 left-0 w-full h-full z-[60] bg-slate-600 bg-opacity-60' aria-hidden='true' />
+          }
         </MapSettingsInitializer>
       </SettingsStoreInitializer>
     </MouseContextProvider>
