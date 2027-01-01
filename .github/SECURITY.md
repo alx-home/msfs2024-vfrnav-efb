@@ -26,9 +26,11 @@ workflow.
 2. **Pull-request workflows get no secrets for fork code.** `pr-tests.yml` runs only for pull
    requests whose head is in this repository (`github.event.pull_request.head.repo.fork == false`),
    plus pushes to `master` (already-merged code from this repository), which populate the shared
-   ccache cache that pull requests can also restore. A pull request may save its own ccache entry,
-   but GitHub scopes that entry to the pull request and removes it when the pull request closes,
-   so it is never visible to other pull requests.
+   ccache and npm caches that pull requests can also restore. A pull request may save its own
+   ccache or npm cache entry, but GitHub scopes that entry to the pull request and removes it when
+   the pull request closes, so it is never visible to other pull requests. Both caches hold only
+   compiled objects and npm tarballs keyed by their hashes; the npm one hashes the committed
+   `package.json` files, and the node compile cache is not persisted across runs at all.
    Its single `compile` job needs repository secrets (`SDK_REPO_TOKEN`, `NPM_TOKEN` or
    `GITHUB_TOKEN`) to download the private MSFS 2024 SDK and install private `@alx-home` npm
    packages, so fork PRs are skipped entirely and never reach those steps. The SonarQube
