@@ -24,6 +24,8 @@
       "startServer": "Sunucuyu başlat",
       "close": "Kapat",
       "warningTitle": "Uyarı",
+      "serverRunningMessage": "MSFS2024 VFRNav' Server şu anda çalışıyor. Kurulumdan önce kapatmak istiyor musunuz?",
+      "closeServer": "Sunucuyu kapat",
       "removingFolder": "Klasör kaldırılıyor:",
       "continue": "Devam et",
       "cancel": "İptal"

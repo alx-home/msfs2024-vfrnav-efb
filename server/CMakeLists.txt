@@ -17,7 +17,7 @@ if(BUILD_TESTING)
     # clang-tidy defines __clang_analyzer__, which makes Catch2 switch TEST_CASE to an
     # experimental static-analysis macro whose DummyUse registration is flagged as throwing.
     target_compile_definitions(http_session_test PRIVATE CATCH_CONFIG_NO_EXPERIMENTAL_STATIC_ANALYSIS_SUPPORT)
-    target_link_libraries(http_session_test PRIVATE alx-home::jspronet alx-home::windows Catch2::Catch2WithMain)
+    target_link_libraries(http_session_test PRIVATE alx-home::jspronet alx-home::windows Catch2::Catch2WithMain vfrnav::common)
     target_include_directories(http_session_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     catch_discover_tests(http_session_test TEST_PREFIX "http_session_test::")
 

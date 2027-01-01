@@ -24,6 +24,8 @@
       "startServer": "Запустить сервер",
       "close": "Закрыть",
       "warningTitle": "Предупреждение",
+      "serverRunningMessage": "MSFS2024 VFRNav' Server сейчас запущен. Закрыть его перед установкой?",
+      "closeServer": "Закрыть сервер",
       "removingFolder": "Удаление папки:",
       "continue": "Продолжить",
       "cancel": "Отмена"

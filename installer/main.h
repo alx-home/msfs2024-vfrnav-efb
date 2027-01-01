@@ -18,10 +18,12 @@
 #include "window/FileDialog.h"
 
 #include <windows/Env.h>
+#include <windows/Lock.h>
 #include <webview/webview.h>
 #include <wrl/client.h>
 #include <condition_variable>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -89,6 +91,16 @@ private:
     *
     * @return Default installation path. */
    Promise<std::string> DefaultInstallPath() noexcept(false);
+
+   /** @brief Offer to close a running server and wait for it to exit.
+    *
+    * @return Whether the server is closed and the installation may continue. */
+   Promise<bool> CloseRunningServer() noexcept(false);
+
+   /** @brief Acquire the server mutex, offering to close a running server first.
+    *
+    * @return Whether the mutex was acquired. */
+   Promise<bool> AcquireServerLock() noexcept(false);
 
    /** @brief Store the selected language.
     *
@@ -176,6 +188,7 @@ private:
       Resolvers resolvers_;
    };
 
+   std::optional<win32::Mutex>    server_lock_{};
    std::string                    lang_{"default"};
    std::unique_ptr<InstallSucess> install_success_{};
    std::mutex                     install_success_mutex_;

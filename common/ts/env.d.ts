@@ -16,6 +16,8 @@
 import "@alx-home/types"
 
 declare global {
+   const __VERSION__: string;
+
    interface Window {
       log: (_val: string) => void;
       display_fatal: (_messages: string[]) => void;

@@ -150,9 +150,17 @@ release archives are produced:
 msfs2024-vfrnav_installer.exe --extract-community "<Community>\alexhome-msfs2024-vfrnav"
 ```
 
-Pushing a tag builds and signs the release. The release description is generated
-from [`vfrnav_efb/EFB/release_notes.json`](./vfrnav_efb/EFB/release_notes.json)
-and the new [`vfrnav_efb/EFB/brief.md`](./vfrnav_efb/EFB/brief.md) by
+Pushing a tag builds and signs the release. The workflow passes the release tag
+to CMake through `-DVFRNAV_VERSION=<tag>`; CMake configures
+[`common/include/Version.h`](./common/include/Version.h) from
+[`Version.h.in`](./common/include/Version.h.in) at configure time, so the version
+stays a build parameter and is not edited in the source tree. The same value is
+passed to the TypeScript builds for the server, installer, and EFB UI. After a
+tagged release, the workflow updates the `VFRNAV_VERSION` cache default in
+`cmake/options.cmake` on a dedicated branch and opens or refreshes a pull request.
+The release description is generated from
+[`vfrnav_efb/EFB/release_notes.json`](./vfrnav_efb/EFB/release_notes.json) and the
+new [`vfrnav_efb/EFB/brief.md`](./vfrnav_efb/EFB/brief.md) by
 `node .github/scripts/release-notes.mjs`; update `brief.md` (title plus the
 English/French summary) for every release. Running the workflow manually builds
 the artifacts without creating a release.
@@ -180,7 +188,7 @@ after installing `pwsh` so the task terminal picks up the new `PATH`.
 ## Tests
 
 First-party tests use Catch2, with individual cases registered in CTest.
-Configure with `cmake -S . -B build -DBUILD_TESTING=ON`, build the test targets,
+Configure with `cmake -S . -B build -DBUILD_TESTING=ON -DVFRNAV_VERSION=1.5.1`, build the test targets,
 then run `ctest --test-dir build --output-on-failure -R "^(tablet_.*_test|vfrnav_js_integration)::"`
 The filter excludes dependency tests.
 UPX, JSProNet and JSProCpp dependency tests are disabled by the project's CMake configuration.

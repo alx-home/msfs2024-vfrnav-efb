@@ -26,7 +26,7 @@ import { useEvent } from 'react-use-event-hook';
 const Header = () => {
   return <div className='flex flex-row shrink bg-msfs px-5 pb-5 shadow-color-default/80 shadow-md [&>*]:drop-shadow-xl'>
     <Logo height={"2.5rem"} width={"2.5rem"} />
-    <h1 className='text-2xl ml-2'>MSFS2024 VFRNav&apos; Server</h1>
+    <h1 className='text-2xl ml-2'>MSFS2024 VFRNav&apos; Server <span className='text-base font-normal opacity-80'>{__VERSION__}</span></h1>
   </div>
 }
 

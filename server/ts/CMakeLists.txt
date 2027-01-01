@@ -23,7 +23,7 @@ set(BUILD_DEPENDS
 )
 
 ts_app(TARGET_NAME server_app
-  BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" app
+  BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" app -- --version "${VFRNAV_VERSION}"
   APP_DIR app
   DEPENDS
     vfrnav_common_ts
@@ -33,7 +33,7 @@ ts_app(TARGET_NAME server_app
 )
 
 ts_app(TARGET_NAME server_taskbar
-  BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" taskbar
+  BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" taskbar -- --version "${VFRNAV_VERSION}"
   APP_DIR taskbar
   DEPENDS
     vfrnav_common_ts
@@ -43,7 +43,7 @@ ts_app(TARGET_NAME server_taskbar
 )
 
 ts_app(TARGET_NAME server_taskbar_tooltip
-  BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" taskbar-tooltip
+  BUILD_TARGET "build$<$<CONFIG:DEBUG>:\:dev>" taskbar-tooltip -- --version "${VFRNAV_VERSION}"
   APP_DIR taskbar_tooltip
   DEPENDS
     vfrnav_common_ts

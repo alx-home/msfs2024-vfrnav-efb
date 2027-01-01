@@ -84,6 +84,7 @@ cmake -S . -B build -G Ninja `
    -DCMAKE_BUILD_TYPE=Release `
    -DBUILD_TESTING=ON `
    -DWATCH_MODE=OFF `
+   -DVFRNAV_VERSION=1.5.1 `
    -DMSFS_SDK_LOCATION="C:/MSFS 2024 SDK"
 
 # The shared @alx-home TypeScript library, needed before installer/ts

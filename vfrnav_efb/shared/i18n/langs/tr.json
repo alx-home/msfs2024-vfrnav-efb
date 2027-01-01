@@ -336,7 +336,8 @@
       }
    },
    "credits": {
-      "termsOfUse": "Kullanım Koşulları"
+      "termsOfUse": "Kullanım Koşulları",
+      "version": "Sürüm"
    },
    "navlog": {
       "actions": {

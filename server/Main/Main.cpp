@@ -142,7 +142,7 @@ Main::RunMessageLoop() noexcept(false) {
 }
 
 Main::Main(bool minimized, bool configure, bool open_efb, bool open_web) noexcept(false)
-   : win32::SystemTray("MSFS2024 VFRNav' Server", "MSFS2024 VFRNav' Server")
+   : win32::SystemTray(SERVER_WINDOW_TITLE, SERVER_WINDOW_TITLE)
    , promise::Pool<MAIN_POOL_SIZE>{"Main Pool"}
    , mouse_watcher_([this](std::stop_token stop_token) {
       bool was_l_down{false};
@@ -253,6 +253,8 @@ Main::OnMessageImpl(HWND handle, UINT msg, WPARAM wParam, LPARAM lParam) noexcep
       OpenEFB();
    } else if (msg == WM_OPEN_WEB) {
       OpenWebEFB();
+   } else if (msg == WM_CLOSE_SERVER) {
+      Terminate();
    }
 
    return win32::SystemTray::OnMessageImpl(handle, msg, wParam, lParam);

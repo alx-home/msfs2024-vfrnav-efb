@@ -24,6 +24,8 @@
       "startServer": "Avvia server",
       "close": "Chiudi",
       "warningTitle": "Avviso",
+      "serverRunningMessage": "MSFS2024 VFRNav' Server è attualmente in esecuzione. Vuoi chiuderlo prima dell'installazione?",
+      "closeServer": "Chiudi server",
       "removingFolder": "Rimozione della cartella:",
       "continue": "Continua",
       "cancel": "Annulla"

@@ -336,7 +336,8 @@
       }
    },
    "credits": {
-      "termsOfUse": "Warunki użytkowania"
+      "termsOfUse": "Warunki użytkowania",
+      "version": "Wersja"
    },
    "navlog": {
       "actions": {
