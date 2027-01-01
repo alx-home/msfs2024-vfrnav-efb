@@ -237,34 +237,6 @@ jobs:
 
           "MSFS_SDK_LOCATION=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Install npm dependencies
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          # No lockfiles are committed, so every package installs from scratch. The Vite apps use
-          # --legacy-peer-deps because @vitejs/plugin-react 6 pulls @babel/core 8 while
-          # @rollup/plugin-babel 7 needs @babel/core 7. vfrnav_efb/EFB resolves its peer
-          # dependencies cleanly and must install without the flag.
-          $legacyPackages = @(
-             ".",
-             "submodules/ts-utils",
-             "vfrnav_efb",
-             "vfrnav_efb/app",
-             "server/ts",
-             "github_app/app"
-          )
-          foreach ($app in $legacyPackages) {
-             Write-Host "::group::npm install $app"
-             npm install --no-audit --no-fund --legacy-peer-deps --prefix $app
-             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-             Write-Host "::endgroup::"
-          }
-
-          Write-Host "::group::npm install vfrnav_efb/EFB"
-          npm install --no-audit --no-fund --prefix vfrnav_efb/EFB
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Write-Host "::endgroup::"
-
       - name: Restore ccache
         id: ccache_restore
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -275,13 +247,49 @@ jobs:
           key: ccache-windows-x64-release-${{ github.sha }}
           restore-keys: ccache-windows-x64-release-
 
-      - name: Configure CMake
+      - name: Install npm dependencies and configure CMake
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          # No lockfiles are committed, so every package installs from scratch. The Vite apps use
+          # --legacy-peer-deps because @vitejs/plugin-react 6 pulls @babel/core 8 while
+          # @rollup/plugin-babel 7 needs @babel/core 7. vfrnav_efb/EFB resolves its peer
+          # dependencies cleanly and must install without the flag.
+          #
+          # These projects are independent of each other: each owns its own node_modules and npm's
+          # content-addressable cache is safe for concurrent processes. Installing them
+          # concurrently hides most of the registry latency, and the CMake configure (which needs
+          # no node_modules, only npm on PATH) runs at the same time so its compiler detection and
+          # FetchContent clones overlap with the registry downloads instead of queuing behind them.
+          # installer/ts is installed later because it depends on alx-home_ts_utils.
+          $legacyFlag = "--legacy-peer-deps"
+          $installs = @(
+             @{ App = ".";                  Flags = @($legacyFlag) },
+             @{ App = "submodules/ts-utils"; Flags = @($legacyFlag) },
+             @{ App = "vfrnav_efb";          Flags = @($legacyFlag) },
+             @{ App = "vfrnav_efb/app";      Flags = @($legacyFlag) },
+             @{ App = "server/ts";           Flags = @($legacyFlag) },
+             @{ App = "github_app/app";      Flags = @($legacyFlag) },
+             @{ App = "vfrnav_efb/EFB";      Flags = @() }
+          )
+
+          $logDir = Join-Path $env:RUNNER_TEMP "npm-install"
+          New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+
+          $running = foreach ($install in $installs) {
+             $name = ($install.App -replace '[\\/]', '_')
+             $stdout = Join-Path $logDir "$name.out.log"
+             $stderr = Join-Path $logDir "$name.err.log"
+             $arguments = @("install", "--no-audit", "--no-fund", "--prefix", $install.App) + $install.Flags
+             $process = Start-Process -FilePath "npm.cmd" -ArgumentList $arguments -NoNewWindow -PassThru `
+                -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+             [pscustomobject]@{ App = $install.App; Process = $process; Stdout = $stdout; Stderr = $stderr }
+          }
+
           # CI is about compilation and tests: keep optional local lint/IDE checks out of the
           # critical path so a runner LLVM version cannot block a build. JSProNet exposes the
           # same checks for its dependency targets.
+          Write-Host "::group::Configure CMake"
           cmake -S . -B build -G Ninja `
              -DCMAKE_BUILD_TYPE=Release `
              -DCMAKE_C_COMPILER_LAUNCHER=ccache `
@@ -293,7 +301,23 @@ jobs:
              -DJSPRONET_CLANG_TIDY=OFF `
              -DJSPRONET_CLANGD=OFF `
              "-DMSFS_SDK_LOCATION=$env:MSFS_SDK_LOCATION"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $configureExit = $LASTEXITCODE
+          Write-Host "::endgroup::"
+
+          $failed = @()
+          if ($configureExit -ne 0) { $failed += "cmake configure" }
+          foreach ($entry in $running) {
+             $entry.Process.WaitForExit()
+             $exitCode = $entry.Process.ExitCode
+             Write-Host "::group::npm install $($entry.App) (exit $exitCode)"
+             Get-Content $entry.Stdout -ErrorAction SilentlyContinue | Write-Host
+             Get-Content $entry.Stderr -ErrorAction SilentlyContinue | Write-Host
+             Write-Host "::endgroup::"
+             if ($exitCode -ne 0) { $failed += "npm install $($entry.App)" }
+          }
+          if ($failed.Count -gt 0) {
+             throw "Failed: $($failed -join ', ')"
+          }
 
       - name: Build shared TypeScript library
         shell: pwsh
@@ -332,7 +356,12 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $testRegex = "^(tablet_fleet_test|tablet_rig_test|tablet_compiled_rig_test|tablet_templates_test|tablet_vfs_test|efb_connections_test|http_session_test|vfrnav_js_integration)::"
-          ctest --test-dir build --output-on-failure -R $testRegex --no-tests=error
+          # Each discovered test case runs in its own process and isolates its scratch files
+          # (PID, random or clock-unique directories), so the suite is safe to run in parallel.
+          # Most of the 100+ cases are node-based integration checks that spend their time on
+          # process startup, which parallel execution hides.
+          $jobs = [Environment]::ProcessorCount
+          ctest --test-dir build --output-on-failure -j $jobs -R $testRegex --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Save ccache
