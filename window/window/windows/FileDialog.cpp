@@ -18,22 +18,25 @@
 #include "utils/String.h"
 
 #include <ShObjIdl_core.h>
+#include <WinUser.h>
 #include <array>
+#include <atomic>
 #include <combaseapi.h>
+#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <json/json.h>
-#include <mutex>
 #include <objbase.h>
+#include <promise/Pool.h>
 #include <promise/promise.h>
 #include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
-#include <thread>
-#include <unordered_map>
 #include <windows/Env.h>
+#include <windows/Window.h>
 #include <winnt.h>
+#include <winuser.h>
 
 #include <algorithm>
 #include <cassert>
@@ -51,10 +54,169 @@ struct Exception : std::exception {
    std::string message_;
 };
 
+class DialogCancellationAccess {
+public:
+   static void Attach(Cancellation& cancellation, HWND window) {
+      cancellation.dialog_.store(
+        reinterpret_cast<std::uintptr_t>(window)  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+      );
+   }
+
+   static void Detach(Cancellation& cancellation) { cancellation.dialog_.store(0); }
+
+   static bool Cancelled(Cancellation const& cancellation) { return cancellation.cancelled_.load(); }
+};
+
 namespace {
 
 enum class Type { FILE, FOLDER, SAVE };
-constexpr wchar_t FIRST_PRINTABLE_CHARACTER = L' ';
+constexpr wchar_t     FIRST_PRINTABLE_CHARACTER = L' ';
+constexpr std::size_t DIALOG_CLASS_NAME_LENGTH  = 16;
+constexpr UINT        DIALOG_WATCH_INTERVAL_MS  = 50;
+constexpr std::size_t DIALOG_POOL_SIZE          = 4;
+constexpr UINT        DIALOG_TOP_MOST_FLAGS =
+  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW;
+constexpr int   NO_WINDOW_CLASS_CHARACTERS = 0;
+constexpr DWORD NO_THREAD_ID               = 0;
+
+struct DialogWindowSearch {
+   HWND window_{nullptr};
+};
+
+BOOL CALLBACK
+FindDialogWindowCallback(HWND window, LPARAM lparam) {
+   auto* search = reinterpret_cast<DialogWindowSearch*>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+     lparam
+   );
+
+   if (!IsWindowVisible(window)) {
+      return TRUE;
+   }
+
+   std::array<wchar_t, DIALOG_CLASS_NAME_LENGTH> class_name{};
+   auto const                                    count = GetClassNameW(
+     window, class_name.data(), static_cast<int>(class_name.size())
+   );
+   if (count == NO_WINDOW_CLASS_CHARACTERS) {
+      return TRUE;
+   }
+
+   if (std::wstring_view{class_name.data(), static_cast<std::size_t>(count)} == L"#32770") {
+      search->window_ = window;
+      return FALSE;
+   }
+
+   return TRUE;
+}
+
+HWND
+FindDialogWindow(DWORD thread_id) {
+   DialogWindowSearch search{};
+   EnumThreadWindows(
+     thread_id,
+     FindDialogWindowCallback,
+     reinterpret_cast<LPARAM>(&search)  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+   );
+   return search.window_;
+}
+
+void
+ApplyTopMost(HWND window) {
+   SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, DIALOG_TOP_MOST_FLAGS);
+}
+
+void
+BringDialogToForeground(HWND window, DWORD dialog_thread) {
+   ApplyTopMost(window);
+   ShowWindow(window, SW_SHOWNORMAL);
+
+   auto const  foreground          = GetForegroundWindow();
+   DWORD const foreground_thread   = foreground != nullptr
+                                       ? GetWindowThreadProcessId(foreground, nullptr)
+                                       : NO_THREAD_ID;
+   DWORD const current_thread      = GetCurrentThreadId();
+   bool const  attached_foreground = foreground_thread != NO_THREAD_ID
+                                  && foreground_thread != current_thread
+                                  && AttachThreadInput(current_thread, foreground_thread, TRUE)
+                                       != FALSE;
+   bool const  attached_dialog     = dialog_thread != NO_THREAD_ID
+                                 && dialog_thread != current_thread
+                                 && AttachThreadInput(current_thread, dialog_thread, TRUE) != FALSE;
+
+   BringWindowToTop(window);
+   SetForegroundWindow(window);
+   SetFocus(window);
+
+   if (attached_dialog) {
+      AttachThreadInput(current_thread, dialog_thread, FALSE);
+   }
+
+   if (attached_foreground) {
+      AttachThreadInput(current_thread, foreground_thread, FALSE);
+   }
+}
+
+void
+KeepDialogAbove(HWND window, HWND tracked_window, DWORD thread_id) {
+   if (window != tracked_window) {
+      BringDialogToForeground(window, thread_id);
+      return;
+   }
+
+   if ((GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0) {
+      ApplyTopMost(window);
+   }
+}
+
+void
+CancelDialogIfRequested(
+  HWND                                 window,
+  std::shared_ptr<Cancellation> const& cancellation
+) {
+   if (!cancellation) {
+      return;
+   }
+
+   DialogCancellationAccess::Attach(*cancellation, window);
+
+   if (DialogCancellationAccess::Cancelled(*cancellation)) {
+      PostMessageW(window, WM_CLOSE, 0, 0);
+   }
+}
+
+constexpr UINT_PTR DIALOG_WATCH_TIMER_ID = 1;
+
+struct DialogWatcher {
+   DWORD                         thread_id_{};
+   std::shared_ptr<Cancellation> cancellation_{};
+   HWND                          tracked_window_{nullptr};
+
+   LRESULT OnMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+      if (msg == WM_TIMER) {
+         Tick();
+         return 0;
+      }
+
+      return DefWindowProcW(hwnd, msg, wp, lp);
+   }
+
+   void Tick() {
+      auto const window = FindDialogWindow(thread_id_);
+      if (window != nullptr) {
+         CancelDialogIfRequested(window, cancellation_);
+         KeepDialogAbove(window, tracked_window_, thread_id_);
+         tracked_window_ = window;
+      } else {
+         tracked_window_ = nullptr;
+      }
+   }
+};
+
+promise::Pool<DIALOG_POOL_SIZE>&
+DialogPool() {
+   static promise::Pool<DIALOG_POOL_SIZE> s__pool{"FileDialog"};
+   return s__pool;
+}
 
 class FileDialog {
 public:
@@ -146,8 +308,33 @@ public:
       }
    }
 
-   bool Show(HWND owner = nullptr) {
-      if (HRESULT result = fdialog_->Show(owner); FAILED(result)) {
+   bool Show(std::shared_ptr<Cancellation> const& cancellation = {}) {
+      DialogWatcher watcher{
+        .thread_id_    = GetCurrentThreadId(),
+        .cancellation_ = cancellation,
+      };
+      auto          watcher_window = win32::CreateMessageWindow<"FileDialogWatcher">(watcher);
+      if (!watcher_window) {
+         throw Exception{"FileDialog::CreateMessageWindow error"};
+      }
+
+      UINT_PTR const timer = SetTimer(
+        watcher_window.get(), DIALOG_WATCH_TIMER_ID, DIALOG_WATCH_INTERVAL_MS, nullptr
+      );
+      if (timer == 0) {
+         throw Exception{"FileDialog::SetTimer error"};
+      }
+
+      ScopeExit cleanup{[&]() {
+         KillTimer(watcher_window.get(), DIALOG_WATCH_TIMER_ID);
+         if (cancellation) {
+            DialogCancellationAccess::Detach(*cancellation);
+         }
+      }};
+
+      HRESULT result = fdialog_->Show(nullptr);
+
+      if (FAILED(result)) {
          if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
             return false;
          }
@@ -230,9 +417,10 @@ SetInitialFolder(FileDialog& fdialog, std::filesystem::path const& value) {
 template <Type TYPE>
 std::string
 RunDialog(
-  std::vector<Filter> const&   filters,
-  std::filesystem::path const& value,
-  std::wstring const&          name = {}
+  std::vector<Filter> const&          filters,
+  std::filesystem::path const&        value,
+  std::wstring const&                 name         = {},
+  std::shared_ptr<Cancellation> const& cancellation = {}
 ) {
    FileDialog fdialog{TYPE == Type::SAVE};
 
@@ -256,7 +444,7 @@ RunDialog(
       }
    }
 
-   if (!fdialog.Show()) {
+   if (!fdialog.Show(cancellation)) {
       throw Exception{"FileDialog closed"};
    }
 
@@ -265,56 +453,67 @@ RunDialog(
 
 template <Type TYPE>
 Promise<std::string>
-Open(std::string_view path, std::vector<Filter> filters, std::string_view name = {}) {
-   static std::mutex                                        s__thread_mutex{};
-   static std::unordered_map<std::thread::id, std::jthread> s__threads{};
-
-   co_return co_await [path, filters = std::move(filters), name = std::string{name}](
-                        Resolve<std::string> const& resolve,
-                        Reject const&               reject
-                      ) -> Promise<std::string> {
-      std::scoped_lock lock{s__thread_mutex};
-      std::jthread     thread{
-        [resolve = resolve.shared_from_this(),
-         reject  = reject.shared_from_this(),
-         filters = std::move(filters),
-         name    = name.empty() ? std::wstring{} : utils::WidenString(name),
-         value   = std::filesystem::path{ReplaceEnv(std::string{path})}]() {
-           ScopeExit _{[]() constexpr {
-              std::scoped_lock lock{s__thread_mutex};
-
-              auto it = s__threads.find(std::this_thread::get_id());
-              assert(it != s__threads.end());
-              it->second.detach();
-              s__threads.erase(it);
-           }};
-
-           try {
-              return (*resolve)(RunDialog<TYPE>(filters, value, name));
-           } catch (...) {
-              return (*reject)(std::current_exception());
+Open(
+  std::string_view                    path,
+  std::vector<Filter>                 filters,
+  std::string_view                    name,
+  std::shared_ptr<Cancellation> const& cancellation
+) {
+   return DialogPool().Dispatch(
+     [filters  = std::move(filters),
+      name     = name.empty() ? std::wstring{} : utils::WidenString(name),
+      value    = std::filesystem::path{ReplaceEnv(std::string{path})},
+      cancellation]() {
+        HRESULT const result =
+          CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        ScopeExit uninitialize{[result]() constexpr {
+           if (SUCCEEDED(result)) {
+              CoUninitialize();
            }
-        }
-      };
-      s__threads.emplace(thread.get_id(), std::move(thread));
+        }};
 
-      co_return;
-   };
+        return RunDialog<TYPE>(filters, value, name, cancellation);
+     }
+   );
 }
 }  // namespace
 
-Promise<std::string>
-OpenFile(std::string_view path, std::vector<Filter> filters) {
-   return MakePromise(Open<Type::FILE>, path, std::move(filters), std::string_view{});
+void
+Cancellation::Cancel() noexcept {
+   cancelled_.store(true);
+
+   auto const window = reinterpret_cast<HWND>(  // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+     dialog_.load()
+   );
+   if (window != nullptr && IsWindow(window) != FALSE) {
+      PostMessageW(window, WM_CLOSE, 0, 0);
+   }
 }
 
 Promise<std::string>
-SaveFile(std::string_view name, std::vector<Filter> filters) {
-   return MakePromise(Open<Type::SAVE>, std::string_view{}, std::move(filters), name);
+OpenFile(
+  std::string_view                    path,
+  std::vector<Filter>                 filters,
+  std::shared_ptr<Cancellation> const& cancellation
+) {
+   return MakePromise(
+     Open<Type::FILE>, path, std::move(filters), std::string_view{}, cancellation
+   );
 }
 
 Promise<std::string>
-OpenFolder(std::string_view path) {
-   return MakePromise(Open<Type::FOLDER>, path, std::vector<dialog::Filter>{}, std::string_view{});
+SaveFile(
+  std::string_view                    name,
+  std::vector<Filter>                 filters,
+  std::shared_ptr<Cancellation> const& cancellation
+) {
+   return MakePromise(Open<Type::SAVE>, std::string_view{}, std::move(filters), name, cancellation);
+}
+
+Promise<std::string>
+OpenFolder(std::string_view path, std::shared_ptr<Cancellation> const& cancellation) {
+   return MakePromise(
+     Open<Type::FOLDER>, path, std::vector<dialog::Filter>{}, std::string_view{}, cancellation
+   );
 }
 }  // namespace dialog

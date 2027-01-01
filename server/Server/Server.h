@@ -33,6 +33,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
 #include <utility>
 #include <variant>
@@ -406,6 +407,13 @@ private:
     * @param message Incoming message proxy.
     * @throws std::bad_alloc If routing metadata allocates data. */
    void HandleOpenFile(ws::Proxy message) noexcept(false);
+   /** @brief Cancel every dialog still waiting for the user and forget them. */
+   void CancelPendingDialogs() noexcept;
+   /** @brief Forget a dialog once its promise completed.
+    *
+    * @param cancellation Cancellation handle of the dialog.
+    */
+   void UnregisterPendingDialog(std::shared_ptr<dialog::Cancellation> const& cancellation) noexcept;
    /** @brief Handle an inbound file transfer request.
     *
     * @param message Incoming message proxy.
@@ -461,9 +469,41 @@ private:
    /** @brief Tell the upgrade handler this session no longer owns the connection. */
    void NotifyClosed() noexcept;
 
+   struct PendingDialogs {
+      std::mutex                                         mutex_{};
+      std::vector<std::shared_ptr<dialog::Cancellation>> cancellations_{};
+
+      void Add(std::shared_ptr<dialog::Cancellation> const& cancellation) {
+         std::scoped_lock lock{mutex_};
+         cancellations_.push_back(cancellation);
+      }
+
+      void Remove(std::shared_ptr<dialog::Cancellation> const& cancellation) noexcept {
+         std::scoped_lock lock{mutex_};
+         std::erase(cancellations_, cancellation);
+      }
+
+      void CancelAll() noexcept {
+         std::vector<std::shared_ptr<dialog::Cancellation>> pending{};
+         {
+            std::scoped_lock lock{mutex_};
+            pending = std::move(cancellations_);
+            cancellations_.clear();
+         }
+
+         for (auto const& cancellation : pending) {
+            if (cancellation) {
+               cancellation->Cancel();
+            }
+         }
+      }
+   };
+
    Server&     server_;
    bool        web_browser_{};
    std::size_t my_id_{1};
+
+   PendingDialogs pending_dialogs_{};
 
    std::shared_ptr<transport::WebSocketStream> stream_;
    std::shared_ptr<CVPromise>                  closed_;

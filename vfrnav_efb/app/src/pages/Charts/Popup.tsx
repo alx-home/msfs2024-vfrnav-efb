@@ -17,7 +17,7 @@ import { Button, EndSlot, Input, Tabs } from "@alx-home/Utils";
 import { useKeyUp } from "@alx-home/Events";
 
 import { useSettings } from "@Settings/SettingsStore";
-import { useTranslation } from "@shared/i18n/I18nContext";
+import { translate, useTranslation } from "@shared/i18n/I18nContext";
 
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from "react";
 import { Src } from "./ChartsPage";
@@ -126,12 +126,21 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
 
   const openFile = useEvent(async () => {
     const selectedPath = inputRef.current!.value.length ? inputRef.current!.value : path;
-    const result = window.__WEB_SERVER__
-      ? await openDialog()
-      : await window.openFile(selectedPath, [{
-        name: t('charts.source.pdfFileFilter'),
-        value: ["*.pdf"]
-      }]);
+    let result = '';
+    try {
+      result = window.__WEB_SERVER__
+        ? await openDialog()
+        : await window.openFile(selectedPath, [{
+          name: t('charts.source.pdfFileFilter'),
+          value: ["*.pdf"]
+        }]);
+    } catch (error) {
+      if (!(error instanceof Error && (error.cause === 'server not connected'
+        || error.message === translate('app.error.fileNotFound')))) {
+        throw error;
+      }
+      return;
+    }
 
     if (result && result !== '') {
       setPath(result);
@@ -219,12 +228,12 @@ const Tab = ({ sourceType, inputRef: globalRef, setValid, setResult, download, l
   const fileBrowser = useMemo(() => {
     return sourceType === "Local" ? <EndSlot>
       <div>
-        <Button active={true} className='px-4'
+        <Button active={true} className='px-4' disabled={loading}
           buttonClass='!h-full !border-0 !bg-slate-600 hover:!border-l-2 hover:!bg-slate-700'
           onClick={openFile}>...</Button>
       </div>
     </EndSlot> : <></>
-  }, [openFile, sourceType]);
+  }, [loading, openFile, sourceType]);
 
 
   return <div className={`flex flex-col grow transition-all${enable ? "" : " hidden"}${partialValid ? "" : " -mt-4 mb-4"}`}>

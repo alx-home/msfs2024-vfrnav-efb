@@ -145,10 +145,25 @@ const showImportError = (
   </div>
 </div>);
 
-const isImportCancel = (error: unknown, t: ReturnType<typeof useTranslation>['t']): boolean =>
-  error instanceof Error
-  && (error.message === translate('app.error.fileNotFound')
-    || error.message === t('app.error.fileNotFound'));
+type FileDialogCancelKey = 'app.error.fileNotFound' | 'app.error.fileNotSaved';
+
+const FILE_DIALOG_CANCEL_KEYS: readonly FileDialogCancelKey[] = [
+  'app.error.fileNotFound',
+  'app.error.fileNotSaved'
+];
+
+const isImportCancel = (error: unknown, t: ReturnType<typeof useTranslation>['t']): boolean => {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  if (error.cause === 'server not connected') {
+    return true;
+  }
+
+  return FILE_DIALOG_CANCEL_KEYS.some(key =>
+    error.message === translate(key) || error.message === t(key));
+};
 
 const readServerFile = async (
   t: ReturnType<typeof useTranslation>['t']
@@ -496,28 +511,25 @@ const NavLogActionBar = ({
 }) => {
   const efbConnected = useEFBServer();
   const serverConnected = useServer();
-  const showActions = !__MSFS_EMBEDED__ || serverConnected;
+  const fileActionsDisabled = __MSFS_EMBEDED__ && !serverConnected;
 
   return <div className="flex flex-row shrink-0 min-h-0 px-4">
-    {
-      showActions &&
-      <div className="flex flex-row mr-2 grow [&>*:not(:first-child)]:ml-1">
-        {
-          !__MSFS_EMBEDED__ &&
-          <Button active={!empty} disabled={empty || !efbConnected || uploading} onClick={exportNav}>
-            {t('navlog.actions.upload')}
-          </Button>
-        }
-        <Button active={!empty} disabled={empty}
-          onClick={exportCb}>
-          {t('navlog.actions.export')}
+    <div className="flex flex-row mr-2 grow [&>*:not(:first-child)]:ml-1">
+      {
+        !__MSFS_EMBEDED__ &&
+        <Button active={!empty} disabled={empty || !efbConnected || uploading} onClick={exportNav}>
+          {t('navlog.actions.upload')}
         </Button>
-        <Button active={true}
-          onClick={importCb}>
-          {t('navlog.actions.import')}
-        </Button>
-      </div>
-    }
+      }
+      <Button active={!empty} disabled={empty || fileActionsDisabled}
+        onClick={exportCb}>
+        {t('navlog.actions.export')}
+      </Button>
+      <Button active={true} disabled={fileActionsDisabled}
+        onClick={importCb}>
+        {t('navlog.actions.import')}
+      </Button>
+    </div>
     {
       activeTab !== 'Settings' &&
       <Button active={!empty} disabled={empty}
