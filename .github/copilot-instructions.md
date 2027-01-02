@@ -8,14 +8,21 @@ an incomplete result: the user has to hunt for it instead of seeing it attach to
 ### Creation
 
 - Create pull requests only through an approval-gated tool of the VS Code chat that shows a
-  creation form for the user to review and submit. Stop after the form is shown, let the user
-  submit, and do not claim the PR exists until the submission result comes back.
-- After the user submits the creation form, do not end the chat and wait for the user to ask you
-  to pin the PR. Wait with a `gh` polling loop until the pull request for the current branch is
-  available, then immediately register it on the chat with `add_artifact_or_reference` and report
-  its status. Poll with a command such as `gh pr list --head <branch> --state open --json
-  number,title,url` (or `gh pr view <branch> --json number,title,url`) with a short sleep between
-  attempts and a bounded timeout.
+  creation form for the user to review and submit. After the form is shown, stop pushing and
+  claiming: do not claim the PR exists until the submission result comes back.
+- A pending creation form is not a reason to end the turn. Right after the form is shown — not
+  only after the user submits, and never waiting for a "link it" prompt — start waiting for the
+  pull request to appear: if the approval tool later delivers the submission result, use it;
+  otherwise (the tool returns `awaiting_user_submission`, and the submitted result may not be
+  delivered to the agent at all) run a read-only `gh` polling loop until the pull request for the
+  current branch is available. Poll with a command such as `gh pr list --head <branch> --state
+  open --json number,title,url` (or `gh pr view <branch> --json number,title,url`) with a short
+  sleep between attempts and a bounded timeout (about 10 minutes). The loop only observes: never
+  create, edit or merge through `gh` or the API.
+- The moment the wait finds the pull request (or the tool returns the submission result),
+  immediately register it on the chat with `add_artifact_or_reference` and report its status.
+  If the timeout expires and no pull request exists, stop and say so — the branch and commit are
+  already pushed — without retrying the creation or asking the user to paste the link.
 - In Agent sessions, use the user-configured GitHub MCP server
   `io.github.github/github-mcp-server` and its approval-gated `create_pull_request` tool
   (qualified name `io-github-github-github-mcp-server-create_pull_request`). The built-in
@@ -35,8 +42,8 @@ an incomplete result: the user has to hunt for it instead of seeing it attach to
 ### Linking (never skip)
 
 - As soon as a pull request is created (including one the user opened for you), or as soon as
-  the `gh` poll after the creation form submission sees it, or as soon as you learn about one you
-  are working on, register it on the chat with `add_artifact_or_reference`:
+  the `gh` poll started right after the creation form is shown sees it, or as soon as you learn
+  about one you are working on, register it on the chat with `add_artifact_or_reference`:
 
   ```json
   {
