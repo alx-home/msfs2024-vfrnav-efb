@@ -168,5 +168,13 @@
   "syncBandwidth": "La sincronización de ajustes solo transfiere lo que cambió desde la última sincronización. (#75)",
   "donationLinks": "Corregidos los enlaces de la página de donaciones.",
   "navlogCruiseSpeed": "El registro de navegación sigue la velocidad de crucero predeterminada de la aeronave.",
-  "navlogFixes": "Corregidos los valores no válidos (NaN) en el registro de navegación y en el mapa cuando faltaba la velocidad o una curva; una velocidad borrada usa el valor predeterminado y la curva de desviación se usa fuera de los rumbos medidos."
+  "navlogFixes": "Corregidos los valores no válidos (NaN) en el registro de navegación y en el mapa cuando faltaba la velocidad o una curva; una velocidad borrada usa el valor predeterminado y la curva de desviación se usa fuera de los rumbos medidos.",
+  "versionDisplay": "La versión de la aplicación se muestra en las cabeceras del servidor e instalador y en los créditos del EFB. (#409)",
+  "closeRunningServer": "El instalador ofrece cerrar un servidor VFRNav en ejecución antes de actualizar. (#409)",
+  "nativeDialogsAbove": "Los diálogos nativos de archivos permanecen sobre el simulador y el EFB se bloquea mientras se elige un archivo. (#406)",
+  "enterValidatesInput": "Intro valida ahora los campos de texto del EFB integrado: la búsqueda de ajustes, la búsqueda de OACI, los editores de etiquetas y los campos del registro de navegación. (#413)",
+  "integratedNavlogImportExport": "Los registros de navegación se pueden importar y exportar desde el EFB integrado mediante los diálogos nativos del servidor. (#402)",
+  "settingsHoverPerformance": "Pasar el ratón por la página de ajustes y el registro de navegación ya no provoca picos de CPU en MSFS. (#369, #390)",
+  "settingsPerformance": "Mejoras de rendimiento en la página de ajustes.",
+  "navlogGridClip": "Los desplazamientos de la cuadrícula del registro de navegación ya no se salen del área de desplazamiento. (#383)"
 }

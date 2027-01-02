@@ -168,5 +168,13 @@
   "syncBandwidth": "A sincronização transfere apenas o que mudou desde a última sincronização. (#75)",
   "donationLinks": "Corrigidos os links da página de donativos.",
   "navlogCruiseSpeed": "O registo de navegação segue a velocidade de cruzeiro predefinida da aeronave.",
-  "navlogFixes": "Corrigidos valores inválidos (NaN) no registo de navegação e no mapa quando faltava a velocidade ou uma curva; uma velocidade apagada usa o valor predefinido e a curva de desvio é usada fora dos rumos medidos."
+  "navlogFixes": "Corrigidos valores inválidos (NaN) no registo de navegação e no mapa quando faltava a velocidade ou uma curva; uma velocidade apagada usa o valor predefinido e a curva de desvio é usada fora dos rumos medidos.",
+  "versionDisplay": "A versão da aplicação é apresentada nos cabeçalhos do servidor e do instalador e nos créditos do EFB. (#409)",
+  "closeRunningServer": "O instalador propõe fechar um servidor VFRNav em execução antes de atualizar. (#409)",
+  "nativeDialogsAbove": "As caixas de diálogo nativas de ficheiros ficam acima do simulador e o EFB é bloqueado enquanto um ficheiro é escolhido. (#406)",
+  "enterValidatesInput": "Enter valida agora os campos de entrada do EFB integrado: a pesquisa de definições, a pesquisa OACI, os editores de etiquetas e os campos do registo de navegação. (#413)",
+  "integratedNavlogImportExport": "Os registos de navegação podem ser importados e exportados a partir do EFB integrado através das caixas de diálogo nativas do servidor. (#402)",
+  "settingsHoverPerformance": "Passar o rato pela página de definições e pelo registo de navegação já não provoca picos de CPU no MSFS. (#369, #390)",
+  "settingsPerformance": "Melhorias de desempenho na página de definições.",
+  "navlogGridClip": "Os deslocamentos da grelha do registo de navegação deixam de escapar à área de deslocamento. (#383)"
 }

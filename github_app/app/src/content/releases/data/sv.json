@@ -168,5 +168,13 @@
   "syncBandwidth": "Synkroniseringen överför bara det som ändrats sedan förra synkroniseringen. (#75)",
   "donationLinks": "Länkarna på donationssidan har rättats.",
   "navlogCruiseSpeed": "Navigeringsloggen följer flygplanets standardmarschfart.",
-  "navlogFixes": "Ogiltiga värden (NaN) i navigeringsloggen och på kartan när hastighet eller kurva saknades har rättats; en rensad marschfart använder standardvärdet och en avvikelsekurva används utanför de uppmätta kurserna."
+  "navlogFixes": "Ogiltiga värden (NaN) i navigeringsloggen och på kartan när hastighet eller kurva saknades har rättats; en rensad marschfart använder standardvärdet och en avvikelsekurva används utanför de uppmätta kurserna.",
+  "versionDisplay": "Applikationsversionen visas nu i rubrikerna för servern och installationsprogrammet samt i EFB:s tacklista. (#409)",
+  "closeRunningServer": "Installationsprogrammet erbjuder att stänga en körande VFRNav-server innan uppdatering. (#409)",
+  "nativeDialogsAbove": "Inbyggda fildialoger ligger kvar ovanför simulatorn och EFB blockeras medan en fil väljs. (#406)",
+  "enterValidatesInput": "Enter validerar nu textfälten i den inbyggda EFB:n: sökrutan i inställningarna, ICAO-sökningen, etikettredigerare och fälten i navigeringsloggen. (#413)",
+  "integratedNavlogImportExport": "Navigeringsloggar kan importeras och exporteras från den inbyggda EFB:n via serverns inbyggda fildialoger. (#402)",
+  "settingsHoverPerformance": "Att hovra över inställningssidan och navigeringsloggen orsakar inte längre CPU-toppar i MSFS. (#369, #390)",
+  "settingsPerformance": "Prestandaförbättringar på inställningssidan.",
+  "navlogGridClip": "Navigeringsloggens rutnätsförskjutningar flyr inte längre ut ur skrollområdet. (#383)"
 }

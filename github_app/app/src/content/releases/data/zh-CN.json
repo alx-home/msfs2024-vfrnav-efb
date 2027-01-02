@@ -168,5 +168,13 @@
   "syncBandwidth": "设置同步只传输自上次同步以来发生的变化。 (#75)",
   "donationLinks": "修复了捐赠页面的链接。",
   "navlogCruiseSpeed": "导航日志现在跟随飞机的默认巡航速度。",
-  "navlogFixes": "修复了缺少速度或曲线时导航日志和地图上显示的无效值（NaN）；清除的巡航速度使用默认值，偏差曲线在测量航向之外也会使用。"
+  "navlogFixes": "修复了缺少速度或曲线时导航日志和地图上显示的无效值（NaN）；清除的巡航速度使用默认值，偏差曲线在测量航向之外也会使用。",
+  "versionDisplay": "服务器和安装程序标题栏以及 EFB 制作人员名单现在会显示应用程序版本。 (#409)",
+  "closeRunningServer": "安装程序现在会在更新前提示关闭正在运行的 VFRNav 服务器。 (#409)",
+  "nativeDialogsAbove": "原生文件对话框现在保持在模拟器上方，选择文件时 EFB 会被暂时屏蔽。 (#406)",
+  "enterValidatesInput": "在集成 EFB 中按 Enter 现在可以确认输入框：设置搜索、ICAO 搜索、标签编辑器和导航日志输入框。 (#413)",
+  "integratedNavlogImportExport": "服务器连接时，可在集成 EFB 中通过服务器的原生文件对话框导入、导出导航日志。 (#402)",
+  "settingsHoverPerformance": "在设置页面和导航日志上悬停不再导致 MSFS 出现 CPU 峰值。 (#369, #390)",
+  "settingsPerformance": "设置页面性能改进。",
+  "navlogGridClip": "导航日志网格偏移不再溢出滚动区域。 (#383)"
 }

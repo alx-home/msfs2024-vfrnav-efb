@@ -133,7 +133,7 @@ Unchanged news stays read across site releases; new or edited news becomes unrea
 If cookies are blocked, state lasts only
 for the current page and a warning is logged.
 
-The Releases tab has independently authored website copy for all 46 historical
+The Releases tab has independently authored website copy for all 47 released
 versions in all 14 supported languages. `src/content/releases/manifest.ts`
 defines version dates, components, categories and change IDs; the locale files
 beside it contain the rewritten notes. They preserve the original changes,
