@@ -29,6 +29,7 @@ import exportImg from '@alx-home/images/export.svg';
 import editImg from "@alx-home/images/edit.svg";
 import deleteImg from "@alx-home/images/delete.svg";
 import { useEFBServer } from '@Utils/useServer';
+import { isEnterKey, isEscapeKey } from '@Utils/KeyEvents';
 import { messageHandler } from '@shared/MessageHandler';
 import { Properties } from '@shared/NavData';
 import { Coordinate } from 'ol/coordinate';
@@ -101,7 +102,7 @@ const Input = ({ editMode, setEditMode, name, id }: {
   })
 
   const onKeyUp = useEvent((e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' || e.key === 'Enter') {
+    if (isEscapeKey(e) || isEnterKey(e)) {
       editNav(id, e.currentTarget.value);
       setEditMode(false);
     }

@@ -25,6 +25,7 @@ import { fromLonLat, get as getProjection } from 'ol/proj';
 import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useMemo, useState, memo } from 'react';
 
 import { OnLayerChange } from './MapMenu/Menus/Layers';
+import { isEnterKey, isKey } from "@Utils/KeyEvents";
 import { LayerSettings } from "@Settings/Settings";
 import { AZBALayer } from "@Ol/layers/AZBALayer";
 import { useSettings } from "@Settings/SettingsStore";
@@ -360,11 +361,11 @@ export const MapPage = memo(function MapPageComponent() {
   });
 
   const onIcaoSearchKeyDown = useEvent((event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
+    if (isKey(event, 'ArrowDown')) {
       setSuggestIndex(index => (index + 1) % filteredIcaos.length)
-    } else if (event.key === 'ArrowUp') {
+    } else if (isKey(event, 'ArrowUp')) {
       setSuggestIndex(index => index === 0 ? filteredIcaos.length - 1 : (index - 1))
-    } else if (event.key === 'Enter' || event.key === 'Tab') {
+    } else if (isEnterKey(event) || isKey(event, 'Tab')) {
       updateIcao(filteredIcaos[suggestIndex])
     }
   });

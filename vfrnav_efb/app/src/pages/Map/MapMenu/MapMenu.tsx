@@ -22,6 +22,7 @@ import { Nav } from './Menus/Nav';
 
 import { Records } from './Menus/Records';
 import { useEvent } from 'react-use-event-hook';
+import { isKey } from '@Utils/KeyEvents';
 
 export enum Menu { layers, nav, records };
 
@@ -110,9 +111,9 @@ export const MapMenu = memo(function MapMenuComponent({ open, setOpen, menu, lay
   });
 
   const handleKey = useEvent((e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowLeft") {
+    if (isKey(e, "ArrowLeft")) {
       updateWidth(width + 10);
-    } else if (e.key === "ArrowRight") {
+    } else if (isKey(e, "ArrowRight")) {
       updateWidth(width - 10);
     }
   });
