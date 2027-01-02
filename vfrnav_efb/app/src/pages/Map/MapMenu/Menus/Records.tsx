@@ -18,6 +18,7 @@ import {
   SetStateAction, useCallback, useEffect, useMemo, useRef, useState, PropsWithChildren
 } from 'react';
 import { useMapSettings, useMapSubSettings } from '@pages/Map/MapSettings';
+import { isEnterKey, isEscapeKey } from '@Utils/KeyEvents';
 
 import { Feature } from 'ol';
 import VectorLayer from 'ol/layer/Vector';
@@ -81,7 +82,7 @@ const Input = ({ editMode, setEditMode, name, id }: {
   }, [])
 
   const onKeyUp = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' || e.key === 'Enter') {
+    if (isEscapeKey(e) || isEnterKey(e)) {
       editRecord(id, e.currentTarget.value);
       setEditMode(false);
     }

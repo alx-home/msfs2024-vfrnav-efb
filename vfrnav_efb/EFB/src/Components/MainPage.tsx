@@ -29,6 +29,14 @@ import { GetDate } from "@shared/Date";
 import { GetATCId } from "@shared/ATCId";
 import { EFB_RESIZE_RECORD } from "@shared/StoredRecords";
 import { GetStoredSetting, SetStoredSetting } from "../Storage";
+import { createInputFieldBridge, InputCoherent, InputFieldBridge, InputNavigation } from "../InputFieldBridge";
+
+/** @brief Reads the EFB OS keyboard navigation facade from the view's global scope. */
+const getNavigation = (): InputNavigation | undefined => {
+  const candidate = (globalThis as { UINavigation?: InputNavigation }).UINavigation;
+
+  return candidate && typeof candidate.askGrabKeys === "function" ? candidate : undefined;
+};
 
 interface MainPageProps extends RequiredProps<UiViewProps, "appViewService"> {
   /** The page title */
@@ -52,6 +60,9 @@ const PANEL_UI_ACTIONS_SELECTOR = '.panel-ui-actions';
 const BORDER_WIDTH_VAR = '--border-width';
 const RESIZE_DELAY_MS = 100;
 
+/** @brief How often the input bridge follows the app iframe for reloads. */
+const INPUT_BRIDGE_SYNC_INTERVAL_MS = 500;
+
 const getComputedNumber = (name: string): number =>
   Number.parseInt(window.getComputedStyle(document.body).getPropertyValue(name), 10);
 
@@ -74,6 +85,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
   private readonly elementRef = FSComponent.createRef<HTMLIFrameElement>();
 
   private readonly messageHandle = (message: MessageType) => { messageHandler?.send(message) };
+  private readonly inputFieldBridge: InputFieldBridge;
+  private inputBridgeSyncTimer: number | null = null;
   private resizeCallback: (() => void) | null = null;
   private resizeEnabled = false;
   private canDrag: boolean | undefined = undefined;
@@ -103,6 +116,22 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
 
   constructor(props: MainPageProps) {
     super(props);
+
+    this.inputFieldBridge = createInputFieldBridge({
+      coherent: Coherent as unknown as InputCoherent,
+      getDocument: () => {
+        try {
+          return this.elementRef.getOrDefault()?.contentWindow?.document ?? null;
+        } catch {
+          // The frame is not same-origin yet: nothing to bridge until it is.
+          return null;
+        }
+      },
+      dispatchInputFocused: () => {
+        window.dispatchEvent(new Event("InputFieldFocused"));
+      },
+      getNavigation
+    });
 
     const resize = GetStoredSetting(`efb-resize`, EFB_RESIZE_RECORD);
     if (resize) {
@@ -364,6 +393,12 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
 
   destroy(): void {
     this.disableResize();
+
+    if (this.inputBridgeSyncTimer !== null) {
+      window.clearInterval(this.inputBridgeSyncTimer);
+      this.inputBridgeSyncTimer = null;
+    }
+    this.inputFieldBridge.destroy();
 
     this.stopListenMouseMove();
     this.stopListenMouseUp();
@@ -841,6 +876,12 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
       this.listenMouseMove();
       this.listenCanDrag();
     }, 1000);
+
+    // The iframe document is replaced when the app reloads: follow it until the view is destroyed.
+    this.inputFieldBridge.sync();
+    this.inputBridgeSyncTimer = window.setInterval(() => {
+      this.inputFieldBridge.sync();
+    }, INPUT_BRIDGE_SYNC_INTERVAL_MS);
 
     const firstChild: HTMLElement | null = document.body.querySelector('.panel-ui-actions');
     const lastChild: HTMLElement | null = document.body.querySelector('.panel-ui');

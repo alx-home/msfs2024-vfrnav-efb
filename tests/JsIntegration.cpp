@@ -1012,4 +1012,58 @@ test_support::Registrar<&JsIntegrationTest31> const JS_INTEGRATION_TEST31_REGIST
   "[js][touch]"
 };
 
+namespace {
+void
+JsIntegrationTest32() {
+   const auto fields = Observations("textfields", VFRNAV_INPUT_ADAPTER, VFRNAV_INPUT_BRIDGE_TS);
+   REQUIRE((fields == std::vector<std::string>{"[true,false,true,true,false,false]"}));
+
+   const auto handshake = Observations("handshake", VFRNAV_INPUT_ADAPTER, VFRNAV_INPUT_BRIDGE_TS);
+   REQUIRE(handshake.size() == 3);
+   CHECK(handshake.at(0).find("\"lock\":true") != std::string::npos);
+   CHECK(handshake.at(0).find("\"nav\":[\"grab\"]") != std::string::npos);
+   CHECK(handshake.at(0).find("\"triggers\":[\"FOCUS_INPUT_FIELD\"]") != std::string::npos);
+   CHECK(handshake.at(1).find("\"lock\":false") != std::string::npos);
+   CHECK(handshake.at(1).find("\"triggers\":[\"FOCUS_INPUT_FIELD\",\"UNFOCUS_INPUT_FIELD\"]") != std::string::npos);
+   CHECK(handshake.at(2) == R"({"focusin":0,"focusout":0,"keypress":0})");
+
+   const auto enter = Observations("enter", VFRNAV_INPUT_ADAPTER, VFRNAV_INPUT_BRIDGE_TS);
+   REQUIRE((enter == std::vector<std::string>{
+     R"({"forwarded":0,"stopped":false})",
+     R"({"stopped":true,"prevented":true,"forwarded":[["keydown","Enter",13,13],["keyup","Enter",13,13]]})",
+     R"({"routed":4,"other":0,"originalForwarded":true})"
+   }));
+
+   const auto os = Observations("os", VFRNAV_INPUT_ADAPTER, VFRNAV_INPUT_BRIDGE_TS);
+   REQUIRE((os == std::vector<std::string>{
+     R"({"value":"oaci","events":[["input",null,null],["change",null,null],)"
+     R"(["keydown","Enter",13],["keyup","Enter",13]],"blurred":true,"lock":false,"unfocused":true})"
+   }));
+}
+}  // namespace
+
+test_support::Registrar<&JsIntegrationTest32> const JS_INTEGRATION_TEST32_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  1015,
+  "EFB input bridge grabs the keyboard on focus and turns the swallowed Return into an Enter key",
+  "[js][touch]"
+};
+
+namespace {
+void
+JsIntegrationTest33() {
+   const auto values = Observations("keys", VFRNAV_INPUT_ADAPTER, VFRNAV_KEY_EVENTS_TS);
+   REQUIRE(values.size() == 2);
+   CHECK(values.at(0) == "[true,true,true,true]");
+   CHECK(values.at(1) == "[true,false,false,true]");
+}
+}  // namespace
+
+test_support::Registrar<&JsIntegrationTest33> const JS_INTEGRATION_TEST33_REGISTRAR{
+  "tests/JsIntegration.cpp",
+  1046,
+  "Legacy Coherent key events without a key name resolve their keyCode",
+  "[js][touch]"
+};
+
 #endif

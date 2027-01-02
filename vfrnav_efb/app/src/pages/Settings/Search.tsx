@@ -17,6 +17,7 @@ import { Input } from "@alx-home/Utils";
 import { useTranslation } from "@shared/i18n/I18nContext";
 import { KeyboardEvent, RefObject, useId, useRef, useState } from "react";
 import { useEvent } from "react-use-event-hook";
+import { isEnterKey, isEscapeKey, isKey } from "@Utils/KeyEvents";
 import { scrollToSection } from "./scrollToSection";
 
 /** @brief A title of the settings page, as the search box knows it. */
@@ -158,19 +159,19 @@ export const SettingSearch = ({ className }: { className?: string }) => {
    });
 
    const onKeyDown = useEvent((event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'ArrowDown') {
+      if (isKey(event, 'ArrowDown')) {
          event.preventDefault();
          setActive(index => Math.min(index + 1, results.length - 1));
-      } else if (event.key === 'ArrowUp') {
+      } else if (isKey(event, 'ArrowUp')) {
          event.preventDefault();
          setActive(index => Math.max(index - 1, 0));
-      } else if (event.key === 'Enter') {
+      } else if (isEnterKey(event)) {
          event.preventDefault();
 
          if (results[active]) {
             pick(results[active]);
          }
-      } else if (event.key === 'Escape') {
+      } else if (isEscapeKey(event)) {
          setQuery('');
          setResults([]);
          setActive(0);

@@ -60,6 +60,9 @@ if(VFRNAV_JS_FULL)
     VFRNAV_GRAPH_POINT_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/NavLog/Settings/Graph/Point.tsx"
     VFRNAV_GRAPH_CONTENT_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/NavLog/Settings/Graph/Content.tsx"
     VFRNAV_SETTINGS_SCROLL_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/pages/Settings/scrollToSection.tsx"
+    VFRNAV_INPUT_ADAPTER="${CMAKE_CURRENT_LIST_DIR}/adapters/input.mjs"
+    VFRNAV_INPUT_BRIDGE_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/EFB/src/InputFieldBridge.ts"
+    VFRNAV_KEY_EVENTS_TS="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/app/src/Utils/KeyEvents.ts"
     VFRNAV_HELP_ADAPTER="${CMAKE_CURRENT_LIST_DIR}/../github_app/app/scripts/help.adapter.mjs"
     VFRNAV_JOYSTICK_ADAPTER="${CMAKE_CURRENT_LIST_DIR}/../vfrnav_efb/comm_wasm/Joystick.adapter.mjs"
     VFRNAV_JOYSTICK_WASM="${VFRNAV_PANEL_BUILD_ROOT}/vfrnav_efb/wasm/vfrnav_comm_wasm.wasm")
