@@ -168,5 +168,13 @@
   "syncBandwidth": "De synchronisatie verstuurt alleen wat sinds de laatste synchronisatie is gewijzigd. (#75)",
   "donationLinks": "De links van de donatiepagina zijn hersteld.",
   "navlogCruiseSpeed": "Het navigatielog volgt de standaard kruissnelheid van het vliegtuig.",
-  "navlogFixes": "Ongeldige waarden (NaN) in het navigatielog en op de kaart bij een ontbrekende snelheid of grafiek opgelost; een gewiste kruissnelheid gebruikt de standaardwaarde en een afwijkingsgrafiek wordt ook buiten de gemeten koersen gebruikt."
+  "navlogFixes": "Ongeldige waarden (NaN) in het navigatielog en op de kaart bij een ontbrekende snelheid of grafiek opgelost; een gewiste kruissnelheid gebruikt de standaardwaarde en een afwijkingsgrafiek wordt ook buiten de gemeten koersen gebruikt.",
+  "versionDisplay": "De applicatieversie wordt weergegeven in de kopteksten van server en installatieprogramma en in de credits van de EFB. (#409)",
+  "closeRunningServer": "Het installatieprogramma biedt aan om een actieve VFRNav-server te sluiten voordat wordt bijgewerkt. (#409)",
+  "nativeDialogsAbove": "Native bestandsdialogen blijven boven de simulator en de EFB is geblokkeerd terwijl een bestand wordt gekozen. (#406)",
+  "enterValidatesInput": "Enter valideert nu de invoervelden van de ingebouwde EFB: de instellingenzoekfunctie, de ICAO-zoekfunctie, label-editors en de velden van het navigatielog. (#413)",
+  "integratedNavlogImportExport": "Navigatielogs kunnen nu in de ingebouwde EFB worden geïmporteerd en geëxporteerd via de native bestandsdialogen van de server. (#402)",
+  "settingsHoverPerformance": "Hoveren over de instellingenpagina en het navigatielog veroorzaakt geen CPU-pieken meer in MSFS. (#369, #390)",
+  "settingsPerformance": "Prestatieverbeteringen op de instellingenpagina.",
+  "navlogGridClip": "Verspringingen van het raster van het navigatielog ontsnappen niet meer aan het scrollgebied. (#383)"
 }

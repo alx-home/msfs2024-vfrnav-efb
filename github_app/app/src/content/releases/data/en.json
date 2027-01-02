@@ -168,5 +168,13 @@
   "syncBandwidth": "The settings synchronisation only transfers what changed since the last sync. (#75)",
   "donationLinks": "Fixed the donation page links.",
   "navlogCruiseSpeed": "The navigation log follows the default cruise speed of the aircraft.",
-  "navlogFixes": "Fixed invalid values (NaN) in the navigation log and on the map when the speed or a chart was missing; a cleared cruise speed now uses the default, and a deviation chart is used outside the headings it was measured on."
+  "navlogFixes": "Fixed invalid values (NaN) in the navigation log and on the map when the speed or a chart was missing; a cleared cruise speed now uses the default, and a deviation chart is used outside the headings it was measured on.",
+  "versionDisplay": "The application version is displayed in the server and installer headers and in the EFB credits. (#409)",
+  "closeRunningServer": "The installer offers to close a running VFRNav server before updating. (#409)",
+  "nativeDialogsAbove": "Native file dialogs stay above the simulator, and the EFB is blocked while a file is being chosen. (#406)",
+  "enterValidatesInput": "Enter validates the input fields of the integrated EFB: the Settings search, the ICAO search, label editors and the navigation log inputs. (#413)",
+  "integratedNavlogImportExport": "Navigation logs can be imported and exported from the integrated EFB through the server's native file dialogs. (#402)",
+  "settingsHoverPerformance": "Hovering the Settings page and the navigation log no longer causes CPU spikes in MSFS. (#369, #390)",
+  "settingsPerformance": "Performance improvements in the settings page.",
+  "navlogGridClip": "Navigation log grid offsets no longer escape the scroll area. (#383)"
 }

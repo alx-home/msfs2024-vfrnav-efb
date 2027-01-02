@@ -168,5 +168,13 @@
   "syncBandwidth": "A sincronização transfere apenas o que mudou desde a última sincronização. (#75)",
   "donationLinks": "Corrigidos os links da página de doações.",
   "navlogCruiseSpeed": "O diário de navegação segue a velocidade de cruzeiro padrão da aeronave.",
-  "navlogFixes": "Corrigidos valores inválidos (NaN) no diário de navegação e no mapa quando faltava a velocidade ou uma curva; uma velocidade apagada usa o padrão e a curva de desvio é usada fora dos rumos medidos."
+  "navlogFixes": "Corrigidos valores inválidos (NaN) no diário de navegação e no mapa quando faltava a velocidade ou uma curva; uma velocidade apagada usa o padrão e a curva de desvio é usada fora dos rumos medidos.",
+  "versionDisplay": "A versão do aplicativo é exibida nos cabeçalhos do servidor e do instalador e nos créditos do EFB. (#409)",
+  "closeRunningServer": "O instalador oferece fechar um servidor VFRNav em execução antes de atualizar. (#409)",
+  "nativeDialogsAbove": "As caixas de diálogo nativas de arquivos ficam acima do simulador e o EFB é bloqueado enquanto um arquivo é escolhido. (#406)",
+  "enterValidatesInput": "Enter valida agora os campos de entrada do EFB integrado: a pesquisa de configurações, a pesquisa OACI, os editores de rótulos e os campos do diário de navegação. (#413)",
+  "integratedNavlogImportExport": "Os diários de navegação podem ser importados e exportados a partir do EFB integrado através das caixas de diálogo nativas do servidor. (#402)",
+  "settingsHoverPerformance": "Passar o mouse pela página de configurações e pelo diário de navegação não causa mais picos de CPU no MSFS. (#369, #390)",
+  "settingsPerformance": "Melhorias de desempenho na página de configurações.",
+  "navlogGridClip": "Os deslocamentos da grade do diário de navegação não escapam mais da área de rolagem. (#383)"
 }

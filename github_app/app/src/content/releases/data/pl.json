@@ -168,5 +168,13 @@
   "syncBandwidth": "Synchronizacja przesyła tylko to, co zmieniło się od ostatniej synchronizacji. (#75)",
   "donationLinks": "Poprawiono linki na stronie darowizn.",
   "navlogCruiseSpeed": "Dziennik nawigacji podąża za domyślną prędkością przelotową statku powietrznego.",
-  "navlogFixes": "Poprawiono nieprawidłowe wartości (NaN) w dzienniku nawigacji i na mapie przy braku prędkości lub krzywej; wyczyszczona prędkość używa wartości domyślnej, a krzywa dewiacji jest używana poza zmierzonymi kursami."
+  "navlogFixes": "Poprawiono nieprawidłowe wartości (NaN) w dzienniku nawigacji i na mapie przy braku prędkości lub krzywej; wyczyszczona prędkość używa wartości domyślnej, a krzywa dewiacji jest używana poza zmierzonymi kursami.",
+  "versionDisplay": "Wersja aplikacji jest teraz wyświetlana w nagłówkach serwera i instalatora oraz w napisach EFB. (#409)",
+  "closeRunningServer": "Instalator proponuje zamknięcie działającego serwera VFRNav przed aktualizacją. (#409)",
+  "nativeDialogsAbove": "Natywne okna dialogowe plików pozostają nad symulatorem, a EFB jest blokowane na czas wyboru pliku. (#406)",
+  "enterValidatesInput": "Enter zatwierdza teraz pola tekstowe w zintegrowanym EFB: wyszukiwanie ustawień, wyszukiwanie ICAO, edytory etykiet i pola dziennika nawigacji. (#413)",
+  "integratedNavlogImportExport": "Dzienniki nawigacji można teraz importować i eksportować ze zintegrowanego EFB przez natywne okna dialogowe serwera. (#402)",
+  "settingsHoverPerformance": "Najechanie na stronę ustawień i dziennik nawigacji nie powoduje już skoków CPU w MSFS. (#369, #390)",
+  "settingsPerformance": "Poprawa wydajności strony ustawień.",
+  "navlogGridClip": "Przesunięcia siatki dziennika nawigacji nie wychodzą już poza obszar przewijania. (#383)"
 }

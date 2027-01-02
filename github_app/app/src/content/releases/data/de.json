@@ -168,5 +168,13 @@
   "syncBandwidth": "Die Synchronisation überträgt nur noch, was sich seit der letzten Synchronisation geändert hat. (#75)",
   "donationLinks": "Die Links der Spenden-Seite wurden korrigiert.",
   "navlogCruiseSpeed": "Das Navigationslog folgt der Standard-Reisegeschwindigkeit des Flugzeugs.",
-  "navlogFixes": "Ungültige Werte (NaN) im Navigationslog und auf der Karte bei fehlender Geschwindigkeit oder Kurve behoben; eine gelöschte Reisegeschwindigkeit nutzt jetzt den Standardwert, und eine Abweichungskurve wird auch außerhalb der gemessenen Kurse verwendet."
+  "navlogFixes": "Ungültige Werte (NaN) im Navigationslog und auf der Karte bei fehlender Geschwindigkeit oder Kurve behoben; eine gelöschte Reisegeschwindigkeit nutzt jetzt den Standardwert, und eine Abweichungskurve wird auch außerhalb der gemessenen Kurse verwendet.",
+  "versionDisplay": "Die Anwendungsversion wird jetzt in den Kopfzeilen von Server und Installationsprogramm sowie in den Credits des EFB angezeigt. (#409)",
+  "closeRunningServer": "Das Installationsprogramm bietet an, einen laufenden VFRNav-Server vor der Aktualisierung zu schließen. (#409)",
+  "nativeDialogsAbove": "Native Dateidialoge bleiben über dem Simulator und das EFB ist blockiert, während eine Datei gewählt wird. (#406)",
+  "enterValidatesInput": "Die Eingabetaste bestätigt jetzt Eingabefelder im integrierten EFB: die Einstellungssuche, die ICAO-Suche, Label-Editoren und die Eingabefelder des Navigationslogs. (#413)",
+  "integratedNavlogImportExport": "Navigationslogs können jetzt im integrierten EFB über die nativen Dateidialoge des Servers importiert und exportiert werden. (#402)",
+  "settingsHoverPerformance": "Das Überfahren der Einstellungsseite und des Navigationslogs verursacht in MSFS keine CPU-Spitzen mehr. (#369, #390)",
+  "settingsPerformance": "Leistungsverbesserungen auf der Einstellungsseite.",
+  "navlogGridClip": "Die Rasterversätze des Navigationslogs entkommen nicht mehr dem Scrollbereich. (#383)"
 }

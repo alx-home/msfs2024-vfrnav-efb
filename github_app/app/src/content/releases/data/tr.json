@@ -168,5 +168,13 @@
   "syncBandwidth": "Eşitleme yalnızca son eşitlemeden bu yana değişenleri aktarır. (#75)",
   "donationLinks": "Bağış sayfası bağlantıları düzeltildi.",
   "navlogCruiseSpeed": "Navigasyon günlüğü artık uçağın varsayılan seyir hızını izliyor.",
-  "navlogFixes": "Hız veya eğri eksik olduğunda navigasyon günlüğünde ve haritada görünen geçersiz değerler (NaN) düzeltildi; silinen seyir hızı varsayılanı kullanır ve sapma eğrisi ölçülen yönlerin dışında da kullanılır."
+  "navlogFixes": "Hız veya eğri eksik olduğunda navigasyon günlüğünde ve haritada görünen geçersiz değerler (NaN) düzeltildi; silinen seyir hızı varsayılanı kullanır ve sapma eğrisi ölçülen yönlerin dışında da kullanılır.",
+  "versionDisplay": "Uygulama sürümü artık sunucu ve yükleyici başlıklarında ve EFB kredilerinde gösteriliyor. (#409)",
+  "closeRunningServer": "Yükleyici güncellemeden önce çalışan bir VFRNav sunucusunu kapatmayı önerir. (#409)",
+  "nativeDialogsAbove": "Yerel dosya iletişim kutuları simülatörün üstünde kalır ve bir dosya seçilirken EFB engellenir. (#406)",
+  "enterValidatesInput": "Enter artık tümleşik EFB'deki giriş alanlarını doğruluyor: Ayarlar araması, ICAO araması, etiket düzenleyicileri ve navigasyon günlüğü alanları. (#413)",
+  "integratedNavlogImportExport": "Navigasyon günlükleri sunucu bağlıyken tümleşik EFB'den sunucunun yerel dosya iletişim kutularıyla içe ve dışa aktarılabilir. (#402)",
+  "settingsHoverPerformance": "Ayarlar sayfası ve navigasyon günlüğü üzerinde gezinmek artık MSFS'de CPU dalgalanmalarına yol açmıyor. (#369, #390)",
+  "settingsPerformance": "Ayarlar sayfasında performans iyileştirmeleri.",
+  "navlogGridClip": "Navigasyon günlüğü ızgara kaymaları artık kaydırma alanının dışına çıkmıyor. (#383)"
 }

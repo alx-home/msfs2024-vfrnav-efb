@@ -29,10 +29,10 @@ type Release = {
 
 export const releaseManifest: readonly Release[] = [
   {
-    version: "1.5.1", date: "2026-12-13", draft: true, groups: [
-      { component: "all", improvements: ["settingsSync", "perSettingSharing", "settingsSearch", "chartsAsSettings", "storageNamespace"], fixes: ["syncConvergence", "syncBandwidth"] },
-      { component: "server", fixes: ["donationLinks"] },
-      { component: "efb", improvements: ["navlogCruiseSpeed"], fixes: ["navlogFixes"] }
+    version: "1.5.1", date: "2027-01-02", groups: [
+      { component: "all", improvements: ["settingsSync", "perSettingSharing", "settingsSearch", "chartsAsSettings", "storageNamespace", "versionDisplay"], fixes: ["syncConvergence", "syncBandwidth"] },
+      { component: "server", improvements: ["closeRunningServer"], fixes: ["donationLinks", "nativeDialogsAbove"] },
+      { component: "efb", improvements: ["navlogCruiseSpeed", "enterValidatesInput", "integratedNavlogImportExport", "settingsHoverPerformance", "settingsPerformance"], fixes: ["navlogFixes", "navlogGridClip"] }
     ]
   },
   {
